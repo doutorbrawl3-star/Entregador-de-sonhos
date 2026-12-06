@@ -108,5 +108,30 @@ ok(totalLuzes >= 5, `luzes na cena: ${totalLuzes} (lua + ambiente + lanterninha 
 ok(semNaN, 'nenhuma posição ou vértice com NaN/Infinity');
 ok(!!ultimaCamera && ultimaCamera.position.length() > 0, 'câmera posicionada');
 
+// ---------- chuva: Noite 2 tem chuva leve, Noite 1 não ----------
+const teste = global.__jogoTeste;
+ok(!!teste, 'gancho de teste (__jogoTeste) exposto');
+if (teste) {
+  teste.novaNoite(2);
+  rodarFrames(5);
+  const ch2 = teste.estadoChuva();
+  ok(!!ch2 && ch2.ativa, `chuva ativa na Noite 2 (ativa=${ch2 && ch2.ativa})`);
+  ok(!!ch2 && ch2.gotas >= 400, `gotas de chuva: ${ch2 && ch2.gotas} (>= 400)`);
+  ok(!!ch2 && ch2.pocas >= 5, `poças visíveis na Noite 2: ${ch2 && ch2.pocas} (>= 5)`);
+  ok(!!ch2 && ch2.ruaRugosidade < 0.5, `asfalto molhado na Noite 2 (rugosidade=${ch2 && ch2.ruaRugosidade} < 0.5)`);
+  // pingos caem de verdade (a posição Y do primeiro traço diminui entre frames)
+  const antes = ultimaCena.children.find(o => o.type === 'LineSegments');
+  const yAntes = antes ? antes.geometry.attributes.position.array[1] : null;
+  rodarFrames(3);
+  const yDepois = antes ? antes.geometry.attributes.position.array[1] : null;
+  ok(yAntes !== null && yDepois !== null && yDepois < yAntes, `pingos caindo (y ${yAntes} -> ${yDepois})`);
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const ch1 = teste.estadoChuva();
+  ok(!!ch1 && !ch1.ativa, `sem chuva na Noite 1 (ativa=${ch1 && ch1.ativa})`);
+  ok(!!ch1 && ch1.pocas === 0, `sem poças na Noite 1 (poças=${ch1 && ch1.pocas})`);
+  ok(!!ch1 && ch1.ruaRugosidade >= 0.9, `asfalto seco na Noite 1 (rugosidade=${ch1 && ch1.ruaRugosidade} >= 0.9)`);
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
