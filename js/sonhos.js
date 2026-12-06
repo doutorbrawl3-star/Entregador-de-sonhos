@@ -63,4 +63,14 @@ const LOJA = {
     valor: nv => [13, 20, 28][nv - 1], // raio da luz do jogador
     revela: nv => [0, 26, 80][nv - 1], // distância em que o Comedor ganha sinal vermelho
   },
+  // Bolha de Sonho: escudo temático — uma bolha de sonho envolve o
+  // jogador e estoura no lugar dele quando um Comedor tenta roubar:
+  // o sonho fica, o combo não zera e, na Noite Infinita, não perde ❤.
+  // As cargas valem por noite (e recarregam a cada onda da Infinita,
+  // como os usos do Pó do Sono).
+  bolha: {
+    nome: 'Bolha de Sonho', max: 3, custos: [40, 80],
+    desc: nv => ['Sem bolha ainda', 'Bloqueia 1 roubo de Comedor por noite', 'Bloqueia 2 roubos de Comedor por noite'][nv - 1],
+    valor: nv => [0, 1, 2][nv - 1], // cargas por noite
+  },
 };
