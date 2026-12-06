@@ -33,9 +33,14 @@ function elemStub(id) {
   return el;
 }
 function ctx2dStub() {
-  // qualquer método vira noop; qualquer propriedade pode ser escrita
+  // qualquer método vira noop; gradientes devolvem um objeto com
+  // addColorStop (o jogo desenha a lua e o halo com gradiente radial) e
+  // qualquer propriedade pode ser escrita
+  const gradiente = { addColorStop() {} };
   return new Proxy({}, {
-    get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : (...a) => {}),
+    get: (t, k) => (k === 'measureText' ? () => ({ width: 10 })
+      : (k === 'createRadialGradient' || k === 'createLinearGradient' || k === 'createPattern') ? () => gradiente
+      : (...a) => {}),
     set: () => true,
   });
 }
@@ -2497,6 +2502,81 @@ if (teste) {
   const cssEsp = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
   ok(cssEsp.includes('#hud-especial'), 'CSS tem a cor do chip do especial (#hud-especial)');
   ok(cssEsp.includes('.popup-pontos.especial'), 'CSS tem o popup do coração (.popup-pontos.especial)');
+}
+
+// ---------- 🌌 Passe de luz e céu: ACES, domo em gradiente, lua com crateras, estrelas que cintilam, janelas com vida, poças de luz ----------
+// constantes de tuning em VISUAL (sonhos.js); o céu é um domo com shader
+// de 3 paradas, a lua tem textura de canvas e halo em sprite aditivo,
+// as estrelas têm 2 camadas que cintilam fora de fase, as janelas variam
+// (60% acesas, 20% mornas, 20% apagadas) e cada poste ganha uma poça de
+// luz no chão — sem luz nova e sem composer, para não pesar no celular.
+ok(!!VISUAL, 'config VISUAL existe em sonhos.js');
+ok(!!VISUAL && VISUAL.exposicao === 1.15, `VISUAL: exposicao=${VISUAL && VISUAL.exposicao} (esperado 1.15, ACES)`);
+ok(!!VISUAL && VISUAL.luzAmbiente === 0.65, `VISUAL: luzAmbiente=${VISUAL && VISUAL.luzAmbiente} (esperado 0.65)`);
+ok(!!VISUAL && VISUAL.ceu.normal.topo === 0x0b1030 && VISUAL.ceu.normal.horizonte === 0x3a2a4a,
+  'VISUAL.ceu.normal tem topo índigo e horizonte quente');
+ok(!!VISUAL && VISUAL.ceu.luaCheia.topo === 0x141c48, 'VISUAL.ceu.luaCheia clareia o céu (topo 0x141c48)');
+ok(!!VISUAL && VISUAL.estrelas.camadaA === 300 && VISUAL.estrelas.camadaB === 120,
+  `VISUAL.estrelas: ${VISUAL && VISUAL.estrelas.camadaA} + ${VISUAL && VISUAL.estrelas.camadaB} estrelas em 2 camadas`);
+if (teste) {
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const ceu = teste.estadoCeu();
+  ok(!!ceu && ceu.toneMapping === THREE.ACESFilmicToneMapping,
+    `tone mapping ACES ligado (toneMapping=${ceu && ceu.toneMapping})`);
+  ok(!!ceu && ceu.exposicao === 1.15, `exposição do ACES: ${ceu && ceu.exposicao} (esperado 1.15)`);
+  ok(!!ceu && ceu.fundoNulo, 'scene.background é null: o domo de céu cobre a vista');
+  ok(!!ceu && ceu.domo, 'domo de céu existe na cena');
+  ok(!!ceu && ceu.ceuTopo === '#0b1030', `céu no topo: ${ceu && ceu.ceuTopo} (esperado #0b1030, índigo)`);
+  ok(!!ceu && ceu.ceuMeio === '#14264a', `céu no meio: ${ceu && ceu.ceuMeio} (esperado #14264a, azul-petróleo)`);
+  ok(!!ceu && ceu.ceuHorizonte === '#3a2a4a', `céu no horizonte: ${ceu && ceu.ceuHorizonte} (esperado #3a2a4a, brilho quente)`);
+  ok(!!ceu && ceu.nevoaCor === ceu.ceuHorizonte, `névoa com a cor do horizonte (${ceu && ceu.nevoaCor})`);
+  ok(!!ceu && ceu.luaTextura, 'lua tem textura de canvas com crateras (map presente)');
+  ok(!!ceu && ceu.haloEhSprite, 'halo da lua é um sprite (não uma esfera sólida)');
+  ok(!!ceu && ceu.haloAditivo, 'halo da lua usa blending aditivo');
+  ok(!!ceu && ceu.estrelasCamadas === 2, `estrelas em ${ceu && ceu.estrelasCamadas} camadas (esperado 2)`);
+  ok(!!ceu && JSON.stringify(ceu.estrelaTamanhos) === '[0.6,1.15]',
+    `tamanhos das camadas de estrelas: ${JSON.stringify(ceu && ceu.estrelaTamanhos)} (esperado [0.6, 1.15])`);
+  ok(!!ceu && ceu.janelas.acesa === 20 && ceu.janelas.morna === 6 && ceu.janelas.apagada === 6,
+    `janelas com variação: ${JSON.stringify(ceu && ceu.janelas)} (esperado 20 acesas, 6 mornas, 6 apagadas)`);
+  ok(!!ceu && ceu.pocasLuz === 16, `poças de luz sob os postes: ${ceu && ceu.pocasLuz} (esperado 16)`);
+  ok(!!ceu && Math.abs(ceu.luzAmbiente - 0.65) < 0.01,
+    `luz ambiente base: ${ceu && ceu.luzAmbiente} (≈ 0.65, compensa o ACES; sobe um fio com a alvorada)`);
+  // o domo é um shader BackSide com as 3 cores nos uniforms
+  let domo = null;
+  ultimaCena.traverse(o => { if (o.userData && o.userData.ceu) domo = o; });
+  ok(!!domo && domo.material && domo.material.isShaderMaterial, 'domo usa ShaderMaterial');
+  ok(!!domo && domo.material.side === THREE.BackSide, 'domo renderiza por dentro (BackSide)');
+  ok(!!domo && domo.material.uniforms && domo.material.uniforms.corTopo && domo.material.uniforms.corMeio && domo.material.uniforms.corHorizonte,
+    'domo tem os 3 uniforms do gradiente (corTopo/corMeio/corHorizonte)');
+  // estrelas cintilam de verdade: a opacidade da camada A varia ao longo
+  // de 150 frames (amostra 6 vezes; a janela cobre mais de meio período
+  // do seno, então a amplitude mínima garantida é ~0,3 — perto do pico
+  // do seno uma janela curta daria falso negativo, como aconteceu)
+  const amostrasA = [];
+  for (let s = 0; s < 6; s++) { amostrasA.push(teste.estadoCeu().opacidadeA); rodarFrames(25); }
+  const amplitudeA = Math.max(...amostrasA) - Math.min(...amostrasA);
+  ok(amplitudeA > 0.15, `estrelas cintilam: opacidade da camada A varia ${amplitudeA.toFixed(2)} em 150 frames (${amostrasA.map(v => v.toFixed(2)).join(', ')})`);
+  // lua cheia: Noite 4 clareia o domo (topo e horizonte da lua cheia)
+  teste.novaNoite(4);
+  rodarFrames(5);
+  const ceuLua = teste.estadoCeu();
+  ok(!!ceuLua && ceuLua.ceuTopo === '#141c48', `lua cheia clareia o topo do céu: ${ceuLua && ceuLua.ceuTopo} (esperado #141c48)`);
+  ok(!!ceuLua && ceuLua.ceuHorizonte === '#4a3550', `lua cheia clareia o horizonte: ${ceuLua && ceuLua.ceuHorizonte} (esperado #4a3550)`);
+  ok(!!ceuLua && ceuLua.nevoaCor === ceuLua.ceuHorizonte, 'na lua cheia a névoa segue o horizonte claro');
+  // voltar para a noite comum restaura o céu escuro
+  teste.novaNoite(1);
+  rodarFrames(5);
+  ok(teste.estadoCeu().ceuTopo === '#0b1030', 'Noite 1 volta o topo do céu para #0b1030');
+  // alvorada: com 6s restantes da Noite 1 (120s), o céu já esquentou —
+  // o topo sai do índigo em direção ao rosa da alvorada
+  teste.forcarTempo(6);
+  rodarFrames(5);
+  const ceuAlv = teste.estadoCeu();
+  const vermelhoTopo = ceuAlv ? parseInt(ceuAlv.ceuTopo.slice(1, 3), 16) : 0;
+  ok(!!ceuAlv && ceuAlv.ceuTopo !== '#0b1030' && vermelhoTopo > 0x40,
+    `alvorada esquenta o topo do céu: ${ceuAlv && ceuAlv.ceuTopo} (vermelho ${vermelhoTopo} > 0x40)`);
+  ok(!!ceuAlv && ceuAlv.nevoaCor === ceuAlv.ceuHorizonte, 'na alvorada a névoa segue o horizonte quente');
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
