@@ -1479,5 +1479,78 @@ if (teste) {
   elementos['btn-estatisticas-voltar'].click();
 }
 
+// ---------- Pirilampo, o vaga-lume companheiro: orbita, vigia e avisa ----------
+// ideia da pesquisa de companheiros de voo (Flock: criaturas que seguem
+// o jogador numa trilha atrás dele; Pastel Glider: "wingmen" em formação).
+if (teste) {
+  // save padrão e migração: o vaga-lume nasce ligado, sem perder o save antigo
+  ok(Save.padrao().config.vagalume === true, `save padrão: vaga-lume ligado (vagalume=${Save.padrao().config.vagalume})`);
+  localStorage.setItem('entregadorSonhosSaveV2', JSON.stringify({ moedas: 41, config: { musica: false } }));
+  const antigoVag = Save.load();
+  ok(!!antigoVag && antigoVag.config.vagalume === true && antigoVag.moedas === 41,
+    `migração: save antigo ganha vaga-lume ligado sem perder moedas (moedas=${antigoVag && antigoVag.moedas}, vagalume=${antigoVag && antigoVag.config.vagalume})`);
+  // a noite começa com o Pirilampo visível e calmo (Noite 1 não tem Comedores)
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const v0 = teste.estadoVagalume();
+  ok(!!v0 && v0.visivel, `Pirilampo visível no começo da noite (visivel=${v0 && v0.visivel})`);
+  ok(!!v0 && !v0.alerta && v0.comedores === 0, `calmo na Noite 1, sem Comedores (alerta=${v0 && v0.alerta}, comedores=${v0 && v0.comedores})`);
+  ok(!!v0 && v0.corCorpo === '#a8ff6a', `cor verde-dourada calmo (cor=${v0 && v0.corCorpo})`);
+  // segue o jogador com atraso: teletransporta o jogador e o Pirilampo alcança ele
+  teste.moverJogador(30, 10, -20);
+  rodarFrames(120);
+  const vSeg = teste.estadoVagalume();
+  const distSeg = vSeg ? Math.hypot(vSeg.x - vSeg.jogador.x, vSeg.y - vSeg.jogador.y, vSeg.z - vSeg.jogador.z) : 999;
+  ok(!!vSeg && distSeg < 4, `vagalume segue o jogador (dist=${distSeg.toFixed(2)}u, órbita 2,2u)`);
+  // alerta: na Noite 2, um Comedor a 15u deixa o Pirilampo vermelho e avisa
+  teste.novaNoite(2);
+  rodarFrames(3);
+  ok(teste.moverComedorPerto(15), 'moverComedorPerto coloca um Comedor a 15u do jogador');
+  rodarFrames(5);
+  const vAl = teste.estadoVagalume();
+  ok(!!vAl && vAl.alerta, `Pirilampo em alerta com Comedor perto (alerta=${vAl && vAl.alerta}, dist=${vAl && vAl.distComedor && vAl.distComedor.toFixed(1)}u)`);
+  ok(!!vAl && vAl.corCorpo === '#ff5e3a', `corpo vermelho em alerta (cor=${vAl && vAl.corCorpo})`);
+  ok(String(elementos['msg'].textContent).includes('Pirilampo'),
+    `aviso do Pirilampo na mensagem (msg=${elementos['msg'].textContent})`);
+  // o perigo se afasta: o alerta rearma e a cor volta ao verde
+  teste.moverComedorPerto(60);
+  rodarFrames(10);
+  const vCalmo = teste.estadoVagalume();
+  ok(!!vCalmo && !vCalmo.alerta && vCalmo.corCorpo === '#a8ff6a',
+    `alerta desarma quando o Comedor se afasta (alerta=${vCalmo && vCalmo.alerta}, cor=${vCalmo && vCalmo.corCorpo})`);
+  // congela no modo foto (o tempo da noite já congela; o Pirilampo congela junto)
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.alternarFoto();
+  rodarFrames(2);
+  const vFoto = teste.estadoVagalume();
+  rodarFrames(30);
+  const vFoto2 = teste.estadoVagalume();
+  ok(!!vFoto && !!vFoto2 && vFoto.x === vFoto2.x && vFoto.y === vFoto2.y && vFoto.z === vFoto2.z,
+    `Pirilampo congelado no modo foto (pos=${vFoto && vFoto.x.toFixed(1)},${vFoto && vFoto.y.toFixed(1)},${vFoto && vFoto.z.toFixed(1)})`);
+  teste.alternarFoto();
+  rodarFrames(2);
+  // desligar nas configurações esconde o Pirilampo; ligar mostra de novo
+  ok(teste.definirVagalume(false) === false, 'definirVagalume(false) desliga');
+  rodarFrames(3);
+  ok(teste.estadoVagalume().visivel === false, `Pirilampo some com a opção desligada (visivel=${teste.estadoVagalume().visivel})`);
+  ok(teste.definirVagalume(true) === true, 'definirVagalume(true) liga');
+  rodarFrames(3);
+  ok(teste.estadoVagalume().visivel === true, `Pirilampo volta com a opção ligada (visivel=${teste.estadoVagalume().visivel})`);
+  // some no menu e aparece também na Noite Infinita
+  teste.voltarMenu();
+  rodarFrames(3);
+  ok(teste.estadoVagalume().visivel === false, `Pirilampo some no menu (visivel=${teste.estadoVagalume().visivel})`);
+  // de quebra: voltar ao menu não pode quebrar (atualizarMenu vivia só
+  // dentro do boot e voltarMenu não a enxergava — ReferenceError)
+  ok(String(elementos['menu-status'].textContent).includes('Progresso'),
+    `voltar ao menu atualiza o status sem erro (menu-status=${elementos['menu-status'].textContent})`);
+  teste.iniciarInfinito();
+  rodarFrames(5);
+  ok(teste.estadoVagalume().visivel === true, `Pirilampo voa também na Noite Infinita (visivel=${teste.estadoVagalume().visivel})`);
+  teste.novaNoite(1);
+  rodarFrames(3);
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
