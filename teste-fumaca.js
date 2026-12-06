@@ -1199,8 +1199,8 @@ if (teste) {
   ok(!!f0 && f0.ativos === 8, `noite começa com 8 fragmentos (ativos=${f0 && f0.ativos})`);
   ok(!!f0 && f0.coletados === 0 && f0.nivelIma === 1 && f0.raioIma === 3,
     `íman Nv.1: só coleta a 3u (nivelIma=${f0 && f0.nivelIma}, raioIma=${f0 && f0.raioIma})`);
-  ok(!!f0 && f0.posicoes.every(p => Math.abs(p.x) <= 60 && Math.abs(p.z) <= 40 && p.y >= 5 && p.y <= 18),
-    `fragmentos dentro dos limites do voo e ao alcance (y 5–18)`);
+  ok(!!f0 && f0.posicoes.every(p => Math.abs(p.x) <= 60 && Math.abs(p.z) <= 40 && p.y >= 4.5 && p.y <= 18.5),
+    `fragmentos dentro dos limites do voo e ao alcance (y 5–18, com o balanço de ±0,5)`);
   // o minimapa mostra os 8 fragmentos como pontinhos ciano
   ok(teste.estadoMinimapa().fragmentos === 8, `minimapa mostra os 8 fragmentos (fragmentos=${teste.estadoMinimapa().fragmentos})`);
   // coleta: voar até o fragmento dá +1 ⭐, mostra o popup e ele some
@@ -1342,6 +1342,140 @@ if (teste) {
   elementos['btn-estatisticas'].click();
   ok(String(elementos['estat-fragmentos'].textContent) === String(totalFrag),
     `estat-fragmentos: ${elementos['estat-fragmentos'].textContent} (esperado ${totalFrag})`);
+  elementos['btn-estatisticas-voltar'].click();
+}
+
+// ---------- Correntes de Sonho: ar dourado que levanta e recarrega o turbo ----------
+// dados: 3 correntes por noite, +2 ⭐ na primeira vez em cada uma, raio 5u,
+// coluna y 2–20, empurrão de 26 u/s² e recarga do turbo em 1,2s (fora: 4s)
+ok(!!CORRENTES, 'config CORRENTES existe em sonhos.js');
+ok(!!CORRENTES && CORRENTES.quantidade === 3, `CORRENTES: quantidade=${CORRENTES && CORRENTES.quantidade} (esperado 3)`);
+ok(!!CORRENTES && CORRENTES.recompensa === 2, `CORRENTES: recompensa=${CORRENTES && CORRENTES.recompensa} ⭐ (esperado 2)`);
+ok(!!CORRENTES && CORRENTES.raio === 5, `CORRENTES: raio=${CORRENTES && CORRENTES.raio} (esperado 5)`);
+ok(!!CORRENTES && CORRENTES.altura.join(',') === '2,20', `CORRENTES: altura=${CORRENTES && CORRENTES.altura} (esperado 2,20)`);
+ok(!!CORRENTES && CORRENTES.elevacao === 26, `CORRENTES: elevação=${CORRENTES && CORRENTES.elevacao} u/s² (esperado 26)`);
+ok(!!CORRENTES && CORRENTES.recargaTurbo === 1.2, `CORRENTES: recarga do turbo=${CORRENTES && CORRENTES.recargaTurbo}s (esperado 1,2)`);
+ok(!!CORRENTES && CORRENTES.dwell === 600, `CORRENTES: dwell=${CORRENTES && CORRENTES.dwell}ms para pagar (esperado 600)`);
+ok(Save.padrao().estatisticas.correntes === 0, `save padrão: correntes zeradas (correntes=${Save.padrao().estatisticas.correntes})`);
+{
+  const chaveSave = 'entregadorSonhosSaveV2';
+  const brutoAtual = localStorage.getItem(chaveSave);
+  localStorage.setItem(chaveSave, JSON.stringify({ moedas: 41,
+    niveis: { mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1, ima: 1 }, noite: 2 }));
+  const antigo = Save.load();
+  ok(!!antigo && antigo.estatisticas.correntes === 0 && antigo.moedas === 41,
+    `migração: save antigo ganha correntes zeradas sem perder moedas (moedas=${antigo && antigo.moedas})`);
+  if (brutoAtual === null) localStorage.removeItem(chaveSave);
+  else localStorage.setItem(chaveSave, brutoAtual);
+}
+if (teste) {
+  // a noite começa com 3 correntes no céu, espalhadas e ao alcance do voo
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const c0 = teste.estadoCorrentes();
+  ok(!!c0 && c0.ativas === 3, `noite começa com 3 correntes (ativas=${c0 && c0.ativas})`);
+  ok(!!c0 && c0.aproveitadas === 0, `nenhuma corrente aproveitada no início (aproveitadas=${c0 && c0.aproveitadas})`);
+  ok(!!c0 && c0.posicoes.every(p => Math.abs(p.x) <= 55 && Math.abs(p.z) <= 38),
+    `correntes dentro dos limites do céu (x ±55, z ±38)`);
+  ok(!!c0 && c0.posicoes.every((p, i) => c0.posicoes.every((q, j) => i >= j || Math.hypot(p.x - q.x, p.z - q.z) > 10)),
+    `correntes espalhadas umas das outras (sem duas coladas)`);
+  // o minimapa mostra as 3 correntes como pontinhos dourados e o HUD mostra 0/3
+  ok(teste.estadoMinimapa().correntes === 3, `minimapa mostra as 3 correntes (correntes=${teste.estadoMinimapa().correntes})`);
+  ok(!!c0 && c0.hud === 'inline' && c0.hudTexto === '🌬️ 0/3',
+    `chip do HUD mostra 0/3 no início (hud=${c0 && c0.hud}, texto=${c0 && c0.hudTexto})`);
+  // entrar na corrente: depois de cavalgar 0,6s dentro dela, +2 ⭐,
+  // popup dourado e o chip vira 1/3 (só 2 frames não pagam — um
+  // teletransporte que caia na coluna não é uma cavalgada)
+  const moedasAntes = c0.moedas;
+  ok(teste.voarAteCorrente(), 'voarAteCorrente leva o jogador para dentro da corrente');
+  rodarFrames(2);
+  const cPre = teste.estadoCorrentes();
+  ok(!!cPre && cPre.aproveitadas === 0, `2 frames dentro não pagam ainda (aproveitadas=${cPre && cPre.aproveitadas})`);
+  rodarFrames(40);
+  const c1 = teste.estadoCorrentes();
+  ok(!!c1 && c1.dentro, 'jogador dentro da corrente após voar até ela');
+  ok(!!c1 && c1.aproveitadas === 1, `1 corrente aproveitada na noite (aproveitadas=${c1 && c1.aproveitadas})`);
+  ok(!!c1 && c1.moedas === moedasAntes + 2, `corrente vale +2 ⭐ (moedas ${moedasAntes} -> ${c1 && c1.moedas})`);
+  ok(!!c1 && c1.totalEstatisticas >= 1, `estatística de correntes soma (total=${c1 && c1.totalEstatisticas})`);
+  const pqC = teste.estadoPopup();
+  ok(!!pqC && pqC.ultimo && pqC.ultimo.texto === '+2 ⭐', `popup da corrente \"+2 ⭐\" (texto=${pqC && pqC.ultimo && pqC.ultimo.texto})`);
+  ok(!!pqC && pqC.ultimo && pqC.ultimo.classe === 'corrente', `popup da corrente tem classe corrente (classe=${pqC && pqC.ultimo && pqC.ultimo.classe})`);
+  ok(!!c1 && c1.hudTexto === '🌬️ 1/3', `chip do HUD vira 1/3 (texto=${c1 && c1.hudTexto})`);
+  // a corrente empurra o jogador para cima sem tocar em nada, e ficar
+  // dentro da mesma corrente não paga de novo
+  ok(teste.forcarCorrente(), 'forcarCorrente cria uma corrente nova no jogador');
+  const yAntes = teste.estadoCorrentes().jogador.y;
+  rodarFrames(30);
+  const cL = teste.estadoCorrentes();
+  ok(!!cL && cL.jogador.y > yAntes + 1, `corrente empurra para cima (y ${yAntes.toFixed(1)} -> ${cL && cL.jogador.y.toFixed(1)})`);
+  ok(!!cL && cL.jogador.y <= 20, `a subida para no teto do voo (y=${cL && cL.jogador.y.toFixed(1)}, teto 20)`);
+  ok(!!cL && cL.aproveitadas === 2, `a corrente nova pagou uma vez (aproveitadas=${cL && cL.aproveitadas})`);
+  rodarFrames(30);
+  const cL2 = teste.estadoCorrentes();
+  ok(!!cL2 && cL2.aproveitadas === 2, `ficar na mesma corrente não paga de novo (aproveitadas=${cL2 && cL2.aproveitadas})`);
+  // o turbo recarrega bem mais rápido dentro da corrente (1,2s) que fora (4s):
+  // com o mesmo número de frames, o ganho dentro é mais de 2x o ganho fora
+  teste.definirStamina(0.2);
+  rodarFrames(20);
+  const cS = teste.estadoCorrentes();
+  const ganhoDentro = cS.stamina - 0.2;
+  ok(!!cS && ganhoDentro > 0.2, `turbo recarrega dentro da corrente (ganho=${ganhoDentro.toFixed(2)} em 20 frames)`);
+  teste.limparCorrentes();
+  teste.definirStamina(0.2);
+  rodarFrames(20);
+  const cS2 = teste.estadoCorrentes();
+  const ganhoFora = cS2.stamina - 0.2;
+  ok(!!cS2 && ganhoDentro > ganhoFora * 2,
+    `dentro da corrente o turbo recarrega mais de 2x mais rápido (ganho dentro ${ganhoDentro.toFixed(2)} vs fora ${ganhoFora.toFixed(2)})`);
+  // a corrente congela com o jogo pausado (o jogador não sobe e a
+  // recompensa não é paga enquanto parado) e volta ao retomar
+  ok(teste.forcarCorrente(), 'forcarCorrente cria a corrente do teste de pausa');
+  const yPausa = teste.estadoCorrentes().jogador.y;
+  const apPausa = teste.estadoCorrentes().aproveitadas;
+  elementos['btn-pausa'].onclick();
+  rodarFrames(30);
+  const cP = teste.estadoCorrentes();
+  ok(!!cP && cP.jogador.y === yPausa, `jogador congelado na pausa (y ${yPausa} -> ${cP && cP.jogador.y})`);
+  ok(!!cP && cP.aproveitadas === apPausa, `recompensa congelada na pausa (aproveitadas=${cP && cP.aproveitadas})`);
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(40);
+  const cP2 = teste.estadoCorrentes();
+  ok(!!cP2 && cP2.jogador.y > yPausa, `corrente volta a empurrar após retomar (y ${yPausa} -> ${cP2 && cP2.jogador.y.toFixed(1)})`);
+  ok(!!cP2 && cP2.aproveitadas === apPausa + 1, `recompensa paga após retomar (aproveitadas ${apPausa} -> ${cP2 && cP2.aproveitadas})`);
+  // resumo do fim de noite conta as correntes; a noite nova zera o contador
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.voarAteCorrente();
+  rodarFrames(40);
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  ok(String(elementos['fim-detalhe'].textContent).includes('🌬️') && String(elementos['fim-detalhe'].textContent).includes('corrente'),
+    `resumo conta as correntes da noite (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
+  ok(teste.estadoCorrentes().ativas === 0, `correntes somem no fim da noite (ativas=${teste.estadoCorrentes().ativas})`);
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const cNovo = teste.estadoCorrentes();
+  ok(!!cNovo && cNovo.ativas === 3 && cNovo.aproveitadas === 0,
+    `noite nova: 3 correntes e contador zerado (ativas=${cNovo && cNovo.ativas}, aproveitadas=${cNovo && cNovo.aproveitadas})`);
+  // Noite Infinita: a corrente também soma +2 nos pontos da corrida
+  teste.iniciarInfinito();
+  rodarFrames(5);
+  const pAntes = teste.estadoInfinito().pontos;
+  teste.voarAteCorrente();
+  rodarFrames(40);
+  const iC = teste.estadoInfinito();
+  ok(!!iC && iC.pontos === pAntes + 2, `corrente na Infinita soma +2 nos pontos (pontos ${pAntes} -> ${iC && iC.pontos})`);
+  teste.forcarTempo(0.05);
+  rodarFrames(5);
+  ok(teste.estadoCorrentes().ativas === 0, 'correntes somem no fim da corrida infinita');
+  teste.novaNoite(1);
+  rodarFrames(3);
+  // estatísticas: a tela do menu mostra as correntes aproveitadas
+  const totalCorr = teste.estadoCorrentes().totalEstatisticas;
+  elementos['btn-estatisticas'].click();
+  ok(String(elementos['estat-correntes'].textContent) === String(totalCorr),
+    `estat-correntes: ${elementos['estat-correntes'].textContent} (esperado ${totalCorr})`);
   elementos['btn-estatisticas-voltar'].click();
 }
 
