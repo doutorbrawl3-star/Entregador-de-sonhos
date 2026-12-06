@@ -28,6 +28,7 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
 .popup-pontos.combo { font-size: 26px; color: #ffb02e; }
 .popup-pontos.estrela { color: #fff3b0; }
 .popup-pontos.fragmento { font-size: 18px; color: #aef3ff; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 12px rgba(127,231,255,.8); }
+.popup-pontos.corrente { font-size: 22px; color: #ffe9a8; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 14px rgba(255,217,122,.8); }
 @keyframes sobe-pontos { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 12% { opacity: 1; transform: translate(-50%, -70%) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1); } }
 
 #controles { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
@@ -73,6 +74,7 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
 #btn-pausa, #btn-foto { pointer-events: auto; width: 38px; height: 38px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); background: rgba(10,16,40,.55); color: #fff; font-size: 16px; cursor: pointer; margin-left: 6px; vertical-align: middle; }
 #hud-combo { color: #ffb02e; }
 #hud-bolha { color: #9fe8ff; }
+#hud-corrente { color: #ffd97a; }
 #hud-relampago { color: #ff8a5c; font-weight: 800; }
 #hud-vidas { color: #ff5a78; }
 /* Minimapa: janela redonda no canto superior direito, abaixo da linha
@@ -117,6 +119,7 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
       <span id="hud-entregas">🎁 0/3</span>
       <span id="hud-combo" style="display:none">🔥 x2</span>
       <span id="hud-bolha" style="display:none">🫧 x1</span>
+      <span id="hud-corrente" style="display:none">🌬️ 0/3</span>
       <span id="hud-relampago" style="display:none">⚡ 20s</span>
       <span id="hud-vidas" style="display:none">❤❤❤</span>
       <span id="hud-vento" style="display:none">💨</span>
@@ -148,7 +151,7 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
   <div id="tela-inicial" class="tela">
     <h1>🌙 Entregador de Sonhos <span class="tresd">3D</span></h1>
     <p class="sub">Voe pelo bairro 3D, carregue sonhos na <b>Agência</b> e entregue o sonho certo em cada casa antes do amanhecer. Fuja dos <b>Comedores de Pesadelos</b>! 🌠 Estrelas cadentes cruzam o céu de tempos em tempos — voe até elas e ganhe +10 ⭐!</p>
-    <p class="sub menor">📱 Celular: joystick voa · ▲▼ sobe/desce · ENTREGAR entrega<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>🗺️ Minimapa no canto superior direito mostra as casas com pedidos, a Agência e você!<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!<br>✨ Fragmentos de sonho brilham no céu — voe até eles para ganhar +1 ⭐ cada! O 🧲 Ímã de Sonhos na loja atrai os fragmentos de longe!</p>
+    <p class="sub menor">📱 Celular: joystick voa · ▲▼ sobe/desce · ENTREGAR entrega<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>🗺️ Minimapa no canto superior direito mostra as casas com pedidos, a Agência e você!<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!<br>✨ Fragmentos de sonho brilham no céu — voe até eles para ganhar +1 ⭐ cada! O 🧲 Ímã de Sonhos na loja atrai os fragmentos de longe!<br>🌬️ Correntes de sonho douradas sobem no céu — voe dentro delas para subir rápido, recarregar o turbo e ganhar +2 ⭐!</p>
     <button id="btn-jogar" class="btn-grande">▶ JOGAR</button>
     <button id="btn-continuar" class="btn-grande secundario" style="display:none">CONTINUAR</button>
     <button id="btn-infinito" class="btn-grande secundario" style="display:none">🌙 NOITE INFINITA</button>
@@ -170,6 +173,7 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
       <div class="estat-linha"><span>✦ Sonhos dourados</span><b id="estat-dourados">0</b></div>
       <div class="estat-linha"><span>⚡ Entregas relâmpago</span><b id="estat-relampagos">0</b></div>
       <div class="estat-linha"><span>✨ Fragmentos de sonho</span><b id="estat-fragmentos">0</b></div>
+      <div class="estat-linha"><span>🌬️ Correntes de sonho</span><b id="estat-correntes">0</b></div>
       <div class="estat-linha"><span>😱 Roubos de Comedor</span><b id="estat-roubos">0</b></div>
       <div class="estat-linha"><span>🌙 Melhor Noite Infinita</span><b id="estat-infinito">0 ⭐</b></div>
     </div>
@@ -311,6 +315,31 @@ const FRAGMENTOS = {
   respawn: [6000, 10000], cor: '#7fe7ff', altura: [5, 18],
 };
 
+// Correntes de Sonho: colunas douradas de ar ascendente no céu da
+// noite — voar dentro de uma empurra o jogador para cima e recarrega
+// o turbo bem mais rápido. Ideia da pesquisa de térmicas/updrafts em
+// jogos de voo (Windmancer: "See the air — gold where air rises";
+// Aether Wings: updrafts dão um impulso suave se você escolher bem o
+// caminho; Steady Wings: ler o céu antes dele chegar): a corrente
+// cria uma decisão de rota no meio do voo — vale a pena desviar para
+// pegar carona no ar? quantidade = colunas por noite · recompensa = ⭐
+// na primeira vez em cada corrente na noite (entrar de novo na mesma
+// não paga de novo, mas o empurrão e a recarga continuam valendo) ·
+// raio = distância horizontal do centro para estar "dentro" ·
+// altura = faixa vertical da coluna (2–20 cobre o voo todo) ·
+// elevacao = aceleração para cima dentro da corrente (u/s²) ·
+// recargaTurbo = segundos para encher o turbo dentro da corrente
+// (fora dela são 4s) · pontos = partículas douradas subindo na coluna ·
+// dwell = ms dentro da mesma corrente para a recompensa pagar: a
+// corrente se cavalga, não se atravessa — um voo reto a 13,5 u/s leva
+// 0,74s para cruzar os 10u de diâmetro, então 0,6s paga o cruzamento
+// normal sem pagar um teletransporte que caia dentro da coluna.
+const CORRENTES = {
+  quantidade: 3, recompensa: 2, raio: 5,
+  altura: [2, 20], elevacao: 26, recargaTurbo: 1.2,
+  cor: '#ffd97a', pontos: 12, dwell: 600,
+};
+
 const MINIMAPA = {
   tamanho: 132, metadeX: 76, metadeZ: 54,
   fundo: 'rgba(10, 16, 48, 0.72)', borda: '#8a7fd0',
@@ -443,7 +472,7 @@ const Save = (() => {
     infinitoDesbloqueado: false, // Noite Infinita libera ao completar as 4 noites
     estrelasTotal: 0,
     // estatísticas da tela de estatísticas do menu (zeram com "apagar save")
-    estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0 },
+    estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0 },
     // desafio diário: null até o primeiro acesso sortear o de hoje
     desafio: null,
     // Asas de Sonho: asas compradas na loja e a equipada no voo
@@ -460,7 +489,7 @@ const Save = (() => {
     const out = Object.assign(base, salvo || {});
     out.niveis = Object.assign({ mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1, ima: 1 }, (salvo && salvo.niveis) || {});
     // saves antigos não têm estatísticas: completam com zeros
-    out.estatisticas = Object.assign({ entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0 }, (salvo && salvo.estatisticas) || {});
+    out.estatisticas = Object.assign({ entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0 }, (salvo && salvo.estatisticas) || {});
     // saves antigos não têm o desbloqueio da Noite Infinita: começa bloqueada
     if (typeof out.infinitoDesbloqueado !== 'boolean') out.infinitoDesbloqueado = false;
     // saves antigos não têm o desafio diário: começa sem desafio (o primeiro acesso sorteia o de hoje)
@@ -992,6 +1021,9 @@ document.addEventListener('DOMContentLoaded', () => {
       fragmento(passo = 0) { if (!ctx || !cfg.sons) { ultimoFatorFragmento = Math.pow(2, Math.min(Math.max(passo, 0), 12) / 12); return; } const t = ctx.currentTime; const f = Math.pow(2, Math.min(Math.max(passo, 0), 12) / 12); ultimoFatorFragmento = f; nota(1046.5 * f, t, 0.35, 'sine', 0.09); nota(1568 * f, t + 0.04, 0.3, 'sine', 0.06); },
       // último fator de tom do fragmento (1 = tom base; só para o teste)
       fatorFragmento() { return ultimoFatorFragmento; },
+      // corrente de sonho aproveitada: sino quente e ascendente — o ar
+      // te levanta e o jogo te paga por ter lido o céu
+      corrente() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [523.3, 784, 1046.5].forEach((f, i) => nota(f, t + i * 0.09, 0.55, 'triangle', 0.1)); },
       // sonho dourado: arpejo ascendente mais alto e brilhante que a entrega normal
       dourado() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [1046.5, 1318.5, 1568, 2093].forEach((f, i) => nota(f, t + i * 0.08, 0.7, 'triangle', 0.12)); },
       // estrela cadente surgindo: dois sinos agudos e suaves — chamam a atenção para o céu
@@ -1050,6 +1082,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // que faz o som subir de tom (janela de 0,8s entre coletas).
   let fragmentos3d = [], fragmentosNoite = 0, proximoFragmentoEm = 0;
   let ultimoFragmentoEm = 0, passosFragmento = 0;
+  // Correntes de Sonho: colunas douradas de ar ascendente — voar
+  // dentro empurra para cima e recarrega o turbo. correntes3d = as
+  // ativas na cena (com pontos dourados que sobem em espiral e a
+  // bandeira usada = se a recompensa desta noite já foi paga);
+  // correntesNoite = quantas foram aproveitadas nesta noite (para o
+  // chip do HUD e o resumo do fim de noite).
+  let correntes3d = [], correntesNoite = 0;
   // Noite Infinita: modo sem fim desbloqueado ao completar as 4 noites.
   // modoInfinito = corrida em andamento; ondaInfinita = onda atual (1, 2, ...);
   // vidasInfinito = ❤ restantes (cada roubo tira 1); pontosInfinito e
@@ -1539,6 +1578,7 @@ document.addEventListener('DOMContentLoaded', () => {
       comedores: minimapaUltimo ? minimapaUltimo.comedores : 0,
       estrela: minimapaUltimo ? minimapaUltimo.estrela : false,
       fragmentos: minimapaUltimo ? minimapaUltimo.fragmentos : 0,
+      correntes: minimapaUltimo ? minimapaUltimo.correntes : 0,
       dourado: minimapaUltimo ? minimapaUltimo.dourado : false,
       relampago: minimapaUltimo ? minimapaUltimo.relampago : false,
       rumo,
@@ -1599,6 +1639,43 @@ document.addEventListener('DOMContentLoaded', () => {
       player.position.copy(fragmentos3d[0].grupo.position);
       return true;
     },
+    // Correntes de Sonho: estado, voar até a primeira e forçar uma
+    // corrente no jogador (só para o teste). definirStamina zera o
+    // turbo para o teste medir a recarga dentro da corrente.
+    estadoCorrentes: () => ({
+      ativas: correntes3d.length,
+      aproveitadas: correntesNoite,
+      totalEstatisticas: save.estatisticas.correntes,
+      moedas: save.moedas,
+      moedasNoite,
+      stamina,
+      dentro: !!correnteSobJogador(),
+      jogador: player ? { x: player.position.x, y: player.position.y, z: player.position.z } : null,
+      primeira: correntes3d.length
+        ? { x: correntes3d[0].grupo.position.x, z: correntes3d[0].grupo.position.z, usada: correntes3d[0].usada }
+        : null,
+      posicoes: correntes3d.map(c => ({ x: c.grupo.position.x, z: c.grupo.position.z, usada: c.usada })),
+      hud: document.getElementById('hud-corrente').style.display,
+      hudTexto: document.getElementById('hud-corrente').textContent,
+    }),
+    voarAteCorrente: () => {
+      if (!correntes3d.length) return false;
+      player.position.set(correntes3d[0].grupo.position.x, 10, correntes3d[0].grupo.position.z);
+      vel.set(0, 0, 0);
+      return true;
+    },
+    forcarCorrente: () => {
+      esconderCorrentes();
+      const c = nascerCorrente();
+      if (!c) return false;
+      c.grupo.position.set(player.position.x, 0, player.position.z);
+      // altura determinística para o teste medir a subida: y=10, no meio da coluna
+      player.position.y = 10;
+      vel.set(0, 0, 0);
+      return true;
+    },
+    limparCorrentes: () => { esconderCorrentes(); return true; },
+    definirStamina: v => { stamina = v; return stamina; },
     definirIma: nv => { save.niveis.ima = nv; Save.save(save); return save.niveis.ima; },
     comprarIma: () => {
       const nv = save.niveis.ima;
@@ -2346,7 +2423,11 @@ document.addEventListener('DOMContentLoaded', () => {
   // 20). Não nasce colado no jogador — um fragmento que aparece em cima
   // dele seria uma coleta grátis sem voar — nem colado noutro fragmento,
   // para os 8 ficarem espalhados pelo céu (e uma coleta nunca levar dois
-  // de uma vez sem querer).
+  // de uma vez sem querer). Também não nasce colado na Agência: a noite
+  // começa com o jogador teletransportado para lá, e um fragmento em
+  // cima do ponto de partida seria outra coleta grátis (os fragmentos
+  // nascem antes do teletransporte, quando o jogador ainda está onde a
+  // noite anterior terminou).
   function nascerFragmento() {
     if (fragmentos3d.length >= FRAGMENTOS.quantidade) return null;
     let x = 0, y = 0, z = 0;
@@ -2357,7 +2438,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const pos = new THREE.Vector3(x, y, z);
       const longeDoJogador = !player || player.position.distanceTo(pos) > 8;
       const longeDosOutros = fragmentos3d.every(f => f.grupo.position.distanceTo(pos) > 6);
-      if (longeDoJogador && longeDosOutros) break;
+      const longeDaAgencia = !agenciaPos || Math.hypot(agenciaPos.x - x, agenciaPos.z - z) > 10;
+      if (longeDoJogador && longeDosOutros && longeDaAgencia) break;
     }
     const visual = criarFragmento();
     visual.grupo.position.set(x, y, z);
@@ -2443,6 +2525,139 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // ================= CORRENTES DE SONHO =================
+  // Cria o visual de uma corrente: um cilindro translúcido dourado
+  // (o "tubo" de ar) com partículas que sobem em espiral dentro dele —
+  // dá para ver de longe no céu escuro, como o ar dourado do Windmancer.
+  function criarCorrente() {
+    const g = new THREE.Group();
+    const h = CORRENTES.altura[1] - CORRENTES.altura[0];
+    const tubo = new THREE.Mesh(
+      new THREE.CylinderGeometry(CORRENTES.raio, CORRENTES.raio, h, 20, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xffd97a, transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false }));
+    tubo.position.y = (CORRENTES.altura[0] + CORRENTES.altura[1]) / 2;
+    g.add(tubo);
+    const pontos = [];
+    for (let i = 0; i < CORRENTES.pontos; i++) {
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 6),
+        new THREE.MeshBasicMaterial({ color: 0xffe9a8 }));
+      // espiral: cada partícula nasce numa altura e num ângulo diferentes
+      const ang = (i / CORRENTES.pontos) * Math.PI * 2;
+      const raioP = 1.2 + (i % 3) * 1.1;
+      p.position.set(Math.cos(ang) * raioP,
+        CORRENTES.altura[0] + (i / CORRENTES.pontos) * h,
+        Math.sin(ang) * raioP);
+      p.userData.ang = ang; p.userData.raio = raioP;
+      g.add(p);
+      pontos.push(p);
+    }
+    scene.add(g);
+    return { grupo: g, tubo, pontos, fase: Math.random() * Math.PI * 2 };
+  }
+
+  // Faz uma corrente nascer num ponto aleatório do céu, longe do
+  // jogador (não pode ser um presente grátis) e longe das outras
+  // correntes (as 3 ficam espalhadas pelo bairro, para o jogador ter
+  // que escolher a rota). Também nunca nasce em cima da Agência nem
+  // de uma janela de entrega: esses são os pontos onde o jogador
+  // para para recarregar e entregar — uma corrente ali pagaria ⭐ sem
+  // o jogador ter voado até ela. A coluna cobre o voo todo (y 2–20),
+  // então sempre dá para entrar nela — basta voar até o tubo dourado.
+  function nascerCorrente() {
+    if (correntes3d.length >= CORRENTES.quantidade) return null;
+    let x = 0, z = 0;
+    for (let t = 0; t < 8; t++) {
+      x = (Math.random() * 2 - 1) * 55;
+      z = (Math.random() * 2 - 1) * 38;
+      const longeDoJogador = !player || Math.hypot(player.position.x - x, player.position.z - z) > 12;
+      const longeDasOutras = correntes3d.every(c =>
+        Math.hypot(c.grupo.position.x - x, c.grupo.position.z - z) > 16);
+      const longeDaAgencia = !agenciaPos || Math.hypot(agenciaPos.x - x, agenciaPos.z - z) > 12;
+      const longeDasJanelas = casas3d.every(c =>
+        !c.janelaPos || Math.hypot(c.janelaPos.x - x, c.janelaPos.z - z) > 9);
+      if (longeDoJogador && longeDasOutras && longeDaAgencia && longeDasJanelas) break;
+    }
+    const visual = criarCorrente();
+    visual.grupo.position.set(x, 0, z);
+    const c = { grupo: visual.grupo, tubo: visual.tubo, pontos: visual.pontos, fase: visual.fase, usada: false, dentroDesde: 0 };
+    correntes3d.push(c);
+    return c;
+  }
+
+  // Esconde todas as correntes (fim de noite, menu, nova noite). Sem
+  // correntes ativas, não faz nada.
+  function esconderCorrentes() {
+    correntes3d.forEach(c => scene.remove(c.grupo));
+    correntes3d = [];
+  }
+
+  // A corrente em que o jogador está voando agora (null = fora de
+  // todas): distância horizontal do centro menor que o raio e altura
+  // dentro da coluna. Usada pelo voo (empurrão + recarga do turbo) e
+  // pela recompensa (primeira vez em cada corrente na noite).
+  function correnteSobJogador() {
+    if (!player) return null;
+    for (const c of correntes3d) {
+      const dx = player.position.x - c.grupo.position.x;
+      const dz = player.position.z - c.grupo.position.z;
+      // +0,5 no topo: a flutuação idle empurra o jogador um fio acima
+      // do teto do voo (y=20) — no topo da coluna ele continua dentro
+      // dela, senão a recarga e o relógio da cavalgada piscariam
+      if (Math.hypot(dx, dz) < CORRENTES.raio
+        && player.position.y >= CORRENTES.altura[0]
+        && player.position.y <= CORRENTES.altura[1] + 0.5) return c;
+    }
+    return null;
+  }
+
+  // Primeira vez nesta corrente na noite: +2 ⭐ (na Noite Infinita
+  // também soma nos pontos da corrida), popup dourado, sino ascendente
+  // e mensagem — ler o céu e desviar a rota merece ser pago. Entrar
+  // de novo na mesma corrente não paga de novo, mas o empurrão e a
+  // recarga do turbo continuam valendo.
+  function aproveitarCorrente(c, agora) {
+    if (c.usada) return;
+    c.usada = true;
+    const ganho = CORRENTES.recompensa;
+    moedasNoite += ganho; save.moedas += ganho;
+    if (modoInfinito) pontosInfinito += ganho;
+    correntesNoite++;
+    save.estatisticas.correntes++;
+    explosaoMagica(new THREE.Vector3(c.grupo.position.x, player.position.y + 1, c.grupo.position.z), 0xffd97a, 14, 4);
+    mostrarPopupPontos(`+${ganho} ⭐`, new THREE.Vector3(c.grupo.position.x, player.position.y + 1, c.grupo.position.z), 'corrente');
+    Audio3.corrente();
+    if (navigator.vibrate) navigator.vibrate(20);
+    msg(`🌬️ Corrente de sonho! +${ganho} ⭐`);
+    Save.save(save);
+    atualizarHUD();
+  }
+
+  // Anima as correntes (as partículas sobem em espiral e o tubo pulsa
+  // devagar) e paga a primeira entrada em cada uma — mas só depois que
+  // o jogador cavalga a corrente por CORRENTES.dwell ms seguidos dentro
+  // dela: a térmica se aproveita ficando nela, não só atravessando. O
+  // relógio zera ao sair da coluna. Só roda com o jogo em andamento —
+  // na pausa e no modo foto as correntes congelam junto com o resto
+  // (o guarda !jogando cobre o fim de noite que acontece no meio do
+  // mesmo frame do loop).
+  function atualizarCorrentes(dt, agora) {
+    if (!jogando) return;
+    const t = agora / 1000;
+    for (const c of correntes3d) {
+      c.grupo.rotation.y += dt * 0.3; // a espiral gira devagar
+      c.tubo.material.opacity = 0.06 + Math.sin(t * 2 + c.fase) * 0.025;
+      for (const p of c.pontos) {
+        p.position.y += 3.5 * dt; // a poeira dourada sobe sem parar
+        if (p.position.y > CORRENTES.altura[1]) p.position.y = CORRENTES.altura[0];
+      }
+    }
+    const c = correnteSobJogador();
+    for (const o of correntes3d) if (o !== c) o.dentroDesde = 0;
+    if (!c) return;
+    if (!c.dentroDesde) { c.dentroDesde = agora; return; }
+    if (!c.usada && agora - c.dentroDesde >= CORRENTES.dwell) aproveitarCorrente(c, agora);
+  }
+
   // ================= TELAS / HUD =================
   const $ = id => document.getElementById(id);
   function mostrar(id) {
@@ -2507,6 +2722,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (hb) {
       hb.style.display = bolhasRestantes > 0 ? 'inline' : 'none';
       if (bolhasRestantes > 0) hb.textContent = '🫧 x' + bolhasRestantes;
+    }
+    // as Correntes de Sonho aparecem no HUD com quantas já foram
+    // aproveitadas nesta noite — o chip ensina que há 3 para pegar
+    const hcorr = $('hud-corrente');
+    if (hcorr) {
+      hcorr.style.display = correntes3d.length ? 'inline' : 'none';
+      if (correntes3d.length) hcorr.textContent = `🌬️ ${correntesNoite}/${CORRENTES.quantidade}`;
     }
     $('hud-mochila').textContent = 'Mochila: ' + (mochila.length
       // o sonho dourado carregado aparece com ✦ na mochila
@@ -2588,6 +2810,14 @@ document.addEventListener('DOMContentLoaded', () => {
       g.fillStyle = FRAGMENTOS.cor;
       g.beginPath(); g.arc(px(f.grupo.position.x), py(f.grupo.position.z), 2, 0, Math.PI * 2); g.fill();
     }
+    // correntes de sonho: pontinhos dourados no céu do mapa — mostram
+    // onde está o ar que levanta e recarrega o turbo
+    let correntes = 0;
+    for (const c of correntes3d) {
+      correntes++;
+      g.fillStyle = CORRENTES.cor;
+      g.beginPath(); g.arc(px(c.grupo.position.x), py(c.grupo.position.z), 3, 0, Math.PI * 2); g.fill();
+    }
     // jogador: seta branca que gira com o rumo (PI - rumo leva o
     // triângulo, desenhado para cima, para a direção do voo no mapa)
     const jx = px(player.position.x), jy = py(player.position.z);
@@ -2604,7 +2834,7 @@ document.addEventListener('DOMContentLoaded', () => {
     g.beginPath(); g.arc(c, c, c - 1, 0, Math.PI * 2); g.stroke();
     g.fillStyle = '#ffffff'; g.font = 'bold 11px system-ui, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('N', c, 11);
-    minimapaUltimo = { jogador: { x: Math.round(jx), y: Math.round(jy) }, casas: casas3d.length, pedidos, comedores, estrela, dourado, relampago, fragmentos };
+    minimapaUltimo = { jogador: { x: Math.round(jx), y: Math.round(jy) }, casas: casas3d.length, pedidos, comedores, estrela, dourado, relampago, fragmentos, correntes };
   }
 
   // Liga/desliga só o canvas do minimapa (o #hud continua aparecendo)
@@ -2712,6 +2942,9 @@ document.addEventListener('DOMContentLoaded', () => {
     esconderFragmentos(); // noite nova começa com o céu limpo de fragmentos
     fragmentosNoite = 0; // o contador de fragmentos coletados é por noite
     for (let i = 0; i < FRAGMENTOS.quantidade; i++) nascerFragmento();
+    esconderCorrentes(); // noite nova começa com o céu limpo de correntes
+    correntesNoite = 0; // o contador de correntes é por noite
+    for (let i = 0; i < CORRENTES.quantidade; i++) nascerCorrente();
     agendarEstrelaCadente(true); // a primeira estrela vem depois de 18–35s
     limparRelampago(); // noite nova começa sem pedido relâmpago
     inicioNoite = performance.now();
@@ -2950,6 +3183,7 @@ document.addEventListener('DOMContentLoaded', () => {
     modoInfinito = false; fimInfinito = false; // sair limpa o modo infinito
     esconderEstrelaCadente(); // a estrela não fica no céu do menu
     esconderFragmentos(); // os fragmentos não ficam no céu do menu
+    esconderCorrentes(); // as correntes não ficam no céu do menu
     limparRelampago(); // o relâmpago não fica no menu
     configurarChuva(0); Audio3.chuva(0);
     ventoAtual = { x: 0, z: 0 };
@@ -2966,6 +3200,7 @@ document.addEventListener('DOMContentLoaded', () => {
     jogando = false;
     esconderEstrelaCadente(); // a noite acabou: a estrela sai do céu
     esconderFragmentos(); // a noite acabou: os fragmentos saem do céu
+    esconderCorrentes(); // a noite acabou: as correntes saem do céu
     limparRelampago(); // a noite acabou: o relâmpago expira junto
     Audio3.vento(0);
     Audio3.chuva(0);
@@ -3002,10 +3237,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const textoEstrela = estrelasCadentes > 0 ? ` · 🌠 ${estrelasCadentes} estrela${estrelasCadentes > 1 ? 's' : ''} cadente${estrelasCadentes > 1 ? 's' : ''}` : '';
       // fragmentos de sonho coletados nesta noite entram no resumo
       const textoFragmento = fragmentosNoite > 0 ? ` · ✨ ${fragmentosNoite} fragmento${fragmentosNoite > 1 ? 's' : ''} de sonho` : '';
+      // correntes de sonho aproveitadas nesta noite entram no resumo
+      const textoCorrente = correntesNoite > 0 ? ` · 🌬️ ${correntesNoite} corrente${correntesNoite > 1 ? 's' : ''} de sonho` : '';
       Save.save(save);
       Audio3.vitoria();
       $('fim-titulo').textContent = `Noite ${noiteAtual} completa!`;
-      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoDesbloqueio}${textoDesafio}`;
+      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoDesbloqueio}${textoDesafio}`;
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
     } else {
       Save.save(save);
@@ -3026,6 +3263,7 @@ document.addEventListener('DOMContentLoaded', () => {
     fimInfinito = true;
     esconderEstrelaCadente(); // a corrida acabou: a estrela sai do céu
     esconderFragmentos(); // a corrida acabou: os fragmentos saem do céu
+    esconderCorrentes(); // a corrida acabou: as correntes saem do céu
     limparRelampago(); // a corrida acabou: o relâmpago expira junto
     Audio3.vento(0);
     Audio3.chuva(0);
@@ -3039,7 +3277,8 @@ document.addEventListener('DOMContentLoaded', () => {
       : 'Os Comedores te pegaram 3 vezes...';
     const textoEstrelaInf = estrelasCadentes > 0 ? ` · 🌠 ${estrelasCadentes}` : '';
     const textoFragmentoInf = fragmentosNoite > 0 ? ` · ✨ ${fragmentosNoite}` : '';
-    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}`
+    const textoCorrenteInf = correntesNoite > 0 ? ` · 🌬️ ${correntesNoite}` : '';
+    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}`
       + (recorde ? ' — NOVO RECORDE! 🌙' : ` · recorde: ${save.estatisticas.melhorInfinito} ⭐`);
     $('btn-fim-acao').textContent = '🌙 DE NOVO';
     $('btn-fim-menu').style.display = 'block';
@@ -3225,14 +3464,21 @@ document.addEventListener('DOMContentLoaded', () => {
       let iy = (teclas.KeyR || botoesVoo.cima ? 1 : 0) - (teclas.KeyF || botoesVoo.baixo ? 1 : 0);
 
       let velMax = 13.5 * LOJA.asa.valor(save.niveis.asa);
+      // Corrente de Sonho: dentro do tubo dourado o turbo recarrega
+      // quase 3x mais rápido — a corrente é o "posto" do céu
+      const correnteAtual = correnteSobJogador();
       const querTurbo = (botoesVoo.turbo || teclas.ShiftLeft || teclas.ShiftRight) && desejo.length() > 0.1;
       if (querTurbo && stamina > 0.02) { velMax *= 1.7; stamina = Math.max(0, stamina - dt / 1.8); }
-      else stamina = Math.min(1, stamina + dt / 4);
+      else stamina = Math.min(1, stamina + dt / (correnteAtual ? CORRENTES.recargaTurbo : 4));
       const tf = document.getElementById('turbo-fill'); if (tf) tf.style.width = (stamina * 100) + '%';
       const aceleracao = 30;
       vel.x += desejo.x * aceleracao * dt;
       vel.z += desejo.z * aceleracao * dt;
       vel.y += iy * aceleracao * 0.8 * dt;
+      // a Corrente de Sonho empurra o jogador para cima enquanto ele
+      // estiver dentro do tubo — o arrasto abaixo limita a subida, e o
+      // teto do voo (y=20) segura o resto
+      if (correnteAtual) vel.y += CORRENTES.elevacao * dt;
       // vento da noite empurra o voo de lado (o arrasto abaixo limita a deriva)
       vel.x += ventoAtual.x * dt;
       vel.z += ventoAtual.z * dt;
@@ -3289,6 +3535,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // --- fragmentos de sonho: flutuam, são atraídos pelo ímã e coletados ---
       atualizarFragmentos(dt, agora);
+
+      // --- correntes de sonho: empurram para cima, recarregam o turbo e pagam +2 ⭐ ---
+      atualizarCorrentes(dt, agora);
 
       // --- rastros de sonho: poeira brilhante atrás do jogador no voo ---
       soltarRastro(agora, t);
@@ -3437,6 +3686,7 @@ document.addEventListener('DOMContentLoaded', () => {
       $('estat-dourados').textContent = e.dourados;
       $('estat-relampagos').textContent = e.relampagos || 0;
       $('estat-fragmentos').textContent = e.fragmentos || 0;
+      $('estat-correntes').textContent = e.correntes || 0;
       $('estat-roubos').textContent = e.roubos;
       $('estat-infinito').textContent = e.melhorInfinito + ' ⭐';
       mostrar('tela-estatisticas');
