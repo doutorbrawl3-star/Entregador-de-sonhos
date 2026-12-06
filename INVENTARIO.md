@@ -6,18 +6,23 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 ## Arquitetura do código (arquivos)
 - `index.html` (~180 linhas): telas, HUD, controles, minimapa.
 - `style.css` (~135 linhas): tema noturno, botões, painéis, HUD.
-- `js/sonhos.js` (~403 linhas): dados — 7 tipos de sonho, noites, loja, asas,
+- `js/sonhos.js` (~449 linhas): dados — 7 tipos de sonho, noites, loja, asas,
   rastros, relâmpago, dourado, lua cheia, estrela cadente, fragmentos,
-  correntes, anéis, nuvens, vagalume, minimapa, infinito, oficina.
-- `js/jogo.js` (~3.920 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
+  correntes, anéis, nuvens, vagalume, minimapa, infinito, oficina, visual.
+- `js/jogo.js` (~4.243 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
 - `js/loja.js` (~173 linhas): compras e equipamentos.
 - `js/save.js` (~125 linhas): save com migração de versões antigas.
 - `js/album.js` (~55 linhas): Álbum de Sonhos.
 - `js/desafio.js` (~145 linhas): Desafio Diário (sorteio por data).
 - `js/oficina.js` (~115 linhas): Oficina de Sonhos (níveis e lapidação).
-- `teste-fumaca.js` (~2.370 linhas): 759 verificações de lógica em Node.
+- `teste-fumaca.js` (~2.583 linhas): 826 verificações de lógica em Node.
 
 ## Sistemas e mecânicas
+- Céu e luz: tone mapping ACES (exposição 1.15), céu em gradiente com domo
+  (3 paradas por modo: noite, lua cheia, alvorada), lua com crateras e halo
+  em sprite, estrelas em 2 camadas que cintilam, janelas com variação de
+  luz (20 acesas, 6 mornas, 6 apagadas), poças de luz sob os postes,
+  névoa na cor do horizonte, luz hemisfério base 0.65.
 - Campanha: 4 noites (3, 5, 6 e 8 entregas), timer por noite, estrelas por tempo.
 - Noite Infinita: ondas de 8 entregas, 3 vidas, dificuldade crescente, recorde.
 - Sonhos: 7 tipos + Dourado (50%/noite, triplo) + Relâmpago (20s, +5 ⭐).
