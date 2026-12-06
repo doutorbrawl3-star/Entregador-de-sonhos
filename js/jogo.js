@@ -84,6 +84,9 @@
       // corrente de sonho aproveitada: sino quente e ascendente — o ar
       // te levanta e o jogo te paga por ter lido o céu
       corrente() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [523.3, 784, 1046.5].forEach((f, i) => nota(f, t + i * 0.09, 0.55, 'triangle', 0.1)); },
+      // fuga na névoa: duas notas suaves e descendentes — o Comedor
+      // perdeu seu rastro e o perigo passou (tom calmo, como o aviso)
+      nevoa() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(784, t, 0.3, 'sine', 0.07); nota(587.3, t + 0.16, 0.45, 'sine', 0.07); },
       // sonho dourado: arpejo ascendente mais alto e brilhante que a entrega normal
       dourado() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [1046.5, 1318.5, 1568, 2093].forEach((f, i) => nota(f, t + i * 0.08, 0.7, 'triangle', 0.12)); },
       // estrela cadente surgindo: dois sinos agudos e suaves — chamam a atenção para o céu
@@ -152,6 +155,12 @@
   // correntesNoite = quantas foram aproveitadas nesta noite (para o
   // chip do HUD e o resumo do fim de noite).
   let correntes3d = [], correntesNoite = 0;
+  // Nuvens de Névoa: nuvens fofas no céu onde o jogador se esconde dos
+  // Comedores. nevoas3d = as ativas na cena (com os puffs que formam a
+  // nuvem); nuvensNoite = fugas nesta noite (para o resumo do fim de
+  // noite); nuvemFugaContada = a fuga deste esconderijo já contou (um
+  // esconderijo vale 1 fuga, mesmo que 2 Comedores percam o rastro).
+  let nevoas3d = [], nuvensNoite = 0, nuvemFugaContada = false;
   // Noite Infinita: modo sem fim desbloqueado ao completar as 4 noites.
   // modoInfinito = corrida em andamento; ondaInfinita = onda atual (1, 2, ...);
   // vidasInfinito = ❤ restantes (cada roubo tira 1); pontosInfinito e
@@ -645,6 +654,7 @@
       estrela: minimapaUltimo ? minimapaUltimo.estrela : false,
       fragmentos: minimapaUltimo ? minimapaUltimo.fragmentos : 0,
       correntes: minimapaUltimo ? minimapaUltimo.correntes : 0,
+      nuvens: minimapaUltimo ? minimapaUltimo.nuvens : 0,
       dourado: minimapaUltimo ? minimapaUltimo.dourado : false,
       relampago: minimapaUltimo ? minimapaUltimo.relampago : false,
       rumo,
@@ -742,6 +752,40 @@
     },
     limparCorrentes: () => { esconderCorrentes(); return true; },
     definirStamina: v => { stamina = v; return stamina; },
+    // Nuvens de Névoa: estado, voar até a primeira e forçar uma nuvem
+    // no jogador (só para o teste). comedores traz o estado de cada
+    // Comedor (perseguindo ou patrulhando) para o teste confirmar que
+    // a perseguição quebra dentro da nuvem.
+    estadoNuvens: () => ({
+      ativas: nevoas3d.length,
+      dentro: !!nuvemSobJogador(),
+      fugas: nuvensNoite,
+      totalEstatisticas: save.estatisticas.nuvens,
+      jogador: player ? { x: player.position.x, y: player.position.y, z: player.position.z } : null,
+      primeira: nevoas3d.length
+        ? { x: nevoas3d[0].grupo.position.x, y: nevoas3d[0].grupo.position.y, z: nevoas3d[0].grupo.position.z }
+        : null,
+      posicoes: nevoas3d.map(n => ({ x: n.grupo.position.x, y: n.grupo.position.y, z: n.grupo.position.z })),
+      hud: document.getElementById('hud-nuvem').style.display,
+      comedores: comedores3d.map(c => ({
+        perseguindo: c.perseguindo,
+        x: c.grupo.position.x, y: c.grupo.position.y, z: c.grupo.position.z,
+      })),
+    }),
+    voarAteNuvem: () => {
+      if (!nevoas3d.length) return false;
+      player.position.copy(nevoas3d[0].grupo.position);
+      vel.set(0, 0, 0);
+      return true;
+    },
+    forcarNuvem: () => {
+      esconderNevoas();
+      const n = nascerNevoa();
+      if (!n) return false;
+      n.grupo.position.copy(player.position);
+      return true;
+    },
+    limparNuvens: () => { esconderNevoas(); return true; },
     definirIma: nv => { save.niveis.ima = nv; Save.save(save); return save.niveis.ima; },
     comprarIma: () => {
       const nv = save.niveis.ima;
@@ -1211,6 +1255,9 @@
       grupo: g, asasC, corpoMat, sinal, velPatrulha: 5.5,
       alvo: new THREE.Vector3((Math.random() - 0.5) * 80, 7 + Math.random() * 5, (Math.random() - 0.5) * 50),
       perseguindo: false, rugiuEm: 0, fase: Math.random() * 6,
+      // Nuvens de Névoa: onde o Comedor viu o jogador pela última vez
+      // (null = não está procurando) e quando começou a procurar
+      ultimoVisto: null, perdeuDesde: 0,
     };
   }
 
@@ -1748,6 +1795,121 @@
     if (!c.usada && agora - c.dentroDesde >= CORRENTES.dwell) aproveitarCorrente(c, agora);
   }
 
+  // ================= NUVENS DE NÉVOA =================
+  // Nuvens fofas no céu onde o jogador se esconde dos Comedores: dentro
+  // de uma nuvem ele fica invisível — um Comedor em patrulha não começa
+  // perseguição e um perseguidor perde o rastro (vai até onde viu o
+  // jogador pela última vez e desiste). A nuvem é um grupo de esferas
+  // translúcidas branco-azuladas que pulsam devagar — dá para ver de
+  // longe no céu escuro, como um algodão brilhando na noite.
+  function criarNevoa() {
+    const g = new THREE.Group();
+    const puffs = [];
+    // 6 puffs formam a nuvem: um maior no meio e os outros ao redor,
+    // achatados na vertical para parecer uma nuvem de verdade
+    const posicoes = [
+      [0, 0, 0, 3.1], [3.2, -0.4, 0.6, 2.4], [-3.1, -0.3, -0.5, 2.5],
+      [1.2, 0.9, -1.8, 2.2], [-1.4, 0.8, 1.9, 2.2], [0.4, -0.9, 1.4, 2],
+    ];
+    for (const [x, y, z, r] of posicoes) {
+      const baseOp = 0.14 + Math.random() * 0.06;
+      const p = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0xdfe9ff, transparent: true, opacity: baseOp, depthWrite: false }));
+      p.position.set(x, y, z);
+      p.scale.y = 0.62; // nuvem achatada, não bola
+      p.userData.baseOp = baseOp; p.userData.fase = Math.random() * Math.PI * 2;
+      g.add(p);
+      puffs.push(p);
+    }
+    scene.add(g);
+    return { grupo: g, puffs, fase: Math.random() * Math.PI * 2 };
+  }
+
+  // Faz uma nuvem nascer num ponto aleatório do céu, longe do jogador
+  // (não pode ser um esconderijo grátis no nascimento) e longe das outras
+  // nuvens (as 3 ficam espalhadas pelo bairro). Também nunca nasce em
+  // cima da Agência nem de uma janela de entrega: esses são os pontos
+  // onde o jogador para para recarregar e entregar — uma nuvem ali
+  // esconderia o jogador sem ele ter voado até ela. O centro fica a
+  // y 10–14 e o raio é 6u, então sempre dá para entrar voando.
+  function nascerNevoa() {
+    if (nevoas3d.length >= NUVENS.quantidade) return null;
+    let x = 0, z = 0, y = 12;
+    for (let t = 0; t < 8; t++) {
+      x = (Math.random() * 2 - 1) * 55;
+      z = (Math.random() * 2 - 1) * 38;
+      y = NUVENS.altura[0] + Math.random() * (NUVENS.altura[1] - NUVENS.altura[0]);
+      const longeDoJogador = !player || Math.hypot(player.position.x - x, player.position.z - z) > 12;
+      const longeDasOutras = nevoas3d.every(n =>
+        Math.hypot(n.grupo.position.x - x, n.grupo.position.z - z) > 18);
+      const longeDaAgencia = !agenciaPos || Math.hypot(agenciaPos.x - x, agenciaPos.z - z) > 12;
+      const longeDasJanelas = casas3d.every(c =>
+        !c.janelaPos || Math.hypot(c.janelaPos.x - x, c.janelaPos.z - z) > 9);
+      if (longeDoJogador && longeDasOutras && longeDaAgencia && longeDasJanelas) break;
+    }
+    const visual = criarNevoa();
+    visual.grupo.position.set(x, y, z);
+    const n = { grupo: visual.grupo, puffs: visual.puffs, fase: visual.fase };
+    nevoas3d.push(n);
+    return n;
+  }
+
+  // Esconde todas as nuvens (fim de noite, menu, nova noite). Sem
+  // nuvens ativas, não faz nada.
+  function esconderNevoas() {
+    nevoas3d.forEach(n => scene.remove(n.grupo));
+    nevoas3d = [];
+  }
+
+  // A nuvem em que o jogador está escondido agora (null = no céu aberto):
+  // distância 3D do centro menor que o raio. Usada pela IA dos Comedores
+  // (escondido = invisível) e pelo chip "☁️ Escondido" do HUD.
+  function nuvemSobJogador() {
+    if (!player) return null;
+    for (const n of nevoas3d) {
+      if (player.position.distanceTo(n.grupo.position) < NUVENS.raio) return n;
+    }
+    return null;
+  }
+
+  // Um perseguidor perdeu o rastro: volta a patrulhar longe dali (não
+  // fica rondando a nuvem) e, na primeira vez deste esconderijo, a fuga
+  // conta nas estatísticas e no resumo da noite — escapar de um Comedor
+  // de verdade merece ser registrado. Som suave descendente, vibração
+  // leve e mensagem: o jogador sabe que está seguro por enquanto.
+  function perderRastro(c) {
+    c.perseguindo = false;
+    c.ultimoVisto = null; c.perdeuDesde = 0;
+    c.alvo.set((Math.random() - 0.5) * 120, 6 + Math.random() * 7, (Math.random() - 0.5) * 76);
+    if (nuvemFugaContada) return;
+    nuvemFugaContada = true;
+    nuvensNoite++;
+    save.estatisticas.nuvens++;
+    Audio3.nevoa();
+    if (navigator.vibrate) navigator.vibrate(20);
+    msg('☁️ Escondido na névoa — o Comedor perdeu seu rastro!', 2600);
+    Save.save(save);
+    atualizarHUD();
+  }
+
+  // Anima as nuvens (os puffs pulsam devagar e o grupo gira sem pressa)
+  // e mantém o chip "☁️ Escondido" do HUD. Só roda com o jogo em
+  // andamento — na pausa e no modo foto as nuvens congelam junto com o
+  // resto (o guarda !jogando cobre o fim de noite que acontece no meio
+  // do mesmo frame do loop).
+  function atualizarNevoas(dt, agora) {
+    if (!jogando) return;
+    const t = agora / 1000;
+    for (const n of nevoas3d) {
+      n.grupo.rotation.y += dt * 0.15;
+      for (const p of n.puffs) {
+        p.material.opacity = p.userData.baseOp + Math.sin(t * 1.2 + p.userData.fase) * 0.04;
+      }
+    }
+    const hn = $('hud-nuvem');
+    if (hn) hn.style.display = nuvemSobJogador() ? 'inline' : 'none';
+  }
+
   // ================= PIRILAMPO, O VAGA-LUME COMPANHEIRO =================
   // Um vaga-lume verde-dourado voa com você em todas as noites: orbita
   // preguiçoso ao seu redor com uma luzinha suave e, quando um Comedor
@@ -1911,6 +2073,10 @@
       hcorr.style.display = correntes3d.length ? 'inline' : 'none';
       if (correntes3d.length) hcorr.textContent = `🌬️ ${correntesNoite}/${CORRENTES.quantidade}`;
     }
+    // a Nuvem de Névoa aparece no HUD enquanto o jogador está escondido
+    // nela — o chip "☁️ Escondido" confirma que os Comedores não te veem
+    const hnuv = $('hud-nuvem');
+    if (hnuv) hnuv.style.display = nuvemSobJogador() ? 'inline' : 'none';
     $('hud-mochila').textContent = 'Mochila: ' + (mochila.length
       // o sonho dourado carregado aparece com ✦ na mochila
       ? mochila.map(id => (id === douradoId ? '✦ ' : '') + SONHOS.find(s => s.id === id).nome).join(' · ')
@@ -1999,6 +2165,14 @@
       g.fillStyle = CORRENTES.cor;
       g.beginPath(); g.arc(px(c.grupo.position.x), py(c.grupo.position.z), 3, 0, Math.PI * 2); g.fill();
     }
+    // nuvens de névoa: pontinhos brancos no céu do mapa — mostram onde
+    // dá para se esconder dos Comedores
+    let nuvens = 0;
+    for (const n of nevoas3d) {
+      nuvens++;
+      g.fillStyle = NUVENS.cor;
+      g.beginPath(); g.arc(px(n.grupo.position.x), py(n.grupo.position.z), 3, 0, Math.PI * 2); g.fill();
+    }
     // jogador: seta branca que gira com o rumo (PI - rumo leva o
     // triângulo, desenhado para cima, para a direção do voo no mapa)
     const jx = px(player.position.x), jy = py(player.position.z);
@@ -2015,7 +2189,7 @@
     g.beginPath(); g.arc(c, c, c - 1, 0, Math.PI * 2); g.stroke();
     g.fillStyle = '#ffffff'; g.font = 'bold 11px system-ui, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('N', c, 11);
-    minimapaUltimo = { jogador: { x: Math.round(jx), y: Math.round(jy) }, casas: casas3d.length, pedidos, comedores, estrela, dourado, relampago, fragmentos, correntes };
+    minimapaUltimo = { jogador: { x: Math.round(jx), y: Math.round(jy) }, casas: casas3d.length, pedidos, comedores, estrela, dourado, relampago, fragmentos, correntes, nuvens };
   }
 
   // Liga/desliga só o canvas do minimapa (o #hud continua aparecendo)
@@ -2126,6 +2300,10 @@
     esconderCorrentes(); // noite nova começa com o céu limpo de correntes
     correntesNoite = 0; // o contador de correntes é por noite
     for (let i = 0; i < CORRENTES.quantidade; i++) nascerCorrente();
+    esconderNevoas(); // noite nova começa com o céu limpo de nuvens
+    nuvensNoite = 0; // o contador de fugas na névoa é por noite
+    nuvemFugaContada = false;
+    for (let i = 0; i < NUVENS.quantidade; i++) nascerNevoa();
     agendarEstrelaCadente(true); // a primeira estrela vem depois de 18–35s
     mostrarVagalume(); // o Pirilampo voa com você nesta noite
     limparRelampago(); // noite nova começa sem pedido relâmpago
@@ -2366,6 +2544,7 @@
     esconderEstrelaCadente(); // a estrela não fica no céu do menu
     esconderFragmentos(); // os fragmentos não ficam no céu do menu
     esconderCorrentes(); // as correntes não ficam no céu do menu
+    esconderNevoas(); // as nuvens não ficam no céu do menu
     esconderVagalume(); // o Pirilampo não fica no céu do menu
     limparRelampago(); // o relâmpago não fica no menu
     configurarChuva(0); Audio3.chuva(0);
@@ -2384,6 +2563,7 @@
     esconderEstrelaCadente(); // a noite acabou: a estrela sai do céu
     esconderFragmentos(); // a noite acabou: os fragmentos saem do céu
     esconderCorrentes(); // a noite acabou: as correntes saem do céu
+    esconderNevoas(); // a noite acabou: as nuvens saem do céu
     esconderVagalume(); // a noite acabou: o Pirilampo volta para a Agência
     limparRelampago(); // a noite acabou: o relâmpago expira junto
     Audio3.vento(0);
@@ -2423,10 +2603,12 @@
       const textoFragmento = fragmentosNoite > 0 ? ` · ✨ ${fragmentosNoite} fragmento${fragmentosNoite > 1 ? 's' : ''} de sonho` : '';
       // correntes de sonho aproveitadas nesta noite entram no resumo
       const textoCorrente = correntesNoite > 0 ? ` · 🌬️ ${correntesNoite} corrente${correntesNoite > 1 ? 's' : ''} de sonho` : '';
+      // fugas na névoa nesta noite entram no resumo
+      const textoNuvem = nuvensNoite > 0 ? ` · ☁️ ${nuvensNoite} fuga${nuvensNoite > 1 ? 's' : ''} na névoa` : '';
       Save.save(save);
       Audio3.vitoria();
       $('fim-titulo').textContent = `Noite ${noiteAtual} completa!`;
-      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoDesbloqueio}${textoDesafio}`;
+      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoNuvem}${textoDesbloqueio}${textoDesafio}`;
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
     } else {
       Save.save(save);
@@ -2448,6 +2630,7 @@
     esconderEstrelaCadente(); // a corrida acabou: a estrela sai do céu
     esconderFragmentos(); // a corrida acabou: os fragmentos saem do céu
     esconderCorrentes(); // a corrida acabou: as correntes saem do céu
+    esconderNevoas(); // a corrida acabou: as nuvens saem do céu
     esconderVagalume(); // a corrida acabou: o Pirilampo volta para a Agência
     limparRelampago(); // a corrida acabou: o relâmpago expira junto
     Audio3.vento(0);
@@ -2463,7 +2646,8 @@
     const textoEstrelaInf = estrelasCadentes > 0 ? ` · 🌠 ${estrelasCadentes}` : '';
     const textoFragmentoInf = fragmentosNoite > 0 ? ` · ✨ ${fragmentosNoite}` : '';
     const textoCorrenteInf = correntesNoite > 0 ? ` · 🌬️ ${correntesNoite}` : '';
-    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}`
+    const textoNuvemInf = nuvensNoite > 0 ? ` · ☁️ ${nuvensNoite}` : '';
+    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoNuvemInf}`
       + (recorde ? ' — NOVO RECORDE! 🌙' : ` · recorde: ${save.estatisticas.melhorInfinito} ⭐`);
     $('btn-fim-acao').textContent = '🌙 DE NOVO';
     $('btn-fim-menu').style.display = 'block';
@@ -2489,6 +2673,13 @@
   // ================= IA DOS COMEDORES =================
   function atualizarComedores(dt, agora) {
     const congelado = agora < congeladoAte;
+    // Nuvens de Névoa: dentro de uma nuvem o jogador está escondido —
+    // os Comedores não enxergam ele (não começam perseguição nem roubam)
+    // e um perseguidor perde o rastro depois de um tempo sem ver o
+    // jogador. Sair da nuvem rearma a fuga: um novo esconderijo vale
+    // uma nova fuga.
+    const escondido = !!nuvemSobJogador();
+    if (!escondido) nuvemFugaContada = false;
     for (const c of comedores3d) {
       const pos = c.grupo.position;
       c.fase += dt * 6;
@@ -2506,15 +2697,32 @@
         c.sinal.scale.set(pulso, pulso, pulso);
       }
       if (congelado) continue;
-      const perseguindo = distJogador < 20;
-      if (perseguindo && !c.perseguindo && agora - c.rugiuEm > 5000) { Audio3.rugido(); c.rugiuEm = agora; }
-      c.perseguindo = perseguindo;
       let destino, velocidade;
-      if (perseguindo) { destino = player.position; velocidade = 10.6; }
-      else {
+      if (escondido && c.perseguindo) {
+        // perseguidor sem ver o jogador: guarda onde viu ele pela última
+        // vez e voa até lá em velocidade de patrulha — sem o "cheiro"
+        // fresco, ele não corre mais atrás do jogador
+        if (!c.ultimoVisto) { c.ultimoVisto = player.position.clone(); c.perdeuDesde = agora; }
+        destino = c.ultimoVisto; velocidade = 5.5;
+      } else if (escondido) {
+        // em patrulha e sem enxergar o jogador escondido: continua a
+        // ronda sem começar perseguição
         destino = c.alvo; velocidade = 5.5;
         if (pos.distanceTo(c.alvo) < 3) {
           c.alvo.set((Math.random() - 0.5) * 120, 6 + Math.random() * 7, (Math.random() - 0.5) * 76);
+        }
+      } else {
+        // céu aberto: o rastro guardado não vale mais (o jogador está visível)
+        c.ultimoVisto = null; c.perdeuDesde = 0;
+        const perseguindo = distJogador < 20;
+        if (perseguindo && !c.perseguindo && agora - c.rugiuEm > 5000) { Audio3.rugido(); c.rugiuEm = agora; }
+        c.perseguindo = perseguindo;
+        if (perseguindo) { destino = player.position; velocidade = 10.6; }
+        else {
+          destino = c.alvo; velocidade = 5.5;
+          if (pos.distanceTo(c.alvo) < 3) {
+            c.alvo.set((Math.random() - 0.5) * 120, 6 + Math.random() * 7, (Math.random() - 0.5) * 76);
+          }
         }
       }
       const dir = destino.clone().sub(pos); dir.y *= 0.7;
@@ -2526,8 +2734,12 @@
         c.grupo.rotation.y += ((alvoRumo - c.grupo.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * Math.min(1, dt * 4);
       }
       pos.y += Math.sin(c.fase * 0.7) * dt * 1.2;
-      // roubo: o Comedor te pegou — rouba um sonho e zera o combo da noite
-      if (agora > invulneravelAte && distJogador < 2.6) aplicarRoubo(c);
+      // perdeu o rastro: chegou onde viu o jogador pela última vez sem
+      // encontrar nada, ou passou o tempo sem ver o jogador
+      if (escondido && c.perseguindo && (dist < 3 || agora - c.perdeuDesde >= NUVENS.perderRastroEm)) perderRastro(c);
+      // roubo: o Comedor te pegou — rouba um sonho e zera o combo da
+      // noite. Escondido na névoa, o Comedor não te acha: sem roubo.
+      if (!escondido && agora > invulneravelAte && distJogador < 2.6) aplicarRoubo(c);
     }
   }
 
@@ -2724,6 +2936,9 @@
       // --- correntes de sonho: empurram para cima, recarregam o turbo e pagam +2 ⭐ ---
       atualizarCorrentes(dt, agora);
 
+      // --- nuvens de névoa: escondem o jogador dos Comedores ---
+      atualizarNevoas(dt, agora);
+
       // --- rastros de sonho: poeira brilhante atrás do jogador no voo ---
       soltarRastro(agora, t);
 
@@ -2900,6 +3115,7 @@
       $('estat-relampagos').textContent = e.relampagos || 0;
       $('estat-fragmentos').textContent = e.fragmentos || 0;
       $('estat-correntes').textContent = e.correntes || 0;
+      $('estat-nuvens').textContent = e.nuvens || 0;
       $('estat-roubos').textContent = e.roubos;
       $('estat-infinito').textContent = e.melhorInfinito + ' ⭐';
       mostrar('tela-estatisticas');
