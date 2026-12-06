@@ -131,11 +131,16 @@ if (teste) {
   ok(!!ch2 && ch2.gotas >= 400, `gotas de chuva: ${ch2 && ch2.gotas} (>= 400)`);
   ok(!!ch2 && ch2.pocas >= 5, `poças visíveis na Noite 2: ${ch2 && ch2.pocas} (>= 5)`);
   ok(!!ch2 && ch2.ruaRugosidade < 0.5, `asfalto molhado na Noite 2 (rugosidade=${ch2 && ch2.ruaRugosidade} < 0.5)`);
-  // pingos caem de verdade (a posição Y do primeiro traço diminui entre frames)
+  // pingos caem de verdade (a posição Y de um pingo alto diminui entre
+  // frames — um pingo alto não chega ao chão em 3 frames, então não
+  // reinicia no topo e a comparação não dá falso negativo)
   const antes = ultimaCena.children.find(o => o.type === 'LineSegments');
-  const yAntes = antes ? antes.geometry.attributes.position.array[1] : null;
+  const arrAntes = antes ? antes.geometry.attributes.position.array : null;
+  let idxPingo = -1;
+  if (arrAntes) for (let i = 0; i < arrAntes.length / 6; i++) if (arrAntes[i * 6 + 1] > 10) { idxPingo = i * 6 + 1; break; }
+  const yAntes = idxPingo >= 0 ? arrAntes[idxPingo] : null;
   rodarFrames(3);
-  const yDepois = antes ? antes.geometry.attributes.position.array[1] : null;
+  const yDepois = idxPingo >= 0 ? antes.geometry.attributes.position.array[idxPingo] : null;
   ok(yAntes !== null && yDepois !== null && yDepois < yAntes, `pingos caindo (y ${yAntes} -> ${yDepois})`);
   teste.novaNoite(1);
   rodarFrames(3);
@@ -602,6 +607,78 @@ if (teste) {
   ok(String(elementos['desafio-dia'].innerHTML).includes('concluído'),
     `cartão mostra o desafio concluído (innerHTML=${elementos['desafio-dia'].innerHTML})`);
   teste.simularData(null); // volta a data real
+}
+
+// ---------- Estrela Cadente: surpresa no céu que vale +10 ⭐ ----------
+ok(!!ESTRELA_CADENTE, 'config ESTRELA_CADENTE existe em sonhos.js');
+ok(!!ESTRELA_CADENTE && ESTRELA_CADENTE.recompensa === 10, `ESTRELA_CADENTE: recompensa=${ESTRELA_CADENTE && ESTRELA_CADENTE.recompensa} ⭐ (esperado 10)`);
+ok(!!ESTRELA_CADENTE && ESTRELA_CADENTE.raioColeta === 4.5, `ESTRELA_CADENTE: raio de coleta=${ESTRELA_CADENTE && ESTRELA_CADENTE.raioColeta} (esperado 4.5)`);
+if (teste) {
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const s0 = teste.estadoEstrela();
+  ok(!!s0 && !s0.ativa && s0.coletadas === 0, `no início da noite não há estrela (ativa=${s0 && s0.ativa}, coletadas=${s0 && s0.coletadas})`);
+  ok(!!s0 && s0.proximaEm > 0, `próxima estrela agendada (proximaEm=${s0 && s0.proximaEm}ms)`);
+  // forçar o nascimento: estrela visível no céu, com cabeça e rastro
+  ok(teste.forcarEstrela(), 'forcarEstrela cria a estrela');
+  rodarFrames(2);
+  const s1 = teste.estadoEstrela();
+  ok(!!s1 && s1.ativa && s1.visivel, `estrela ativa e visível (ativa=${s1 && s1.ativa}, visivel=${s1 && s1.visivel})`);
+  ok(!!s1 && s1.cabeca && s1.cabeca.y >= 18 && s1.cabeca.y <= 26, `estrela no céu, ao alcance do voo (y=${s1 && s1.cabeca && s1.cabeca.y})`);
+  // a estrela cruza o céu de verdade (a cabeça se move entre frames)
+  const xAntes = s1.cabeca.x;
+  rodarFrames(30);
+  const s1b = teste.estadoEstrela();
+  ok(!!s1b && s1b.ativa && Math.abs(s1b.cabeca.x - xAntes) > 5, `estrela se move pelo céu (x ${xAntes} -> ${s1b && s1b.cabeca.x})`);
+  // coleta: voar até a cabeça dá +10 ⭐ e a estrela some
+  const moedasAntes = s1b.moedas;
+  ok(teste.voarAteEstrela(), 'voarAteEstrela leva o jogador até a estrela');
+  rodarFrames(2);
+  const s2 = teste.estadoEstrela();
+  ok(!!s2 && !s2.ativa, `estrela some após a coleta (ativa=${s2 && s2.ativa})`);
+  ok(!!s2 && s2.coletadas === 1, `1 estrela coletada na noite (coletadas=${s2 && s2.coletadas})`);
+  ok(!!s2 && s2.moedas === moedasAntes + 10, `coleta vale +10 ⭐ (moedas ${moedasAntes} -> ${s2 && s2.moedas})`);
+  ok(String(elementos['msg'].textContent).includes('Estrela cadente'), `mensagem da coleta (msg=${elementos['msg'].textContent})`);
+  // a próxima estrela fica agendada depois da coleta
+  ok(!!s2 && s2.proximaEm > 0, `próxima estrela agendada após a coleta (proximaEm=${s2 && s2.proximaEm}ms)`);
+  // sem coletar, a estrela atravessa o bairro e some sozinha
+  teste.forcarEstrela();
+  rodarFrames(2);
+  ok(teste.estadoEstrela().ativa, 'segunda estrela nasce');
+  rodarFrames(400);
+  const s3 = teste.estadoEstrela();
+  ok(!!s3 && !s3.ativa, `estrela some sozinha após cruzar o céu (ativa=${s3 && s3.ativa})`);
+  // a estrela congela com o jogo pausado (btn-pausa usa .onclick, não click)
+  teste.forcarEstrela();
+  rodarFrames(2);
+  const xPausa = teste.estadoEstrela().cabeca.x;
+  elementos['btn-pausa'].onclick();
+  rodarFrames(30);
+  const sP = teste.estadoEstrela();
+  ok(!!sP && sP.ativa && sP.cabeca.x === xPausa, `estrela congelada na pausa (x ${xPausa} -> ${sP && sP.cabeca.x})`);
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(2);
+  ok(teste.estadoEstrela().ativa, 'estrela continua após retomar');
+  // noite nova reseta o contador de estrelas coletadas
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const s4 = teste.estadoEstrela();
+  ok(!!s4 && !s4.ativa && s4.coletadas === 0, `noite nova: sem estrela e contador zerado (coletadas=${s4 && s4.coletadas})`);
+  // Noite Infinita: a estrela também soma nos pontos da corrida
+  teste.iniciarInfinito();
+  rodarFrames(5);
+  const pAntes = teste.estadoInfinito().pontos;
+  teste.forcarEstrela();
+  rodarFrames(2);
+  teste.voarAteEstrela();
+  rodarFrames(2);
+  const iE = teste.estadoInfinito();
+  ok(!!iE && iE.pontos === pAntes + 10, `estrela na Infinita soma +10 nos pontos (pontos ${pAntes} -> ${iE && iE.pontos})`);
+  teste.forcarTempo(0.05);
+  rodarFrames(5);
+  ok(!teste.estadoEstrela().ativa, 'estrela some no fim da corrida infinita');
+  teste.novaNoite(1);
+  rodarFrames(3);
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
