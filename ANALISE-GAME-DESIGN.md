@@ -101,3 +101,89 @@ Imprevisíveis) continuam no backlog como próximas oportunidades.
   prioridade do Isaac), categoria A (sem ciclo desde as Nuvens de Névoa),
   e ataca o ponto fraco atual (a noite como fundo chapado). A Ideia 2
   segue como próxima oportunidade; a Ideia 3 segue em observação.
+
+## Diagnóstico do ciclo — 2026-12-06 (🔍 Segredos do Bairro, categoria C)
+
+- O que mudou desde a última análise: o passe de luz e céu deixou a
+  noite bonita de se ver, e os Pedidos Especiais deram identidade às
+  casas — mas o jogador ainda voa sempre atrás da seta-guia: não há
+  motivo para desviar a rota, olhar para trás de uma casa ou subir até
+  o alto do céu. O bairro continua sem mistério para quem explora.
+- Três ideias avaliadas (7 critérios) neste ciclo:
+  1. **🔍 Segredos do Bairro (ESCOLHIDA)** — 3 estrelas escondidas por
+     noite (atrás de casas, no alto, nas bordas), +5 ⭐ cada, sem
+     renascer, sem marca no minimapa e sem seta — a única pista é o
+     brilho que acende quando o jogador chega perto. Diversão: alta
+     (explorar vira jogo, não passeio). Experiência: alta (motivo para
+     voar além da seta). Universo: ótima (o bairro ganha mistério).
+     Novidade: média (reaproveita a coleta, muda o comportamento).
+     Custo: baixo. Desempenho: desprezível (3 estrelas + faíscas).
+     Risco: baixo (não toca o laço base; o céu ganha regras de
+     distância para os alvos não se sobreporem).
+  2. **🌠 Eventos Noturnos Imprevisíveis (ideia 3, no backlog)** — a
+     partir da Noite 2, cada noite sorteia um evento no meio (Chuva de
+     Estrelas, Comedor Alfa, Nevoeiro Espesso). Diversão: alta.
+     Experiência: alta (nenhuma noite se repete). Universo: boa.
+     Novidade: alta. Custo: médio-alto (três eventos com regras
+     próprias). Desempenho: médio. Risco: médio (um evento injusto
+     frustra — precisa de teste próprio). É a próxima oportunidade
+     depois dos Segredos.
+  3. **🪟 Morador na janela ao entregar (ideia nova, no backlog)** —
+     ao entregar um sonho, o morador da casa aparece na janela
+     acenando e agradecendo (modelo simples + luz da janela que
+     acende). Diversão: média (não muda o que se faz, muda como se
+     sente). Experiência: alta (o agradecimento vira um momento).
+     Universo: perfeita (moradores finalmente visíveis). Novidade:
+     média. Custo: médio (um modelo por morador, ou um modelo genérico
+     com variação de cor). Desempenho: baixo. Risco: baixo-médio.
+     Fica no backlog: ataca o mesmo ponto fraco (moradores
+     invisíveis) que os Pedidos Especiais já começaram a resolver.
+- Decisão: a Ideia 1 — maior benefício em diversão + experiência por
+  custo baixo e risco baixo, P5 (variedade/exploração, topo do backlog
+  e da auditoria), categoria C (rotação após o ciclo A do céu), e ataca
+  o ponto fraco atual (não há motivo para explorar). A Ideia 2 segue
+  como próxima oportunidade; a Ideia 3 entra no backlog.
+
+## Diagnóstico do ciclo — 2026-12-06 (🪟 Morador na janela, categoria A)
+
+- O que mudou desde a última análise: os Segredos deram motivo para
+  explorar além da seta, e os Pedidos Especiais deram nome e decisão às
+  casas — mas o morador continua invisível: a entrega termina num
+  popup e numa mensagem, sem ninguém na janela. A auditoria (P2) lista
+  exatamente isto como ponto fraco restante: "o morador continua sem
+  modelo 3D visível na janela". Cada entrega deveria ser um momento —
+  ver quem recebeu o sonho.
+- Três ideias avaliadas (7 critérios) neste ciclo:
+  1. **🪟 Morador na janela ao entregar (ESCOLHIDA)** — ao entregar,
+     o morador aparece na janela de cima da casa, acena e agradece
+     (a janela acende; no pedido especial o brilho é rosa e ele fica
+     mais tempo). Diversão: média (não muda o que se faz, muda como
+     se sente — a entrega vira um momento). Experiência: alta (o
+     jogador vê quem recebeu o sonho, em toda entrega). Universo:
+     perfeita (moradores finalmente visíveis). Novidade: média
+     (polimento do que existe, não sistema novo). Custo: médio-baixo
+     (1 modelo pequeno por casa, reaproveita janela e fluxo de
+     entrega). Desempenho: desprezível (8 grupos pequenos, 1 visível
+     por vez, sem luz nova). Risco: baixo (não toca o laço base; só
+     aparece e some).
+  2. **🌠 Eventos Noturnos Imprevisíveis (ideia 3, no backlog)** — a
+     partir da Noite 2, cada noite sorteia um evento no meio (Chuva
+     de Estrelas, Comedor Alfa, Nevoeiro Espesso). Diversão: alta.
+     Experiência: alta (nenhuma noite se repete). Universo: boa.
+     Novidade: alta. Custo: médio-alto (três eventos com regras
+     próprias). Desempenho: médio (efeitos). Risco: médio (um evento
+     injusto frustra — precisa de teste próprio de justiça). É a
+     próxima oportunidade depois do Morador: o swing maior, que merece
+     um ciclo só para ele.
+  3. **🔧 Investigar o flake da perseguição nas Nuvens de Névoa
+     (P1/I)** — ~1 em 23 rodadas a perseguição não recomeça ao sair
+     da nuvem; mecanismo ainda não encontrado. Diversão: nula (é
+     robustez). Experiência: baixa (raro e invisível). Custo:
+     incerto. Risco de mexer: médio. Segue em observação: só vale um
+     ciclo próprio se o mecanismo for encontrado.
+- Decisão: a Ideia 1 — maior impacto perceptível por custo e risco
+  baixos, P2 (a segunda prioridade do Isaac, acima do P5 dos Eventos),
+  categoria A (rotação após o ciclo C dos Segredos), e fecha o fio
+  aberto pelos Pedidos Especiais (moradores com nome, agora com rosto
+  e aceno). A Ideia 2 segue como próxima oportunidade; a Ideia 3 segue
+  em observação.
