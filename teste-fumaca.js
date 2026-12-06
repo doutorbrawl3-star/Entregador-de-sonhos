@@ -421,6 +421,89 @@ if (teste) {
   ok(!!i5 && i5.melhor === i1.pontos, `recorde mantido após corrida curta (melhor=${i5 && i5.melhor}, esperado ${i1.pontos})`);
 }
 
+// ---------- Bolha de Sonho: novo item da loja que bloqueia roubos ----------
+ok(!!LOJA.bolha, 'Bolha de Sonho existe na LOJA');
+ok(!!LOJA.bolha && LOJA.bolha.max === 3, `Bolha de Sonho: max=${LOJA.bolha && LOJA.bolha.max} (esperado 3)`);
+ok(!!LOJA.bolha && LOJA.bolha.custos.join(',') === '40,80', `Bolha de Sonho: custos=${LOJA.bolha && LOJA.bolha.custos.join(',')} (esperado 40,80)`);
+ok(!!LOJA.bolha && LOJA.bolha.valor(1) === 0 && LOJA.bolha.valor(2) === 1 && LOJA.bolha.valor(3) === 2,
+  `Bolha de Sonho: cargas por noite=${LOJA.bolha && [1, 2, 3].map(n => LOJA.bolha.valor(n)).join(',')} (esperado 0,1,2)`);
+ok(!!LOJA.bolha && LOJA.bolha.desc(1).includes('Sem bolha') && LOJA.bolha.desc(2).includes('1 roubo') && LOJA.bolha.desc(3).includes('2 roubos'),
+  `Bolha de Sonho: descrições por nível (desc1=${LOJA.bolha && LOJA.bolha.desc(1)})`);
+ok(Save.padrao().niveis.bolha === 1, `save padrão tem bolha Nv.1 (niveis.bolha=${Save.padrao().niveis.bolha})`);
+if (teste) {
+  teste.novaNoite(2); // 5 entregas, 1 Comedor
+  rodarFrames(5);
+  const b0 = teste.estadoBolha();
+  ok(!!b0 && b0.nivel === 1 && b0.restantes === 0 && !b0.visivel,
+    `Nv.1: sem bolha na noite (restantes=${b0 && b0.restantes}, visivel=${b0 && b0.visivel})`);
+  ok(!!b0 && b0.hud === 'none', `Nv.1: chip da bolha escondido no HUD (hud=${b0 && b0.hud})`);
+  // Nv.2: 1 carga — bolha 3D visível e chip 🫧 x1 no HUD
+  teste.definirBolha(2);
+  rodarFrames(3);
+  const b1 = teste.estadoBolha();
+  ok(!!b1 && b1.restantes === 1 && b1.visivel,
+    `Nv.2: 1 carga e bolha visível (restantes=${b1 && b1.restantes}, visivel=${b1 && b1.visivel})`);
+  ok(!!b1 && b1.hud === 'inline' && b1.hudTexto === '🫧 x1',
+    `Nv.2: HUD mostra 🫧 x1 (hud=${b1 && b1.hud}, texto=${b1 && b1.hudTexto})`);
+  // 2 entregas: mochila com 2 sonhos e combo x2
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  const bAntes = teste.estadoBolha();
+  const eAntes = teste.estadoEstatisticas();
+  ok(!!bAntes && bAntes.mochila === 2, `mochila com 2 sonhos antes do roubo (mochila=${bAntes && bAntes.mochila})`);
+  ok(!!eAntes && eAntes.comboAtual === 2, `combo x2 antes do roubo (comboAtual=${eAntes && eAntes.comboAtual})`);
+  // roubo com bolha: nada é roubado, combo fica, roubos não contam
+  ok(teste.simularRoubo() === true, 'roubo simulado com a bolha ativa');
+  rodarFrames(2);
+  const bBloq = teste.estadoBolha();
+  const eBloq = teste.estadoEstatisticas();
+  ok(!!bBloq && bBloq.restantes === 0 && !bBloq.visivel,
+    `bolha estourou: 0 cargas e bolha some (restantes=${bBloq && bBloq.restantes}, visivel=${bBloq && bBloq.visivel})`);
+  ok(!!bBloq && bBloq.hud === 'none', `chip da bolha some após estourar (hud=${bBloq && bBloq.hud})`);
+  ok(!!bBloq && bBloq.mochila === 2, `sonho protegido: mochila continua com 2 (mochila=${bBloq && bBloq.mochila})`);
+  ok(!!eBloq && eBloq.comboAtual === 2, `combo mantido após o bloqueio (comboAtual=${eBloq && eBloq.comboAtual})`);
+  ok(!!eBloq && eBloq.roubos === eAntes.roubos, `roubo bloqueado não conta nas estatísticas (roubos=${eBloq && eBloq.roubos}, antes=${eAntes.roubos})`);
+  // sem bolha, o roubo de verdade rouba o sonho e zera o combo
+  ok(teste.simularRoubo() === true, 'roubo simulado sem bolha');
+  rodarFrames(2);
+  const bReal = teste.estadoBolha();
+  const eReal = teste.estadoEstatisticas();
+  ok(!!bReal && bReal.mochila === 1, `roubo real: mochila cai para 1 (mochila=${bReal && bReal.mochila})`);
+  ok(!!eReal && eReal.comboAtual === 0, `roubo real zera o combo (comboAtual=${eReal && eReal.comboAtual})`);
+  ok(!!eReal && eReal.roubos === eAntes.roubos + 1, `roubo real conta 1 (roubos=${eReal && eReal.roubos}, antes=${eAntes.roubos})`);
+  // Nv.3: 2 cargas — e as cargas recarregam a cada noite nova
+  teste.definirBolha(3);
+  rodarFrames(2);
+  const b3 = teste.estadoBolha();
+  ok(!!b3 && b3.restantes === 2 && b3.visivel && b3.hudTexto === '🫧 x2',
+    `Nv.3: 2 cargas (restantes=${b3 && b3.restantes}, hudTexto=${b3 && b3.hudTexto})`);
+  teste.novaNoite(2);
+  rodarFrames(3);
+  const b3n = teste.estadoBolha();
+  ok(!!b3n && b3n.restantes === 2 && b3n.visivel,
+    `noite nova recarrega as 2 cargas (restantes=${b3n && b3n.restantes}, visivel=${b3n && b3n.visivel})`);
+  // Noite Infinita: a bolha bloqueia o roubo sem perder ❤
+  teste.iniciarInfinito();
+  rodarFrames(5);
+  teste.definirBolha(2);
+  rodarFrames(2);
+  const iB0 = teste.estadoInfinito();
+  ok(!!iB0 && iB0.vidas === 3, `Infinita com bolha: 3 vidas antes do roubo (vidas=${iB0 && iB0.vidas})`);
+  ok(teste.simularRoubo() === true, 'roubo simulado na Infinita com a bolha');
+  rodarFrames(2);
+  const iB1 = teste.estadoInfinito();
+  const bInf = teste.estadoBolha();
+  ok(!!iB1 && iB1.vidas === 3 && iB1.jogando,
+    `bolha protege na Infinita: 3 vidas e a corrida continua (vidas=${iB1 && iB1.vidas}, jogando=${iB1 && iB1.jogando})`);
+  ok(!!bInf && bInf.restantes === 0, `carga da bolha gasta na Infinita (restantes=${bInf && bInf.restantes})`);
+  teste.forcarTempo(0.05);
+  rodarFrames(5);
+  ok(!teste.estadoInfinito().jogando, 'corrida da Infinita encerrada ao amanhecer (limpeza do teste)');
+  teste.definirBolha(1); // volta ao Nv.1 para os testes seguintes
+  teste.novaNoite(1);
+  rodarFrames(3);
+}
+
 // ---------- Desafio Diário: sorteio por data, progresso, recompensa e sequência ----------
 ok(!!Desafio, 'módulo Desafio existe (desafio.js)');
 ok(!!Desafio && Desafio.RECOMPENSA === 25, `desafio: recompensa=${Desafio && Desafio.RECOMPENSA} ⭐ (esperado 25)`);
