@@ -51,9 +51,9 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
 .cfg-linha { display: flex; align-items: center; gap: 16px; font-size: 16px; font-weight: 700; }
 .btn-cfg { min-width: 130px; padding: 9px 14px; border-radius: 10px; border: 1px solid #2c3a63; background: #141d38; color: #ffd34a; font-weight: 800; cursor: pointer; }
 
-#loja-itens, #loja-asas { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 640px; }
+#loja-itens, #loja-asas, #loja-rastros { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 640px; }
 .loja-secao { font-size: 20px; margin: 10px 0 0; }
-#loja-colecao { color: #ffd34a; font-weight: 800; }
+#loja-colecao, #loja-colecao-rastros { color: #ffd34a; font-weight: 800; }
 .loja-card.equipada { border-color: #ffd34a; box-shadow: 0 0 0 1px #ffd34a; }
 .btn-loja.equipado { background: #28c76f; color: #04180c; }
 .loja-card { background: #141d38; border: 1px solid #2c3a63; border-radius: 14px; padding: 12px; width: 190px; text-align: left; }
@@ -216,6 +216,9 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
     <h2 class="loja-secao">🌈 Asas de Sonho</h2>
     <p class="sub menor" id="loja-colecao"></p>
     <div id="loja-asas"></div>
+    <h2 class="loja-secao">🌠 Rastros de Sonho</h2>
+    <p class="sub menor" id="loja-colecao-rastros"></p>
+    <div id="loja-rastros"></div>
     <button id="btn-loja-continuar" class="btn-grande">COMEÇAR A NOITE</button>
   </div>
 
@@ -397,6 +400,38 @@ const ASAS = [
     desc: 'Prata lilás da lua cheia — o visual mais raro do bairro.' },
 ];
 
+// Rastros de Sonho: poeira brilhante que o jogador deixa para trás
+// enquanto voa — cosmético colecionável da loja, como as Asas de Sonho.
+// Ideia da pesquisa de cosméticos/retention: rastros de partícula atrás
+// de quem voa (Elytra Trails: 21 rastros; Fortnite: cosméticos puros
+// que não mudam o jogo mas dão destino à moeda e motivo para voltar) —
+// o rastro não muda nenhuma regra, só deixa o voo mais bonito e dá às
+// ⭐ um destino depois que os upgrades chegam ao máximo.
+// intervalo = segundos entre uma nuvenzinha e a próxima · pontos =
+// partículas por nuvenzinha · tamanho = tamanho do ponto no 3D ·
+// maxPuffs = teto de nuvenzinhas vivas (para não pesar no celular).
+const RASTRO = { intervalo: 0.06, pontos: 4, tamanho: 0.5, maxPuffs: 24 };
+
+// preco = ⭐ para comprar (0 = já vem com o jogo) · cor = cor das
+// partículas do rastro · arcoiris = a cor gira pelo arco-íris no voo.
+const RASTROS = [
+  { id: 'padrao', nome: 'Poeira de Sonho', emoji: '✨', preco: 0,
+    cor: '#ffffff',
+    desc: 'Poeirinha branca de sonho atrás de você.' },
+  { id: 'dourado', nome: 'Poeira Dourada', emoji: '🌟', preco: 50,
+    cor: '#ffd700',
+    desc: 'Faíscas douradas que caem como estrelas.' },
+  { id: 'ciano', nome: 'Brisa Ciano', emoji: '🩵', preco: 90,
+    cor: '#7fe7ff',
+    desc: 'Poeira azul-clara, fria como a noite.' },
+  { id: 'arcoiris', nome: 'Arco-íris', emoji: '🌈', preco: 140,
+    cor: '#ff6bd5', arcoiris: true,
+    desc: 'Muda de cor sem parar enquanto você voa.' },
+  { id: 'fogofatuo', nome: 'Fogo-fátuo', emoji: '👻', preco: 200,
+    cor: '#6fffd8',
+    desc: 'Chamas fantasmas verde-água flutuando atrás de você.' },
+];
+
 // ===== save =====
 // save.js — save no aparelho (localStorage) ou no estado do widget (quando embutido no chat)
 const Save = (() => {
@@ -413,6 +448,8 @@ const Save = (() => {
     desafio: null,
     // Asas de Sonho: asas compradas na loja e a equipada no voo
     asas: { compradas: ['padrao'], equipada: 'padrao' },
+    // Rastros de Sonho: rastros comprados na loja e o equipado no voo
+    rastros: { comprados: ['padrao'], equipado: 'padrao' },
     // Álbum de Sonhos: tipos de sonho já entregues (coleção) e se a
     // recompensa de completar os 7 já foi paga (uma só vez)
     album: { tipos: [], recompensa: false },
@@ -434,6 +471,13 @@ const Save = (() => {
     } else {
       if (!out.asas.compradas.includes('padrao')) out.asas.compradas.unshift('padrao');
       if (!ASAS.some(a => a.id === out.asas.equipada)) out.asas.equipada = 'padrao';
+    }
+    // saves antigos não têm os Rastros de Sonho: começam com o padrão comprado e equipado
+    if (!out.rastros || typeof out.rastros !== 'object' || !Array.isArray(out.rastros.comprados)) {
+      out.rastros = { comprados: ['padrao'], equipado: 'padrao' };
+    } else {
+      if (!out.rastros.comprados.includes('padrao')) out.rastros.comprados.unshift('padrao');
+      if (!RASTROS.some(r => r.id === out.rastros.equipado)) out.rastros.equipado = 'padrao';
     }
     // saves antigos não têm o Álbum de Sonhos: começa vazio, sem
     // recompensa; tipos que não existem mais são descartados
@@ -744,6 +788,28 @@ const Loja = (() => {
     render();
   }
 
+  // Rastros de Sonho: compra um rastro com ⭐ (e já equipa) ou equipa
+  // um rastro que o jogador já tem — mesmo padrão das Asas de Sonho.
+  function comprarRastro(id) {
+    const rastro = RASTROS.find(r => r.id === id);
+    if (!rastro || estado.rastros.comprados.includes(id)) return;
+    if (estado.moedas < rastro.preco) return;
+    estado.moedas -= rastro.preco;
+    estado.rastros.comprados.push(id);
+    estado.rastros.equipado = id;
+    Save.save(estado);
+    if (window.__somCompra) window.__somCompra();
+    render();
+  }
+
+  function equiparRastro(id) {
+    if (!estado.rastros.comprados.includes(id)) return;
+    estado.rastros.equipado = id;
+    Save.save(estado);
+    if (window.__somCompra) window.__somCompra();
+    render();
+  }
+
   function render() {
     document.getElementById('loja-moedas').textContent = estado.moedas;
     document.getElementById('loja-noite').textContent =
@@ -802,6 +868,36 @@ const Loja = (() => {
       b.addEventListener('click', () => comprarAsa(b.getAttribute('data-compra-asa'))));
     listaAsas.querySelectorAll('[data-equipar]').forEach(b =>
       b.addEventListener('click', () => equiparAsa(b.getAttribute('data-equipar'))));
+    // Rastros de Sonho: seção própria, com o contador da coleção
+    document.getElementById('loja-colecao-rastros').textContent =
+      `Coleção: ${estado.rastros.comprados.length}/${RASTROS.length} rastros`;
+    const listaRastros = document.getElementById('loja-rastros');
+    listaRastros.innerHTML = '';
+    RASTROS.forEach(rastro => {
+      const tem = estado.rastros.comprados.includes(rastro.id);
+      const equipado = estado.rastros.equipado === rastro.id;
+      const card = document.createElement('div');
+      card.className = 'loja-card' + (equipado ? ' equipada' : '');
+      let botao;
+      if (equipado) {
+        botao = '<button class="btn-loja equipado" disabled>EQUIPADO ✓</button>';
+      } else if (tem) {
+        botao = `<button class="btn-loja" data-equipar-rastro="${rastro.id}">EQUIPAR</button>`;
+      } else {
+        const pode = estado.moedas >= rastro.preco;
+        botao = `<button class="btn-loja" data-compra-rastro="${rastro.id}" ${pode ? '' : 'disabled'}>COMPRAR · ${rastro.preco} ⭐</button>`;
+      }
+      card.innerHTML = `
+        <div class="loja-nome">${rastro.emoji} ${rastro.nome}</div>
+        <div class="loja-desc">${rastro.desc}</div>
+        <div class="loja-prox">${tem ? (equipado ? 'Em uso no voo' : 'Na sua coleção') : 'Ainda não coletado'}</div>
+        ${botao}`;
+      listaRastros.appendChild(card);
+    });
+    listaRastros.querySelectorAll('[data-compra-rastro]').forEach(b =>
+      b.addEventListener('click', () => comprarRastro(b.getAttribute('data-compra-rastro'))));
+    listaRastros.querySelectorAll('[data-equipar-rastro]').forEach(b =>
+      b.addEventListener('click', () => equiparRastro(b.getAttribute('data-equipar-rastro'))));
   }
 
   return { abrir, fechar };
@@ -974,6 +1070,9 @@ document.addEventListener('DOMContentLoaded', () => {
   let luzJogador = null;
   // bolha 3D da Bolha de Sonho (esfera translúcida ao redor do jogador)
   let bolhaMesh = null;
+  // Rastros de Sonho: próxima soltura (ms) e a cor da última nuvenzinha
+  // (o teste lê a cor para confirmar o rastro equipado)
+  let rastroAte = 0, rastroCorUltima = null;
   let agenciaPos;
   const vel = new THREE.Vector3();
   let rumo = 0, rumoAlvo = 0; // direção do personagem (rad)
@@ -1545,6 +1644,32 @@ document.addEventListener('DOMContentLoaded', () => {
       aplicarAsaEquipada();
       return true;
     },
+    // Rastros de Sonho: estado da coleção, comprar e equipar (só para o
+    // teste). Comprar cobra as ⭐, guarda na coleção e já equipa.
+    estadoRastros: () => ({
+      comprados: (save.rastros.comprados || []).slice(),
+      equipado: save.rastros.equipado,
+      total: RASTROS.length,
+      corUltima: rastroCorUltima,
+      puffs: particulas.filter(p => p.rastro).length,
+      moedas: save.moedas,
+    }),
+    comprarRastro: id => {
+      const rastro = RASTROS.find(r => r.id === id);
+      if (!rastro || save.rastros.comprados.includes(id)) return false;
+      if (save.moedas < rastro.preco) return false;
+      save.moedas -= rastro.preco;
+      save.rastros.comprados.push(id);
+      save.rastros.equipado = id;
+      Save.save(save);
+      return true;
+    },
+    equiparRastro: id => {
+      if (!save.rastros.comprados.includes(id)) return false;
+      save.rastros.equipado = id;
+      Save.save(save);
+      return true;
+    },
     darMoedas: n => { save.moedas += n; Save.save(save); return save.moedas; },
     moedas: () => save.moedas,
     mostrarDesafioMenu: () => { mostrarDesafioMenu(); return true; },
@@ -1942,7 +2067,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const P = particulas[i]; P.vida -= dt * 1.1;
       const arr = P.pts.geometry.attributes.position.array;
       for (let j = 0; j < P.v.length; j++) {
-        P.v[j].y -= 3.5 * dt;
+        // a poeira do rastro cai devagar (0.8), a explosão despenca (3.5)
+        P.v[j].y -= (P.rastro ? 0.8 : 3.5) * dt;
         arr[j * 3] += P.v[j].x * dt; arr[j * 3 + 1] += P.v[j].y * dt; arr[j * 3 + 2] += P.v[j].z * dt;
       }
       P.pts.geometry.attributes.position.needsUpdate = true;
@@ -1965,6 +2091,51 @@ document.addEventListener('DOMContentLoaded', () => {
       new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: 2 }));
     mesh.position.copy(de); scene.add(mesh);
     voosMagicos.push({ mesh, de: de.clone(), para: para.clone(), cor, t: 0 });
+  }
+
+  // Rastros de Sonho: uma nuvenzinha de poeira brilhante — os pontos
+  // nascem com uma dispersão pequena e descem devagar, como poeira no
+  // ar. Reaproveita o sistema de partículas (atualizarParticulas cuida
+  // do sumiço), marcado com rastro: true para o teto de puffs e o teste.
+  function criarRastroPuff(pos, cor) {
+    const qtd = RASTRO.pontos;
+    const geo = new THREE.BufferGeometry();
+    const p = new Float32Array(qtd * 3), v = [];
+    for (let i = 0; i < qtd; i++) {
+      p[i * 3] = pos.x + (Math.random() - 0.5) * 0.7;
+      p[i * 3 + 1] = pos.y + (Math.random() - 0.5) * 0.7;
+      p[i * 3 + 2] = pos.z + (Math.random() - 0.5) * 0.7;
+      // o rastro fica parado no ar e desce devagar (a gravidade dele é
+      // menor, em atualizarParticulas, para não despencar como explosão)
+      v.push(new THREE.Vector3((Math.random() - 0.5) * 0.4, -0.6 - Math.random() * 0.4, (Math.random() - 0.5) * 0.4));
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    const m = new THREE.PointsMaterial({ color: cor, size: RASTRO.tamanho, transparent: true, opacity: 1 });
+    const pts = new THREE.Points(geo, m);
+    scene.add(pts);
+    particulas.push({ pts, v, vida: 1, rastro: true });
+  }
+
+  // Solta o rastro atrás do jogador, na cor do rastro equipado — o
+  // Arco-íris gira de cor no mesmo ritmo das asas. Só é chamado dentro
+  // do bloco jogando && !pausado do loop, então congela na pausa e no
+  // modo foto; o teto de puffs impede que o rastro pese no celular.
+  function soltarRastro(agora, t) {
+    if (agora < rastroAte) return;
+    rastroAte = agora + RASTRO.intervalo * 1000;
+    if (particulas.filter(p => p.rastro).length >= RASTRO.maxPuffs) return;
+    const id = (save.rastros && save.rastros.equipado) || 'padrao';
+    const rastro = RASTROS.find(r => r.id === id) || RASTROS[0];
+    let cor = rastro.cor;
+    if (rastro.arcoiris) {
+      cor = '#' + new THREE.Color().setHSL((t * 0.08) % 1, 0.8, 0.62).getHexString();
+    }
+    rastroCorUltima = cor;
+    // 1,1u atrás do jogador no rumo do voo, um pouco abaixo do corpo
+    const tras = new THREE.Vector3(-Math.sin(rumo), 0, -Math.cos(rumo));
+    const pos = player.position.clone().addScaledVector(tras, 1.1);
+    pos.y -= 0.3;
+    criarRastroPuff(pos, cor);
   }
 
   // ================= MARCADORES DE PEDIDO =================
@@ -3118,6 +3289,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // --- fragmentos de sonho: flutuam, são atraídos pelo ímã e coletados ---
       atualizarFragmentos(dt, agora);
+
+      // --- rastros de sonho: poeira brilhante atrás do jogador no voo ---
+      soltarRastro(agora, t);
 
       // --- entrega relâmpago: o cronômetro do pedido com pressa ---
       atualizarRelampago(dt);
