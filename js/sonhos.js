@@ -81,6 +81,27 @@ const LUA_CHEIA = {
   escalaLua: 1.6, luzLua: 1.25, ceu: 0x141c48,
 };
 
+// 🌌 Passe de luz e céu (visual): tone mapping ACES, céu em gradiente,
+// lua com crateras e halo, estrelas que cintilam, janelas com variação
+// de luz e poças de luz sob os postes. Tudo barato para o Redmi Note 8
+// Pro: sem bloom/composer, sem luz nova — 1 domo, 1 camada extra de
+// estrelas, 16 círculos no chão e 3 materiais de janela a mais.
+// exposicao = toneMappingExposure do ACES · luzAmbiente = base da luz
+// hemisfério (compensa o ACES escurecer os meios-tons) · ceu = paradas
+// do gradiente (topo/meio/horizonte) por modo e na alvorada.
+const VISUAL = {
+  exposicao: 1.15,
+  luzAmbiente: 0.65,
+  ceu: {
+    normal: { topo: 0x0b1030, meio: 0x14264a, horizonte: 0x3a2a4a },
+    luaCheia: { topo: 0x141c48, meio: 0x1d3260, horizonte: 0x4a3550 },
+    alvorada: { topo: 0x7a4a5e, meio: 0xa86a58, horizonte: 0xcf7a52 },
+  },
+  lua: { raio: 6, halo: 30, opacidadeHalo: 0.5 },
+  estrelas: { camadaA: 300, camadaB: 120 },
+  pocaLuz: { raio: 3.0, opacidade: 0.10 },
+};
+
 // Estrela Cadente: evento-surpresa no céu — de tempos em tempos, uma
 // estrela cadente cruza o bairro; voar até a cabeça dela dá +10 ⭐.
 // Ideia da pesquisa de "surprise & delight": momentos inesperados no
