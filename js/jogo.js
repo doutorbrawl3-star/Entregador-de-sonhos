@@ -234,6 +234,19 @@
     porta.position.set(0, 2.3, 5.1); g.add(porta);
     const placa = textoSprite('AGÊNCIA DOS SONHOS', '#3a2f8f', 40);
     placa.position.set(0, 10.6, 6.4); placa.scale.set(13, 3.2, 1); g.add(placa);
+    // beiral: laje que ultrapassa as paredes, sob o telhado
+    const beiralAg = new THREE.Mesh(new THREE.BoxGeometry(14.4, 0.4, 11.4), mat(0x2e2560));
+    beiralAg.position.y = 8.2; beiralAg.castShadow = true; g.add(beiralAg);
+    // batente da porta + janelas da frente com moldura
+    const batenteAg = new THREE.Mesh(new THREE.BoxGeometry(3.6, 5.0, 0.2), mat(0xf5ead0));
+    batenteAg.position.set(0, 2.5, 5.06); g.add(batenteAg);
+    const janAgMat = new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffb45c, emissiveIntensity: 1.1 });
+    [-4.2, 4.2].forEach(wx => {
+      const mold = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.3, 0.14), mat(0xf5ead0));
+      mold.position.set(wx, 5.4, 5.04); g.add(mold);
+      const jan = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.9), janAgMat);
+      jan.position.set(wx, 5.4, 5.12); g.add(jan);
+    });
     // cúpula de cristal no topo
     const cupula = new THREE.Mesh(new THREE.SphereGeometry(2.2, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
       new THREE.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.55, roughness: 0.15, metalness: 0.3 }));
@@ -247,32 +260,92 @@
   function criarCasas() {
     casas3d = [];
     const janelaMat = new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffb45c, emissiveIntensity: 1.1 });
+    const molduraMat = mat(0xf5ead0); // madeira clara do acabamento
+    const telhadoMat = mat(0x4a3040);
+    const beiralMat = mat(0x2e2233);
+    const chamineMat = mat(0x6b5a52);
+    const persianaMat = mat(0x33415e);
+    const madeiraMat = mat(0x8a6a48); // piso e colunas da varanda
     for (let i = 0; i < 6; i++) {
       const norte = i < 3;
       const x = -30 + (i % 3) * 30;
       const z = norte ? -24 : 24;
       const g = new THREE.Group();
+      // cada casa tem largura e altura próprias, para o bairro não parecer repetido
       const altura = 5 + (i % 3);
-      const base = new THREE.Mesh(new THREE.BoxGeometry(9, altura, 8), mat(CORES_CASAS[i]));
-      base.position.y = altura / 2; base.castShadow = true; base.receiveShadow = true; g.add(base);
-      const telhado = new THREE.Mesh(new THREE.ConeGeometry(7.4, 3.2, 4), mat(0x4a3040));
-      telhado.position.y = altura + 1.6; telhado.rotation.y = Math.PI / 4; telhado.castShadow = true; g.add(telhado);
+      const largura = 8.5 + (i % 3) * 0.7;
+      const prof = 8;
       const frente = norte ? 1 : -1;
-      // janelas iluminadas
-      [[-2.4, altura - 1.6], [2.4, altura - 1.6], [-2.4, 1.9], [2.4, 1.9]].forEach(([wx, wy]) => {
+      const faceZ = frente * (prof / 2); // plano da parede da frente
+      const base = new THREE.Mesh(new THREE.BoxGeometry(largura, altura, prof), mat(CORES_CASAS[i]));
+      base.position.y = altura / 2; base.castShadow = true; base.receiveShadow = true; g.add(base);
+      // beiral: laje que ultrapassa as paredes e protege da chuva, sob o telhado
+      const beiral = new THREE.Mesh(new THREE.BoxGeometry(largura + 1.4, 0.35, prof + 1.4), beiralMat);
+      beiral.position.y = altura + 0.15; beiral.castShadow = true; g.add(beiral);
+      // telhado piramidal com cumeeira (ornamento dourado no ápice)
+      const raioTelhado = Math.max(largura, prof) / Math.SQRT2 + 0.9;
+      const telhado = new THREE.Mesh(new THREE.ConeGeometry(raioTelhado, 3.4, 4), telhadoMat);
+      telhado.position.y = altura + 0.3 + 1.7; telhado.rotation.y = Math.PI / 4; telhado.castShadow = true; g.add(telhado);
+      const pinaculo = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10),
+        new THREE.MeshStandardMaterial({ color: 0xffd34a, emissive: 0xffb02e, emissiveIntensity: 0.8 }));
+      pinaculo.position.y = altura + 0.3 + 3.4 + 0.15; g.add(pinaculo);
+      // chaminé de verdade: corpo de tijolo, boca escura e tampa de pedra
+      const chamX = largura / 2 - 2.2, chamZ = -1.2;
+      const cham = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.4, 1.1), chamineMat);
+      cham.position.set(chamX, altura + 1.9, chamZ); cham.castShadow = true; g.add(cham);
+      const bocaCham = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.25, 0.8), mat(0x1a1210));
+      bocaCham.position.set(chamX, altura + 3.15, chamZ); g.add(bocaCham);
+      const tampaCham = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 1.5), mat(0x8a7a6a));
+      tampaCham.position.set(chamX, altura + 3.35, chamZ); tampaCham.castShadow = true; g.add(tampaCham);
+      // janelas iluminadas com moldura, cruzeta e peitoril
+      const wx = largura / 2 - 2.1;
+      [[-wx, altura - 1.6, true], [wx, altura - 1.6, true], [-wx, 1.9, false], [wx, 1.9, false]].forEach(([jx, wy, emCima]) => {
+        const mold = new THREE.Mesh(new THREE.BoxGeometry(1.95, 2.15, 0.14), molduraMat);
+        mold.position.set(jx, wy, faceZ + frente * 0.02);
+        if (!norte) mold.rotation.y = Math.PI;
+        g.add(mold);
         const j = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.7), janelaMat);
-        j.position.set(wx, wy, frente * 4.03);
+        j.position.set(jx, wy, faceZ + frente * 0.1);
         if (!norte) j.rotation.y = Math.PI;
         g.add(j);
+        // cruzeta: divide o vidro em 4 quadrados, como janela de casa de verdade
+        const cruzV = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.7, 0.04), molduraMat);
+        cruzV.position.set(jx, wy, faceZ + frente * 0.13); g.add(cruzV);
+        const cruzH = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.09, 0.04), molduraMat);
+        cruzH.position.set(jx, wy, faceZ + frente * 0.13); g.add(cruzH);
+        const peitoril = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.16, 0.3), molduraMat);
+        peitoril.position.set(jx, wy - 1.12, faceZ + frente * 0.1); peitoril.castShadow = true; g.add(peitoril);
+        // persianas laterais nas janelas de cima
+        if (emCima) {
+          [-1.28, 1.28].forEach(dx => {
+            const pers = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.9, 0.08), persianaMat);
+            pers.position.set(jx + dx, wy, faceZ + frente * 0.06); g.add(pers);
+          });
+        }
       });
+      // porta com batente e maçaneta dourada
+      const batente = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.5, 0.18), molduraMat);
+      batente.position.set(0, 1.75, faceZ + frente * 0.02); g.add(batente);
       const porta = new THREE.Mesh(new THREE.BoxGeometry(1.8, 3, 0.25), mat(0x2c2135));
-      porta.position.set(0, 1.5, frente * 4.05); g.add(porta);
-      // jardim + cercadinho
+      porta.position.set(0, 1.5, faceZ + frente * 0.1); g.add(porta);
+      const macaneta = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10),
+        new THREE.MeshStandardMaterial({ color: 0xffd34a, metalness: 0.7, roughness: 0.3 }));
+      macaneta.position.set(0.62, 1.5, faceZ + frente * 0.28); g.add(macaneta);
+      // varanda: piso de madeira, duas colunas, telhadinho inclinado e degrau
+      const piso = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.3, 2.6), madeiraMat);
+      piso.position.set(0, 0.15, frente * (prof / 2 + 1.3)); piso.castShadow = true; piso.receiveShadow = true; g.add(piso);
+      [-2.3, 2.3].forEach(cx => {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 2.7, 10), molduraMat);
+        col.position.set(cx, 1.65, frente * (prof / 2 + 2.2)); col.castShadow = true; g.add(col);
+      });
+      const telhadinho = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.22, 3.0), telhadoMat);
+      telhadinho.position.set(0, 3.05, frente * (prof / 2 + 1.3));
+      telhadinho.rotation.x = -frente * 0.12; telhadinho.castShadow = true; g.add(telhadinho);
+      const degrau = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.16, 1.0), mat(0x9a8a7a));
+      degrau.position.set(0, 0.08, frente * (prof / 2 + 3.0)); g.add(degrau);
+      // jardim
       const jardim = new THREE.Mesh(new THREE.PlaneGeometry(10, 5), mat(0x2e5231, { roughness: 1 }));
       jardim.rotation.x = -Math.PI / 2; jardim.position.set(0, 0.03, frente * 6.4); g.add(jardim);
-      // chaminé
-      const cham = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, 1.1), mat(0x6b5a52));
-      cham.position.set(2.6, altura + 2.2, 0); cham.castShadow = true; g.add(cham);
       g.position.set(x, 0, z);
       scene.add(g);
       casas3d.push({
@@ -284,40 +357,109 @@
   }
 
   // ================= PERSONAGEM =================
+  // Modelo refeito com formas arredondadas e rosto, em vez de blocos:
+  // tronco de pijama, braços estendidos em pose de voo, pernas para trás,
+  // cabeça com olhos, nariz, boca e bochechas, gorro com barra dobrada,
+  // asas com penas recortadas e mochila arredondada.
+  // (Corrige ainda um bug antigo: o grupo do modelo nunca era adicionado
+  // ao grupo do jogador, então o personagem não aparecia na cena.)
   function criarJogador() {
     const g = new THREE.Group();
-    const modelo = new THREE.Group(); modelo.rotation.y = -Math.PI / 2; modelo.add(modelo);
-    const corpo = new THREE.Mesh(new THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.55, 0.8, 4, 12) : new THREE.SphereGeometry(0.75, 14, 14),
-      mat(0x2f6fd0));
-    corpo.position.y = 0; corpo.castShadow = true; modelo.add(corpo);
-    const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.52, 16, 16), mat(0xffd9a0));
+    const modelo = new THREE.Group(); modelo.rotation.y = -Math.PI / 2;
+    g.add(modelo); // sem isto o modelo não entra na cena
+    const peleMat = mat(0xffd9a0);
+    const pijamaMat = mat(0x2f6fd0);
+    // tronco arredondado de pijama, com barriga mais clara na frente (+x)
+    const corpo = new THREE.Mesh(new THREE.SphereGeometry(0.62, 18, 14), pijamaMat);
+    corpo.scale.set(1, 1.25, 0.85); corpo.position.y = 0; corpo.castShadow = true; modelo.add(corpo);
+    const barriga = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 12), mat(0x9fc4ff));
+    barriga.scale.set(0.55, 1.15, 0.85); barriga.position.set(0.32, -0.05, 0); modelo.add(barriga);
+    const pescoco = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.3, 10), peleMat);
+    pescoco.position.y = 0.82; modelo.add(pescoco);
+    // cabeça com rosto (a frente do modelo é +x)
+    const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.52, 18, 16), peleMat);
     cabeca.position.y = 1.05; cabeca.castShadow = true; modelo.add(cabeca);
-    // gorro de dormir
+    const olhoMat = mat(0x1c1430, { roughness: 0.3 });
+    const brilhoOlhoMat = mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.6 });
+    [-0.19, 0.19].forEach(oz => {
+      const olho = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), olhoMat);
+      olho.position.set(0.44, 1.14, oz); modelo.add(olho);
+      const brilhoOlho = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), brilhoOlhoMat);
+      brilhoOlho.position.set(0.51, 1.18, oz); modelo.add(brilhoOlho);
+      const bochecha = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), mat(0xff9fb0));
+      bochecha.scale.set(0.5, 1, 1); bochecha.position.set(0.42, 0.98, oz * 1.7); modelo.add(bochecha);
+      const orelha = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), peleMat);
+      orelha.position.set(0, 1.05, oz * 2.6); modelo.add(orelha);
+    });
+    const nariz = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), mat(0xffb98a));
+    nariz.position.set(0.52, 1.04, 0); modelo.add(nariz);
+    const boca = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), mat(0x8a2f3c));
+    boca.scale.set(0.5, 1, 1.8); boca.position.set(0.48, 0.9, 0); modelo.add(boca);
+    // gorro de dormir com barra dobrada e pompom
     const gorro = new THREE.Mesh(new THREE.ConeGeometry(0.52, 1.1, 14), mat(0x24306e));
     gorro.position.set(0.12, 1.62, 0); gorro.rotation.z = -0.35; modelo.add(gorro);
+    const barraGorro = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.13, 8, 16), mat(0x3a4a9e));
+    barraGorro.rotation.x = Math.PI / 2; barraGorro.position.y = 1.35; modelo.add(barraGorro);
     const pompom = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10), mat(0xffffff));
     pompom.position.set(0.5, 2.05, 0); modelo.add(pompom);
-    // cachecol
+    // cachecol com a ponta esvoaçando para trás
     const cachecol = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.14, 8, 16), mat(0xff5a78));
     cachecol.rotation.x = Math.PI / 2; cachecol.position.y = 0.62; modelo.add(cachecol);
-    // mochila
-    const moch = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.85, 0.85), mat(0xff9a3c));
-    moch.position.set(-0.62, 0.1, 0); moch.castShadow = true; modelo.add(moch);
+    const pontaCachecol = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.16, 0.1), mat(0xff5a78));
+    pontaCachecol.position.set(-0.55, 0.55, 0.25); pontaCachecol.rotation.z = 0.25; modelo.add(pontaCachecol);
+    // braços estendidos para a frente, em pose de voo (Super-homem)
+    [-0.5, 0.5].forEach(oz => {
+      const braco = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.85, 10), pijamaMat);
+      braco.position.set(0.55, 0.1, oz); braco.rotation.z = -1.7; braco.castShadow = true; modelo.add(braco);
+      const mao = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), peleMat);
+      mao.position.set(0.95, -0.05, oz); modelo.add(mao);
+    });
+    // pernas para trás com pantufas
+    [-0.26, 0.26].forEach(oz => {
+      const perna = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.75, 10), pijamaMat);
+      perna.position.set(-0.5, -0.3, oz); perna.rotation.z = 1.6; perna.castShadow = true; modelo.add(perna);
+      const pantufa = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.14, 0.22), mat(0xff5a78));
+      pantufa.position.set(-0.92, -0.38, oz); modelo.add(pantufa);
+    });
+    // mochila arredondada, com aba e fecho brilhante
+    const moch = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), mat(0xff9a3c));
+    moch.scale.set(0.75, 1.05, 0.9); moch.position.set(-0.62, 0.1, 0); moch.castShadow = true; modelo.add(moch);
+    const abaMoch = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.35, 0.5), mat(0xe07b1f));
+    abaMoch.position.set(-0.62, 0.58, 0); modelo.add(abaMoch);
     const brilho = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10),
       new THREE.MeshStandardMaterial({ color: 0xffe27a, emissive: 0xffd34a, emissiveIntensity: 1.8 }));
     brilho.position.set(-0.95, 0.55, 0); modelo.add(brilho);
-    // asas que batem
+    // asas com penas: silhueta recortada em 3 penas, deitada na horizontal
+    // (a geometria é desenhada no plano XY e girada para o plano XZ)
+    function criarAsa() {
+      const s = new THREE.Shape();
+      s.moveTo(0.15, 0);
+      s.quadraticCurveTo(0.55, 0.25, 0.6, 0.8);   // bordo de ataque
+      s.quadraticCurveTo(0.62, 1.25, 0.45, 1.7);  // rumo à ponta
+      s.quadraticCurveTo(0.5, 1.45, 0.28, 1.9);   // pena 1
+      s.quadraticCurveTo(0.18, 1.6, 0.05, 1.85);  // recorte
+      s.quadraticCurveTo(-0.05, 1.55, -0.18, 1.75); // pena 2
+      s.quadraticCurveTo(-0.22, 1.5, -0.32, 1.6); // recorte
+      s.quadraticCurveTo(-0.38, 1.2, -0.4, 0.7);  // pena 3 e bordo de fuga
+      s.quadraticCurveTo(-0.35, 0.25, 0.15, 0);   // volta à raiz
+      const geo = new THREE.ShapeGeometry(s, 12);
+      return new THREE.Mesh(geo,
+        new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, side: THREE.DoubleSide, emissive: 0xbfd9ff, emissiveIntensity: 0.35 }));
+    }
     asas = [];
     [-1, 1].forEach(lado => {
-      const piv = new THREE.Group(); piv.position.set(0, 0.55, lado * 0.4);
-      const asa = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 1.7),
-        new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, emissive: 0xbfd9ff, emissiveIntensity: 0.35 }));
-      asa.position.z = lado * 0.85; piv.add(asa);
+      const piv = new THREE.Group(); piv.position.set(0, 0.55, lado * 0.35);
+      const asa = criarAsa();
+      asa.rotation.x = lado * Math.PI / 2; // deita a asa na horizontal, para fora
+      asa.castShadow = true; piv.add(asa);
       modelo.add(piv); asas.push({ piv, lado });
     });
-    // lanterninha na mão (luz do jogador)
+    // lanterninha na mão direita (luz do jogador)
+    const lanterna = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.24, 10),
+      new THREE.MeshStandardMaterial({ color: 0xffe27a, emissive: 0xffb02e, emissiveIntensity: 1.6 }));
+    lanterna.position.set(0.95, 0.12, 0.5); modelo.add(lanterna);
     const luz = new THREE.PointLight(0xffe2a8, 0.9, 13);
-    luz.position.set(0.6, 0.4, 0); modelo.add(luz);
+    luz.position.set(0.95, 0.12, 0.5); modelo.add(luz);
     scene.add(g);
     return g;
   }
