@@ -29,6 +29,29 @@ const Loja = (() => {
     render();
   }
 
+  // Asas de Sonho: compra uma asa com ⭐ (e já equipa) ou equipa uma
+  // asa que o jogador já tem. A coleção fica visível mesmo bloqueada:
+  // ver o que falta é o motivo para juntar ⭐ e voltar a jogar.
+  function comprarAsa(id) {
+    const asa = ASAS.find(a => a.id === id);
+    if (!asa || estado.asas.compradas.includes(id)) return;
+    if (estado.moedas < asa.preco) return;
+    estado.moedas -= asa.preco;
+    estado.asas.compradas.push(id);
+    estado.asas.equipada = id;
+    Save.save(estado);
+    if (window.__somCompra) window.__somCompra();
+    render();
+  }
+
+  function equiparAsa(id) {
+    if (!estado.asas.compradas.includes(id)) return;
+    estado.asas.equipada = id;
+    Save.save(estado);
+    if (window.__somCompra) window.__somCompra();
+    render();
+  }
+
   function render() {
     document.getElementById('loja-moedas').textContent = estado.moedas;
     document.getElementById('loja-noite').textContent =
@@ -57,6 +80,36 @@ const Loja = (() => {
     });
     lista.querySelectorAll('[data-compra]').forEach(b =>
       b.addEventListener('click', () => comprar(b.getAttribute('data-compra'))));
+    // Asas de Sonho: uma seção própria, com o contador da coleção
+    document.getElementById('loja-colecao').textContent =
+      `Coleção: ${estado.asas.compradas.length}/${ASAS.length} asas`;
+    const listaAsas = document.getElementById('loja-asas');
+    listaAsas.innerHTML = '';
+    ASAS.forEach(asa => {
+      const tem = estado.asas.compradas.includes(asa.id);
+      const equipada = estado.asas.equipada === asa.id;
+      const card = document.createElement('div');
+      card.className = 'loja-card' + (equipada ? ' equipada' : '');
+      let botao;
+      if (equipada) {
+        botao = '<button class="btn-loja equipado" disabled>EQUIPADA ✓</button>';
+      } else if (tem) {
+        botao = `<button class="btn-loja" data-equipar="${asa.id}">EQUIPAR</button>`;
+      } else {
+        const pode = estado.moedas >= asa.preco;
+        botao = `<button class="btn-loja" data-compra-asa="${asa.id}" ${pode ? '' : 'disabled'}>COMPRAR · ${asa.preco} ⭐</button>`;
+      }
+      card.innerHTML = `
+        <div class="loja-nome">${asa.emoji} ${asa.nome}</div>
+        <div class="loja-desc">${asa.desc}</div>
+        <div class="loja-prox">${tem ? (equipada ? 'Em uso no voo' : 'Na sua coleção') : 'Ainda não coletada'}</div>
+        ${botao}`;
+      listaAsas.appendChild(card);
+    });
+    listaAsas.querySelectorAll('[data-compra-asa]').forEach(b =>
+      b.addEventListener('click', () => comprarAsa(b.getAttribute('data-compra-asa'))));
+    listaAsas.querySelectorAll('[data-equipar]').forEach(b =>
+      b.addEventListener('click', () => equiparAsa(b.getAttribute('data-equipar'))));
   }
 
   return { abrir, fechar };
