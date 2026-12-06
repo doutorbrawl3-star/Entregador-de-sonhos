@@ -26,6 +26,17 @@ const NOITES = [
 // na noite, para não se confundir com o tipo repetido da Noite 4).
 const DOURADO = { chance: 0.5, multiplicador: 3, cor: '#ffd700' };
 
+// Noite Infinita: modo sem fim, desbloqueado ao completar as 4 noites.
+// Ondas de 8 entregas no bairro grande da Noite 4; a cada onda, +1
+// Comedor (até o máximo), +6 de velocidade e vento com direção sorteada.
+// A corrida tem 3 vidas (❤): cada roubo de Comedor tira 1 vida; com 0
+// vidas — ou quando o sol nasce no meio de uma onda — a corrida acaba e
+// os pontos viram recorde. bonusOnda = moedas extras ao fechar uma onda.
+const INFINITO = {
+  entregas: 8, tempo: 140, comedoresBase: 3, comedoresMax: 5,
+  velBase: 88, velPorOnda: 6, vento: 6, chuva: 0.5, vidas: 3, bonusOnda: 10,
+};
+
 // custos por nível: índice 0 = preço do Nv2, índice 1 = preço do Nv3
 const LOJA = {
   mochila: {
