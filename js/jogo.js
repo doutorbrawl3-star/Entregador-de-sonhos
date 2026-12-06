@@ -70,6 +70,10 @@
       estrelaSurgir() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(1568, t, 0.5, 'sine', 0.07); nota(2093, t + 0.12, 0.6, 'sine', 0.07); },
       // estrela cadente coletada: arpejo cintilante ascendente
       estrela() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [1318.5, 1568, 2093, 2637].forEach((f, i) => nota(f, t + i * 0.06, 0.5, 'triangle', 0.1)); },
+      // entrega relâmpago a tempo: "zap" rápido e agudo — recompensa a pressa
+      relampago() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [2093, 1568, 2093, 2637].forEach((f, i) => nota(f, t + i * 0.05, 0.4, 'square', 0.07)); },
+      // tique do cronômetro do relâmpago nos últimos 5 segundos
+      tique() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(1568, t, 0.08, 'square', 0.05); },
       roubo() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(320, t, 0.35, 'sawtooth', 0.07); nota(210, t + 0.12, 0.45, 'sawtooth', 0.07); },
       // Bolha de Sonho estourando: "pop" agudo que cai — protegeu o jogador
       bolha() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(880, t, 0.1, 'sine', 0.12); nota(520, t + 0.06, 0.22, 'sine', 0.1); },
@@ -100,6 +104,12 @@
   let bolhasRestantes = 0;
   // sonho dourado raro: id do tipo dourado da noite e a casa dele (null = sem dourado nesta noite)
   let douradoId = null, douradoCasa = null;
+  // Entrega Relâmpago: a casa do pedido relâmpago da noite (null = sem
+  // relâmpago nesta noite), os segundos restantes do cronômetro e o
+  // último segundo em que o tique tocou (para ticar 1x por segundo).
+  // O cronômetro só anda com o jogo rodando (dt do loop): pausa e modo
+  // foto congelam o tempo, então o jogador nunca perde segundos parado.
+  let relampagoCasa = null, relampagoRestante = 0, relampagoUltimoTique = -1;
   // Estrela Cadente: evento-surpresa do céu — grupo 3D da estrela ativa
   // (null = nenhuma no céu), quando a próxima nasce (performance.now) e
   // quantas foram coletadas nesta noite (para o resumo do fim de noite)
@@ -359,6 +369,8 @@
       // sonho dourado raro: quantos marcadores dourados há no bairro e o tipo dele
       dourado: casas3d.filter(c => c.marcador && c.marcador.userData.dourado).length,
       douradoTipo: douradoId,
+      // Entrega Relâmpago: quantos marcadores relâmpago há no bairro (no máximo 1)
+      relampago: casas3d.filter(c => c.marcador && c.marcador.userData.relampago).length,
     }),
     // Lanterna Lunar: muda o nível comprado e aplica (só para o teste)
     definirLanterna: nv => { save.niveis.lanterna = nv; aplicarLanterna(); },
@@ -394,6 +406,9 @@
       const candidatas = comPedido.filter(c => contagem[c.pedido.id] === 1);
       const alvo = (candidatas.length ? candidatas : comPedido)[0];
       if (alvo.marcador) scene.remove(alvo.marcador);
+      // um pedido nunca é dourado e relâmpago ao mesmo tempo: se o
+      // sorteio da noite tinha marcado esta casa como relâmpago, limpa
+      if (alvo.relampago) { alvo.relampago = false; limparRelampago(); }
       alvo.dourado = true;
       douradoCasa = alvo; douradoId = alvo.pedido.id;
       alvo.marcador = criarMarcador(alvo);
@@ -413,6 +428,62 @@
           && m.userData.orbe.material.emissiveIntensity >= 2,
         faiscas: !!m && !!m.userData.faiscas,
       };
+    },
+    // Entrega Relâmpago: força um pedido relâmpago na noite atual (só
+    // para o teste). Limpa um relâmpago sorteado e escolhe a primeira
+    // casa com pedido que não seja a dourada — nunca há dois relâmpagos
+    // ao mesmo tempo, como no sorteio de verdade.
+    forcarRelampago: () => {
+      if (relampagoCasa) {
+        const antiga = relampagoCasa;
+        if (antiga.marcador) scene.remove(antiga.marcador);
+        antiga.relampago = false;
+        antiga.marcador = criarMarcador(antiga); // volta o marcador normal dela
+        limparRelampago();
+      }
+      const comPedido = casas3d.filter(c => c.pedido && !c.entregue && !c.dourado);
+      if (!comPedido.length) return null;
+      const alvo = comPedido[0];
+      if (alvo.marcador) scene.remove(alvo.marcador);
+      alvo.relampago = true;
+      relampagoCasa = alvo; relampagoRestante = RELAMPAGO.tempo; relampagoUltimoTique = -1;
+      alvo.marcador = criarMarcador(alvo);
+      atualizarHUD();
+      return alvo;
+    },
+    estadoRelampago: () => {
+      if (!relampagoCasa) return { presente: false };
+      const m = relampagoCasa.marcador;
+      return {
+        presente: true,
+        tipo: relampagoCasa.pedido.id,
+        restante: relampagoRestante,
+        restanteInteiro: Math.ceil(relampagoRestante),
+        marcador: !!m,
+        // marcador relâmpago de verdade: cor vermelho-laranja e placa com ⚡
+        marcadorRelampago: !!m && m.userData.relampago === true
+          && m.userData.orbe.material.color.getHex() === 0xff5e3a,
+        hud: document.getElementById('hud-relampago').style.display,
+        hudTexto: document.getElementById('hud-relampago').textContent,
+      };
+    },
+    // Entrega Relâmpago: muda os segundos restantes do cronômetro (só
+    // para o teste acelerar a expiração sem rodar milhares de frames)
+    definirRelampagoRestante: s => { relampagoRestante = s; },
+    // Teletransporta o jogador para a Agência (recarrega a mochila),
+    // depois para a janela da casa relâmpago e entrega — devolve o ganho
+    // e quantos relâmpagos já foram entregues no total.
+    entregarRelampago: () => {
+      if (!relampagoCasa || !jogando) return null;
+      const antes = moedasNoite;
+      player.position.set(agenciaPos.x, 5, agenciaPos.z);
+      tentarRecarregar();
+      if (!mochila.includes(relampagoCasa.pedido.id)) return { ganho: null, motivo: 'sonho relâmpago não entrou na mochila' };
+      player.position.copy(relampagoCasa.janelaPos);
+      casaPerto = relampagoCasa;
+      const casaAlvo = relampagoCasa; // tentarEntregar limpa relampagoCasa ao entregar
+      tentarEntregar();
+      return { ganho: moedasNoite - antes, relampagoEntregue: casaAlvo.entregue, relampagos: save.estatisticas.relampagos };
     },
     // estatísticas: entregas, melhor combo, estrelas, noites, dourados e roubos
     estadoEstatisticas: () => Object.assign(
@@ -960,21 +1031,25 @@
   // Marcador de pedido sobre a casa. O pedido dourado raro usa ouro em
   // tudo: orbe maior e mais brilhante, anel mais grosso, placa dourada
   // com ✦, luz mais forte e faíscas douradas orbitando o marcador.
+  // O pedido relâmpago usa vermelho-laranja de alerta: orbe brilhante,
+  // anel mais grosso e placa com ⚡ — o jogador vê de longe que há
+  // pressa (o cronômetro fica no chip do HUD).
   function criarMarcador(casa) {
     const sonho = casa.pedido;
     const dourado = !!casa.dourado;
-    const cor = dourado ? DOURADO.cor : sonho.cor;
+    const relampago = !!casa.relampago;
+    const cor = dourado ? DOURADO.cor : relampago ? RELAMPAGO.cor : sonho.cor;
     const g = new THREE.Group();
-    const orbe = new THREE.Mesh(new THREE.SphereGeometry(dourado ? 0.85 : 0.62, 16, 16),
-      new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: dourado ? 2.6 : 1.5, transparent: true, opacity: 0.95 }));
+    const orbe = new THREE.Mesh(new THREE.SphereGeometry(dourado ? 0.85 : relampago ? 0.75 : 0.62, 16, 16),
+      new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: dourado ? 2.6 : relampago ? 2.2 : 1.5, transparent: true, opacity: 0.95 }));
     g.add(orbe);
-    const anel = new THREE.Mesh(new THREE.TorusGeometry(dourado ? 1.3 : 1.0, dourado ? 0.14 : 0.09, 8, 24),
-      new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: dourado ? 1.8 : 1 }));
+    const anel = new THREE.Mesh(new THREE.TorusGeometry(dourado ? 1.3 : relampago ? 1.15 : 1.0, dourado ? 0.14 : relampago ? 0.12 : 0.09, 8, 24),
+      new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: dourado ? 1.8 : relampago ? 1.5 : 1 }));
     anel.rotation.x = Math.PI / 2.4; g.add(anel);
-    const placa = textoSprite(dourado ? `✦ ${sonho.nome.toUpperCase()} ✦` : sonho.nome.toUpperCase(),
-      dourado ? '#8a6d00' : '#10162e', dourado ? 44 : 52);
+    const placa = textoSprite(dourado ? `✦ ${sonho.nome.toUpperCase()} ✦` : relampago ? `⚡ ${sonho.nome.toUpperCase()} ⚡` : sonho.nome.toUpperCase(),
+      dourado ? '#8a6d00' : relampago ? '#3d0a00' : '#10162e', dourado ? 44 : relampago ? 48 : 52);
     placa.position.y = 1.7; placa.scale.set(6.4, 1.6, 1); g.add(placa);
-    const luz = new THREE.PointLight(cor, dourado ? 1.5 : 0.8, dourado ? 16 : 11); g.add(luz);
+    const luz = new THREE.PointLight(cor, dourado ? 1.5 : relampago ? 1.2 : 0.8, dourado ? 16 : relampago ? 14 : 11); g.add(luz);
     // faíscas douradas: pontinhos que orbitam o orbe (só no dourado)
     let faiscas = null;
     if (dourado) {
@@ -991,7 +1066,7 @@
       g.add(faiscas);
     }
     g.position.set(casa.x, casa.altura + 4.6, casa.z);
-    g.userData = { orbe, anel, baseY: casa.altura + 4.6, dourado, faiscas };
+    g.userData = { orbe, anel, baseY: casa.altura + 4.6, dourado, relampago, faiscas };
     scene.add(g);
     return g;
   }
@@ -1051,6 +1126,45 @@
       scene.remove(estrelaCadente.grupo);
       estrelaCadente = null;
     }
+  }
+
+  // ================= ENTREGA RELÂMPAGO =================
+  // Limpa o relâmpago da noite (fim de noite, menu, nova noite): sem
+  // casa, sem cronômetro e sem chip no HUD. Não reconstrói o marcador —
+  // a cena é refeita no início da próxima noite.
+  function limparRelampago() {
+    relampagoCasa = null; relampagoRestante = 0; relampagoUltimoTique = -1;
+    const hr = $('hud-relampago');
+    if (hr) hr.style.display = 'none';
+  }
+
+  // Cronômetro do pedido relâmpago: só anda com o jogo rodando (o loop
+  // só chama esta função sem pausa), atualiza o chip ⚡ Ns do HUD e
+  // tica 1x por segundo nos últimos 5s. Quando o tempo acaba, o pedido
+  // volta ao normal: o marcador é reconstruído sem o ⚡ e não há
+  // punição nenhuma — só se perde o bônus.
+  function atualizarRelampago(dt) {
+    if (!jogando || !relampagoCasa) return;
+    relampagoRestante -= dt;
+    const hr = $('hud-relampago');
+    if (hr) {
+      const seg = Math.max(0, Math.ceil(relampagoRestante));
+      hr.style.display = 'inline';
+      hr.textContent = `⚡ ${seg}s`;
+      hr.style.color = seg <= 5 ? '#ff5e3a' : '';
+    }
+    const segInteiro = Math.ceil(relampagoRestante);
+    if (relampagoRestante <= 5 && segInteiro !== relampagoUltimoTique && relampagoRestante > 0) {
+      relampagoUltimoTique = segInteiro;
+      Audio3.tique();
+    }
+    if (relampagoRestante > 0) return;
+    const casa = relampagoCasa;
+    casa.relampago = false;
+    if (casa.marcador) { scene.remove(casa.marcador); casa.marcador = criarMarcador(casa); }
+    limparRelampago();
+    msg(`⚡ O pedido relâmpago de ${casa.pedido.nome} esfriou — agora vale o normal.`);
+    atualizarHUD();
   }
 
   // Agenda a próxima estrela para depois de um intervalo sorteado.
@@ -1233,6 +1347,7 @@
     esconderEstrelaCadente(); // noite nova começa sem estrela no céu
     estrelasCadentes = 0; // o contador de estrelas coletadas é por noite
     agendarEstrelaCadente(true); // a primeira estrela vem depois de 18–35s
+    limparRelampago(); // noite nova começa sem pedido relâmpago
     inicioNoite = performance.now();
     mochila = [];
     vel.set(0, 0, 0);
@@ -1249,6 +1364,7 @@
       c.pedido = i < cfg.entregas ? tipos[i % tipos.length] : null;
       c.entregue = false;
       c.dourado = false;
+      c.relampago = false;
     });
     // sonho dourado raro: com chance por noite, um pedido vira dourado
     // (vale o triplo e brilha). Só vale um tipo que aparece uma só vez
@@ -1263,6 +1379,18 @@
         douradoCasa = candidatas[Math.floor(Math.random() * candidatas.length)];
         douradoCasa.dourado = true;
         douradoId = douradoCasa.pedido.id;
+      }
+    }
+    // Entrega Relâmpago: com chance por noite, um pedido vira relâmpago
+    // (vale +5 ⭐ se entregue em 20s). Nunca é a casa dourada, para os
+    // dois bônus não se misturarem na mesma entrega.
+    relampagoCasa = null; relampagoRestante = 0; relampagoUltimoTique = -1;
+    if (comPedido.length >= 2 && Math.random() < RELAMPAGO.chance) {
+      const candidatasR = comPedido.filter(c => c !== douradoCasa);
+      if (candidatasR.length) {
+        relampagoCasa = candidatasR[Math.floor(Math.random() * candidatasR.length)];
+        relampagoCasa.relampago = true;
+        relampagoRestante = RELAMPAGO.tempo;
       }
     }
     casas3d.forEach(c => { if (c.pedido) c.marcador = criarMarcador(c); });
@@ -1298,6 +1426,7 @@
     }
     let textoNoite = textoAbertura;
     if (douradoCasa) textoNoite += ` Um sonho dourado ✦ ${douradoCasa.pedido.nome} brilha no bairro — vale o triplo!`;
+    if (relampagoCasa) textoNoite += ` ⚡ Pedido relâmpago: entregue ${relampagoCasa.pedido.nome} em ${RELAMPAGO.tempo}s e ganhe +${RELAMPAGO.bonus} ⭐!`;
     msg(textoNoite, 4200);
     jogando = true;
   }
@@ -1343,15 +1472,22 @@
     c.entregue = true; entregasFeitas++; pedidosRestantes--;
     const eraDourado = !!c.dourado;
     if (eraDourado) { douradoId = null; douradoCasa = null; }
+    // Entrega Relâmpago: entregar a tempo paga +5 ⭐ de bônus (somado
+    // depois do multiplicador do dourado — mas um pedido nunca é os dois
+    // ao mesmo tempo) e conta nas estatísticas; o relâmpago da noite acaba.
+    const eraRelampago = !!c.relampago;
+    if (eraRelampago) { c.relampago = false; limparRelampago(); }
     if (c.marcador) { scene.remove(c.marcador); c.marcador = null; }
     animEntregaAte = performance.now() + 850; // animação especial de entrega
-    if (navigator.vibrate) navigator.vibrate(eraDourado ? [40, 40, 40, 40, 80] : 30);
-    vooMagico(player.position.clone(), c.janelaPos.clone(), eraDourado ? DOURADO.cor : c.pedido.cor);
+    if (navigator.vibrate) navigator.vibrate(eraDourado ? [40, 40, 40, 40, 80] : eraRelampago ? [30, 30, 60] : 30);
+    vooMagico(player.position.clone(), c.janelaPos.clone(), eraDourado ? DOURADO.cor : eraRelampago ? RELAMPAGO.cor : c.pedido.cor);
     if (eraDourado) { explosaoMagica(c.janelaPos.clone(), 0xffd700, 40, 6); Audio3.dourado(); }
+    else if (eraRelampago) { explosaoMagica(c.janelaPos.clone(), 0xff5e3a, 30, 5); Audio3.relampago(); }
     else Audio3.entrega();
     const decorrido = (performance.now() - inicioNoite) / 1000;
     // o sonho dourado vale o triplo da recompensa normal (10, ou 15 na primeira metade da noite)
-    const ganho = (10 + (decorrido < cfg.tempo * 0.5 ? 5 : 0)) * (eraDourado ? DOURADO.multiplicador : 1);
+    let ganho = (10 + (decorrido < cfg.tempo * 0.5 ? 5 : 0)) * (eraDourado ? DOURADO.multiplicador : 1);
+    if (eraRelampago) ganho += RELAMPAGO.bonus; // bônus do relâmpago: +5 ⭐ fixos
     moedasNoite += ganho; save.moedas += ganho;
     // na Noite Infinita a entrega também soma nos pontos da corrida
     if (modoInfinito) { pontosInfinito += ganho; entregasInfinito++; }
@@ -1360,6 +1496,7 @@
     save.estatisticas.entregas++;
     if (comboAtual > save.estatisticas.melhorCombo) save.estatisticas.melhorCombo = comboAtual;
     if (eraDourado) save.estatisticas.dourados++;
+    if (eraRelampago) save.estatisticas.relampagos++;
     Save.save(save);
     // Álbum de Sonhos: o tipo entregue entra no álbum; completar os 7
     // tipos paga +50 ⭐ uma única vez (a recompensa já vem somada)
@@ -1368,7 +1505,9 @@
     const textoAlbum = rAlbum.recompensa > 0
       ? ` 🎉 Álbum completo! +${rAlbum.recompensa} ⭐`
       : rAlbum.novo ? ` 📖 Álbum: ${c.pedido.nome} (${Album.estado(save).coletados}/7)!` : '';
-    msg((eraDourado ? `✦ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)` : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum);
+    msg((eraDourado ? `✦ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)`
+      : eraRelampago ? `⚡ ENTREGA RELÂMPAGO! +${ganho} ⭐ (inclui +${RELAMPAGO.bonus} de bônus!)`
+      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum);
     if (rAlbum.recompensa > 0) Audio3.vitoria();
     atualizarHUD();
     // Desafio Diário: a entrega conta para o desafio do dia (entregas,
@@ -1436,6 +1575,7 @@
     retomar(); jogando = false;
     modoInfinito = false; fimInfinito = false; // sair limpa o modo infinito
     esconderEstrelaCadente(); // a estrela não fica no céu do menu
+    limparRelampago(); // o relâmpago não fica no menu
     configurarChuva(0); Audio3.chuva(0);
     ventoAtual = { x: 0, z: 0 };
     comedores3d.forEach(c => scene.remove(c.grupo));
@@ -1450,6 +1590,7 @@
     if (!jogando) return;
     jogando = false;
     esconderEstrelaCadente(); // a noite acabou: a estrela sai do céu
+    limparRelampago(); // a noite acabou: o relâmpago expira junto
     Audio3.vento(0);
     Audio3.chuva(0);
     $('controles').style.display = 'none';
@@ -1506,6 +1647,7 @@
     jogando = false;
     fimInfinito = true;
     esconderEstrelaCadente(); // a corrida acabou: a estrela sai do céu
+    limparRelampago(); // a corrida acabou: o relâmpago expira junto
     Audio3.vento(0);
     Audio3.chuva(0);
     $('controles').style.display = 'none';
@@ -1650,9 +1792,12 @@
       if (c.marcador) {
         c.marcador.position.y = c.marcador.userData.baseY + Math.sin(t * 2 + c.x) * 0.45;
         c.marcador.userData.anel.rotation.z += dt * 1.4;
-        // o dourado pulsa mais forte e as faíscas orbitam o orbe
+        // o dourado pulsa mais forte e as faíscas orbitam o orbe; o
+        // relâmpago pulsa ainda mais rápido, para gritar "pressa!"
         const ehDourado = c.marcador.userData.dourado;
-        const s = (ehDourado ? 1.12 : 1) + Math.sin(t * 3 + c.x) * (ehDourado ? 0.18 : 0.1);
+        const ehRelampago = c.marcador.userData.relampago;
+        const freq = ehRelampago ? 5 : 3;
+        const s = (ehDourado ? 1.12 : ehRelampago ? 1.08 : 1) + Math.sin(t * freq + c.x) * (ehDourado ? 0.18 : ehRelampago ? 0.22 : 0.1);
         c.marcador.userData.orbe.scale.set(s, s, s);
         if (c.marcador.userData.faiscas) c.marcador.userData.faiscas.rotation.y += dt * 1.6;
       }
@@ -1750,16 +1895,20 @@
         if (d < menor) { menor = d; casaPerto = c; }
       }
       $('dica-entregar').style.display = casaPerto ? 'block' : 'none';
-      if (casaPerto) $('dica-entregar').textContent = casaPerto.dourado ? 'ENTREGAR ✦ DOURADO' : 'ENTREGAR';
-      // botão dourado quando a casa perto é a do sonho dourado
+      if (casaPerto) $('dica-entregar').textContent = casaPerto.dourado ? 'ENTREGAR ✦ DOURADO' : casaPerto.relampago ? 'ENTREGAR ⚡ RELÂMPAGO' : 'ENTREGAR';
+      // botão dourado quando a casa perto é a do sonho dourado, vermelho quando é relâmpago
       $('btn-entregar').style.background = !casaPerto ? 'linear-gradient(180deg,#5effa2,#28c76f)'
         : casaPerto.dourado ? 'linear-gradient(180deg,#fff3a0,#ffd700)'
+        : casaPerto.relampago ? 'linear-gradient(180deg,#ffb08a,#ff5e3a)'
         : 'linear-gradient(180deg,#ffe27a,#ffb02e)';
 
       atualizarComedores(dt, agora);
 
       // --- estrela cadente: nasce, cruza o céu e some (ou é coletada) ---
       atualizarEstrelaCadente(dt, agora);
+
+      // --- entrega relâmpago: o cronômetro do pedido com pressa ---
+      atualizarRelampago(dt);
 
       // seta-guia: aponta para a casa da próxima entrega (ou para a Agência)
       if (setaGuia) {
@@ -1893,6 +2042,7 @@
       $('estat-estrelas').textContent = save.estrelasTotal + ' / 12';
       $('estat-noites').textContent = e.noites;
       $('estat-dourados').textContent = e.dourados;
+      $('estat-relampagos').textContent = e.relampagos || 0;
       $('estat-roubos').textContent = e.roubos;
       $('estat-infinito').textContent = e.melhorInfinito + ' ⭐';
       mostrar('tela-estatisticas');
