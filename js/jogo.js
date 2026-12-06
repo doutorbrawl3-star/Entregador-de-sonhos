@@ -537,6 +537,12 @@
     darMoedas: n => { save.moedas += n; Save.save(save); return save.moedas; },
     moedas: () => save.moedas,
     mostrarDesafioMenu: () => { mostrarDesafioMenu(); return true; },
+    // Álbum de Sonhos: estado da coleção, registrar um tipo e redesenhar
+    // o cartão do menu (só para o teste)
+    estadoAlbum: () => Album.estado(save),
+    registrarAlbum: id => Album.registrar(save, id),
+    zerarAlbum: () => { save.album = { tipos: [], recompensa: false }; Save.save(save); },
+    mostrarAlbumMenu: () => { mostrarAlbumMenu(); return true; },
   };
 
   function criarPostesEArvores() {
@@ -1144,6 +1150,23 @@
       : `<div class="desafio-titulo">📅 DESAFIO DO DIA</div><div class="desafio-texto">${d.texto} — ${d.progresso}/${d.meta}</div><div class="desafio-barra"><div class="desafio-preenchimento" style="width:${pct}%"></div></div><div class="desafio-recompensa">+${d.recompensa} ⭐ ao concluir${seq}</div>`;
   }
 
+  // Álbum de Sonhos: cartão no menu com os 7 tipos — coletado mostra a
+  // cor e o nome do tipo, o que falta mostra "?" em cinza. Completo,
+  // avisa a recompensa de +50 ⭐ (paga uma só vez).
+  function mostrarAlbumMenu() {
+    const a = Album.estado(save);
+    const el = $('album-menu');
+    if (!el) return;
+    el.style.display = 'block';
+    const chips = SONHOS.map(s => {
+      const tem = a.tipos.includes(s.id);
+      return `<span class="album-tipo${tem ? '' : ' falta'}" style="--cor:${tem ? s.cor : '#5a6a85'}">${tem ? '●' : '?'} ${s.nome}</span>`;
+    }).join('');
+    el.innerHTML = a.completo
+      ? `<div class="album-titulo">📖 ÁLBUM DE SONHOS ✅</div><div class="album-linha">${chips}</div><div class="album-recompensa">Álbum completo! +${a.recompensa} ⭐${a.recompensaPaga ? ' (recompensa já recebida)' : ''}</div>`
+      : `<div class="album-titulo">📖 ÁLBUM DE SONHOS</div><div class="album-linha">${chips}</div><div class="album-recompensa">${a.coletados}/${a.total} tipos entregues — complete os 7 e ganhe +${a.recompensa} ⭐</div>`;
+  }
+
   // ================= NOITE =================
   // Noite normal (1..4): grava o progresso e começa com a configuração da noite.
   function novaNoite(n) {
@@ -1338,8 +1361,15 @@
     if (comboAtual > save.estatisticas.melhorCombo) save.estatisticas.melhorCombo = comboAtual;
     if (eraDourado) save.estatisticas.dourados++;
     Save.save(save);
+    // Álbum de Sonhos: o tipo entregue entra no álbum; completar os 7
+    // tipos paga +50 ⭐ uma única vez (a recompensa já vem somada)
+    const rAlbum = Album.registrar(save, c.pedido.id);
     const textoCombo = comboAtual >= 2 ? ` 🔥 Combo x${comboAtual}!` : '';
-    msg((eraDourado ? `✦ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)` : `Entrega certa! +${ganho} ⭐`) + textoCombo);
+    const textoAlbum = rAlbum.recompensa > 0
+      ? ` 🎉 Álbum completo! +${rAlbum.recompensa} ⭐`
+      : rAlbum.novo ? ` 📖 Álbum: ${c.pedido.nome} (${Album.estado(save).coletados}/7)!` : '';
+    msg((eraDourado ? `✦ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)` : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum);
+    if (rAlbum.recompensa > 0) Audio3.vitoria();
     atualizarHUD();
     // Desafio Diário: a entrega conta para o desafio do dia (entregas,
     // sonho dourado e combo). A mensagem de conclusão só aparece depois
@@ -1884,6 +1914,8 @@
       }
       // Desafio Diário: o cartão do menu mostra o desafio de hoje e o progresso
       mostrarDesafioMenu();
+      // Álbum de Sonhos: o cartão do menu mostra os 7 tipos coletados
+      mostrarAlbumMenu();
     }
     atualizarMenu();
     loop();
