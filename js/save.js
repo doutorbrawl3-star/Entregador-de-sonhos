@@ -13,6 +13,9 @@ const Save = (() => {
     desafio: null,
     // Asas de Sonho: asas compradas na loja e a equipada no voo
     asas: { compradas: ['padrao'], equipada: 'padrao' },
+    // Álbum de Sonhos: tipos de sonho já entregues (coleção) e se a
+    // recompensa de completar os 7 já foi paga (uma só vez)
+    album: { tipos: [], recompensa: false },
     config: { musica: true, sons: true, sombras: true },
   });
 
@@ -31,6 +34,14 @@ const Save = (() => {
     } else {
       if (!out.asas.compradas.includes('padrao')) out.asas.compradas.unshift('padrao');
       if (!ASAS.some(a => a.id === out.asas.equipada)) out.asas.equipada = 'padrao';
+    }
+    // saves antigos não têm o Álbum de Sonhos: começa vazio, sem
+    // recompensa; tipos que não existem mais são descartados
+    if (!out.album || typeof out.album !== 'object' || !Array.isArray(out.album.tipos)) {
+      out.album = { tipos: [], recompensa: false };
+    } else {
+      out.album.tipos = out.album.tipos.filter(id => SONHOS.some(s => s.id === id));
+      if (typeof out.album.recompensa !== 'boolean') out.album.recompensa = false;
     }
     out.config = Object.assign({ musica: true, sons: true, sombras: true }, (salvo && salvo.config) || {});
     return out;
