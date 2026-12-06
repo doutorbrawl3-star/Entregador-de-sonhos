@@ -19,6 +19,9 @@ const Save = (() => {
     // recompensa de completar os 7 já foi paga (uma só vez)
     album: { tipos: [], recompensa: false },
     config: { musica: true, sons: true, sombras: true, minimapa: true, vagalume: true },
+    // Introdução e tutorial guiado: o que já foi explicado ao jogador
+    // (intro = abertura vista; turbo/comedor = dicas de primeira vez)
+    guias: { intro: false, turbo: false, comedor: false },
   });
 
   function mesclar(base, salvo) {
@@ -57,6 +60,14 @@ const Save = (() => {
     if (typeof out.config.minimapa !== 'boolean') out.config.minimapa = true;
     // saves antigos não têm a opção do vaga-lume: começa ligado
     if (typeof out.config.vagalume !== 'boolean') out.config.vagalume = true;
+    // saves antigos não têm as guias do tutorial: nada foi explicado ainda
+    if (!out.guias || typeof out.guias !== 'object') {
+      out.guias = { intro: false, turbo: false, comedor: false };
+    } else {
+      if (typeof out.guias.intro !== 'boolean') out.guias.intro = false;
+      if (typeof out.guias.turbo !== 'boolean') out.guias.turbo = false;
+      if (typeof out.guias.comedor !== 'boolean') out.guias.comedor = false;
+    }
     return out;
   }
 
