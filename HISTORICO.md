@@ -36,10 +36,12 @@ igualmente importante.
 - 🎓 Introdução e tutorial guiado (abertura narrativa + passo da Agência + guias de primeira vez) — E
 - 🧪 Oficina de Sonhos (níveis por tipo + Sonho Lapidado) — F/H
 - 💗 Pedidos Especiais dos Moradores (moradores com nome, decisão de rota, +8 ⭐ e agradecimento) — C/H
+- 🌌 Passe de luz e céu (ACES, céu em gradiente, lua com crateras e halo, estrelas que cintilam, janelas com variação, poças de luz) — A
 
 ## Observação do diretor
 - Muitos ciclos seguidos em F (progressão/colecionáveis) e C (conteúdo).
   As áreas mais carentes agora: E (experiência do jogador novo — tutorial
   guiado), A (visual — luz e céu) e B (sensação de voo, em andamento).
-- Próximas prioridades do diretor: 🎓 tutorial guiado com abertura
-  narrativa (E), 🧪 Oficina de Sonhos (F/H), passe visual de luz e céu (A).
+- Próximas prioridades do diretor: 🔍 Segredos do Bairro (C — exploração),
+  🌠 Eventos Noturnos Imprevisíveis (C — variedade) e o veredito do Isaac
+  sobre o voo e o novo visual jogando no celular dele.
