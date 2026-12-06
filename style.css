@@ -48,3 +48,5 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
 #turbo-wrap span{position:absolute;right:4px;top:-3px;font-size:9px}
 #btn-turbo{background:linear-gradient(180deg,#ffe27a,#ff9d2e);color:#231a00;border:none;border-radius:14px;padding:12px 10px;font-weight:800;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 #btn-turbo:active{filter:brightness(1.2)}
+
+#btn-pausa { pointer-events: auto; width: 38px; height: 38px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); background: rgba(10,16,40,.55); color: #fff; font-size: 16px; cursor: pointer; margin-left: 6px; vertical-align: middle; }
