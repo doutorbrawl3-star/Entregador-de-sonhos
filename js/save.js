@@ -18,6 +18,10 @@ const Save = (() => {
     // Álbum de Sonhos: tipos de sonho já entregues (coleção) e se a
     // recompensa de completar os 7 já foi paga (uma só vez)
     album: { tipos: [], recompensa: false },
+    // Oficina de Sonhos: nível de cada tipo (1..3), entregas por tipo
+    // na última noite (base para lapidar) e o tipo lapidado esperando
+    // entrega (null = nenhum)
+    oficina: { niveis: { voar: 1, mar: 1, praia: 1, festa: 1, tesouro: 1, jovem: 1, aventura: 1 }, ultimaNoite: {}, lapidado: null },
     config: { musica: true, sons: true, sombras: true, minimapa: true, vagalume: true },
     // Introdução e tutorial guiado: o que já foi explicado ao jogador
     // (intro = abertura vista; turbo/comedor = dicas de primeira vez)
@@ -54,6 +58,19 @@ const Save = (() => {
     } else {
       out.album.tipos = out.album.tipos.filter(id => SONHOS.some(s => s.id === id));
       if (typeof out.album.recompensa !== 'boolean') out.album.recompensa = false;
+    }
+    // saves antigos não têm a Oficina de Sonhos: níveis em 1, nada
+    // lapidado e nenhuma entrega na última noite; níveis inválidos voltam a 1
+    if (!out.oficina || typeof out.oficina !== 'object') {
+      out.oficina = { niveis: { voar: 1, mar: 1, praia: 1, festa: 1, tesouro: 1, jovem: 1, aventura: 1 }, ultimaNoite: {}, lapidado: null };
+    } else {
+      if (!out.oficina.niveis || typeof out.oficina.niveis !== 'object') out.oficina.niveis = {};
+      SONHOS.forEach(s => {
+        const nv = out.oficina.niveis[s.id];
+        out.oficina.niveis[s.id] = (typeof nv === 'number' && nv >= 1 && nv <= 3) ? Math.floor(nv) : 1;
+      });
+      if (!out.oficina.ultimaNoite || typeof out.oficina.ultimaNoite !== 'object') out.oficina.ultimaNoite = {};
+      if (out.oficina.lapidado && !SONHOS.some(s => s.id === out.oficina.lapidado)) out.oficina.lapidado = null;
     }
     // saves antigos não têm a opção do minimapa: começa ligado
     out.config = Object.assign({ musica: true, sons: true, sombras: true, minimapa: true, vagalume: true }, (salvo && salvo.config) || {});
