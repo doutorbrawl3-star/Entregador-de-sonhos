@@ -37,6 +37,25 @@ const RELAMPAGO = { chance: 0.35, tempo: 20, bonus: 5, cor: '#ff5e3a' };
 
 const DOURADO = { chance: 0.5, multiplicador: 3, cor: '#ffd700' };
 
+// Noite de Lua Cheia: a Noite 4 da campanha é sempre de lua cheia e, na
+// Noite Infinita, a lua cheia volta a cada 4 ondas. Ideia da pesquisa de
+// fases da lua e eventos noturnos (Wonder Village "Night & Cozy": a lua
+// cheia traz noites especiais com recompensas maiores; Fisch: eventos
+// raros da noite quebram a rotina da partida; Cat Mail Co.: a noite
+// revela coisas que o dia esconde): a lua cheia é risco e recompensa —
+// o céu fica mais claro, a lua maior e mais brilhante, as entregas
+// valem 50% a mais, mas os Comedores voam 10% mais rápido.
+// aCadaOnda = de quantas em quantas ondas da Infinita a lua cheia volta
+// · bonus = multiplicador do ganho das entregas na lua cheia ·
+// velComedor = multiplicador da velocidade dos Comedores na lua cheia ·
+// escalaLua = quanto a lua (e o halo dela) cresce no céu ·
+// luzLua = multiplicador da intensidade da luz da lua ·
+// ceu = cor do céu da noite de lua cheia (um pouco mais claro que o normal).
+const LUA_CHEIA = {
+  aCadaOnda: 4, bonus: 1.5, velComedor: 1.1,
+  escalaLua: 1.6, luzLua: 1.25, ceu: 0x141c48,
+};
+
 // Estrela Cadente: evento-surpresa no céu — de tempos em tempos, uma
 // estrela cadente cruza o bairro; voar até a cabeça dela dá +10 ⭐.
 // Ideia da pesquisa de "surprise & delight": momentos inesperados no
