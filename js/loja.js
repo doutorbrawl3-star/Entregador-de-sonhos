@@ -52,6 +52,28 @@ const Loja = (() => {
     render();
   }
 
+  // Rastros de Sonho: compra um rastro com ⭐ (e já equipa) ou equipa
+  // um rastro que o jogador já tem — mesmo padrão das Asas de Sonho.
+  function comprarRastro(id) {
+    const rastro = RASTROS.find(r => r.id === id);
+    if (!rastro || estado.rastros.comprados.includes(id)) return;
+    if (estado.moedas < rastro.preco) return;
+    estado.moedas -= rastro.preco;
+    estado.rastros.comprados.push(id);
+    estado.rastros.equipado = id;
+    Save.save(estado);
+    if (window.__somCompra) window.__somCompra();
+    render();
+  }
+
+  function equiparRastro(id) {
+    if (!estado.rastros.comprados.includes(id)) return;
+    estado.rastros.equipado = id;
+    Save.save(estado);
+    if (window.__somCompra) window.__somCompra();
+    render();
+  }
+
   function render() {
     document.getElementById('loja-moedas').textContent = estado.moedas;
     document.getElementById('loja-noite').textContent =
@@ -110,6 +132,36 @@ const Loja = (() => {
       b.addEventListener('click', () => comprarAsa(b.getAttribute('data-compra-asa'))));
     listaAsas.querySelectorAll('[data-equipar]').forEach(b =>
       b.addEventListener('click', () => equiparAsa(b.getAttribute('data-equipar'))));
+    // Rastros de Sonho: seção própria, com o contador da coleção
+    document.getElementById('loja-colecao-rastros').textContent =
+      `Coleção: ${estado.rastros.comprados.length}/${RASTROS.length} rastros`;
+    const listaRastros = document.getElementById('loja-rastros');
+    listaRastros.innerHTML = '';
+    RASTROS.forEach(rastro => {
+      const tem = estado.rastros.comprados.includes(rastro.id);
+      const equipado = estado.rastros.equipado === rastro.id;
+      const card = document.createElement('div');
+      card.className = 'loja-card' + (equipado ? ' equipada' : '');
+      let botao;
+      if (equipado) {
+        botao = '<button class="btn-loja equipado" disabled>EQUIPADO ✓</button>';
+      } else if (tem) {
+        botao = `<button class="btn-loja" data-equipar-rastro="${rastro.id}">EQUIPAR</button>`;
+      } else {
+        const pode = estado.moedas >= rastro.preco;
+        botao = `<button class="btn-loja" data-compra-rastro="${rastro.id}" ${pode ? '' : 'disabled'}>COMPRAR · ${rastro.preco} ⭐</button>`;
+      }
+      card.innerHTML = `
+        <div class="loja-nome">${rastro.emoji} ${rastro.nome}</div>
+        <div class="loja-desc">${rastro.desc}</div>
+        <div class="loja-prox">${tem ? (equipado ? 'Em uso no voo' : 'Na sua coleção') : 'Ainda não coletado'}</div>
+        ${botao}`;
+      listaRastros.appendChild(card);
+    });
+    listaRastros.querySelectorAll('[data-compra-rastro]').forEach(b =>
+      b.addEventListener('click', () => comprarRastro(b.getAttribute('data-compra-rastro'))));
+    listaRastros.querySelectorAll('[data-equipar-rastro]').forEach(b =>
+      b.addEventListener('click', () => equiparRastro(b.getAttribute('data-equipar-rastro'))));
   }
 
   return { abrir, fechar };
