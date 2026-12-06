@@ -103,6 +103,25 @@ const CORRENTES = {
   cor: '#ffd97a', pontos: 12, dwell: 600,
 };
 
+// Pirilampo, o vaga-lume companheiro: um vaga-lume verde-dourado voa
+// com você em todas as noites — orbita preguiçoso ao seu redor com uma
+// luzinha suave e, quando um Comedor chega perto, pisca vermelho, dispara
+// para o lado do perigo e avisa. Ideia da pesquisa de companheiros de voo
+// (Flock: criaturas que seguem o jogador numa trilha atrás dele e se
+// juntam ao bando; Pastel Glider: "wingmen" que voam em formação com
+// você): um companheiro que segue com atraso e flutua, em vez de grudar
+// no jogador, parece vivo — e o alerta dá um motivo para olhar para ele.
+// Não muda nenhuma regra nem vale ⭐: é companhia e alerta.
+// raioAlerta = distância do Comedor mais perto que dispara o aviso (o
+// Comedor começa a perseguir a 20u, então 26u dá um pequeno aviso antes)
+// · orbita = raio da órbita preguiçosa ao redor do jogador e altura sobre
+// ele · cor/corAlerta = verde-dourado calmo e vermelho-laranja de alerta.
+const VAGALUME = {
+  raioAlerta: 26,
+  orbita: { raio: 2.2, altura: 1.2 },
+  cor: '#a8ff6a', corAlerta: '#ff5e3a',
+};
+
 const MINIMAPA = {
   tamanho: 132, metadeX: 76, metadeZ: 54,
   fundo: 'rgba(10, 16, 48, 0.72)', borda: '#8a7fd0',
