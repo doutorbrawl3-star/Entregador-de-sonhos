@@ -16,6 +16,7 @@
       <span id="hud-tempo">2:00</span>
       <span id="hud-moedas">0 ⭐</span>
       <span id="hud-entregas">🎁 0/3</span>
+      <button id="btn-pausa" title="Pausar (P)">⏸</button>
     </div>
     <div id="tempo-bar"><div id="tempo-fill"></div></div>
     <div id="hud-mochila">Mochila: vazia — vá à AGÊNCIA</div>
@@ -52,6 +53,15 @@
     <div class="cfg-linha"><span>Sons</span><button id="cfg-sons" class="btn-cfg">LIGADOS</button></div>
     <div class="cfg-linha"><span>Sombras (qualidade)</span><button id="cfg-sombras" class="btn-cfg">LIGADAS</button></div>
     <button id="btn-config-voltar" class="btn-grande">VOLTAR</button>
+  </div>
+
+  <div id="tela-pausa" class="tela" style="display:none">
+    <div class="painel">
+      <h2>⏸ Pausado</h2>
+      <button id="btn-pausa-continuar" class="btn-grande">▶ CONTINUAR</button>
+      <button id="btn-reiniciar-noite" class="btn-grande secundario">↻ REINICIAR A NOITE</button>
+      <button id="btn-pausa-menu" class="btn-grande secundario">🏠 MENU</button>
+    </div>
   </div>
 
   <div id="tela-fim-noite" class="tela" style="display:none">
