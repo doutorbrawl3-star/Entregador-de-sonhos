@@ -64,6 +64,20 @@ const ESTRELA_CADENTE = {
 // metadeX/metadeZ = metade do bairro mostrado (o bairro cabe inteiro:
 // o voo vai até x=±68, a Agência fica em x=-52; z=±46 de voo) ·
 // fundo/borda = cores do vidro do minimapa.
+// Fragmentos de Sonho: pedacinhos de sonho que brilham soltos no céu da
+// noite — voar até eles dá +1 ⭐ cada. Ideia da pesquisa de colecionáveis
+// e ímã (Game Feel Library / sharik.fr: o pickup voa até você, toca um
+// som e explode em faíscas; Vampire Survivors: o raio do ímã é um
+// atributo que o jogador melhora na loja). quantidade = quantos flutuam
+// por vez no céu · recompensa = ⭐ por fragmento · raioColeta = distância
+// para coletar · respawn = intervalo (ms) até nascer outro no lugar do
+// coletado · altura = faixa de altura do voo dos fragmentos (o jogador
+// voa de y=1.6 a y=20, então sempre estão ao alcance).
+const FRAGMENTOS = {
+  quantidade: 8, recompensa: 1, raioColeta: 3,
+  respawn: [6000, 10000], cor: '#7fe7ff', altura: [5, 18],
+};
+
 const MINIMAPA = {
   tamanho: 132, metadeX: 76, metadeZ: 54,
   fundo: 'rgba(10, 16, 48, 0.72)', borda: '#8a7fd0',
@@ -106,6 +120,15 @@ const LOJA = {
     desc: nv => ['Luz fraca ao redor de você', 'Luz maior (raio 20) · revela Comedores a até 26u', 'Luz grande (raio 28) · revela Comedores a até 80u'][nv - 1],
     valor: nv => [13, 20, 28][nv - 1], // raio da luz do jogador
     revela: nv => [0, 26, 80][nv - 1], // distância em que o Comedor ganha sinal vermelho
+  },
+  // Ímã de Sonhos: atrai os Fragmentos de Sonho de longe — o fragmento
+  // dentro do raio voa até o jogador (cada vez mais rápido conforme se
+  // aproxima, o "snap" final é onde mora o prazer do ímã) e é coletado
+  // ao chegar perto. Nv.1 não atrai nada: só coleta ao voar por cima.
+  ima: {
+    nome: 'Ímã de Sonhos', max: 3, custos: [45, 90],
+    desc: nv => ['Coleta fragmentos a até 3u', 'Atrai fragmentos a até 7u', 'Atrai fragmentos a até 12u'][nv - 1],
+    valor: nv => [3, 7, 12][nv - 1], // raio do ímã (u)
   },
   // Bolha de Sonho: escudo temático — uma bolha de sonho envolve o
   // jogador e estoura no lugar dele quando um Comedor tenta roubar:
