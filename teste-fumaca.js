@@ -977,5 +977,83 @@ ok(!!Album && Album.RECOMPENSA === 50, `álbum: recompensa=${Album && Album.RECO
   }
 }
 
+// ---------- Minimapa: bairro visto de cima no HUD ----------
+// configuração: o bairro cabe inteiro no círculo (voo até x=±68, z=±46)
+ok(!!MINIMAPA && MINIMAPA.tamanho === 132, `minimapa: tamanho ${MINIMAPA && MINIMAPA.tamanho} (esperado 132)`);
+ok(!!MINIMAPA && MINIMAPA.metadeX >= 68 && MINIMAPA.metadeZ >= 46,
+  `minimapa cobre o bairro inteiro (metadeX=${MINIMAPA && MINIMAPA.metadeX} >= 68, metadeZ=${MINIMAPA && MINIMAPA.metadeZ} >= 46)`);
+// save padrão e migração: o minimapa nasce ligado
+ok(Save.padrao().config.minimapa === true, 'save padrão: minimapa ligado');
+localStorage.setItem('entregadorSonhosSaveV2', JSON.stringify({ moedas: 7, config: { musica: false } }));
+const antigoMapa = Save.load();
+ok(antigoMapa.config.minimapa === true && antigoMapa.moedas === 7 && antigoMapa.config.musica === false,
+  `migração: save antigo sem minimapa ganha minimapa ligado sem perder nada (moedas=${antigoMapa.moedas}, musica=${antigoMapa.config.musica})`);
+if (teste) {
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const mm = teste.estadoMinimapa();
+  ok(mm.canvas === true, 'canvas do minimapa existe no HUD');
+  ok(mm.config === true, 'minimapa ligado na configuração');
+  ok(mm.display !== 'none', `minimapa visível durante a noite (display=${mm.display})`);
+  ok(mm.desenhado === true, 'minimapa desenhado durante a noite');
+  ok(mm.casas === 8, `minimapa mostra as 8 casas (casas=${mm.casas})`);
+  ok(mm.pedidos === 3, `minimapa mostra os 3 pedidos pendentes da Noite 1 (pedidos=${mm.pedidos})`);
+  // o jogador está dentro do círculo (centro 66,66, raio 66) e perto da Agência
+  const distCentro = Math.hypot(mm.jogador.x - 66, mm.jogador.y - 66);
+  ok(mm.jogador && distCentro <= 66, `seta do jogador dentro do círculo (x=${mm.jogador && mm.jogador.x}, y=${mm.jogador && mm.jogador.y}, dist=${distCentro.toFixed(1)} <= 66)`);
+  // a seta acompanha o jogador: entregar o 1º pedido teleporta o
+  // jogador para a janela de uma casa — a seta tem que mudar de lugar
+  const antes = { x: mm.jogador.x, y: mm.jogador.y };
+  teste.entregarPrimeira();
+  rodarFrames(3);
+  const mm2 = teste.estadoMinimapa();
+  const mudou = Math.abs(mm2.jogador.x - antes.x) > 2 || Math.abs(mm2.jogador.y - antes.y) > 2;
+  ok(mudou, `seta do jogador se move com o jogador (antes ${antes.x},${antes.y} → depois ${mm2.jogador.x},${mm2.jogador.y})`);
+  ok(mm2.pedidos === 2, `entrega tira um pedido do mapa (pedidos=${mm2.pedidos}, esperado 2)`);
+  // dourado e relâmpago ganham destaque no mapa (halo e pulso)
+  teste.forcarDourado();
+  teste.forcarRelampago();
+  rodarFrames(3);
+  const mm3 = teste.estadoMinimapa();
+  ok(mm3.dourado === true, 'casa dourada marcada no minimapa');
+  ok(mm3.relampago === true, 'casa relâmpago marcada no minimapa');
+  // Comedores: sem lanterna não aparecem; com Lanterna Nv.3 (alcance
+  // 80 = bairro todo), o pontinho vermelho aparece no mapa
+  teste.novaNoite(2);
+  teste.definirLanterna(1);
+  rodarFrames(5);
+  const mmSem = teste.estadoMinimapa();
+  ok(mmSem.comedores === 0, `sem lanterna, nenhum Comedor no mapa (comedores=${mmSem.comedores})`);
+  teste.definirLanterna(3);
+  rodarFrames(5);
+  const mmCom = teste.estadoMinimapa();
+  ok(mmCom.comedores === 1, `com Lanterna Nv.3, o Comedor aparece no mapa (comedores=${mmCom.comedores})`);
+  teste.definirLanterna(1); // volta ao nível padrão
+  // estrela cadente ativa aparece como ponto dourado no mapa
+  teste.forcarEstrela();
+  rodarFrames(3);
+  ok(teste.estadoMinimapa().estrela === true, 'estrela cadente ativa aparece no minimapa');
+  // modo foto: o minimapa some junto com o resto do HUD
+  teste.alternarFoto();
+  rodarFrames(3);
+  const mmFoto = teste.estadoMinimapa();
+  ok(mmFoto.desenhado === false, 'modo foto: minimapa não é desenhado');
+  teste.alternarFoto(); // sai do modo foto
+  rodarFrames(3);
+  ok(teste.estadoMinimapa().desenhado === true, 'sair do modo foto: minimapa volta a ser desenhado');
+  // configuração: desligar esconde o canvas, ligar mostra de novo
+  elementos['cfg-minimapa'].click();
+  rodarFrames(3);
+  const mmOff = teste.estadoMinimapa();
+  ok(mmOff.config === false && mmOff.display === 'none' && mmOff.desenhado === false,
+    `minimapa desligado some (config=${mmOff.config}, display=${mmOff.display}, desenhado=${mmOff.desenhado})`);
+  ok(elementos['cfg-minimapa'].textContent === 'DESLIGADO', `botão de configuração mostra DESLIGADO (${elementos['cfg-minimapa'].textContent})`);
+  elementos['cfg-minimapa'].click();
+  rodarFrames(3);
+  const mmOn = teste.estadoMinimapa();
+  ok(mmOn.config === true && mmOn.display !== 'none' && mmOn.desenhado === true,
+    `minimapa ligado volta (config=${mmOn.config}, display=${mmOn.display}, desenhado=${mmOn.desenhado})`);
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
