@@ -1552,5 +1552,130 @@ if (teste) {
   rodarFrames(3);
 }
 
+// ---------- Nuvens de Névoa: esconderijo que quebra a perseguição ----------
+// dados: 3 nuvens por noite, raio 6u, centro a y 10–14, o perseguidor
+// perde o rastro após 1,2s sem ver o jogador (ou ao chegar onde viu ele
+// pela última vez)
+ok(!!NUVENS, 'config NUVENS existe em sonhos.js');
+ok(!!NUVENS && NUVENS.quantidade === 3, `NUVENS: quantidade=${NUVENS && NUVENS.quantidade} (esperado 3)`);
+ok(!!NUVENS && NUVENS.raio === 6, `NUVENS: raio=${NUVENS && NUVENS.raio} (esperado 6)`);
+ok(!!NUVENS && NUVENS.altura.join(',') === '10,14', `NUVENS: altura=${NUVENS && NUVENS.altura} (esperado 10,14)`);
+ok(!!NUVENS && NUVENS.perderRastroEm === 1200, `NUVENS: perderRastroEm=${NUVENS && NUVENS.perderRastroEm}ms (esperado 1200)`);
+ok(Save.padrao().estatisticas.nuvens === 0, `save padrão: fugas na névoa zeradas (nuvens=${Save.padrao().estatisticas.nuvens})`);
+{
+  const chaveSave = 'entregadorSonhosSaveV2';
+  const brutoAtual = localStorage.getItem(chaveSave);
+  localStorage.setItem(chaveSave, JSON.stringify({ moedas: 41,
+    niveis: { mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1, ima: 1 }, noite: 2 }));
+  const antigo = Save.load();
+  ok(!!antigo && antigo.estatisticas.nuvens === 0 && antigo.moedas === 41,
+    `migração: save antigo ganha fugas na névoa zeradas sem perder moedas (moedas=${antigo && antigo.moedas})`);
+  if (brutoAtual === null) localStorage.removeItem(chaveSave);
+  else localStorage.setItem(chaveSave, brutoAtual);
+}
+if (teste) {
+  // a noite começa com 3 nuvens no céu, espalhadas e ao alcance do voo
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const n0 = teste.estadoNuvens();
+  ok(!!n0 && n0.ativas === 3, `noite começa com 3 nuvens (ativas=${n0 && n0.ativas})`);
+  ok(!!n0 && n0.fugas === 0, `nenhuma fuga na névoa no início (fugas=${n0 && n0.fugas})`);
+  ok(!!n0 && n0.posicoes.every(p => Math.abs(p.x) <= 55 && Math.abs(p.z) <= 38 && p.y >= 10 && p.y <= 14),
+    `nuvens dentro dos limites do céu (x ±55, z ±38, y 10–14)`);
+  ok(!!n0 && n0.posicoes.every((p, i) => n0.posicoes.every((q, j) => i >= j || Math.hypot(p.x - q.x, p.z - q.z) > 10)),
+    `nuvens espalhadas umas das outras (sem duas coladas)`);
+  // o minimapa mostra as 3 nuvens como pontinhos brancos e o chip some fora da nuvem
+  ok(teste.estadoMinimapa().nuvens === 3, `minimapa mostra as 3 nuvens (nuvens=${teste.estadoMinimapa().nuvens})`);
+  ok(!!n0 && n0.hud === 'none', `chip escondido fora da nuvem (hud=${n0 && n0.hud})`);
+  // entrar na nuvem: o jogador fica escondido e o chip aparece
+  ok(teste.voarAteNuvem(), 'voarAteNuvem leva o jogador para dentro da nuvem');
+  rodarFrames(3);
+  const n1 = teste.estadoNuvens();
+  ok(!!n1 && n1.dentro, 'jogador dentro da nuvem após voar até ela');
+  ok(!!n1 && n1.hud === 'inline', `chip "☁️ Escondido" aparece dentro da nuvem (hud=${n1 && n1.hud})`);
+  // perseguição quebrada: na Noite 2, um Comedor a 10u persegue; dentro
+  // da nuvem ele perde o rastro, volta a patrulhar e a fuga conta
+  teste.novaNoite(2);
+  rodarFrames(3);
+  ok(teste.moverComedorPerto(10), 'moverComedorPerto coloca um Comedor a 10u do jogador');
+  rodarFrames(5);
+  const nCaca = teste.estadoNuvens();
+  ok(!!nCaca && nCaca.comedores.length === 1 && nCaca.comedores[0].perseguindo,
+    `Comedor persegue antes da nuvem (perseguindo=${nCaca && nCaca.comedores[0] && nCaca.comedores[0].perseguindo})`);
+  ok(teste.voarAteNuvem(), 'voarAteNuvem leva o jogador para a nuvem com o Comedor atrás');
+  rodarFrames(80);
+  const n2 = teste.estadoNuvens();
+  ok(!!n2 && n2.comedores.length === 1 && !n2.comedores[0].perseguindo,
+    `Comedor perde o rastro dentro da nuvem (perseguindo=${n2 && n2.comedores[0] && n2.comedores[0].perseguindo})`);
+  ok(!!n2 && n2.fugas === 1, `1 fuga na névoa contada (fugas=${n2 && n2.fugas})`);
+  ok(!!n2 && n2.totalEstatisticas >= 1, `estatística de fugas soma (total=${n2 && n2.totalEstatisticas})`);
+  ok(String(elementos['msg'].textContent).includes('névoa'),
+    `mensagem da fuga na névoa (msg=${elementos['msg'].textContent})`);
+  // escondido, um Comedor em patrulha não começa perseguição mesmo perto
+  ok(teste.moverComedorPerto(10), 'moverComedorPerto traz o Comedor para perto da nuvem');
+  rodarFrames(10);
+  const n3 = teste.estadoNuvens();
+  ok(!!n3 && n3.comedores.length === 1 && !n3.comedores[0].perseguindo,
+    `patrulha não persegue o jogador escondido (perseguindo=${n3 && n3.comedores[0] && n3.comedores[0].perseguindo})`);
+  ok(!!n3 && n3.fugas === 1, `ficar escondido não conta outra fuga (fugas=${n3 && n3.fugas})`);
+  // sair da nuvem: o Comedor volta a enxergar e a perseguição recomeça
+  const posComedor = teste.estadoNuvens().comedores[0];
+  teste.moverJogador(posComedor.x + 10, posComedor.y, posComedor.z);
+  rodarFrames(5);
+  const n4 = teste.estadoNuvens();
+  ok(!!n4 && !n4.dentro, 'jogador fora da nuvem após sair dela');
+  ok(!!n4 && n4.comedores.length === 1 && n4.comedores[0].perseguindo,
+    `perseguição recomeça fora da nuvem (perseguindo=${n4 && n4.comedores[0] && n4.comedores[0].perseguindo})`);
+  // a nuvem congela com o jogo pausado (o rastro não se perde parado) e volta ao retomar
+  ok(teste.voarAteNuvem(), 'voarAteNuvem leva o jogador para a nuvem do teste de pausa');
+  elementos['btn-pausa'].onclick();
+  rodarFrames(30);
+  const nP = teste.estadoNuvens();
+  ok(!!nP && nP.comedores.length === 1 && nP.comedores[0].perseguindo,
+    `perseguição congelada na pausa (perseguindo=${nP && nP.comedores[0] && nP.comedores[0].perseguindo})`);
+  ok(!!nP && nP.fugas === 1, `fuga congelada na pausa (fugas=${nP && nP.fugas})`);
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(80);
+  const nP2 = teste.estadoNuvens();
+  ok(!!nP2 && nP2.comedores.length === 1 && !nP2.comedores[0].perseguindo,
+    `rastro perdido após retomar (perseguindo=${nP2 && nP2.comedores[0] && nP2.comedores[0].perseguindo})`);
+  ok(!!nP2 && nP2.fugas === 2, `segunda fuga contada após retomar (fugas=${nP2 && nP2.fugas})`);
+  // resumo do fim de noite conta as fugas na névoa; a noite nova zera o contador
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  ok(String(elementos['fim-detalhe'].textContent).includes('☁️') && String(elementos['fim-detalhe'].textContent).includes('névoa'),
+    `resumo conta as fugas na névoa (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
+  ok(teste.estadoNuvens().ativas === 0, `nuvens somem no fim da noite (ativas=${teste.estadoNuvens().ativas})`);
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const nNovo = teste.estadoNuvens();
+  ok(!!nNovo && nNovo.ativas === 3 && nNovo.fugas === 0,
+    `noite nova: 3 nuvens e contador zerado (ativas=${nNovo && nNovo.ativas}, fugas=${nNovo && nNovo.fugas})`);
+  // estatísticas: a tela do menu mostra as fugas na névoa
+  const totalNuv = teste.estadoNuvens().totalEstatisticas;
+  elementos['btn-estatisticas'].click();
+  ok(String(elementos['estat-nuvens'].textContent) === String(totalNuv),
+    `estat-nuvens: ${elementos['estat-nuvens'].textContent} (esperado ${totalNuv})`);
+  elementos['btn-estatisticas-voltar'].click();
+  // Noite Infinita: as nuvens também nascem lá e somem no fim da corrida
+  teste.iniciarInfinito();
+  rodarFrames(5);
+  ok(teste.estadoNuvens().ativas === 3, `Infinita começa com 3 nuvens (ativas=${teste.estadoNuvens().ativas})`);
+  teste.forcarTempo(0.05);
+  rodarFrames(5);
+  ok(teste.estadoNuvens().ativas === 0, 'nuvens somem no fim da corrida infinita');
+  // some no menu
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.voltarMenu();
+  rodarFrames(3);
+  ok(teste.estadoNuvens().ativas === 0, `nuvens somem no menu (ativas=${teste.estadoNuvens().ativas})`);
+  teste.novaNoite(1);
+  rodarFrames(3);
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
