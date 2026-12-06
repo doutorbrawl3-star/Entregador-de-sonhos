@@ -9,6 +9,8 @@ const Save = (() => {
     estrelasTotal: 0,
     // estatísticas da tela de estatísticas do menu (zeram com "apagar save")
     estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0 },
+    // desafio diário: null até o primeiro acesso sortear o de hoje
+    desafio: null,
     config: { musica: true, sons: true, sombras: true },
   });
 
@@ -19,6 +21,8 @@ const Save = (() => {
     out.estatisticas = Object.assign({ entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0 }, (salvo && salvo.estatisticas) || {});
     // saves antigos não têm o desbloqueio da Noite Infinita: começa bloqueada
     if (typeof out.infinitoDesbloqueado !== 'boolean') out.infinitoDesbloqueado = false;
+    // saves antigos não têm o desafio diário: começa sem desafio (o primeiro acesso sorteia o de hoje)
+    if (!out.desafio || typeof out.desafio !== 'object') out.desafio = null;
     out.config = Object.assign({ musica: true, sons: true, sombras: true }, (salvo && salvo.config) || {});
     return out;
   }
