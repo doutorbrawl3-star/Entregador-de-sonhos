@@ -174,5 +174,39 @@ if (teste) {
     `indicador de vento some na Noite 1 (display=${elementos['hud-vento'].style.display})`);
 }
 
+// ---------- Lanterna Lunar: novo item da loja ----------
+ok(!!LOJA.lanterna, 'Lanterna Lunar existe na LOJA');
+ok(!!LOJA.lanterna && LOJA.lanterna.max === 3, `Lanterna Lunar: max=${LOJA.lanterna && LOJA.lanterna.max} (esperado 3)`);
+ok(!!LOJA.lanterna && LOJA.lanterna.custos.join(',') === '35,75', `Lanterna Lunar: custos=${LOJA.lanterna && LOJA.lanterna.custos.join(',')} (esperado 35,75)`);
+ok(!!LOJA.lanterna && LOJA.lanterna.valor(1) === 13 && LOJA.lanterna.valor(2) === 20 && LOJA.lanterna.valor(3) === 28,
+  `Lanterna Lunar: raios=${LOJA.lanterna && [1, 2, 3].map(n => LOJA.lanterna.valor(n)).join(',')} (esperado 13,20,28)`);
+ok(!!LOJA.lanterna && LOJA.lanterna.revela(1) === 0 && LOJA.lanterna.revela(2) === 26 && LOJA.lanterna.revela(3) === 80,
+  `Lanterna Lunar: alcances de revelação=${LOJA.lanterna && [1, 2, 3].map(n => LOJA.lanterna.revela(n)).join(',')} (esperado 0,26,80)`);
+ok(Save.padrao().niveis.lanterna === 1, `save padrão tem lanterna Nv.1 (niveis.lanterna=${Save.padrao().niveis.lanterna})`);
+if (teste) {
+  teste.novaNoite(2); // 1 Comedor
+  rodarFrames(5);
+  const l1 = teste.estadoNoite();
+  ok(!!l1 && l1.raioLuz === 13, `Nv.1: raio da luz do jogador=${l1 && l1.raioLuz} (esperado 13)`);
+  ok(!!l1 && l1.sinaisVisiveis === 0, `Nv.1: nenhum sinal sobre Comedor (sinais=${l1 && l1.sinaisVisiveis})`);
+  teste.definirLanterna(2);
+  rodarFrames(5);
+  const l2 = teste.estadoNoite();
+  ok(!!l2 && l2.raioLuz === 20, `Nv.2: raio da luz do jogador=${l2 && l2.raioLuz} (esperado 20)`);
+  ok(!!l2 && l2.sinaisVisiveis === 0, `Nv.2: Comedor longe (68u) ainda sem sinal (sinais=${l2 && l2.sinaisVisiveis})`);
+  teste.definirLanterna(3);
+  rodarFrames(5);
+  const l3 = teste.estadoNoite();
+  ok(!!l3 && l3.raioLuz === 28, `Nv.3: raio da luz do jogador=${l3 && l3.raioLuz} (esperado 28)`);
+  ok(!!l3 && l3.sinaisVisiveis === 1, `Nv.3: sinal vermelho sobre o Comedor (sinais=${l3 && l3.sinaisVisiveis}, esperado 1)`);
+  teste.definirLanterna(1);
+  rodarFrames(5);
+  const l1b = teste.estadoNoite();
+  ok(!!l1b && l1b.raioLuz === 13, `de volta ao Nv.1: raio da luz=${l1b && l1b.raioLuz} (esperado 13)`);
+  ok(!!l1b && l1b.sinaisVisiveis === 0, `de volta ao Nv.1: sinal some (sinais=${l1b && l1b.sinaisVisiveis})`);
+  teste.novaNoite(1);
+  rodarFrames(3);
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
