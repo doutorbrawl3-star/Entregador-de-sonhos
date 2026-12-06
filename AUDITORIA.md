@@ -22,13 +22,12 @@ jogador novo precisa conseguir voar bem de primeira. O que foi feito:
   quando ele testar e conseguir pilotar bem de primeira — pedir o veredito
   dele no próximo contato (ainda não houve teste real no celular dele).
 
-Próximos na fila (ordem do backlog): P2 — passe visual de luz e céu
-(iluminação, céu, modelos, efeitos). A 🧪 Oficina de Sonhos foi
-concluída em 2026-12-06 (níveis por tipo + Sonho Lapidado). Também:
-gráficos e visual continuam no P2 — o Isaac quer que eu capriche nisso
-também (iluminação, céu, modelos, efeitos). A 🎓 Introdução e tutorial
-guiado foi concluída em 2026-12-06 (abertura narrativa + passo da
-Agência no tutorial + guias de primeira vez do turbo e do Comedor).
+Próximos na fila (ordem do backlog): P5 — 🔍 Segredos do Bairro (ideia 2
+da análise de game design) e depois 🌠 Eventos Noturnos Imprevisíveis
+(ideia 3). O passe visual de luz e céu (P2) foi concluído em 2026-12-06
+(ACES, céu em gradiente, lua com crateras e halo, estrelas que cintilam,
+janelas com variação, poças de luz — GitHub main ec1609a); falta só o
+veredito do Isaac jogando no celular dele.
 
 ## Inventário do que já existe (verificado no código)
 
@@ -56,6 +55,10 @@ Agência no tutorial + guias de primeira vez do turbo e do Comedor).
 
 ### P1 — Bugs e robustez
 - Teste da chuva tem flakiness conhecido (gota reiniciando no topo falhou 1x).
+- Flake do cenário das Nuvens de Névoa: a perseguição às vezes não recomeça
+  ao sair da nuvem e a cascata quebra o teste de pausa e a 2ª fuga —
+  reapareceu em 2026-12-06 no ciclo do céu (3 checks em 1 de 70 rodadas,
+  ~1/23, igual ao documentado no próprio teste). Não relacionado ao ciclo.
 - Deriva entre hospedada e arquivos: id interno do tipo Jovem é `juventude`
   na hospedada e `jovem` nos arquivos (nome visível já unificado).
 - Nenhuma verificação real de jogo rodando num navegador: todos os testes são
@@ -72,6 +75,13 @@ Agência no tutorial + guias de primeira vez do turbo e do Comedor).
   tem um morador com nome e a entrega do pedido especial mostra a reação
   dele (coração rosa, sino, agradecimento) — mas o morador continua sem
   modelo 3D visível na janela.
+  ✅ PARCIALMENTE RESOLVIDO em 2026-12-06 (Passe de luz e céu): ACES
+  (exposição 1.15), céu em gradiente com 3 paradas por modo (noite, lua
+  cheia, alvorada), lua com crateras e halo em sprite, estrelas em 2
+  camadas que cintilam, janelas com variação (20 acesas, 6 mornas, 6
+  apagadas), poças de luz sob os postes e névoa na cor do horizonte —
+  826 verificações no teste de fumaça, GitHub main ec1609a. Falta o
+  veredito do Isaac vendo rodar no celular dele (o teste é de código).
 
 ### P3 — Jogabilidade e sensação de voo
 - ✅ RESOLVIDO em 2026-12-06 (ciclo de voo): aceleração 40, freio ao soltar,
@@ -112,17 +122,20 @@ Agência no tutorial + guias de primeira vez do turbo e do Comedor).
 
 ## Top 3 para os próximos ciclos (ordem de prioridade)
 
-1. **P2 — Visual:** passe de luz e céu — tone mapping, brilho da lua,
-   janelas com variação, reflexo nas poças, profundidade do céu.
+1. **P5 — Progressão/variedade:** as ideias 2 e 3 da análise de game design
+   (🔍 Segredos do Bairro e 🌠 Eventos Noturnos Imprevisíveis) — a Ideia 1
+   (💗 Pedidos Especiais) e o passe de luz e céu já foram implementados
+   em 2026-12-06; Segredos é a próxima oportunidade (exploração).
 2. **P1 — Robustez:** unificar o id do tipo Jovem nas duas versões
    ('juventude' na hospedada × 'jovem' nos arquivos — o nome visível já
    está unificado; trocar o id órfão o Álbum salvo, por isso ficou para
    quando as versões forem unificadas). Flake raro a observar: 1 vez em
    ~30 rodadas a corrente da Noite Infinita não somou +2 nos pontos —
    reapareceu no ciclo da Oficina (2026-12-06) sem relação com a mudança.
-3. **P5 — Progressão/variedade:** as ideias 2 e 3 da análise de game design
-   (🔍 Segredos do Bairro e 🌠 Eventos Noturnos Imprevisíveis) — a Ideia 1
-   (💗 Pedidos Especiais) foi implementada em 2026-12-06.
+3. **P2 — Visual (continua):** o passe de luz e céu foi feito em
+   2026-12-06, mas o veredito do Isaac jogando no celular ainda está
+   pendente; o próximo passo visual depende do que ele achar — modelos
+   e reflexos no asfalto seguem como pontos fracos conhecidos.
 
 ## Regras do modo profissional (valem para todos os ciclos)
 
