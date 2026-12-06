@@ -78,7 +78,10 @@
   let jogando = false, tempoRestante = 0, inicioNoite = 0;
   let mochila = [], entregasFeitas = 0, pedidosRestantes = 0, moedasNoite = 0;
   let usosPo = 0, congeladoAte = 0, invulneravelAte = 0, animEntregaAte = 0;
-  const LIM = { x: 58, z: 38, yMin: 1.6, yMax: 20 };
+  // Bairro maior na Noite 4 (8 casas até x=±45): limites do voo alargados.
+  const LIM = { x: 68, z: 46, yMin: 1.6, yMax: 20 };
+  // vento da noite atual (x/z em u/s²); zero nas noites sem vento
+  let ventoAtual = { x: 0, z: 0 };
 
   // ================= CENA =================
   let renderer, scene, camera, relogio;
@@ -99,6 +102,13 @@
   let pocas = [], ruaMat = null;
 
   const mat = (cor, opts = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: cor, roughness: 0.85, metalness: 0.05 }, opts));
+
+  // Seta do HUD para a direção do vento (8 direções, no plano do chão).
+  function setaVento(dir) {
+    const dx = Math.sin(dir), dz = Math.cos(dir);
+    if (Math.abs(dx) > Math.abs(dz)) return dx > 0 ? '→' : '←';
+    return dz > 0 ? '↓' : '↑';
+  }
 
   function textoSprite(texto, corFundo = '#6a4fd0', tamanho = 44) {
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128;
@@ -273,7 +283,8 @@
     for (let i = 0; i < chuvaGotas.length; i++) {
       const g = chuvaGotas[i];
       g.y -= g.v * dt;
-      g.x -= 2 * dt; // vento empurra os pingos de lado, deixando o traço inclinado
+      g.x -= (2 + ventoAtual.x * 0.6) * dt; // vento empurra os pingos de lado, deixando o traço inclinado
+      g.z -= ventoAtual.z * 0.6 * dt;
       if (g.y < 0.2) { g.y = 24 + Math.random() * 3; g.x = (Math.random() - 0.5) * 70; g.z = (Math.random() - 0.5) * 50; }
       arr[i * 6] = g.x; arr[i * 6 + 1] = g.y; arr[i * 6 + 2] = g.z;
       arr[i * 6 + 3] = g.x - 0.18; arr[i * 6 + 4] = g.y + 0.85; arr[i * 6 + 5] = g.z;
@@ -290,6 +301,16 @@
       pocas: pocas.filter(p => p.visible).length,
       ruaRugosidade: ruaMat ? ruaMat.roughness : null,
     } : null,
+    // estado da noite atual (para o teste verificar a Noite 4)
+    estadoNoite: () => ({
+      noite: noiteAtual,
+      entregas: cfg ? cfg.entregas : 0,
+      comedores: comedores3d.length,
+      vento: Math.hypot(ventoAtual.x, ventoAtual.z),
+      marcadores: casas3d.filter(c => c.marcador).length,
+      casas: casas3d.length,
+      jogadorX: player ? player.position.x : null,
+    }),
   };
 
   function criarPostesEArvores() {
@@ -355,7 +376,7 @@
     agenciaPos = new THREE.Vector3(-52, 5, -13);
   }
 
-  const CORES_CASAS = [0x7a5a48, 0x4a6b8a, 0x8a4a5e, 0x5e7a4a, 0x746a9a, 0x9a7a3c];
+  const CORES_CASAS = [0x7a5a48, 0x4a6b8a, 0x8a4a5e, 0x5e7a4a, 0x746a9a, 0x9a7a3c, 0x6b4a8a, 0x4a8a7a];
   function criarCasas() {
     casas3d = [];
     const janelaMat = new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffb45c, emissiveIntensity: 1.1 });
@@ -365,9 +386,10 @@
     const chamineMat = mat(0x6b5a52);
     const persianaMat = mat(0x33415e);
     const madeiraMat = mat(0x8a6a48); // piso e colunas da varanda
-    for (let i = 0; i < 6; i++) {
-      const norte = i < 3;
-      const x = -30 + (i % 3) * 30;
+    // 8 casas: 4 de cada lado da rua, de x=-45 a x=+45 (bairro maior, Noite 4)
+    for (let i = 0; i < 8; i++) {
+      const norte = i < 4;
+      const x = -45 + (i % 4) * 30;
       const z = norte ? -24 : 24;
       const g = new THREE.Group();
       // cada casa tem largura e altura próprias, para o bairro não parecer repetido
@@ -703,12 +725,16 @@
     inicioNoite = performance.now();
     mochila = [];
     vel.set(0, 0, 0);
+    // vento da noite: empurra o voo de lado (só a Noite 4 tem vento)
+    const forcaVento = cfg.vento || 0;
+    ventoAtual = { x: Math.sin(cfg.ventoDir || 0) * forcaVento, z: Math.cos(cfg.ventoDir || 0) * forcaVento };
 
-    // pedidos embaralhados nas casas
+    // pedidos embaralhados nas casas (são 6 tipos de sonho; na Noite 4,
+    // com 8 entregas, 2 tipos se repetem e o jogador precisa recarregar)
     const tipos = [...SONHOS].sort(() => Math.random() - 0.5);
     casas3d.forEach((c, i) => {
       if (c.marcador) { scene.remove(c.marcador); c.marcador = null; }
-      c.pedido = i < cfg.entregas ? tipos[i] : null;
+      c.pedido = i < cfg.entregas ? tipos[i % tipos.length] : null;
       c.entregue = false;
       if (c.pedido) c.marcador = criarMarcador(c);
     });
@@ -736,9 +762,17 @@
     // chuva da noite (0 = céu limpo; noites 2 e 3 têm chuva leve)
     configurarChuva(cfg.chuva || 0);
     Audio3.chuva(cfg.chuva || 0);
+    // indicador de vento no HUD (só aparece nas noites com vento)
+    const hv = $('hud-vento');
+    if (hv) {
+      hv.style.display = forcaVento > 0 ? 'inline' : 'none';
+      if (forcaVento > 0) hv.textContent = `💨 vento ${setaVento(cfg.ventoDir || 0)}`;
+    }
     msg(n === 1
       ? 'Noite 1: pouse na AGÊNCIA para carregar a mochila e entregue os sonhos!'
-      : `Noite ${n}: ${cfg.entregas} entregas. Os Comedores estão no céu... fuja ou use o PÓ!`, 3800);
+      : n === 4
+        ? 'Noite 4: bairro maior, 8 entregas e vento forte empurrando o voo! Segure firme!'
+        : `Noite ${n}: ${cfg.entregas} entregas. Os Comedores estão no céu... fuja ou use o PÓ!`, 3800);
     jogando = true;
   }
 
@@ -795,8 +829,9 @@
   function voltarMenu() {
     retomar(); jogando = false;
     configurarChuva(0); Audio3.chuva(0);
-    for (const c of comedores) scene.remove(c.grupo);
-    comedores = []; pedidos = [];
+    ventoAtual = { x: 0, z: 0 };
+    comedores3d.forEach(c => scene.remove(c.grupo));
+    comedores3d = [];
     $('hud').style.display = 'none';
     $('controles').style.display = 'none';
     mostrar('tela-inicial');
@@ -820,7 +855,7 @@
       Audio3.vitoria();
       $('fim-titulo').textContent = `Noite ${noiteAtual} completa!`;
       $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}`;
-      $('btn-fim-acao').textContent = noiteAtual >= 3 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
+      $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
     } else {
       Save.save(save);
       Audio3.derrota();
@@ -832,8 +867,8 @@
   }
 
   function acaoFimNoite() {
-    if (save.noite > 3) {
-      $('fim-jogo-detalhe').textContent = `Você completou as 3 noites! Total: ${save.estrelasTotal} ★ e ${save.moedas} ⭐ no bolso.`;
+    if (save.noite > 4) {
+      $('fim-jogo-detalhe').textContent = `Você completou as 4 noites! Total: ${save.estrelasTotal} ★ e ${save.moedas} ⭐ no bolso.`;
       $('hud').style.display = 'none';
       mostrar('tela-fim-jogo');
     } else if (pedidosRestantes > 0 && tempoRestante <= 0) {
@@ -862,7 +897,7 @@
       else {
         destino = c.alvo; velocidade = 5.5;
         if (pos.distanceTo(c.alvo) < 3) {
-          c.alvo.set((Math.random() - 0.5) * 90, 6 + Math.random() * 7, (Math.random() - 0.5) * 56);
+          c.alvo.set((Math.random() - 0.5) * 120, 6 + Math.random() * 7, (Math.random() - 0.5) * 76);
         }
       }
       const dir = destino.clone().sub(pos); dir.y *= 0.7;
@@ -902,8 +937,9 @@
     const agora = performance.now();
     const t = agora / 1000;
 
-    // nuvens sempre se movem (menu também vive)
-    for (const n of nuvens) { n.position.x += n.userData.vel * dt; if (n.position.x > 95) n.position.x = -95; }
+    // nuvens sempre se movem (menu também vive); o vento da noite as empurra mais rápido
+    const ventoNuvem = 1 + Math.hypot(ventoAtual.x, ventoAtual.z) * 0.15;
+    for (const n of nuvens) { n.position.x += n.userData.vel * ventoNuvem * dt; if (n.position.x > 95) n.position.x = -95; }
     // marcadores pulsando
     for (const c of casas3d) {
       if (c.marcador) {
@@ -949,6 +985,9 @@
       vel.x += desejo.x * aceleracao * dt;
       vel.z += desejo.z * aceleracao * dt;
       vel.y += iy * aceleracao * 0.8 * dt;
+      // vento da noite empurra o voo de lado (o arrasto abaixo limita a deriva)
+      vel.x += ventoAtual.x * dt;
+      vel.z += ventoAtual.z * dt;
       // arrasto (sensação de peso)
       const arrasto = Math.exp(-dt * 2.4);
       vel.multiplyScalar(arrasto);
@@ -1102,17 +1141,17 @@
     ligarConfig();
     const comecar = n => { Audio3.iniciar(save.config); novaNoite(n); };
     $('btn-jogar').addEventListener('click', () => comecar(1));
-    $('btn-continuar').addEventListener('click', () => comecar(Math.min(save.noite, 3)));
+    $('btn-continuar').addEventListener('click', () => comecar(Math.min(save.noite, 4)));
     $('btn-apagar').addEventListener('click', () => { save = Save.apagar(); atualizarMenu(); msg('Save apagado. Começando do zero!'); });
     $('btn-fim-acao').addEventListener('click', acaoFimNoite);
     $('btn-de-novo').addEventListener('click', () => { save.noite = 1; Save.save(save); comecar(1); });
     function atualizarMenu() {
       const tem = save.noite > 1 || save.moedas > 0 || save.estrelasTotal > 0;
-      $('btn-continuar').style.display = (tem && save.noite <= 3) ? 'block' : 'none';
-      $('menu-status').textContent = save.noite > 3
+      $('btn-continuar').style.display = (tem && save.noite <= 4) ? 'block' : 'none';
+      $('menu-status').textContent = save.noite > 4
         ? 'Você já completou o jogo! Pode jogar de novo.'
         : tem ? `Progresso: Noite ${save.noite} · ${save.moedas} ⭐ · ${save.estrelasTotal} ★`
-        : 'Novo jogo — 3 noites te esperam';
+        : 'Novo jogo — 4 noites te esperam';
     }
     atualizarMenu();
     loop();
