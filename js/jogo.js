@@ -76,6 +76,7 @@
   const joy = { ativo: false, dx: 0, dy: 0, id: null, cx: 0, cy: 0 };
   const botoesVoo = { cima: false, baixo: false, turbo: false };
   let stamina = 1;
+  let pausado = false;
   let setaGuia = null;
   let casaPerto = null;
 
@@ -431,7 +432,7 @@
   // ================= TELAS / HUD =================
   const $ = id => document.getElementById(id);
   function mostrar(id) {
-    ['tela-inicial', 'tela-config', 'tela-fim-noite', 'tela-fim-jogo', 'tela-loja'].forEach(t =>
+    ['tela-inicial', 'tela-config', 'tela-fim-noite', 'tela-fim-jogo', 'tela-loja', 'tela-pausa'].forEach(t =>
       $(t).style.display = t === id ? 'flex' : 'none');
   }
   function msg(texto, ms = 2400) {
@@ -451,6 +452,7 @@
 
   // ================= NOITE =================
   function novaNoite(n) {
+    retomar();
     noiteAtual = n; cfg = NOITES[n - 1];
     save.noite = n; Save.save(save);
     tempoRestante = cfg.tempo; moedasNoite = 0; entregasFeitas = 0;
@@ -542,6 +544,18 @@
     comedores3d.forEach(c => explosaoMagica(c.grupo.position.clone(), 0xa8d8ff, 16, 3.5));
     msg('Pó do Sono! Comedores congelados por 3s');
     atualizarHUD();
+  }
+
+  function pausar() { if (!jogando || pausado) return; pausado = true; $('tela-pausa').style.display = 'flex'; tocarSom('clique'); }
+  function retomar() { pausado = false; $('tela-pausa').style.display = 'none'; }
+  function voltarMenu() {
+    retomar(); jogando = false;
+    for (const c of comedores) scene.remove(c.grupo);
+    comedores = []; pedidos = [];
+    $('hud').style.display = 'none';
+    $('controles').style.display = 'none';
+    mostrar('tela-inicial');
+    atualizarMenu();
   }
 
   function fimDaNoite(venceu) {
@@ -663,7 +677,7 @@
     }
 
     if (setaGuia && !jogando) setaGuia.visible = false;
-    if (jogando && player) {
+    if (jogando && player && !pausado) {
       tempoRestante -= dt;
       if (tempoRestante <= 0) { tempoRestante = 0; fimDaNoite(false); }
 
@@ -804,6 +818,10 @@
       el.addEventListener('touchend', off); el.addEventListener('mouseup', off); el.addEventListener('mouseleave', off);
     };
     segurar('btn-cima', 'cima'); segurar('btn-baixo', 'baixo'); segurar('btn-turbo', 'turbo');
+    $('btn-pausa').onclick = () => pausar();
+    $('btn-pausa-continuar').onclick = () => { tocarSom('clique'); retomar(); };
+    $('btn-reiniciar-noite').onclick = () => { tocarSom('clique'); novaNoite(save.noite); };
+    $('btn-pausa-menu').onclick = () => { tocarSom('clique'); voltarMenu(); };
     $('btn-entregar').addEventListener('click', tentarEntregar);
     $('btn-po').addEventListener('click', usarPo);
   }
