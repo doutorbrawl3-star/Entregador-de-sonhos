@@ -379,3 +379,25 @@ const GUIAS = {
   turbo: { texto: '⚡ Turbo! Você voa mais rápido, mas gasta a barra amarela — ela recarrega sozinha!', duracaoMs: 7000 },
   comedor: { texto: '😱 Um Comedor de Pesadelo te viu! Fuja — ou toque em PÓ para fazê-lo dormir!', duracaoMs: 7000 },
 };
+
+// Oficina de Sonhos: na Agência, os sonhos são fabricados e melhorados.
+// Cada tipo de sonho tem um nível (Nv.1→3) comprado com ⭐: nível maior
+// paga mais na entrega daquele tipo e deixa o orbe/placa mais bonito no
+// céu. Além disso, dá para "lapidar" um sonho: se o jogador entregou o
+// mesmo tipo 2 vezes na última noite, ele pode lapidá-lo por ⭐ — a
+// próxima entrega daquele tipo vale o dobro (só 1 sonho lapidado por
+// vez, e ele some ao ser entregue: é um sonho só, não um upgrade).
+// Ideia da pesquisa de progressão por maestria (Hades: melhorar o que
+// você já usa em vez de só comprar coisas novas; Stardew Valley: a
+// oficina que transforma o que você colheu em algo melhor): a Oficina
+// dá às ⭐ um destino de longo prazo ligado ao jeito de jogar de cada
+// um — quem entrega muito "Voar" fica especialista em Voar.
+// custosNivel = ⭐ do Nv.2 e do Nv.3 · multNivel = multiplicador do
+// ganho da entrega por nível · custoLapidar = ⭐ para lapidar ·
+// multLapidado = multiplicador do ganho da entrega lapidada.
+const OFICINA = {
+  custosNivel: [40, 90],
+  multNivel: [1, 1.25, 1.5],
+  custoLapidar: 20,
+  multLapidado: 2,
+};
