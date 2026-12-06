@@ -37,6 +37,31 @@ const RELAMPAGO = { chance: 0.35, tempo: 20, bonus: 5, cor: '#ff5e3a' };
 
 const DOURADO = { chance: 0.5, multiplicador: 3, cor: '#ffd700' };
 
+// Moradores do bairro: cada casa tem um morador com nome — as casas
+// deixam de ser cenário intercambiável e ganham história. O índice é o
+// da casa em casas3d (0..7), fixo: a mesma casa sempre tem o mesmo
+// morador. curto = nome curto para a placa do pedido especial.
+// Pedidos Especiais dos Moradores: algumas casas pedem um tipo de sonho
+// específico numa noite — entregar o pedido certo paga bônus e o morador
+// agradece (a janela "acende" com um coração). Ideia escolhida na
+// análise de game design (2026-12-06): o bairro era cenário; os pedidos
+// especiais criam decisões de rota (seguir a seta ou desviar para o
+// especial) e dão identidade às casas. bonus = ⭐ extras na entrega do
+// especial (fixos, fora dos multiplicadores, como o relâmpago) ·
+// porNoite = quantos especiais por noite da campanha · infinito =
+// quantos por onda da Noite Infinita · cor = rosa do pedido especial.
+const MORADORES = [
+  { nome: 'Dona Lúcia', curto: 'LÚCIA' },
+  { nome: 'Seu Tonho', curto: 'TONHO' },
+  { nome: 'Vovó Nina', curto: 'NINA' },
+  { nome: 'Beto', curto: 'BETO' },
+  { nome: 'Dona Cida', curto: 'CIDA' },
+  { nome: 'Seu Zé', curto: 'ZÉ' },
+  { nome: 'Luna', curto: 'LUNA' },
+  { nome: 'Theo', curto: 'THEO' },
+];
+const ESPECIAIS = { bonus: 8, porNoite: [1, 1, 2, 2], infinito: 1, cor: '#ff7ab8' };
+
 // Noite de Lua Cheia: a Noite 4 da campanha é sempre de lua cheia e, na
 // Noite Infinita, a lua cheia volta a cada 4 ondas. Ideia da pesquisa de
 // fases da lua e eventos noturnos (Wonder Village "Night & Cozy": a lua
