@@ -69,16 +69,24 @@
       roubo() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(320, t, 0.35, 'sawtooth', 0.07); nota(210, t + 0.12, 0.45, 'sawtooth', 0.07); },
       rugido() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(98, t, 0.5, 'sawtooth', 0.05); nota(110, t + 0.08, 0.5, 'sawtooth', 0.045); },
       compra() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(784, t, 0.25, 'square', 0.06); nota(1174.7, t + 0.09, 0.4, 'square', 0.06); },
+      clique() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(660, t, 0.12, 'square', 0.06); },
       vitoria() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [392, 523.3, 659.3, 784, 1046.5].forEach((f, i) => nota(f, t + i * 0.11, 0.7, 'triangle', 0.1)); },
       derrota() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [392, 329.6, 261.6].forEach((f, i) => nota(f, t + i * 0.16, 0.6, 'triangle', 0.09)); },
     };
   })();
   window.__somCompra = () => Audio3.compra();
 
+  // som curto dos botões (pausa, menu, estatísticas): os botões já
+  // chamavam tocarSom('clique'), mas a função não existia — o clique
+  // quebrava silenciosamente no navegador. Agora ela existe de verdade.
+  function tocarSom(nome) { if (nome === 'clique') Audio3.clique(); }
+
   // ================= ESTADO =================
   let save, noiteAtual = 1, cfg;
   let jogando = false, tempoRestante = 0, inicioNoite = 0;
   let mochila = [], entregasFeitas = 0, pedidosRestantes = 0, moedasNoite = 0;
+  // combo: entregas seguidas sem ser pego por um Comedor (um roubo zera)
+  let comboAtual = 0;
   let usosPo = 0, congeladoAte = 0, invulneravelAte = 0, animEntregaAte = 0;
   // sonho dourado raro: id do tipo dourado da noite e a casa dele (null = sem dourado nesta noite)
   let douradoId = null, douradoCasa = null;
@@ -366,6 +374,36 @@
           && m.userData.orbe.material.emissiveIntensity >= 2,
         faiscas: !!m && !!m.userData.faiscas,
       };
+    },
+    // estatísticas: entregas, melhor combo, estrelas, noites, dourados e roubos
+    estadoEstatisticas: () => Object.assign(
+      { estrelas: save.estrelasTotal, comboAtual }, save.estatisticas),
+    // zera as estatísticas (só para o teste começar do zero)
+    zerarEstatisticas: () => {
+      save.estatisticas = Save.padrao().estatisticas;
+      comboAtual = 0;
+      Save.save(save);
+    },
+    // Entrega a primeira casa pendente: recarrega na Agência, voa até a
+    // janela e entrega — usa o mesmo caminho de tentarEntregar() do jogo.
+    entregarPrimeira: () => {
+      if (!jogando) return null;
+      const alvo = casas3d.find(c => c.pedido && !c.entregue);
+      if (!alvo) return null;
+      const antes = moedasNoite;
+      player.position.set(agenciaPos.x, 5, agenciaPos.z);
+      tentarRecarregar();
+      if (!mochila.includes(alvo.pedido.id)) return { ganho: null, motivo: 'sonho não entrou na mochila' };
+      player.position.copy(alvo.janelaPos);
+      casaPerto = alvo;
+      tentarEntregar();
+      return { ganho: moedasNoite - antes, entregue: alvo.entregue };
+    },
+    // Simula um Comedor pegando o jogador (mesma função do roubo de verdade)
+    simularRoubo: () => {
+      if (!comedores3d.length) return null;
+      aplicarRoubo(comedores3d[0]);
+      return true;
     },
     // Teletransporta o jogador para a Agência (recarrega a mochila),
     // depois para a janela da casa dourada e entrega — devolve o ganho
@@ -807,7 +845,7 @@
   // ================= TELAS / HUD =================
   const $ = id => document.getElementById(id);
   function mostrar(id) {
-    ['tela-inicial', 'tela-config', 'tela-fim-noite', 'tela-fim-jogo', 'tela-loja', 'tela-pausa'].forEach(t =>
+    ['tela-inicial', 'tela-config', 'tela-estatisticas', 'tela-fim-noite', 'tela-fim-jogo', 'tela-loja', 'tela-pausa'].forEach(t =>
       $(t).style.display = t === id ? 'flex' : 'none');
   }
   function msg(texto, ms = 2400) {
@@ -818,6 +856,10 @@
     $('hud-noite').textContent = 'Noite ' + noiteAtual;
     $('hud-moedas').textContent = save.moedas + ' ⭐';
     $('hud-entregas').textContent = `🎁 ${entregasFeitas}/${cfg.entregas}`;
+    // o combo só aparece no HUD a partir de 2 entregas seguidas
+    const hc = $('hud-combo');
+    hc.style.display = comboAtual >= 2 ? 'inline' : 'none';
+    if (comboAtual >= 2) hc.textContent = '🔥 x' + comboAtual;
     $('hud-mochila').textContent = 'Mochila: ' + (mochila.length
       // o sonho dourado carregado aparece com ✦ na mochila
       ? mochila.map(id => (id === douradoId ? '✦ ' : '') + SONHOS.find(s => s.id === id).nome).join(' · ')
@@ -832,6 +874,7 @@
     noiteAtual = n; cfg = NOITES[n - 1];
     save.noite = n; Save.save(save);
     tempoRestante = cfg.tempo; moedasNoite = 0; entregasFeitas = 0;
+    comboAtual = 0; // o combo recomeça a cada noite
     usosPo = LOJA.po.valor(save.niveis.po);
     aplicarLanterna(); // a Lanterna Lunar comprada vale já nesta noite
     stamina = 1;
@@ -947,7 +990,14 @@
     // o sonho dourado vale o triplo da recompensa normal (10, ou 15 na primeira metade da noite)
     const ganho = (10 + (decorrido < cfg.tempo * 0.5 ? 5 : 0)) * (eraDourado ? DOURADO.multiplicador : 1);
     moedasNoite += ganho; save.moedas += ganho;
-    msg(eraDourado ? `✦ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)` : `Entrega certa! +${ganho} ⭐`);
+    // estatísticas: cada entrega conta; o combo sobe e o melhor fica salvo
+    comboAtual++;
+    save.estatisticas.entregas++;
+    if (comboAtual > save.estatisticas.melhorCombo) save.estatisticas.melhorCombo = comboAtual;
+    if (eraDourado) save.estatisticas.dourados++;
+    Save.save(save);
+    const textoCombo = comboAtual >= 2 ? ` 🔥 Combo x${comboAtual}!` : '';
+    msg((eraDourado ? `✦ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)` : `Entrega certa! +${ganho} ⭐`) + textoCombo);
     atualizarHUD();
     if (pedidosRestantes <= 0) fimDaNoite(true);
   }
@@ -987,6 +1037,7 @@
       const frac = tempoRestante / cfg.tempo;
       const est = frac > 0.4 ? 3 : frac > 0.2 ? 2 : 1;
       save.estrelasTotal += est;
+      save.estatisticas.noites++; // noite completa conta nas estatísticas
       save.noite = noiteAtual + 1;
       Save.save(save);
       Audio3.vitoria();
@@ -1056,24 +1107,32 @@
         c.grupo.rotation.y += ((alvoRumo - c.grupo.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * Math.min(1, dt * 4);
       }
       pos.y += Math.sin(c.fase * 0.7) * dt * 1.2;
-      // roubo
-      if (agora > invulneravelAte && distJogador < 2.6) {
-        invulneravelAte = agora + 2500;
-        if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
-        explosaoMagica(pos.clone(), 0x8a2be2, 20, 4);
-        if (mochila.length) {
-          const roubado = mochila.pop();
-          Audio3.roubo();
-          msg(`Um Comedor roubou o sonho "${SONHOS.find(s => s.id === roubado).nome}"! Volte à Agência.`, 2800);
-        } else {
-          msg('Um Comedor te alcançou, mas a mochila estava vazia!', 2400);
-        }
-        // empurrão para dar chance de fuga
-        const fuga = player.position.clone().sub(pos).normalize().multiplyScalar(6);
-        player.position.add(fuga);
-        atualizarHUD();
-      }
+      // roubo: o Comedor te pegou — rouba um sonho e zera o combo da noite
+      if (agora > invulneravelAte && distJogador < 2.6) aplicarRoubo(c);
     }
+  }
+
+  // Um Comedor te pegou: rouba um sonho da mochila e zera o combo da noite.
+  function aplicarRoubo(c) {
+    const pos = c.grupo.position;
+    invulneravelAte = performance.now() + 2500;
+    if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
+    explosaoMagica(pos.clone(), 0x8a2be2, 20, 4);
+    const tinhaCombo = comboAtual >= 2;
+    comboAtual = 0;
+    save.estatisticas.roubos++;
+    Save.save(save);
+    if (mochila.length) {
+      const roubado = mochila.pop();
+      Audio3.roubo();
+      msg(`Um Comedor roubou o sonho "${SONHOS.find(s => s.id === roubado).nome}"!${tinhaCombo ? ' Combo perdido!' : ''} Volte à Agência.`, 2800);
+    } else {
+      msg('Um Comedor te alcançou, mas a mochila estava vazia!' + (tinhaCombo ? ' Combo perdido!' : ''), 2400);
+    }
+    // empurrão para dar chance de fuga
+    const fuga = player.position.clone().sub(pos).normalize().multiplyScalar(6);
+    player.position.add(fuga);
+    atualizarHUD();
   }
 
   // ================= LOOP PRINCIPAL =================
@@ -1295,6 +1354,19 @@
     const comecar = n => { Audio3.iniciar(save.config); novaNoite(n); };
     $('btn-jogar').addEventListener('click', () => comecar(1));
     $('btn-continuar').addEventListener('click', () => comecar(Math.min(save.noite, 4)));
+    // tela de estatísticas: preenche com o save e mostra (12 = 4 noites x 3 estrelas)
+    $('btn-estatisticas').addEventListener('click', () => { tocarSom('clique'); mostrarEstatisticas(); });
+    $('btn-estatisticas-voltar').addEventListener('click', () => mostrar('tela-inicial'));
+    function mostrarEstatisticas() {
+      const e = save.estatisticas;
+      $('estat-entregas').textContent = e.entregas;
+      $('estat-combo').textContent = 'x' + e.melhorCombo;
+      $('estat-estrelas').textContent = save.estrelasTotal + ' / 12';
+      $('estat-noites').textContent = e.noites;
+      $('estat-dourados').textContent = e.dourados;
+      $('estat-roubos').textContent = e.roubos;
+      mostrar('tela-estatisticas');
+    }
     $('btn-apagar').addEventListener('click', () => { save = Save.apagar(); atualizarMenu(); msg('Save apagado. Começando do zero!'); });
     $('btn-fim-acao').addEventListener('click', acaoFimNoite);
     $('btn-de-novo').addEventListener('click', () => { save.noite = 1; Save.save(save); comecar(1); });
