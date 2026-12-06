@@ -81,6 +81,26 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
 /* dica do modo foto: discreta, some sozinha, não atrapalha o print */
 #dica-foto { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); left: 50%; transform: translateX(-50%); background: rgba(5,10,25,.65); color: #dce6f0; padding: 7px 14px; border-radius: 16px; font-size: 13px; font-weight: 700; pointer-events: none; text-align: center; max-width: 90%; z-index: 5; transition: opacity .6s; white-space: nowrap; }
 
+/* Tutorial de voo: dica viva no topo durante a Noite 1 — ensina a pilotar
+   na prática; some sozinha quando o gesto é cumprido (nunca trava a tela) */
+#dica-voo { position: absolute; top: 108px; left: 50%; transform: translateX(-50%); background: rgba(5,10,25,.8); color: #ffe27a; padding: 8px 16px; border-radius: 18px; font-size: 14px; font-weight: 800; pointer-events: none; text-align: center; max-width: 92%; z-index: 5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Paisagem (jogar deitado): a tela é baixa — controles e HUD encolhem
+   para não comer a visão do bairro; o minimapa fica menor e mais alto */
+@media (orientation: landscape) and (max-height: 500px) {
+  #joy-base { width: 112px; height: 112px; left: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
+  #joy-knob { width: 48px; height: 48px; }
+  #botoes-acao { right: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); gap: 6px; }
+  #btn-entregar { width: 84px; height: 84px; font-size: 13px; }
+  .btn-voo { width: 54px; height: 40px; font-size: 15px; }
+  #btn-po { min-width: 68px; height: 38px; }
+  #btn-turbo { padding: 9px 8px; font-size: 12px; }
+  #minimapa { width: 92px; height: 92px; top: 96px; }
+  .hud-linha { font-size: 13px; gap: 10px; }
+  #dica-entregar { bottom: 150px; }
+  #dica-voo { font-size: 13px; }
+}
+
 .estat-lista { display: flex; flex-direction: column; gap: 10px; width: min(420px, 92%); }
 
 /* Desafio Diário: cartão no menu com o desafio de hoje e o progresso */
