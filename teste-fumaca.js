@@ -70,7 +70,7 @@ function rodarFrames(n) {
 }
 
 // ---------- carrega os arquivos do jogo na ordem ----------
-for (const nome of ['sonhos', 'save', 'loja', 'jogo']) {
+for (const nome of ['sonhos', 'save', 'desafio', 'loja', 'jogo']) {
   vm.runInThisContext(fs.readFileSync(path.join(BASE, 'js', `${nome}.js`), 'utf-8'), { filename: `${nome}.js` });
 }
 
@@ -419,6 +419,106 @@ if (teste) {
   ok(elementos['tela-fim-noite'].style.display === 'flex', `tela de fim por tempo aparece (display=${elementos['tela-fim-noite'].style.display})`);
   // o recorde menor não apaga o recorde maior
   ok(!!i5 && i5.melhor === i1.pontos, `recorde mantido após corrida curta (melhor=${i5 && i5.melhor}, esperado ${i1.pontos})`);
+}
+
+// ---------- Desafio Diário: sorteio por data, progresso, recompensa e sequência ----------
+ok(!!Desafio, 'módulo Desafio existe (desafio.js)');
+ok(!!Desafio && Desafio.RECOMPENSA === 25, `desafio: recompensa=${Desafio && Desafio.RECOMPENSA} ⭐ (esperado 25)`);
+ok(!!Desafio && Desafio.lista.length === 8, `desafios no pool: ${Desafio && Desafio.lista.length} (esperado 8)`);
+ok(!!Desafio && new Set(Desafio.lista.map(d => d.id)).size === 8, 'ids dos desafios únicos');
+ok(!!Desafio && Desafio.lista.every(d => d.meta > 0 && d.texto), 'todos os desafios têm meta e texto');
+ok(Save.padrao().desafio === null, `save padrão: sem desafio (desafio=${Save.padrao().desafio})`);
+if (teste) {
+  // sorteio determinístico: a mesma data sempre dá o mesmo desafio
+  const s1 = Desafio.escolher('2026-12-06', false);
+  const s2 = Desafio.escolher('2026-12-06', false);
+  ok(s1.id === s2.id, `mesma data sorteia o mesmo desafio (${s1.id})`);
+  ok(s1.id !== 'onda-1', `sem Infinita, o desafio de onda não aparece (sorteado=${s1.id})`);
+  // dias diferentes sorteiam desafios diferentes (o desafio muda todo dia)
+  const outros = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'].map(d => Desafio.escolher(d, false).id);
+  ok(new Set(outros).size >= 2, `dias diferentes variam o desafio (${outros.join(', ')})`);
+  // cartão no menu: mostra o desafio de hoje com o progresso 0/5
+  teste.forcarDesafio('entregas-5');
+  teste.mostrarDesafioMenu();
+  ok(elementos['desafio-dia'].style.display === 'block',
+    `cartão do desafio visível no menu (display=${elementos['desafio-dia'].style.display})`);
+  ok(String(elementos['desafio-dia'].innerHTML).includes('Entregue 5 sonhos'),
+    `cartão mostra o texto do desafio (innerHTML=${elementos['desafio-dia'].innerHTML})`);
+  ok(String(elementos['desafio-dia'].innerHTML).includes('0/5'),
+    `cartão mostra o progresso 0/5 (innerHTML=${elementos['desafio-dia'].innerHTML})`);
+  // desafio de moedas: 4 entregas de 15 ⭐ somam 60, acima da meta de 50
+  teste.forcarDesafio('moedas-50');
+  teste.novaNoite(2);
+  rodarFrames(5);
+  for (let k = 0; k < 4; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  const dMoedas = teste.estadoDesafio();
+  ok(!!dMoedas && dMoedas.feito === true, `desafio de moedas concluído após 4 entregas (feito=${dMoedas && dMoedas.feito})`);
+  ok(!!dMoedas && dMoedas.progresso >= 50, `progresso de moedas: ${dMoedas && dMoedas.progresso} (esperado >= 50)`);
+  // desafio de combo: 3 entregas seguidas sem roubo chegam ao combo x3
+  teste.forcarDesafio('combo-3');
+  teste.novaNoite(2);
+  rodarFrames(5);
+  for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  const dCombo = teste.estadoDesafio();
+  ok(!!dCombo && dCombo.feito === true, `desafio de combo concluído com x3 (feito=${dCombo && dCombo.feito})`);
+  // desafio de noite limpa: Noite 1 não tem Comedor, então fecha sem roubos
+  teste.forcarDesafio('noite-limpa');
+  teste.novaNoite(1);
+  rodarFrames(5);
+  for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  rodarFrames(3);
+  const dLimpa = teste.estadoDesafio();
+  ok(!!dLimpa && dLimpa.feito === true, `desafio de noite limpa concluído (feito=${dLimpa && dLimpa.feito})`);
+  ok(String(elementos['fim-detalhe'].textContent).includes('Desafio do dia concluído'),
+    `tela de fim de noite anuncia o desafio (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
+  // desafio de entregas: 5 entregas valem os ganhos + 20 de bônus da
+  // noite (que já vem dentro do ganho da última entrega) + 25 do
+  // desafio; a sequência começa em 1
+  teste.forcarDesafio('entregas-5');
+  teste.novaNoite(2);
+  rodarFrames(5);
+  const moedasAntes = teste.moedas();
+  let ganhos = 0;
+  for (let k = 0; k < 5; k++) { const g = teste.entregarPrimeira(); ganhos += (g && g.ganho) || 0; rodarFrames(2); }
+  rodarFrames(3);
+  const dEnt = teste.estadoDesafio();
+  const moedasDepois = teste.moedas();
+  ok(!!dEnt && dEnt.feito === true, `desafio de entregas concluído (feito=${dEnt && dEnt.feito})`);
+  ok(!!dEnt && dEnt.sequencia === 1, `sequência começa em 1 dia (sequencia=${dEnt && dEnt.sequencia})`);
+  ok(moedasDepois - moedasAntes === ganhos + 25,
+    `moedas: +${moedasDepois - moedasAntes} (ganhos ${ganhos} + 25 do desafio; os 20 da noite já estão nos ganhos)`);
+  ok(String(elementos['fim-detalhe'].textContent).includes('Desafio do dia concluído'),
+    `tela de fim de noite anuncia o desafio de entregas (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
+  // sequência: no dia seguinte o desafio é outro, a sequência continua
+  // (ontem foi concluído) e, ao concluir de novo, vai para 2
+  teste.simularData(new Date(2026, 11, 7));
+  const dAmanha = teste.estadoDesafio();
+  ok(!!dAmanha && dAmanha.data === '2026-12-07' && dAmanha.feito === false && dAmanha.progresso === 0,
+    `dia seguinte: novo desafio (data=${dAmanha && dAmanha.data}, feito=${dAmanha && dAmanha.feito}, progresso=${dAmanha && dAmanha.progresso})`);
+  ok(!!dAmanha && dAmanha.sequencia === 1, `sequência mantida no dia seguinte (sequencia=${dAmanha && dAmanha.sequencia})`);
+  teste.forcarDesafio('entregas-5', true); // mantém a sequência
+  teste.novaNoite(2);
+  rodarFrames(5);
+  for (let k = 0; k < 5; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  rodarFrames(3);
+  const dSeq2 = teste.estadoDesafio();
+  ok(!!dSeq2 && dSeq2.feito === true && dSeq2.sequencia === 2,
+    `2 dias seguidos: sequência 2 (feito=${dSeq2 && dSeq2.feito}, sequencia=${dSeq2 && dSeq2.sequencia})`);
+  // pular um dia zera a sequência (sem punição além disso: nada é perdido)
+  teste.simularData(new Date(2026, 11, 9));
+  const dPulo = teste.estadoDesafio();
+  ok(!!dPulo && dPulo.data === '2026-12-09' && dPulo.feito === false && dPulo.sequencia === 0,
+    `dia pulado: sequência zerada (data=${dPulo && dPulo.data}, sequencia=${dPulo && dPulo.sequencia})`);
+  // cartão do menu mostra o desafio concluído quando ele já foi feito
+  teste.forcarDesafio('entregas-5');
+  teste.novaNoite(2);
+  rodarFrames(5);
+  for (let k = 0; k < 5; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  rodarFrames(3);
+  teste.mostrarDesafioMenu();
+  ok(String(elementos['desafio-dia'].innerHTML).includes('concluído'),
+    `cartão mostra o desafio concluído (innerHTML=${elementos['desafio-dia'].innerHTML})`);
+  teste.simularData(null); // volta a data real
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
