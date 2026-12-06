@@ -24,6 +24,17 @@ const NOITES = [
 // triplo de moedas e brilha no bairro. chance = probabilidade por noite
 // (só vale se houver 2+ pedidos, e o tipo dourado aparece uma só vez
 // na noite, para não se confundir com o tipo repetido da Noite 4).
+// Entrega Relâmpago: um pedido por noite pode nascer "relâmpago" —
+// com cronômetro curto e placa ⚡, ele vale um bônus se for entregue
+// antes do tempo acabar. Ideia da pesquisa de bônus por tempo limitado:
+// temporizadores criam urgência e senso de oportunidade (FOMO) e
+// recompensam o comportamento desejado (voar rápido) em vez de punir
+// o jogador — se o tempo acabar, o pedido só volta ao normal, sem
+// nenhuma perda. chance = probabilidade de haver um relâmpago na
+// noite · tempo = segundos do cronômetro · bonus = ⭐ extras na
+// entrega feita a tempo (somados depois de qualquer multiplicador).
+const RELAMPAGO = { chance: 0.35, tempo: 20, bonus: 5, cor: '#ff5e3a' };
+
 const DOURADO = { chance: 0.5, multiplicador: 3, cor: '#ffd700' };
 
 // Estrela Cadente: evento-surpresa no céu — de tempos em tempos, uma
