@@ -87,6 +87,8 @@
   let renderer, scene, camera, relogio;
   let luzLua, luzAmb, ceuCorNoite, ceuCorAlvorada;
   let player, asas = [], casas3d = [], comedores3d = [], nuvens = [], particulas = [], voosMagicos = [];
+  // luz da lanterninha do jogador (o raio cresce com a Lanterna Lunar)
+  let luzJogador = null;
   let agenciaPos;
   const vel = new THREE.Vector3();
   let rumo = 0, rumoAlvo = 0; // direção do personagem (rad)
@@ -312,7 +314,12 @@
       jogadorX: player ? player.position.x : null,
       // ids dos sonhos pedidos nas casas (para o teste verificar o tipo novo)
       pedidos: casas3d.filter(c => c.pedido).map(c => c.pedido.id),
+      // Lanterna Lunar: raio da luz do jogador e Comedores com sinal visível
+      raioLuz: luzJogador ? luzJogador.distance : null,
+      sinaisVisiveis: comedores3d.filter(c => c.sinal.visible).length,
     }),
+    // Lanterna Lunar: muda o nível comprado e aplica (só para o teste)
+    definirLanterna: nv => { save.niveis.lanterna = nv; aplicarLanterna(); },
   };
 
   function criarPostesEArvores() {
@@ -581,10 +588,18 @@
     const lanterna = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.24, 10),
       new THREE.MeshStandardMaterial({ color: 0xffe27a, emissive: 0xffb02e, emissiveIntensity: 1.6 }));
     lanterna.position.set(0.95, 0.12, 0.5); modelo.add(lanterna);
-    const luz = new THREE.PointLight(0xffe2a8, 0.9, 13);
+    const luz = new THREE.PointLight(0xffe2a8, 0.9, LOJA.lanterna.valor(save.niveis.lanterna));
     luz.position.set(0.95, 0.12, 0.5); modelo.add(luz);
+    luzJogador = luz;
     scene.add(g);
     return g;
+  }
+
+  // Lanterna Lunar: aplica o raio da luz do jogador conforme o nível
+  // comprado na loja. Chamado ao criar o jogador e a cada nova noite,
+  // para a compra feita entre as noites valer já na próxima.
+  function aplicarLanterna() {
+    if (luzJogador) luzJogador.distance = LOJA.lanterna.valor(save.niveis.lanterna);
   }
 
   // ================= COMEDORES =================
@@ -622,9 +637,20 @@
     // cauda
     const cauda = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1.4, 8), corpoMat);
     cauda.position.set(-1.4, -0.2, 0); cauda.rotation.z = Math.PI / 2.3; g.add(cauda);
+    // sinal da Lanterna Lunar: orbe + anel vermelhos pulsantes acima do
+    // Comedor. Começa escondido; atualizarComedores() mostra quando a
+    // lanterna do jogador revela o Comedor (Nv.2 perto, Nv.3 de longe).
+    const sinal = new THREE.Group();
+    const orbeSinal = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 12),
+      new THREE.MeshStandardMaterial({ color: 0xff2233, emissive: 0xff2233, emissiveIntensity: 2.4, transparent: true, opacity: 0.95 }));
+    sinal.add(orbeSinal);
+    const anelSinal = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.07, 8, 24),
+      new THREE.MeshStandardMaterial({ color: 0xff2233, emissive: 0xff2233, emissiveIntensity: 1.6 }));
+    anelSinal.rotation.x = Math.PI / 2.4; sinal.add(anelSinal);
+    sinal.position.set(0, 2.4, 0); sinal.visible = false; g.add(sinal);
     scene.add(g);
     return {
-      grupo: g, asasC, corpoMat, velPatrulha: 5.5,
+      grupo: g, asasC, corpoMat, sinal, velPatrulha: 5.5,
       alvo: new THREE.Vector3((Math.random() - 0.5) * 80, 7 + Math.random() * 5, (Math.random() - 0.5) * 50),
       perseguindo: false, rugiuEm: 0, fase: Math.random() * 6,
     };
@@ -722,6 +748,7 @@
     save.noite = n; Save.save(save);
     tempoRestante = cfg.tempo; moedasNoite = 0; entregasFeitas = 0;
     usosPo = LOJA.po.valor(save.niveis.po);
+    aplicarLanterna(); // a Lanterna Lunar comprada vale já nesta noite
     stamina = 1;
     congeladoAte = 0; invulneravelAte = 0; animEntregaAte = 0;
     inicioNoite = performance.now();
@@ -890,8 +917,18 @@
       c.fase += dt * 6;
       c.asasC.forEach(a => a.piv.rotation.x = Math.sin(c.fase) * 0.7 * a.lado);
       c.corpoMat.emissive.setHex(congelado ? 0x2a6db0 : 0x120a24);
-      if (congelado) continue;
+      // sinal da Lanterna Lunar: mostra o Comedor quando ele está dentro
+      // do alcance de revelação do nível comprado (Nv.1 não revela nada).
+      // Fica antes do "continue" do congelado para o sinal não sumir
+      // enquanto o Comedor está congelado pelo Pó do Sono.
       const distJogador = pos.distanceTo(player.position);
+      const alcance = LOJA.lanterna.revela(save.niveis.lanterna);
+      c.sinal.visible = alcance > 0 && distJogador <= alcance;
+      if (c.sinal.visible) {
+        const pulso = 1 + Math.sin(c.fase * 2) * 0.25;
+        c.sinal.scale.set(pulso, pulso, pulso);
+      }
+      if (congelado) continue;
       const perseguindo = distJogador < 20;
       if (perseguindo && !c.perseguindo && agora - c.rugiuEm > 5000) { Audio3.rugido(); c.rugiuEm = agora; }
       c.perseguindo = perseguindo;
