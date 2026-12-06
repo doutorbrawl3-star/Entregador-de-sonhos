@@ -1977,7 +1977,7 @@ if (teste) {
   ok(VOO.vertical === 1.0, `VOO.vertical: ${VOO.vertical} (esperado 1.0 — subir com a mesma força)`);
   ok(VOO.zonaMortaJoy === 0.12, `VOO.zonaMortaJoy: ${VOO.zonaMortaJoy} (esperado 0.12)`);
   ok(VOO.fovRetrato === 76 && VOO.fovPaisagem === 58, `VOO FOV retrato/paisagem: ${VOO.fovRetrato}/${VOO.fovPaisagem} (esperado 76/58)`);
-  ok(Array.isArray(TUTORIAL_VOO) && TUTORIAL_VOO.length === 4, `passos do tutorial: ${TUTORIAL_VOO && TUTORIAL_VOO.length} (esperado 4)`);
+  ok(Array.isArray(TUTORIAL_VOO) && TUTORIAL_VOO.length === 5, `passos do tutorial: ${TUTORIAL_VOO && TUTORIAL_VOO.length} (esperado 5)`);
 
   // zona morta pura: tremor do dedo parado some; o resto é reescalado
   const zm0 = teste.zonaMorta(0.05, 0);
@@ -2075,7 +2075,7 @@ if (teste) {
   const vPaisagem2 = teste.estadoVoo();
   ok(!!vPaisagem2 && vPaisagem2.fovBase === 58, `FOV base volta a 58 em paisagem (fovBase=${vPaisagem2 && vPaisagem2.fovBase})`);
 
-  // tutorial: quem já completou noite não vê dica; estreante vê os 4 passos
+  // tutorial: quem já completou noite não vê dica; estreante vê os 5 passos
   const t0 = teste.estadoTutorial();
   ok(!!t0 && t0.noitesCompletas >= 1, `noites completas no save: ${t0 && t0.noitesCompletas} (>= 1 — o tutorial não aparece)`);
   teste.novaNoite(1);
@@ -2094,24 +2094,32 @@ if (teste) {
   const t3 = teste.estadoTutorial();
   ok(!!t3 && t3.passo === 1, `voar avança para o passo 1 (passo=${t3 && t3.passo})`);
   ok(!!t3 && String(t3.texto).includes('subir'), `dica 1 fala de subir/descer (texto="${t3 && t3.texto}")`);
-  // passo 1 -> 2: o jogador subiu (se já estiver perto de uma casa com
-  // pedido, o passo 2 avança na hora por proximidade — também vale)
+  // passo 1 -> 2: o jogador subiu — agora vem o passo da Agência
   const j1 = teste.estadoVoo().jogador;
   teste.moverJogador(j1.x, j1.y + 5, j1.z);
   rodarFrames(3);
   const t4 = teste.estadoTutorial();
-  ok(!!t4 && t4.passo >= 2, `subir avança para o passo 2 (passo=${t4 && t4.passo})`);
-  ok(String(TUTORIAL_VOO[2].texto).includes('seta'), `dica 2 fala da seta (texto="${TUTORIAL_VOO[2].texto}")`);
-  // passo 2 -> 3: o tempo máximo do passo (10s) nunca trava a tela
+  ok(!!t4 && t4.passo === 2, `subir avança para o passo 2 (passo=${t4 && t4.passo})`);
+  ok(!!t4 && String(t4.texto).includes('AGÊNCIA'), `dica 2 fala da Agência (texto="${t4 && t4.texto}")`);
+  // passo 2 -> 3: pousar na Agência carrega a mochila (o tutorial lê
+  // a mochila no frame seguinte ao carregamento) — mas o passo tem
+  // minSeg 3s de leitura, então precisa de ~100 frames para avançar
+  const ag = teste.posAgencia();
+  teste.moverJogador(ag.x, ag.y, ag.z);
+  rodarFrames(100);
+  const t45 = teste.estadoTutorial();
+  ok(!!t45 && t45.passo >= 3, `carregar na Agência avança para o passo 3 (passo=${t45 && t45.passo})`);
+  ok(String(TUTORIAL_VOO[3].texto).includes('seta'), `dica 3 fala da seta (texto="${TUTORIAL_VOO[3].texto}")`);
+  // passo 3 -> 4: o tempo máximo do passo (10s) nunca trava a tela
   rodarFrames(320);
   const t5 = teste.estadoTutorial();
-  ok(!!t5 && t5.passo === 3, `passo 2 avança sozinho após 10s (passo=${t5 && t5.passo})`);
-  ok(!!t5 && String(t5.texto).includes('ENTREGAR'), `dica 3 fala de ENTREGAR (texto="${t5 && t5.texto}")`);
-  // passo 3 -> fim: a primeira entrega encerra o tutorial
+  ok(!!t5 && t5.passo === 4, `passo 3 avança sozinho após 10s (passo=${t5 && t5.passo})`);
+  ok(!!t5 && String(t5.texto).includes('ENTREGAR'), `dica 4 fala de ENTREGAR (texto="${t5 && t5.texto}")`);
+  // passo 4 -> fim: a primeira entrega encerra o tutorial
   const ent = teste.entregarPrimeira();
   rodarFrames(3);
   const t6 = teste.estadoTutorial();
-  ok(!!ent && ent.entregue, `entrega da dica 3 funcionou (ganho=${ent && ent.ganho})`);
+  ok(!!ent && ent.entregue, `entrega da dica 4 funcionou (ganho=${ent && ent.ganho})`);
   ok(!!t6 && t6.ativo === false && t6.visivel === 'none', `tutorial some após a 1ª entrega (ativo=${t6 && t6.ativo}, display=${t6 && t6.visivel})`);
   // modo foto esconde a dica e a devolve ao sair (sem aparecer no print)
   ok(teste.forcarTutorial(), 'tutorial ligado de novo para o teste do modo foto');
@@ -2133,7 +2141,114 @@ if (teste) {
   ok(css.includes('width: 92px') && css.includes('#minimapa'), 'CSS encolhe o minimapa em paisagem (92px)');
   const html = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
   ok(html.includes('id="dica-voo"'), 'index.html tem o elemento da dica de voo');
-  ok(html.includes('Noite 1 ensina a pilotar'), 'menu avisa que a Noite 1 ensina a pilotar');
+  ok(html.includes('A história te apresenta'), 'menu avisa que a história apresenta o jogo');
+}
+
+// ---------- 🎓 Introdução e tutorial guiado ----------
+// Abertura narrativa para o jogador novo, passo da Agência no tutorial
+// de voo e dicas de primeira vez (turbo e Comedor) na hora em que cada
+// sistema aparece — nunca antes e nunca duas vezes.
+if (teste) {
+  // constantes: a intro tem história em 2 parágrafos e 3 passos; as
+  // guias cobrem o turbo e o Comedor
+  ok(!!INTRO, 'const INTRO existe');
+  ok(Array.isArray(INTRO.historia) && INTRO.historia.length === 2, `intro tem 2 parágrafos de história (${INTRO.historia.length})`);
+  ok(Array.isArray(INTRO.passos) && INTRO.passos.length === 3, `intro resume o jogo em 3 passos (${INTRO.passos.length})`);
+  ok(String(INTRO.passos[0]).includes('AGÊNCIA'), `passo 1 da intro é carregar na Agência ("${INTRO.passos[0]}")`);
+  ok(!!GUIAS && !!GUIAS.turbo && !!GUIAS.comedor, 'guias de turbo e Comedor existem');
+  ok(String(GUIAS.comedor.texto).includes('PÓ'), `guia do Comedor explica o Pó ("${GUIAS.comedor.texto}")`);
+
+  // jogador novo: JOGAR abre a intro em vez de ir direto para a noite
+  teste.redefinirJogadorNovo();
+  teste.voltarMenu();
+  rodarFrames(2);
+  const i0 = teste.estadoIntro();
+  ok(!!i0 && i0.jogadorNovo, 'jogador novo detectado (0 noites, intro não vista)');
+  elementos['btn-jogar'].click();
+  rodarFrames(2);
+  const i1 = teste.estadoIntro();
+  ok(!!i1 && i1.visivel === 'flex', `JOGAR abre a intro para jogador novo (display=${i1 && i1.visivel})`);
+  ok(!!i1 && i1.menu === 'none', `menu some atrás da intro (display=${i1 && i1.menu})`);
+  ok(!!i1 && String(i1.titulo).includes('Entregador de Sonhos'), `intro conta quem você é (título="${i1 && i1.titulo}")`);
+  ok(!!i1 && i1.comecar === 'block' && i1.voltar === 'none', 'intro no modo começar mostra só o botão de começar');
+  // começar a primeira noite marca a intro como vista (não repete)
+  elementos['btn-intro-comecar'].click();
+  rodarFrames(5);
+  const g0 = teste.estadoGuias();
+  ok(!!g0 && g0.guias.intro === true, 'começar a noite marca a intro como vista');
+  const i2 = teste.estadoIntro();
+  ok(!!i2 && i2.visivel === 'none', `intro some ao começar a noite (display=${i2 && i2.visivel})`);
+  // segunda vez: JOGAR vai direto para a noite, sem intro
+  teste.voltarMenu();
+  rodarFrames(2);
+  elementos['btn-jogar'].click();
+  rodarFrames(3);
+  const i3 = teste.estadoIntro();
+  ok(!!i3 && i3.visivel === 'none' && i3.jogadorNovo === false, 'JOGAR não repete a intro (jogadorNovo=false)');
+  teste.voltarMenu();
+  // "📖 A história" no menu reabre a intro só para ler
+  elementos['btn-historia'].click();
+  rodarFrames(2);
+  const i4 = teste.estadoIntro();
+  ok(!!i4 && i4.visivel === 'flex', `botão de história reabre a intro (display=${i4 && i4.visivel})`);
+  ok(!!i4 && i4.comecar === 'none' && i4.voltar === 'block', 'intro no modo leitura mostra só o botão de voltar');
+  elementos['btn-intro-voltar'].click();
+  rodarFrames(2);
+  const i5 = teste.estadoIntro();
+  ok(!!i5 && i5.visivel === 'none' && i5.menu === 'flex', 'voltar da intro devolve ao menu');
+
+  // tutorial guiado: o passo da Agência aparece entre subir e a seta
+  ok(TUTORIAL_VOO.length === 5, `tutorial tem 5 passos (${TUTORIAL_VOO.length})`);
+  ok(String(TUTORIAL_VOO[2].texto).includes('AGÊNCIA'), `passo 2 ensina a carregar na Agência ("${TUTORIAL_VOO[2].texto}")`);
+  ok(String(TUTORIAL_VOO[3].texto).includes('seta'), `passo 3 fala da seta ("${TUTORIAL_VOO[3].texto}")`);
+  ok(String(TUTORIAL_VOO[4].texto).includes('ENTREGAR'), `passo 4 fala de ENTREGAR ("${TUTORIAL_VOO[4].texto}")`);
+
+  // guia do turbo: aparece ao usar o turbo pela 1ª vez, nunca de novo
+  teste.redefinirGuias();
+  teste.novaNoite(1);
+  teste.limparCorrentes();
+  rodarFrames(3);
+  teste.definirJoy(0, -1);
+  teste.segurarBotaoVoo('turbo');
+  rodarFrames(5);
+  const gt1 = teste.estadoGuias();
+  ok(!!gt1 && gt1.guias.turbo === true, 'usar o turbo marca a guia como vista');
+  ok(!!gt1 && gt1.visivel === 'block' && String(gt1.texto).includes('Turbo'), `guia do turbo aparece na tela ("${gt1 && gt1.texto}")`);
+  teste.esconderGuia();
+  teste.soltarBotaoVoo('turbo');
+  teste.definirJoy(0, 0);
+  rodarFrames(3);
+  teste.definirJoy(0, -1);
+  teste.segurarBotaoVoo('turbo');
+  rodarFrames(5);
+  const gt2 = teste.estadoGuias();
+  ok(!!gt2 && gt2.visivel === 'none', 'guia do turbo não repete na 2ª vez');
+  teste.soltarBotaoVoo('turbo');
+  teste.definirJoy(0, 0);
+
+  // guia do Comedor: aparece na 1ª perseguição (Noite 2), nunca de novo
+  teste.redefinirGuias();
+  teste.novaNoite(2);
+  rodarFrames(3);
+  teste.moverComedorPerto(15);
+  rodarFrames(5);
+  const gc1 = teste.estadoGuias();
+  ok(!!gc1 && gc1.guias.comedor === true, '1ª perseguição marca a guia como vista');
+  ok(!!gc1 && gc1.visivel === 'block' && String(gc1.texto).includes('Comedor'), `guia do Comedor aparece na tela ("${gc1 && gc1.texto}")`);
+  // a guia some no menu e não volta
+  teste.voltarMenu();
+  rodarFrames(2);
+  const gc2 = teste.estadoGuias();
+  ok(!!gc2 && gc2.visivel === 'none', 'guia some ao voltar ao menu');
+
+  // HTML e CSS batem com o JS novo
+  const html2 = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(html2.includes('id="tela-intro"'), 'index.html tem a tela da intro');
+  ok(html2.includes('id="dica-guia"'), 'index.html tem o elemento da guia');
+  ok(html2.includes('id="btn-historia"'), 'index.html tem o botão de história no menu');
+  const css2 = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  ok(css2.includes('#dica-guia'), 'CSS tem o estilo da guia (#dica-guia)');
+  ok(css2.includes('.intro-passo'), 'CSS tem os cartões dos passos da intro (.intro-passo)');
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
