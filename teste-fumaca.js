@@ -20,9 +20,10 @@ global.THREE = THREE;
 const ouvintes = {}; // id -> { evento: [fn] }
 function elemStub(id) {
   const el = {
-    id, style: {}, textContent: '', innerHTML: '',
+    id, style: {}, textContent: '', innerHTML: '', className: '', children: [],
     clientWidth: 800, clientHeight: 600,
-    appendChild() {}, removeChild() {}, setAttribute() {},
+    appendChild(c) { this.children.push(c); }, removeChild() {}, setAttribute() {},
+    querySelectorAll() { return []; },
     getContext: () => ctx2dStub(),
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
     addEventListener(ev, fn) { (ouvintes[id] = ouvintes[id] || {})[ev] = ((ouvintes[id] || {})[ev] || []).concat(fn); },
@@ -679,6 +680,99 @@ if (teste) {
   ok(!teste.estadoEstrela().ativa, 'estrela some no fim da corrida infinita');
   teste.novaNoite(1);
   rodarFrames(3);
+}
+
+// ---------- Asas de Sonho: coleção de asas na loja ----------
+// dados: 5 asas, preços crescentes, ids únicos, só a Arco-íris gira de cor
+ok(Array.isArray(ASAS) && ASAS.length === 5, `asas na coleção: ${ASAS && ASAS.length} (esperado 5)`);
+ok(!!ASAS && ASAS.map(a => a.id).join(',') === 'padrao,dourada,fogo,arcoiris,lua',
+  `ids das asas: ${ASAS && ASAS.map(a => a.id).join(',')}`);
+ok(!!ASAS && ASAS[0].preco === 0, `asa padrão é grátis (preco=${ASAS && ASAS[0].preco})`);
+ok(!!ASAS && ASAS.slice(1).map(a => a.preco).join(',') === '60,100,150,220',
+  `preços das asas: ${ASAS && ASAS.slice(1).map(a => a.preco).join(',')} (esperado 60,100,150,220)`);
+ok(!!ASAS && ASAS.filter(a => a.arcoiris).length === 1 && ASAS[3].arcoiris === true,
+  'só a Arco-íris tem arcoiris=true');
+ok(!!ASAS && ASAS.every(a => /^#[0-9a-f]{6}$/.test(a.cor) && /^#[0-9a-f]{6}$/.test(a.emissiva)),
+  'todas as asas têm cor e emissiva hex válidas');
+// save padrão e saves antigos (sem o campo asas) ganham a padrão
+ok(Array.isArray(Save.padrao().asas.compradas) && Save.padrao().asas.compradas.join(',') === 'padrao'
+  && Save.padrao().asas.equipada === 'padrao',
+  `save padrão: padrão comprada e equipada (asas=${JSON.stringify(Save.padrao().asas)})`);
+{
+  const chaveSave = 'entregadorSonhosSaveV2';
+  const brutoAtual = localStorage.getItem(chaveSave);
+  localStorage.setItem(chaveSave, JSON.stringify({ moedas: 50,
+    niveis: { mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1 }, noite: 2 }));
+  const antigo = Save.load();
+  ok(!!antigo && antigo.asas.compradas.join(',') === 'padrao' && antigo.asas.equipada === 'padrao',
+    `save antigo sem asas ganha a padrão (asas=${JSON.stringify(antigo && antigo.asas)})`);
+  localStorage.setItem(chaveSave, JSON.stringify({ moedas: 50,
+    niveis: { mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1 }, noite: 2,
+    asas: { compradas: ['dourada'], equipada: 'inexistente' } }));
+  const quebrado = Save.load();
+  ok(!!quebrado && quebrado.asas.compradas.join(',') === 'padrao,dourada' && quebrado.asas.equipada === 'padrao',
+    `save com asa equipada inválida volta para a padrão (asas=${JSON.stringify(quebrado && quebrado.asas)})`);
+  if (brutoAtual === null) localStorage.removeItem(chaveSave);
+  else localStorage.setItem(chaveSave, brutoAtual);
+}
+if (teste) {
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const a0 = teste.estadoAsas();
+  ok(!!a0 && a0.compradas.join(',') === 'padrao' && a0.equipada === 'padrao' && a0.total === 5,
+    `coleção começa só com a padrão (compradas=${a0 && a0.compradas}, equipada=${a0 && a0.equipada})`);
+  ok(!!a0 && a0.corAsa === '#ffffff', `asa padrão é branca no 3D (corAsa=${a0 && a0.corAsa})`);
+  // sem moedas, a compra falha e a coleção não muda
+  teste.darMoedas(-teste.moedas());
+  ok(teste.comprarAsa('dourada') === false, 'comprar sem ⭐ falha');
+  ok(teste.estadoAsas().compradas.join(',') === 'padrao', 'coleção intacta após compra sem ⭐');
+  // com 200 ⭐: a Dourada (60) é comprada, equipada na hora e a asa 3D fica dourada
+  teste.darMoedas(200);
+  ok(teste.comprarAsa('dourada') === true, 'comprar a Dourada com ⭐ funciona');
+  const a1 = teste.estadoAsas();
+  ok(!!a1 && a1.compradas.join(',') === 'padrao,dourada' && a1.equipada === 'dourada',
+    `Dourada na coleção e equipada (compradas=${a1 && a1.compradas}, equipada=${a1 && a1.equipada})`);
+  ok(!!a1 && a1.moedas === 140, `Dourada custou 60 ⭐ (moedas=${a1 && a1.moedas}, esperado 140)`);
+  ok(!!a1 && a1.corAsa === '#ffd700', `asa 3D fica dourada (corAsa=${a1 && a1.corAsa})`);
+  // comprar de novo não cobra duas vezes
+  ok(teste.comprarAsa('dourada') === false, 'comprar asa que já tem falha');
+  ok(teste.estadoAsas().moedas === 140, 'sem cobrança dupla na recompra');
+  // equipar asa que não tem falha; equipar a padrão volta o branco
+  ok(teste.equiparAsa('lua') === false, 'equipar asa não comprada falha');
+  ok(teste.equiparAsa('padrao') === true, 'equipar a padrão funciona');
+  ok(teste.estadoAsas().corAsa === '#ffffff', `asa volta a ser branca (corAsa=${teste.estadoAsas().corAsa})`);
+  // Arco-íris (150): compra com 140 + 10 e o matiz gira no voo
+  teste.darMoedas(10);
+  ok(teste.comprarAsa('arcoiris') === true, 'comprar a Arco-íris funciona');
+  const hAntes = teste.estadoAsas().matizAsa;
+  rodarFrames(60);
+  const hDepois = teste.estadoAsas().matizAsa;
+  ok(hAntes !== null && hDepois !== null && Math.abs(hDepois - hAntes) > 0.01,
+    `Arco-íris gira de cor no voo (matiz ${hAntes} -> ${hDepois})`);
+  // noite nova mantém a coleção e a asa equipada
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const a2 = teste.estadoAsas();
+  ok(!!a2 && a2.equipada === 'arcoiris' && a2.compradas.length === 3,
+    `noite nova mantém a coleção (equipada=${a2 && a2.equipada}, asas=${a2 && a2.compradas.length})`);
+  // loja: a seção de asas renderiza as 5 asas, com preço e coleção
+  const fakeSave = { moedas: 200,
+    niveis: { mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1 }, noite: 2,
+    asas: { compradas: ['padrao'], equipada: 'padrao' } };
+  const asasAntes = (elementos['loja-asas'] && elementos['loja-asas'].children.length) || 0;
+  Loja.abrir(fakeSave, () => {});
+  ok(String(elementos['loja-colecao'].textContent).includes('1/5'),
+    `coleção mostrada na loja: ${elementos['loja-colecao'].textContent}`);
+  ok(elementos['loja-asas'].children.length === asasAntes + 5,
+    `5 cards de asas renderizados (${elementos['loja-asas'].children.length - asasAntes})`);
+  const cardsAsas = elementos['loja-asas'].children.slice(asasAntes);
+  ok(cardsAsas.every((c, i) => String(c.innerHTML).includes(ASAS[i].nome)),
+    'cada card mostra o nome da asa');
+  ok(String(cardsAsas[1].innerHTML).includes('COMPRAR · 60 ⭐'), 'Dourada à venda por 60 ⭐');
+  ok(String(cardsAsas[4].innerHTML).includes('disabled'), 'Lua indisponível com 200 ⭐ (preço 220)');
+  ok(String(cardsAsas[0].innerHTML).includes('EQUIPADA ✓') && String(cardsAsas[0].className).includes('equipada'),
+    'asa padrão marcada como equipada');
+  Loja.fechar();
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
