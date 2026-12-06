@@ -35,7 +35,11 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
 .cfg-linha { display: flex; align-items: center; gap: 16px; font-size: 16px; font-weight: 700; }
 .btn-cfg { min-width: 130px; padding: 9px 14px; border-radius: 10px; border: 1px solid #2c3a63; background: #141d38; color: #ffd34a; font-weight: 800; cursor: pointer; }
 
-#loja-itens { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 640px; }
+#loja-itens, #loja-asas { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 640px; }
+.loja-secao { font-size: 20px; margin: 10px 0 0; }
+#loja-colecao { color: #ffd34a; font-weight: 800; }
+.loja-card.equipada { border-color: #ffd34a; box-shadow: 0 0 0 1px #ffd34a; }
+.btn-loja.equipado { background: #28c76f; color: #04180c; }
 .loja-card { background: #141d38; border: 1px solid #2c3a63; border-radius: 14px; padding: 12px; width: 190px; text-align: left; }
 .loja-nome { font-weight: 800; font-size: 15px; }
 .loja-nv { color: #ffd34a; }
