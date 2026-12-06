@@ -66,6 +66,10 @@
       entrega() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [523.3, 659.3, 784, 1046.5].forEach((f, i) => nota(f, t + i * 0.07, 0.5, 'sine', 0.11)); },
       // sonho dourado: arpejo ascendente mais alto e brilhante que a entrega normal
       dourado() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [1046.5, 1318.5, 1568, 2093].forEach((f, i) => nota(f, t + i * 0.08, 0.7, 'triangle', 0.12)); },
+      // estrela cadente surgindo: dois sinos agudos e suaves — chamam a atenção para o céu
+      estrelaSurgir() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(1568, t, 0.5, 'sine', 0.07); nota(2093, t + 0.12, 0.6, 'sine', 0.07); },
+      // estrela cadente coletada: arpejo cintilante ascendente
+      estrela() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [1318.5, 1568, 2093, 2637].forEach((f, i) => nota(f, t + i * 0.06, 0.5, 'triangle', 0.1)); },
       roubo() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(320, t, 0.35, 'sawtooth', 0.07); nota(210, t + 0.12, 0.45, 'sawtooth', 0.07); },
       // Bolha de Sonho estourando: "pop" agudo que cai — protegeu o jogador
       bolha() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(880, t, 0.1, 'sine', 0.12); nota(520, t + 0.06, 0.22, 'sine', 0.1); },
@@ -96,6 +100,10 @@
   let bolhasRestantes = 0;
   // sonho dourado raro: id do tipo dourado da noite e a casa dele (null = sem dourado nesta noite)
   let douradoId = null, douradoCasa = null;
+  // Estrela Cadente: evento-surpresa do céu — grupo 3D da estrela ativa
+  // (null = nenhuma no céu), quando a próxima nasce (performance.now) e
+  // quantas foram coletadas nesta noite (para o resumo do fim de noite)
+  let estrelaCadente = null, proximaEstrelaEm = 0, estrelasCadentes = 0;
   // Noite Infinita: modo sem fim desbloqueado ao completar as 4 noites.
   // modoInfinito = corrida em andamento; ondaInfinita = onda atual (1, 2, ...);
   // vidasInfinito = ❤ restantes (cada roubo tira 1); pontosInfinito e
@@ -473,6 +481,25 @@
     alternarFoto: () => { modoFoto ? sairModoFoto() : entrarModoFoto(); return modoFoto; },
     // Noite Infinita: deixa o tempo quase no fim (só para o teste do amanhecer)
     forcarTempo: s => { tempoRestante = s; },
+    // Estrela Cadente: estado da estrela, forçar o nascimento e voar
+    // até ela (só para o teste)
+    estadoEstrela: () => ({
+      ativa: !!estrelaCadente,
+      visivel: estrelaCadente ? estrelaCadente.grupo.visible : false,
+      cabeca: estrelaCadente
+        ? { x: estrelaCadente.grupo.position.x, y: estrelaCadente.grupo.position.y, z: estrelaCadente.grupo.position.z }
+        : null,
+      coletadas: estrelasCadentes,
+      moedas: save.moedas,
+      moedasNoite,
+      proximaEm: Math.max(0, proximaEstrelaEm - performance.now()),
+    }),
+    forcarEstrela: () => { esconderEstrelaCadente(); nascerEstrelaCadente(); return !!estrelaCadente; },
+    voarAteEstrela: () => {
+      if (!estrelaCadente) return false;
+      player.position.copy(estrelaCadente.grupo.position);
+      return true;
+    },
     // Desafio Diário: estado de hoje, forçar um desafio, simular outro
     // dia e redesenhar o cartão do menu (só para o teste)
     estadoDesafio: () => Desafio.estado(save),
@@ -917,6 +944,108 @@
     return g;
   }
 
+  // ================= ESTRELA CADENTE =================
+  // Cria o visual da estrela cadente: cabeça brilhante branco-dourada,
+  // um halo para ela brilhar mesmo de longe e um rastro de pontinhos
+  // dourados que somem atrás dela. O grupo voa em linha reta pelo céu.
+  function criarEstrelaCadente() {
+    const g = new THREE.Group();
+    const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.7, 12, 12),
+      new THREE.MeshBasicMaterial({ color: 0xfff6c0 }));
+    g.add(cabeca);
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(1.4, 12, 12),
+      new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.25 }));
+    g.add(halo);
+    // rastro: 10 pontinhos dourados cada vez menores e mais transparentes
+    const rastro = new THREE.Group();
+    for (let i = 0; i < 10; i++) {
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.5 - i * 0.04, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffd34a, transparent: true, opacity: 0.8 - i * 0.07 }));
+      p.position.set(-(i + 1) * 0.9, 0, 0);
+      rastro.add(p);
+    }
+    g.add(rastro);
+    scene.add(g);
+    return { grupo: g, cabeca, rastro };
+  }
+
+  // Faz uma estrela cadente nascer: sorteia o lado, a altura e a
+  // direção do cruzeiro, e avisa com som e mensagem para o jogador
+  // olhar para o céu. Só nasce uma por vez (o loop verifica isso).
+  function nascerEstrelaCadente() {
+    if (estrelaCadente) return;
+    const daEsquerda = Math.random() < 0.5;
+    const y = ESTRELA_CADENTE.altura[0] + Math.random() * (ESTRELA_CADENTE.altura[1] - ESTRELA_CADENTE.altura[0]);
+    const z = (Math.random() - 0.5) * 60;
+    const visual = criarEstrelaCadente();
+    // o cruzeiro vai de -72 a +72: o jogador só voa até x=±68, então a
+    // estrela nasce e some sempre ao alcance dele (com o raio de coleta)
+    visual.grupo.position.set(daEsquerda ? -72 : 72, y, z);
+    // o rastro fica atrás: aponta na direção contrária ao voo
+    visual.grupo.rotation.y = daEsquerda ? 0 : Math.PI;
+    visual.grupo.rotation.z = daEsquerda ? -0.12 : 0.12; // leve descida
+    estrelaCadente = {
+      grupo: visual.grupo, cabeca: visual.cabeca,
+      dir: daEsquerda ? 1 : -1, vel: ESTRELA_CADENTE.velocidade,
+    };
+    Audio3.estrelaSurgir();
+    msg('🌠 Uma estrela cadente cruza o céu! Voe até ela!', 3200);
+  }
+
+  // Esconde a estrela ativa (fim de noite, menu, nova noite). Sem
+  // estrela ativa, não faz nada.
+  function esconderEstrelaCadente() {
+    if (estrelaCadente) {
+      scene.remove(estrelaCadente.grupo);
+      estrelaCadente = null;
+    }
+  }
+
+  // Agenda a próxima estrela para depois de um intervalo sorteado.
+  // primeira = true usa a espera da primeira estrela da noite.
+  function agendarEstrelaCadente(primeira) {
+    const faixa = primeira ? ESTRELA_CADENTE.primeiraEspera : ESTRELA_CADENTE.espera;
+    proximaEstrelaEm = performance.now() + faixa[0] + Math.random() * (faixa[1] - faixa[0]);
+  }
+
+  // Move a estrela cadente, nasce uma nova quando chega a hora e coleta
+  // quando o jogador voa perto da cabeça dela (+10 ⭐, com brilho e som).
+  // Só roda com o jogo em andamento e sem pausa — na pausa e no modo
+  // foto a estrela congela junto com o resto (o guarda !jogando cobre
+  // o fim de noite que acontece no meio do mesmo frame do loop).
+  function atualizarEstrelaCadente(dt, agora) {
+    if (!jogando) return;
+    if (!estrelaCadente) {
+      if (agora >= proximaEstrelaEm) nascerEstrelaCadente();
+      return;
+    }
+    const g = estrelaCadente.grupo;
+    g.position.x += estrelaCadente.dir * estrelaCadente.vel * dt;
+    g.position.y -= estrelaCadente.vel * 0.08 * dt; // a estrela desce enquanto cruza o céu
+    // a estrela atravessou o bairro: some e agenda a próxima
+    if (Math.abs(g.position.x) > 74 || g.position.y < 4) {
+      esconderEstrelaCadente();
+      agendarEstrelaCadente(false);
+      return;
+    }
+    // coleta: o jogador voou até a cabeça da estrela
+    if (player.position.distanceTo(g.position) <= ESTRELA_CADENTE.raioColeta) {
+      const ganho = ESTRELA_CADENTE.recompensa;
+      moedasNoite += ganho; save.moedas += ganho;
+      // na Noite Infinita a estrela também soma nos pontos da corrida
+      if (modoInfinito) pontosInfinito += ganho;
+      estrelasCadentes++;
+      explosaoMagica(g.position.clone(), 0xffd700, 34, 6);
+      Audio3.estrela();
+      if (navigator.vibrate) navigator.vibrate(30);
+      esconderEstrelaCadente();
+      agendarEstrelaCadente(false);
+      msg(`🌠 Estrela cadente! +${ganho} ⭐`);
+      Save.save(save);
+      atualizarHUD();
+    }
+  }
+
   // ================= TELAS / HUD =================
   const $ = id => document.getElementById(id);
   function mostrar(id) {
@@ -1031,6 +1160,9 @@
     aplicarBolha(); // a Bolha de Sonho comprada vale já nesta noite
     stamina = 1;
     congeladoAte = 0; invulneravelAte = 0; animEntregaAte = 0;
+    esconderEstrelaCadente(); // noite nova começa sem estrela no céu
+    estrelasCadentes = 0; // o contador de estrelas coletadas é por noite
+    agendarEstrelaCadente(true); // a primeira estrela vem depois de 18–35s
     inicioNoite = performance.now();
     mochila = [];
     vel.set(0, 0, 0);
@@ -1226,6 +1358,7 @@
   function voltarMenu() {
     retomar(); jogando = false;
     modoInfinito = false; fimInfinito = false; // sair limpa o modo infinito
+    esconderEstrelaCadente(); // a estrela não fica no céu do menu
     configurarChuva(0); Audio3.chuva(0);
     ventoAtual = { x: 0, z: 0 };
     comedores3d.forEach(c => scene.remove(c.grupo));
@@ -1239,6 +1372,7 @@
   function fimDaNoite(venceu, rDesafio) {
     if (!jogando) return;
     jogando = false;
+    esconderEstrelaCadente(); // a noite acabou: a estrela sai do céu
     Audio3.vento(0);
     Audio3.chuva(0);
     $('controles').style.display = 'none';
@@ -1270,10 +1404,12 @@
         if (r && r.concluiu && !textoDesafio) textoDesafio = ` 🎉 Desafio do dia concluído! +${r.recompensa} ⭐`;
       }
       if (rDesafio && rDesafio.concluiu && !textoDesafio) textoDesafio = ` 🎉 Desafio do dia concluído! +${rDesafio.recompensa} ⭐`;
+      // estrelas cadentes coletadas nesta noite entram no resumo
+      const textoEstrela = estrelasCadentes > 0 ? ` · 🌠 ${estrelasCadentes} estrela${estrelasCadentes > 1 ? 's' : ''} cadente${estrelasCadentes > 1 ? 's' : ''}` : '';
       Save.save(save);
       Audio3.vitoria();
       $('fim-titulo').textContent = `Noite ${noiteAtual} completa!`;
-      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoDesbloqueio}${textoDesafio}`;
+      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoDesbloqueio}${textoDesafio}`;
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
     } else {
       Save.save(save);
@@ -1292,6 +1428,7 @@
     if (!jogando) return;
     jogando = false;
     fimInfinito = true;
+    esconderEstrelaCadente(); // a corrida acabou: a estrela sai do céu
     Audio3.vento(0);
     Audio3.chuva(0);
     $('controles').style.display = 'none';
@@ -1302,7 +1439,8 @@
     $('fim-titulo').textContent = motivo === 'tempo'
       ? 'O sol nasceu na Noite Infinita...'
       : 'Os Comedores te pegaram 3 vezes...';
-    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida`
+    const textoEstrelaInf = estrelasCadentes > 0 ? ` · 🌠 ${estrelasCadentes}` : '';
+    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}`
       + (recorde ? ' — NOVO RECORDE! 🌙' : ` · recorde: ${save.estatisticas.melhorInfinito} ⭐`);
     $('btn-fim-acao').textContent = '🌙 DE NOVO';
     $('btn-fim-menu').style.display = 'block';
@@ -1533,6 +1671,9 @@
         : 'linear-gradient(180deg,#ffe27a,#ffb02e)';
 
       atualizarComedores(dt, agora);
+
+      // --- estrela cadente: nasce, cruza o céu e some (ou é coletada) ---
+      atualizarEstrelaCadente(dt, agora);
 
       // seta-guia: aponta para a casa da próxima entrega (ou para a Agência)
       if (setaGuia) {
