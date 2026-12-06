@@ -6,6 +6,8 @@ const SONHOS = [
   { id: 'festa',   nome: 'Festa',   cor: '#ff6bd5' },
   { id: 'tesouro', nome: 'Tesouro', cor: '#ffb02e' },
   { id: 'jovem',   nome: 'Jovem',   cor: '#7dff8a' },
+  // Aventura: laranja vivo — distinto do âmbar do Tesouro (#ffb02e)
+  { id: 'aventura', nome: 'Aventura', cor: '#ff6a1a' },
 ];
 
 const NOITES = [
