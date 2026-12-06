@@ -13,6 +13,8 @@
     let chuvaGain = null, chuvaSrc = null;
     // último fator de tom da entrega (1 = tom base; sobe com o combo)
     let ultimoFatorEntrega = 1;
+    // último fator de tom do fragmento (1 = tom base; sobe com coletas rápidas)
+    let ultimoFatorFragmento = 1;
     let cfg = { musica: true, sons: true };
     const ACORDES = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 196, 246.9]];
     function garantir() {
@@ -72,6 +74,13 @@
       entrega(passo = 0) { if (!ctx || !cfg.sons) { ultimoFatorEntrega = Math.pow(2, Math.min(Math.max(passo, 0), 12) / 12); return; } const t = ctx.currentTime; const f = Math.pow(2, Math.min(Math.max(passo, 0), 12) / 12); ultimoFatorEntrega = f; [523.3, 659.3, 784, 1046.5].forEach((b, i) => nota(b * f, t + i * 0.07, 0.5, 'sine', 0.11)); },
       // último fator de tom da entrega (1 = tom base; só para o teste)
       fatorEntrega() { return ultimoFatorEntrega; },
+      // fragmento de sonho: sino brilhante e curto; o tom sobe um
+      // semitom por coleta rápida seguida (passo = coletas no último
+      // 0,8s) e volta ao tom base quando a sequência esfria — coletar
+      // vários de uma vez vira uma melodia ascendente.
+      fragmento(passo = 0) { if (!ctx || !cfg.sons) { ultimoFatorFragmento = Math.pow(2, Math.min(Math.max(passo, 0), 12) / 12); return; } const t = ctx.currentTime; const f = Math.pow(2, Math.min(Math.max(passo, 0), 12) / 12); ultimoFatorFragmento = f; nota(1046.5 * f, t, 0.35, 'sine', 0.09); nota(1568 * f, t + 0.04, 0.3, 'sine', 0.06); },
+      // último fator de tom do fragmento (1 = tom base; só para o teste)
+      fatorFragmento() { return ultimoFatorFragmento; },
       // sonho dourado: arpejo ascendente mais alto e brilhante que a entrega normal
       dourado() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [1046.5, 1318.5, 1568, 2093].forEach((f, i) => nota(f, t + i * 0.08, 0.7, 'triangle', 0.12)); },
       // estrela cadente surgindo: dois sinos agudos e suaves — chamam a atenção para o céu
@@ -122,6 +131,14 @@
   // (null = nenhuma no céu), quando a próxima nasce (performance.now) e
   // quantas foram coletadas nesta noite (para o resumo do fim de noite)
   let estrelaCadente = null, proximaEstrelaEm = 0, estrelasCadentes = 0;
+  // Fragmentos de Sonho: pedacinhos de sonho que flutuam no céu — cada
+  // um vale +1 ⭐. fragmentos3d = os ativos na cena (com baseY para o
+  // balanço e fase para o pulso); fragmentosNoite = coletados nesta
+  // noite; proximoFragmentoEm = quando nasce o próximo no lugar de um
+  // coletado; ultimoFragmentoEm/passosFragmento = a sequência rápida
+  // que faz o som subir de tom (janela de 0,8s entre coletas).
+  let fragmentos3d = [], fragmentosNoite = 0, proximoFragmentoEm = 0;
+  let ultimoFragmentoEm = 0, passosFragmento = 0;
   // Noite Infinita: modo sem fim desbloqueado ao completar as 4 noites.
   // modoInfinito = corrida em andamento; ondaInfinita = onda atual (1, 2, ...);
   // vidasInfinito = ❤ restantes (cada roubo tira 1); pontosInfinito e
@@ -607,6 +624,7 @@
       pedidos: minimapaUltimo ? minimapaUltimo.pedidos : 0,
       comedores: minimapaUltimo ? minimapaUltimo.comedores : 0,
       estrela: minimapaUltimo ? minimapaUltimo.estrela : false,
+      fragmentos: minimapaUltimo ? minimapaUltimo.fragmentos : 0,
       dourado: minimapaUltimo ? minimapaUltimo.dourado : false,
       relampago: minimapaUltimo ? minimapaUltimo.relampago : false,
       rumo,
@@ -632,6 +650,50 @@
     voarAteEstrela: () => {
       if (!estrelaCadente) return false;
       player.position.copy(estrelaCadente.grupo.position);
+      return true;
+    },
+    // Fragmentos de Sonho: estado, forçar um fragmento perto do jogador
+    // (deslocamento em u a partir dele), voar até o primeiro e comprar
+    // o Ímã de Sonhos na loja (mesmas regras da Loja.comprar — só para
+    // o teste)
+    estadoFragmentos: () => ({
+      ativos: fragmentos3d.length,
+      coletados: fragmentosNoite,
+      totalEstatisticas: save.estatisticas.fragmentos,
+      moedas: save.moedas,
+      moedasNoite,
+      raioIma: LOJA.ima.valor(save.niveis.ima),
+      nivelIma: save.niveis.ima,
+      proximoEm: Math.max(0, proximoFragmentoEm - performance.now()),
+      primeiro: fragmentos3d.length
+        ? { x: fragmentos3d[0].grupo.position.x, y: fragmentos3d[0].grupo.position.y, z: fragmentos3d[0].grupo.position.z }
+        : null,
+      posicoes: fragmentos3d.map(f => ({ x: f.grupo.position.x, y: f.grupo.position.y, z: f.grupo.position.z })),
+      jogador: { x: player.position.x, y: player.position.y, z: player.position.z },
+      fatorSom: Audio3.fatorFragmento(),
+    }),
+    forcarFragmento: (dx = 0, dy = 0, dz = 0) => {
+      esconderFragmentos();
+      const f = nascerFragmento();
+      if (!f) return false;
+      f.grupo.position.set(player.position.x + dx, player.position.y + dy, player.position.z + dz);
+      f.baseY = f.grupo.position.y;
+      return true;
+    },
+    voarAteFragmento: () => {
+      if (!fragmentos3d.length) return false;
+      player.position.copy(fragmentos3d[0].grupo.position);
+      return true;
+    },
+    definirIma: nv => { save.niveis.ima = nv; Save.save(save); return save.niveis.ima; },
+    comprarIma: () => {
+      const nv = save.niveis.ima;
+      if (nv >= LOJA.ima.max) return false;
+      const preco = LOJA.ima.custos[nv - 1];
+      if (save.moedas < preco) return false;
+      save.moedas -= preco;
+      save.niveis.ima = nv + 1;
+      Save.save(save);
       return true;
     },
     // Desafio Diário: estado de hoje, forçar um desafio, simular outro
@@ -1277,6 +1339,124 @@
     }
   }
 
+  // ================= FRAGMENTOS DE SONHO =================
+  // Cria o visual de um fragmento: núcleo branco-azulado brilhante com
+  // um halo ciano transparente — pequeno, mas visível de longe no céu
+  // escuro. O grupo balança no lugar até ser atraído ou coletado.
+  function criarFragmento() {
+    const g = new THREE.Group();
+    const nucleo = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 10),
+      new THREE.MeshBasicMaterial({ color: 0xd8fbff }));
+    g.add(nucleo);
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 10),
+      new THREE.MeshBasicMaterial({ color: 0x7fe7ff, transparent: true, opacity: 0.3 }));
+    g.add(halo);
+    scene.add(g);
+    return { grupo: g, halo };
+  }
+
+  // Faz um fragmento nascer num ponto aleatório do céu, dentro dos
+  // limites do voo e sempre ao alcance (y 5–18, o jogador voa de 1.6 a
+  // 20). Não nasce colado no jogador — um fragmento que aparece em cima
+  // dele seria uma coleta grátis sem voar — nem colado noutro fragmento,
+  // para os 8 ficarem espalhados pelo céu (e uma coleta nunca levar dois
+  // de uma vez sem querer).
+  function nascerFragmento() {
+    if (fragmentos3d.length >= FRAGMENTOS.quantidade) return null;
+    let x = 0, y = 0, z = 0;
+    for (let t = 0; t < 8; t++) {
+      x = (Math.random() * 2 - 1) * 60;
+      z = (Math.random() * 2 - 1) * 40;
+      y = FRAGMENTOS.altura[0] + Math.random() * (FRAGMENTOS.altura[1] - FRAGMENTOS.altura[0]);
+      const pos = new THREE.Vector3(x, y, z);
+      const longeDoJogador = !player || player.position.distanceTo(pos) > 8;
+      const longeDosOutros = fragmentos3d.every(f => f.grupo.position.distanceTo(pos) > 6);
+      if (longeDoJogador && longeDosOutros) break;
+    }
+    const visual = criarFragmento();
+    visual.grupo.position.set(x, y, z);
+    const f = { grupo: visual.grupo, halo: visual.halo, baseY: y, fase: Math.random() * Math.PI * 2, magnetizado: false };
+    fragmentos3d.push(f);
+    return f;
+  }
+
+  // Esconde todos os fragmentos (fim de noite, menu, nova noite). Sem
+  // fragmentos ativos, não faz nada.
+  function esconderFragmentos() {
+    fragmentos3d.forEach(f => scene.remove(f.grupo));
+    fragmentos3d = [];
+    proximoFragmentoEm = 0;
+  }
+
+  // Agenda o nascimento do próximo fragmento no lugar de um coletado.
+  function agendarFragmento(agora) {
+    const faixa = FRAGMENTOS.respawn;
+    proximoFragmentoEm = agora + faixa[0] + Math.random() * (faixa[1] - faixa[0]);
+  }
+
+  // Coleta um fragmento: +1 ⭐ (na Noite Infinita também soma nos pontos
+  // da corrida), brilho, popup flutuante e sino — o tom sobe um semitom
+  // por coleta rápida seguida (janela de 0,8s) e volta ao tom base
+  // quando a sequência esfria. Depois da coleta, outro fragmento nasce
+  // em outro lugar do céu após alguns segundos.
+  function coletarFragmento(f, agora) {
+    const ganho = FRAGMENTOS.recompensa;
+    moedasNoite += ganho; save.moedas += ganho;
+    if (modoInfinito) pontosInfinito += ganho;
+    fragmentosNoite++;
+    save.estatisticas.fragmentos++;
+    passosFragmento = (agora - ultimoFragmentoEm < 800) ? passosFragmento + 1 : 0;
+    ultimoFragmentoEm = agora;
+    explosaoMagica(f.grupo.position.clone(), 0x7fe7ff, 10, 3);
+    mostrarPopupPontos(`+${ganho} ⭐`, f.grupo.position, 'fragmento');
+    Audio3.fragmento(passosFragmento);
+    if (navigator.vibrate) navigator.vibrate(15);
+    scene.remove(f.grupo);
+    fragmentos3d.splice(fragmentos3d.indexOf(f), 1);
+    agendarFragmento(agora);
+    Save.save(save);
+    atualizarHUD();
+  }
+
+  // Move os fragmentos: balanço suave no lugar, atração do Ímã de
+  // Sonhos (o fragmento dentro do raio voa até o jogador, cada vez mais
+  // rápido conforme se aproxima) e coleta ao voar perto. Só roda com o
+  // jogo em andamento — na pausa e no modo foto os fragmentos congelam
+  // junto com o resto (o guarda !jogando cobre o fim de noite que
+  // acontece no meio do mesmo frame do loop).
+  function atualizarFragmentos(dt, agora) {
+    if (!jogando) return;
+    // renascimento espaçado: um fragmento por vez, 6–10s depois do
+    // anterior — o céu nunca fica vazio de uma vez, nem enche de repente
+    if (fragmentos3d.length < FRAGMENTOS.quantidade && agora >= proximoFragmentoEm) {
+      nascerFragmento();
+      if (fragmentos3d.length < FRAGMENTOS.quantidade) agendarFragmento(agora);
+    }
+    const raioIma = LOJA.ima.valor(save.niveis.ima);
+    // itera de trás para frente: a coleta remove o fragmento da lista
+    for (let i = fragmentos3d.length - 1; i >= 0; i--) {
+      const f = fragmentos3d[i];
+      const g = f.grupo;
+      const d = player.position.distanceTo(g.position);
+      if (d <= FRAGMENTOS.raioColeta) { coletarFragmento(f, agora); continue; }
+      if (d <= raioIma) {
+        // ímã: a atração acelera conforme o fragmento se aproxima do
+        // jogador (ease-in) e mira na posição atual dele, não num ponto
+        // fixo — o jogador está sempre se movendo
+        f.magnetizado = true;
+        const dir = player.position.clone().sub(g.position).normalize();
+        const vel = 6 + (1 - d / raioIma) * 18;
+        g.position.addScaledVector(dir, vel * dt);
+        f.baseY = g.position.y; // o balanço recomeça daqui, sem pulo
+      } else {
+        f.magnetizado = false;
+        g.position.y = f.baseY + Math.sin(agora / 1000 * 2 + f.fase) * 0.5;
+      }
+      const pulso = 1 + Math.sin(agora / 1000 * 3 + f.fase) * 0.15;
+      f.halo.scale.set(pulso, pulso, pulso);
+    }
+  }
+
   // ================= TELAS / HUD =================
   const $ = id => document.getElementById(id);
   function mostrar(id) {
@@ -1414,6 +1594,14 @@
       g.fillStyle = '#fff3b0';
       g.beginPath(); g.arc(px(estrelaCadente.grupo.position.x), py(estrelaCadente.grupo.position.z), 4, 0, Math.PI * 2); g.fill();
     }
+    // fragmentos de sonho: pontinhos ciano no céu do mapa — ajudam a
+    // planejar a rota de coleta entre uma entrega e outra
+    let fragmentos = 0;
+    for (const f of fragmentos3d) {
+      fragmentos++;
+      g.fillStyle = FRAGMENTOS.cor;
+      g.beginPath(); g.arc(px(f.grupo.position.x), py(f.grupo.position.z), 2, 0, Math.PI * 2); g.fill();
+    }
     // jogador: seta branca que gira com o rumo (PI - rumo leva o
     // triângulo, desenhado para cima, para a direção do voo no mapa)
     const jx = px(player.position.x), jy = py(player.position.z);
@@ -1430,7 +1618,7 @@
     g.beginPath(); g.arc(c, c, c - 1, 0, Math.PI * 2); g.stroke();
     g.fillStyle = '#ffffff'; g.font = 'bold 11px system-ui, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('N', c, 11);
-    minimapaUltimo = { jogador: { x: Math.round(jx), y: Math.round(jy) }, casas: casas3d.length, pedidos, comedores, estrela, dourado, relampago };
+    minimapaUltimo = { jogador: { x: Math.round(jx), y: Math.round(jy) }, casas: casas3d.length, pedidos, comedores, estrela, dourado, relampago, fragmentos };
   }
 
   // Liga/desliga só o canvas do minimapa (o #hud continua aparecendo)
@@ -1535,6 +1723,9 @@
     congeladoAte = 0; invulneravelAte = 0; animEntregaAte = 0;
     esconderEstrelaCadente(); // noite nova começa sem estrela no céu
     estrelasCadentes = 0; // o contador de estrelas coletadas é por noite
+    esconderFragmentos(); // noite nova começa com o céu limpo de fragmentos
+    fragmentosNoite = 0; // o contador de fragmentos coletados é por noite
+    for (let i = 0; i < FRAGMENTOS.quantidade; i++) nascerFragmento();
     agendarEstrelaCadente(true); // a primeira estrela vem depois de 18–35s
     limparRelampago(); // noite nova começa sem pedido relâmpago
     inicioNoite = performance.now();
@@ -1772,6 +1963,7 @@
     retomar(); jogando = false;
     modoInfinito = false; fimInfinito = false; // sair limpa o modo infinito
     esconderEstrelaCadente(); // a estrela não fica no céu do menu
+    esconderFragmentos(); // os fragmentos não ficam no céu do menu
     limparRelampago(); // o relâmpago não fica no menu
     configurarChuva(0); Audio3.chuva(0);
     ventoAtual = { x: 0, z: 0 };
@@ -1787,6 +1979,7 @@
     if (!jogando) return;
     jogando = false;
     esconderEstrelaCadente(); // a noite acabou: a estrela sai do céu
+    esconderFragmentos(); // a noite acabou: os fragmentos saem do céu
     limparRelampago(); // a noite acabou: o relâmpago expira junto
     Audio3.vento(0);
     Audio3.chuva(0);
@@ -1821,10 +2014,12 @@
       if (rDesafio && rDesafio.concluiu && !textoDesafio) textoDesafio = ` 🎉 Desafio do dia concluído! +${rDesafio.recompensa} ⭐`;
       // estrelas cadentes coletadas nesta noite entram no resumo
       const textoEstrela = estrelasCadentes > 0 ? ` · 🌠 ${estrelasCadentes} estrela${estrelasCadentes > 1 ? 's' : ''} cadente${estrelasCadentes > 1 ? 's' : ''}` : '';
+      // fragmentos de sonho coletados nesta noite entram no resumo
+      const textoFragmento = fragmentosNoite > 0 ? ` · ✨ ${fragmentosNoite} fragmento${fragmentosNoite > 1 ? 's' : ''} de sonho` : '';
       Save.save(save);
       Audio3.vitoria();
       $('fim-titulo').textContent = `Noite ${noiteAtual} completa!`;
-      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoDesbloqueio}${textoDesafio}`;
+      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoDesbloqueio}${textoDesafio}`;
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
     } else {
       Save.save(save);
@@ -1844,6 +2039,7 @@
     jogando = false;
     fimInfinito = true;
     esconderEstrelaCadente(); // a corrida acabou: a estrela sai do céu
+    esconderFragmentos(); // a corrida acabou: os fragmentos saem do céu
     limparRelampago(); // a corrida acabou: o relâmpago expira junto
     Audio3.vento(0);
     Audio3.chuva(0);
@@ -1856,7 +2052,8 @@
       ? 'O sol nasceu na Noite Infinita...'
       : 'Os Comedores te pegaram 3 vezes...';
     const textoEstrelaInf = estrelasCadentes > 0 ? ` · 🌠 ${estrelasCadentes}` : '';
-    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}`
+    const textoFragmentoInf = fragmentosNoite > 0 ? ` · ✨ ${fragmentosNoite}` : '';
+    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}`
       + (recorde ? ' — NOVO RECORDE! 🌙' : ` · recorde: ${save.estatisticas.melhorInfinito} ⭐`);
     $('btn-fim-acao').textContent = '🌙 DE NOVO';
     $('btn-fim-menu').style.display = 'block';
@@ -2104,6 +2301,9 @@
       // --- estrela cadente: nasce, cruza o céu e some (ou é coletada) ---
       atualizarEstrelaCadente(dt, agora);
 
+      // --- fragmentos de sonho: flutuam, são atraídos pelo ímã e coletados ---
+      atualizarFragmentos(dt, agora);
+
       // --- entrega relâmpago: o cronômetro do pedido com pressa ---
       atualizarRelampago(dt);
 
@@ -2247,6 +2447,7 @@
       $('estat-noites').textContent = e.noites;
       $('estat-dourados').textContent = e.dourados;
       $('estat-relampagos').textContent = e.relampagos || 0;
+      $('estat-fragmentos').textContent = e.fragmentos || 0;
       $('estat-roubos').textContent = e.roubos;
       $('estat-infinito').textContent = e.melhorInfinito + ' ⭐';
       mostrar('tela-estatisticas');
