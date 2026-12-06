@@ -71,7 +71,7 @@ function rodarFrames(n) {
 }
 
 // ---------- carrega os arquivos do jogo na ordem ----------
-for (const nome of ['sonhos', 'save', 'desafio', 'album', 'loja', 'jogo']) {
+for (const nome of ['sonhos', 'save', 'desafio', 'album', 'oficina', 'loja', 'jogo']) {
   vm.runInThisContext(fs.readFileSync(path.join(BASE, 'js', `${nome}.js`), 'utf-8'), { filename: `${nome}.js` });
 }
 
@@ -2249,6 +2249,122 @@ if (teste) {
   const css2 = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
   ok(css2.includes('#dica-guia'), 'CSS tem o estilo da guia (#dica-guia)');
   ok(css2.includes('.intro-passo'), 'CSS tem os cartões dos passos da intro (.intro-passo)');
+}
+
+// ---------- 🧪 Oficina de Sonhos: melhorar e lapidar sonhos ----------
+// constantes de tuning: níveis custam 40/90 ⭐ e pagam ×1,25/×1,5;
+// lapidar custa 20 ⭐ e vale o dobro na próxima entrega do tipo
+ok(!!Oficina, 'módulo Oficina existe (oficina.js)');
+ok(OFICINA.custosNivel[0] === 40 && OFICINA.custosNivel[1] === 90, `oficina: custos de nível=${JSON.stringify(OFICINA.custosNivel)} ⭐ (esperado [40, 90])`);
+ok(OFICINA.multNivel[0] === 1 && OFICINA.multNivel[1] === 1.25 && OFICINA.multNivel[2] === 1.5, `oficina: multiplicadores=${JSON.stringify(OFICINA.multNivel)} (esperado [1, 1.25, 1.5])`);
+ok(OFICINA.custoLapidar === 20 && OFICINA.multLapidado === 2, `oficina: lapidar custa ${OFICINA.custoLapidar} ⭐ e vale ×${OFICINA.multLapidado} (esperado 20 e ×2)`);
+{
+  // save padrão nasce com a oficina zerada (7 tipos no Nv.1)
+  const pad = Save.padrao();
+  ok(pad.oficina && Object.keys(pad.oficina.niveis).length === 7 && SONHOS.every(s => pad.oficina.niveis[s.id] === 1) && pad.oficina.lapidado === null && Object.keys(pad.oficina.ultimaNoite).length === 0,
+    'save padrão: oficina com 7 tipos no Nv.1, nada lapidado');
+  // save antigo sem oficina: a migração completa sem perder as moedas
+  localStorage.setItem('entregadorSonhosSaveV2', JSON.stringify({ moedas: 5, noite: 2 }));
+  const antigo = Save.load();
+  ok(antigo.oficina && SONHOS.every(s => antigo.oficina.niveis[s.id] === 1) && antigo.oficina.lapidado === null && antigo.moedas === 5,
+    `migração: save antigo ganha oficina zerada sem perder moedas (moedas=${antigo.moedas})`);
+  // melhorar num save avulso: Nv.1→2 custa 40, Nv.2→3 custa 90, no Nv.3 não compra
+  const s = Save.padrao(); s.moedas = 200;
+  const m1 = Oficina.melhorar(s, 'voar');
+  ok(m1.ok === true && m1.nivel === 2 && m1.custo === 40 && s.moedas === 160, `melhorar Voar Nv.1→2: custa 40 ⭐ (moedas=${s.moedas})`);
+  ok(Oficina.multNivel(2) === 1.25, 'Nv.2 paga ×1,25 na entrega');
+  const m2 = Oficina.melhorar(s, 'voar');
+  ok(m2.ok === true && m2.nivel === 3 && m2.custo === 90 && s.moedas === 70, `melhorar Voar Nv.2→3: custa 90 ⭐ (moedas=${s.moedas})`);
+  ok(Oficina.multNivel(3) === 1.5, 'Nv.3 paga ×1,5 na entrega');
+  const m3 = Oficina.melhorar(s, 'voar');
+  ok(m3.ok === false && s.moedas === 70, 'no Nv.3 não compra mais (moedas intactas)');
+  ok(Oficina.melhorar(s, 'inexistente').ok === false, 'tipo inválido não melhora');
+  const pobre = Save.padrao(); pobre.moedas = 10;
+  ok(Oficina.melhorar(pobre, 'mar').ok === false && pobre.moedas === 10, 'sem ⭐ não compra (moedas intactas)');
+  // lapidar num save avulso: precisa de 2 entregas na última noite,
+  // só 1 por vez, e cobra 20 ⭐
+  const l = Save.padrao(); l.moedas = 100;
+  ok(Oficina.podeLapidar(l, 'voar') === false, 'sem entregas na última noite não dá para lapidar');
+  l.oficina.ultimaNoite = { voar: 2, mar: 1 };
+  ok(Oficina.podeLapidar(l, 'voar') === true && Oficina.podeLapidar(l, 'mar') === false,
+    'só o tipo com 2 entregas na última noite pode ser lapidado');
+  const lap1 = Oficina.lapidar(l, 'voar');
+  ok(lap1.ok === true && lap1.custo === 20 && l.moedas === 80 && l.oficina.lapidado === 'voar',
+    `lapidar Voar: custa 20 ⭐ (moedas=${l.moedas}, lapidado=${l.oficina.lapidado})`);
+  ok(Oficina.podeLapidar(l, 'mar') === false && Oficina.lapidar(l, 'mar').ok === false,
+    'com um sonho lapidado não dá para lapidar outro');
+  ok(Oficina.lapidar(l, 'voar').ok === false, 'o mesmo tipo não lapida duas vezes');
+  if (teste) {
+    // tela da Oficina: abre do menu, mostra os 7 tipos e o botão voltar
+    const disp = teste.mostrarOficina('menu');
+    ok(disp === 'flex', `tela da Oficina abre (display=${disp})`);
+    ok(String(elementos['oficina-niveis'].innerHTML).includes('Voar') && String(elementos['oficina-niveis'].innerHTML).includes('MELHORAR'),
+      'tela mostra os 7 tipos com o botão de melhorar');
+    ok(String(elementos['oficina-lapidar'].innerHTML).includes('Nada para lapidar'),
+      'sem entregas na última noite, a lapidação avisa que não há nada');
+    ok(String(elementos['btn-oficina-voltar'].textContent).includes('MENU'),
+      'voltar da Oficina (origem menu) volta ao menu');
+    // voltar à loja: origem 'loja' muda o botão e devolve à loja
+    teste.mostrarOficina('loja');
+    ok(String(elementos['btn-oficina-voltar'].textContent).includes('LOJA'),
+      'voltar da Oficina (origem loja) volta à loja');
+    elementos['btn-oficina-voltar'].click();
+    ok(elementos['tela-loja'].style.display === 'flex', 'clicar em voltar à loja mostra a loja');
+    // ganho com nível: Voar no Nv.3 paga ×1,5 (15 → 23 na 1ª metade)
+    teste.darMoedas(300);
+    teste.melhorarSonho('voar'); // Nv.2
+    teste.melhorarSonho('voar'); // Nv.3
+    ok(teste.estadoOficina().niveis.voar === 3, 'Voar no Nv.3 no jogo');
+    teste.novaNoite(1);
+    rodarFrames(3);
+    teste.limparDourado(); teste.limparRelampago();
+    const alvo = teste.forcarPedido('voar');
+    ok(!!alvo, 'pedido de Voar forçado na Noite 1');
+    const marc = teste.estadoMarcador('voar');
+    ok(!!marc && marc.nivel === 3 && marc.raioOrbe > 0.62, `marcador Nv.3 é maior (raio=${marc && marc.raioOrbe})`);
+    const moch = teste.recarregar();
+    ok(moch.includes('voar'), 'mochila recarregada com Voar');
+    ok(String(elementos['hud-mochila'].textContent).includes('Voar ★★'), `mochila mostra o nível do sonho ("${elementos['hud-mochila'].textContent}")`);
+    const entNv = teste.entregarTipo('voar');
+    ok(!!entNv && entNv.ganho === 23, `entrega Nv.3: +${entNv && entNv.ganho} ⭐ (esperado 23 = 15 × 1,5)`);
+    // lapidado: 2 entregas de Voar na última noite → lapidar → a
+    // próxima entrega de Voar vale o dobro (com o Nv.3: 15 × 1,5 × 2 = 45)
+    teste.definirUltimaNoite({ voar: 2, mar: 1 });
+    const lap = teste.lapidarSonho('voar');
+    ok(lap.ok === true && teste.estadoOficina().lapidado === 'voar', 'Voar lapidado no jogo');
+    teste.mostrarOficina('menu');
+    ok(String(elementos['oficina-lapidar'].innerHTML).includes('lapidado'), 'tela mostra o sonho lapidado esperando entrega');
+    const alvo2 = teste.forcarPedido('voar');
+    ok(!!alvo2, 'segundo pedido de Voar forçado');
+    const marc2 = teste.estadoMarcador('voar');
+    ok(!!marc2 && marc2.lapidado === true, 'marcador do lapidado tem a marca 💎');
+    teste.recarregar();
+    ok(String(elementos['hud-mochila'].textContent).includes('💎 Voar'), `mochila mostra o lapidado ("${elementos['hud-mochila'].textContent}")`);
+    const entLap = teste.entregarTipo('voar');
+    ok(!!entLap && entLap.ganho === 45, `entrega lapidada Nv.3: +${entLap && entLap.ganho} ⭐ (esperado 45 = 15 × 1,5 × 2)`);
+    ok(teste.estadoOficina().lapidado === null, 'o lapidado some depois de entregue');
+    ok(String(elementos['msg'].textContent).includes('Lapidado'), `mensagem da entrega cita o lapidado ("${elementos['msg'].textContent}")`);
+    // fim de noite de verdade registra as entregas por tipo: nova
+    // Noite 1, entrega os 3 pedidos — a Oficina guarda 1 de cada tipo
+    teste.novaNoite(1);
+    rodarFrames(3);
+    teste.limparDourado(); teste.limparRelampago();
+    for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+    const fim = teste.estadoOficina();
+    ok(Object.keys(fim.ultimaNoite).length === 3 && Object.values(fim.ultimaNoite).every(v => v === 1),
+      `fim de noite registra 1 entrega de cada tipo (${JSON.stringify(fim.ultimaNoite)})`);
+    ok(fim.tipos.every(t => t.podeLapidar === false),
+      'com 1 entrega de cada tipo, nada pode ser lapidado ainda');
+  }
+  // HTML e CSS batem com o JS novo
+  const html3 = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(html3.includes('id="tela-oficina"'), 'index.html tem a tela da Oficina');
+  ok(html3.includes('id="btn-oficina"'), 'index.html tem o botão da Oficina no menu');
+  ok(html3.includes('id="btn-oficina-loja"'), 'index.html tem o botão da Oficina na loja');
+  ok(html3.includes('js/oficina.js'), 'index.html carrega js/oficina.js');
+  const css3 = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  ok(css3.includes('#oficina-niveis'), 'CSS tem o layout da Oficina (#oficina-niveis)');
+  ok(css3.includes('.popup-pontos.lapidado'), 'CSS tem o popup do lapidado (.popup-pontos.lapidado)');
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
