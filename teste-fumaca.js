@@ -244,5 +244,60 @@ if (teste) {
   rodarFrames(3);
 }
 
+// ---------- Estatísticas: combo, entregas, estrelas e tela no menu ----------
+ok(!!Save.padrao().estatisticas, 'save padrão tem estatísticas');
+ok(!!Save.padrao().estatisticas && Save.padrao().estatisticas.entregas === 0 && Save.padrao().estatisticas.melhorCombo === 0,
+  `save padrão: estatísticas zeradas (entregas=${Save.padrao().estatisticas.entregas}, melhorCombo=${Save.padrao().estatisticas.melhorCombo})`);
+if (teste) {
+  teste.zerarEstatisticas();
+  teste.novaNoite(2); // 5 entregas, 1 Comedor
+  rodarFrames(5);
+  const e0 = teste.estadoEstatisticas();
+  ok(!!e0 && e0.entregas === 0 && e0.melhorCombo === 0 && e0.noites === 0 && e0.roubos === 0,
+    `estatísticas zeradas no início (entregas=${e0 && e0.entregas}, melhorCombo=${e0 && e0.melhorCombo})`);
+  // 2 entregas seguidas: combo x2 aparece no HUD
+  const g1 = teste.entregarPrimeira();
+  rodarFrames(2);
+  const g2 = teste.entregarPrimeira();
+  rodarFrames(2);
+  const e2 = teste.estadoEstatisticas();
+  ok(!!g1 && g1.entregue && !!g2 && g2.entregue, '2 entregas seguidas feitas no teste');
+  ok(!!e2 && e2.entregas === 2, `entregas totais: ${e2 && e2.entregas} (esperado 2)`);
+  ok(!!e2 && e2.comboAtual === 2 && e2.melhorCombo === 2, `combo x2 após 2 entregas (comboAtual=${e2 && e2.comboAtual}, melhor=${e2 && e2.melhorCombo})`);
+  ok(elementos['hud-combo'].style.display === 'inline' && elementos['hud-combo'].textContent === '🔥 x2',
+    `HUD mostra o combo (display=${elementos['hud-combo'].style.display}, texto=${elementos['hud-combo'].textContent})`);
+  // roubo do Comedor: combo zera, melhor fica, roubos conta 1
+  ok(teste.simularRoubo() === true, 'roubo simulado pelo Comedor');
+  rodarFrames(2);
+  const eR = teste.estadoEstatisticas();
+  ok(!!eR && eR.comboAtual === 0, `combo zerado após o roubo (comboAtual=${eR && eR.comboAtual})`);
+  ok(!!eR && eR.melhorCombo === 2, `melhor combo mantido após o roubo (melhor=${eR && eR.melhorCombo})`);
+  ok(!!eR && eR.roubos === 1, `roubos contados: ${eR && eR.roubos} (esperado 1)`);
+  ok(!!eR && eR.entregas === 2, `entregas não mudam com o roubo (entregas=${eR && eR.entregas})`);
+  ok(elementos['hud-combo'].style.display === 'none', `HUD esconde o combo zerado (display=${elementos['hud-combo'].style.display})`);
+  // entrega as 3 restantes: combo volta a 3 (melhor novo) e a noite fecha
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  const g5 = teste.entregarPrimeira(); rodarFrames(3);
+  const eF = teste.estadoEstatisticas();
+  ok(!!g5 && g5.entregue, '5ª entrega feita — noite completa');
+  ok(!!eF && eF.entregas === 5, `entregas totais: ${eF && eF.entregas} (esperado 5)`);
+  ok(!!eF && eF.melhorCombo === 3, `melhor combo: ${eF && eF.melhorCombo} (esperado 3)`);
+  ok(!!eF && eF.noites === 1, `noites completas: ${eF && eF.noites} (esperado 1)`);
+  ok(!!eF && eF.estrelas === 3, `estrelas pegas: ${eF && eF.estrelas} (esperado 3)`);
+  ok(elementos['tela-fim-noite'].style.display === 'flex', `tela de fim de noite após a última entrega (display=${elementos['tela-fim-noite'].style.display})`);
+  // tela de estatísticas no menu mostra os números certos
+  elementos['btn-estatisticas'].click();
+  ok(elementos['tela-estatisticas'].style.display === 'flex', `tela de estatísticas abre (display=${elementos['tela-estatisticas'].style.display})`);
+  ok(String(elementos['estat-entregas'].textContent) === '5', `estat-entregas: ${elementos['estat-entregas'].textContent} (esperado 5)`);
+  ok(String(elementos['estat-combo'].textContent) === 'x3', `estat-combo: ${elementos['estat-combo'].textContent} (esperado x3)`);
+  ok(String(elementos['estat-estrelas'].textContent) === '3 / 12', `estat-estrelas: ${elementos['estat-estrelas'].textContent} (esperado 3 / 12)`);
+  ok(String(elementos['estat-noites'].textContent) === '1', `estat-noites: ${elementos['estat-noites'].textContent} (esperado 1)`);
+  ok(String(elementos['estat-dourados'].textContent) === String(eF.dourados), `estat-dourados: ${elementos['estat-dourados'].textContent} (esperado ${eF.dourados})`);
+  ok(String(elementos['estat-roubos'].textContent) === '1', `estat-roubos: ${elementos['estat-roubos'].textContent} (esperado 1)`);
+  elementos['btn-estatisticas-voltar'].click();
+  ok(elementos['tela-inicial'].style.display === 'flex', `voltar leva ao menu (display=${elementos['tela-inicial'].style.display})`);
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
