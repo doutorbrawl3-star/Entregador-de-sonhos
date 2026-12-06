@@ -1201,6 +1201,14 @@ if (teste) {
     `íman Nv.1: só coleta a 3u (nivelIma=${f0 && f0.nivelIma}, raioIma=${f0 && f0.raioIma})`);
   ok(!!f0 && f0.posicoes.every(p => Math.abs(p.x) <= 60 && Math.abs(p.z) <= 40 && p.y >= 4.5 && p.y <= 18.5),
     `fragmentos dentro dos limites do voo e ao alcance (y 5–18, com o balanço de ±0,5)`);
+  // os fragmentos nascem longe das correntes e dos anéis — sem coleta
+  // dupla sem querer ao cavalgar a corrente ou atravessar um anel
+  const correntesFrag = teste.estadoCorrentes().posicoes;
+  const aneisFrag = teste.estadoAneis().posicoes;
+  ok(!!f0 && f0.posicoes.every(p => correntesFrag.every(c => Math.hypot(p.x - c.x, p.z - c.z) > 7)),
+    `fragmentos longe das correntes (sem coleta na cavalgada)`);
+  ok(!!f0 && f0.posicoes.every(p => aneisFrag.every(a => Math.hypot(p.x - a.x, p.y - a.y, p.z - a.z) > 5)),
+    `fragmentos longe dos anéis (sem coleta dupla)`);
   // o minimapa mostra os 8 fragmentos como pontinhos ciano
   ok(teste.estadoMinimapa().fragmentos === 8, `minimapa mostra os 8 fragmentos (fragmentos=${teste.estadoMinimapa().fragmentos})`);
   // coleta: voar até o fragmento dá +1 ⭐, mostra o popup e ele some
@@ -1379,6 +1387,11 @@ if (teste) {
     `correntes dentro dos limites do céu (x ±55, z ±38)`);
   ok(!!c0 && c0.posicoes.every((p, i) => c0.posicoes.every((q, j) => i >= j || Math.hypot(p.x - q.x, p.z - q.z) > 10)),
     `correntes espalhadas umas das outras (sem duas coladas)`);
+  // as correntes nascem longe dos fragmentos — cavalgar a corrente não
+  // coleta um fragmento sem querer (a recompensa exata é +2 ⭐)
+  const fragCorr = teste.estadoFragmentos().posicoes;
+  ok(!!c0 && c0.posicoes.every(p => fragCorr.every(f => Math.hypot(p.x - f.x, p.z - f.z) > 7)),
+    `correntes longe dos fragmentos (sem coleta na cavalgada)`);
   // o minimapa mostra as 3 correntes como pontinhos dourados e o HUD mostra 0/3
   ok(teste.estadoMinimapa().correntes === 3, `minimapa mostra as 3 correntes (correntes=${teste.estadoMinimapa().correntes})`);
   ok(!!c0 && c0.hud === 'inline' && c0.hudTexto === '🌬️ 0/3',
@@ -1584,6 +1597,11 @@ if (teste) {
     `nuvens dentro dos limites do céu (x ±55, z ±38, y 10–14)`);
   ok(!!n0 && n0.posicoes.every((p, i) => n0.posicoes.every((q, j) => i >= j || Math.hypot(p.x - q.x, p.z - q.z) > 10)),
     `nuvens espalhadas umas das outras (sem duas coladas)`);
+  // as nuvens nunca nascem em cima de uma corrente: a coluna empurraria
+  // o jogador para fora do esconderijo (a nuvem tem raio 6 e a coluna 5)
+  const correntesNuv = teste.estadoCorrentes().posicoes;
+  ok(!!n0 && n0.posicoes.every(p => correntesNuv.every(c => Math.hypot(p.x - c.x, p.z - c.z) > 11)),
+    `nuvens longe das correntes (o esconderijo não fica na coluna)`);
   // o minimapa mostra as 3 nuvens como pontinhos brancos e o chip some fora da nuvem
   ok(teste.estadoMinimapa().nuvens === 3, `minimapa mostra as 3 nuvens (nuvens=${teste.estadoMinimapa().nuvens})`);
   ok(!!n0 && n0.hud === 'none', `chip escondido fora da nuvem (hud=${n0 && n0.hud})`);
@@ -1603,14 +1621,21 @@ if (teste) {
   ok(!!nCaca && nCaca.comedores.length === 1 && nCaca.comedores[0].perseguindo,
     `Comedor persegue antes da nuvem (perseguindo=${nCaca && nCaca.comedores[0] && nCaca.comedores[0].perseguindo})`);
   ok(teste.voarAteNuvem(), 'voarAteNuvem leva o jogador para a nuvem com o Comedor atrás');
-  rodarFrames(80);
+  // a mensagem da fuga pode ser coberta depois pelo aviso do Pirilampo
+  // (um Comedor perto dispara o aviso a qualquer momento, mesmo com o
+  // jogador escondido) — por isso o teste procura a mensagem frame a
+  // frame durante a perseguição, em vez de ler só no fim
+  let viuFuga = String(elementos['msg'].textContent).includes('névoa');
+  for (let k = 0; k < 8; k++) {
+    rodarFrames(10);
+    if (String(elementos['msg'].textContent).includes('névoa')) viuFuga = true;
+  }
   const n2 = teste.estadoNuvens();
   ok(!!n2 && n2.comedores.length === 1 && !n2.comedores[0].perseguindo,
     `Comedor perde o rastro dentro da nuvem (perseguindo=${n2 && n2.comedores[0] && n2.comedores[0].perseguindo})`);
   ok(!!n2 && n2.fugas === 1, `1 fuga na névoa contada (fugas=${n2 && n2.fugas})`);
   ok(!!n2 && n2.totalEstatisticas >= 1, `estatística de fugas soma (total=${n2 && n2.totalEstatisticas})`);
-  ok(String(elementos['msg'].textContent).includes('névoa'),
-    `mensagem da fuga na névoa (msg=${elementos['msg'].textContent})`);
+  ok(viuFuga, `mensagem da fuga na névoa apareceu durante a perseguição`);
   // escondido, um Comedor em patrulha não começa perseguição mesmo perto
   ok(teste.moverComedorPerto(10), 'moverComedorPerto traz o Comedor para perto da nuvem');
   rodarFrames(10);
@@ -1766,6 +1791,167 @@ if (teste) {
   ok(!!luaMenu && luaMenu.hud === 'none', `menu: chip 🌕 escondido (display=${luaMenu && luaMenu.hud})`);
   teste.novaNoite(1);
   rodarFrames(3);
+}
+
+// ---------- Anéis de Sonho: atravessar paga ⭐, enche o turbo e emenda cadeia ----------
+// ideia da pesquisa de anéis de velocidade e precisão no voo (PolyGuild
+// Adventurers: "Speed Rings: glide challenges and speed rings to grant
+// temporary boosts and reward precision flying"; Cloudpost Pilot: anéis
+// de lanterna no céu para atravessar voando).
+ok(!!ANEIS, 'config ANEIS existe em sonhos.js');
+ok(!!ANEIS && ANEIS.quantidade === 4, `ANEIS: quantidade=${ANEIS && ANEIS.quantidade} (esperado 4)`);
+ok(!!ANEIS && ANEIS.recompensa === 2, `ANEIS: recompensa=${ANEIS && ANEIS.recompensa} ⭐ (esperado 2)`);
+ok(!!ANEIS && ANEIS.raio === 3.2, `ANEIS: raio=${ANEIS && ANEIS.raio} (esperado 3,2)`);
+ok(!!ANEIS && ANEIS.altura.join(',') === '5,18', `ANEIS: altura=${ANEIS && ANEIS.altura} (esperado 5,18)`);
+ok(!!ANEIS && ANEIS.cadeiaJanela === 8000, `ANEIS: janela da cadeia=${ANEIS && ANEIS.cadeiaJanela}ms (esperado 8000)`);
+ok(!!ANEIS && ANEIS.bonusCadeia === 1, `ANEIS: bônus por nível de cadeia=${ANEIS && ANEIS.bonusCadeia} ⭐ (esperado 1)`);
+ok(!!ANEIS && ANEIS.maxCadeia === 5, `ANEIS: teto da cadeia=${ANEIS && ANEIS.maxCadeia} (esperado 5)`);
+ok(!!ANEIS && ANEIS.respawn.join(',') === '8000,12000', `ANEIS: respawn=${ANEIS && ANEIS.respawn}ms (esperado 8000,12000)`);
+ok(Save.padrao().estatisticas.aneis === 0, `save padrão: anéis zerados (aneis=${Save.padrao().estatisticas.aneis})`);
+{
+  const chaveSave = 'entregadorSonhosSaveV2';
+  const brutoAtual = localStorage.getItem(chaveSave);
+  localStorage.setItem(chaveSave, JSON.stringify({ moedas: 41,
+    niveis: { mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1, ima: 1 }, noite: 2 }));
+  const antigo = Save.load();
+  ok(!!antigo && antigo.estatisticas.aneis === 0 && antigo.moedas === 41,
+    `migração: save antigo ganha anéis zerados sem perder moedas (moedas=${antigo && antigo.moedas})`);
+  if (brutoAtual === null) localStorage.removeItem(chaveSave);
+  else localStorage.setItem(chaveSave, brutoAtual);
+}
+if (teste) {
+  // a noite começa com 4 anéis no céu, espalhados e ao alcance do voo
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const a0 = teste.estadoAneis();
+  ok(!!a0 && a0.ativos === 4, `noite começa com 4 anéis (ativos=${a0 && a0.ativos})`);
+  ok(!!a0 && a0.coletados === 0, `nenhum anel coletado no início (coletados=${a0 && a0.coletados})`);
+  ok(!!a0 && a0.cadeia === 0, `sem cadeia no início (cadeia=${a0 && a0.cadeia})`);
+  // o balanço de ±0,6u no y pode levar o centro do anel um fio para
+  // fora da faixa 5–18 em que ele nasce — a faixa do teste cobre isso
+  ok(!!a0 && a0.posicoes.every(p => Math.abs(p.x) <= 55 && Math.abs(p.z) <= 38 && p.y >= 4 && p.y <= 19),
+    `anéis dentro dos limites do céu (x ±55, z ±38, y 5–18 + balanço)`);
+  ok(!!a0 && a0.posicoes.every((p, i) => a0.posicoes.every((q, j) => i >= j || Math.hypot(p.x - q.x, p.z - q.z) > 10)),
+    `anéis espalhados uns dos outros (sem dois colados)`);
+  // os anéis nascem longe dos outros elementos do céu — cada alvo é
+  // uma decisão de rota separada, sem coleta dupla sem querer
+  const fragPos = teste.estadoFragmentos().posicoes;
+  const corrPos = teste.estadoCorrentes().posicoes;
+  const nuvPos = teste.estadoNuvens().posicoes;
+  ok(!!a0 && a0.posicoes.every(p => fragPos.every(f => Math.hypot(p.x - f.x, p.y - f.y, p.z - f.z) > 5)),
+    `anéis longe dos fragmentos (sem coleta dupla)`);
+  ok(!!a0 && a0.posicoes.every(p => corrPos.every(c => Math.hypot(p.x - c.x, p.z - c.z) > 7)),
+    `anéis longe das correntes (sem coleta no meio da cavalgada)`);
+  ok(!!a0 && a0.posicoes.every(p => nuvPos.every(n => Math.hypot(p.x - n.x, p.z - n.z) > 8)),
+    `anéis longe das nuvens (sem coleta ao se esconder)`);
+  // o minimapa mostra os 4 anéis como argolinhas douradas e o HUD mostra 💍 0
+  ok(teste.estadoMinimapa().aneis === 4, `minimapa mostra os 4 anéis (aneis=${teste.estadoMinimapa().aneis})`);
+  ok(!!a0 && a0.hud === 'inline' && a0.hudTexto === '💍 0',
+    `chip do HUD mostra 💍 0 no início (hud=${a0 && a0.hud}, texto=${a0 && a0.hudTexto})`);
+  // atravessar um anel: +2 ⭐, popup dourado, turbo cheio e chip vira 💍 1
+  teste.definirStamina(0.2);
+  const moedasAntes = teste.estadoAneis().moedas;
+  ok(teste.voarAteAnel(), 'voarAteAnel leva o jogador para dentro do anel');
+  rodarFrames(5);
+  const a1 = teste.estadoAneis();
+  ok(!!a1 && a1.coletados === 1, `1 anel atravessado na noite (coletados=${a1 && a1.coletados})`);
+  ok(!!a1 && a1.moedas === moedasAntes + 2, `anel vale +2 ⭐ (moedas ${moedasAntes} -> ${a1 && a1.moedas})`);
+  ok(!!a1 && a1.totalEstatisticas >= 1, `estatística de anéis soma (total=${a1 && a1.totalEstatisticas})`);
+  ok(!!a1 && a1.stamina === 1, `anel enche o turbo na hora (stamina=${a1 && a1.stamina})`);
+  const pqA = teste.estadoPopup();
+  ok(!!pqA && pqA.ultimo && pqA.ultimo.texto === '+2 ⭐', `popup do anel "+2 ⭐" (texto=${pqA && pqA.ultimo && pqA.ultimo.texto})`);
+  ok(!!pqA && pqA.ultimo && pqA.ultimo.classe === 'anel', `popup do anel tem classe anel (classe=${pqA && pqA.ultimo && pqA.ultimo.classe})`);
+  ok(String(elementos['msg'].textContent).includes('Anel de sonho') && String(elementos['msg'].textContent).includes('turbo cheio'),
+    `mensagem do anel fala do turbo cheio (msg=${elementos['msg'].textContent})`);
+  ok(!!a1 && a1.hudTexto === '💍 1', `chip do HUD vira 💍 1 (texto=${a1 && a1.hudTexto})`);
+  // o anel coletado some e outro renasce em outro lugar do céu após 8–12s
+  ok(!!a1 && a1.ativos === 3, `anel some ao ser atravessado (ativos=${a1 && a1.ativos})`);
+  ok(!!a1 && a1.proximoEm >= 7000 && a1.proximoEm <= 12000,
+    `próximo anel nasce em 8–12s (proximoEm=${a1 && a1.proximoEm}ms)`);
+  for (let k = 0; k < 800 && teste.estadoAneis().ativos < 4; k += 10) rodarFrames(10);
+  ok(teste.estadoAneis().ativos === 4, `anel renasceu no céu (ativos=${teste.estadoAneis().ativos})`);
+  // cadeia: atravessar um anel e logo outro emenda a cadeia — o 2º paga
+  // +3 ⭐, mostra 🔗x2 e o som sobe um semitom (a espera do renascimento
+  // esfriou a cadeia anterior, então este é um x1 fresco e o próximo é x2)
+  const moedasB = teste.estadoAneis().moedas;
+  ok(teste.voarAteAnel(), 'voarAteAnel leva ao anel da cadeia nova');
+  rodarFrames(5);
+  const aB = teste.estadoAneis();
+  ok(!!aB && aB.cadeia === 1, `cadeia nova começa em x1 (cadeia=${aB && aB.cadeia})`);
+  ok(!!aB && aB.moedas === moedasB + 2, `1º anel da cadeia nova paga +2 ⭐ (moedas ${moedasB} -> ${aB && aB.moedas})`);
+  const moedasC = teste.estadoAneis().moedas;
+  ok(teste.voarAteAnel(), 'voarAteAnel leva ao 2º anel da cadeia');
+  rodarFrames(5);
+  const a2 = teste.estadoAneis();
+  ok(!!a2 && a2.cadeia === 2, `cadeia x2 após o 2º anel (cadeia=${a2 && a2.cadeia})`);
+  ok(!!a2 && a2.moedas === moedasC + 3, `cadeia x2 paga +3 ⭐ (moedas ${moedasC} -> ${a2 && a2.moedas})`);
+  ok(!!a2 && a2.hudTexto === '💍 3 · 🔗x2', `chip mostra a cadeia (texto=${a2 && a2.hudTexto})`);
+  ok(!!a2 && a2.fatorSom > 1, `som sobe de tom na cadeia (fator=${a2 && a2.fatorSom})`);
+  ok(String(elementos['msg'].textContent).includes('cadeia x2'),
+    `mensagem mostra a cadeia x2 (msg=${elementos['msg'].textContent})`);
+  // a cadeia tem teto em x5: mais 4 anéis emendados pagam +4, +5, +6 e +6
+  const moedasTeto = teste.estadoAneis().moedas;
+  for (let k = 0; k < 4; k++) { teste.forcarAnel(); rodarFrames(5); }
+  const aT = teste.estadoAneis();
+  ok(!!aT && aT.cadeia === 5, `cadeia para em x5 (cadeia=${aT && aT.cadeia})`);
+  ok(!!aT && aT.moedas === moedasTeto + 21, `teto da cadeia: +4+5+6+6 ⭐ (moedas ${moedasTeto} -> ${aT && aT.moedas})`);
+  // a cadeia esfria: 8s sem atravessar nenhum anel e o próximo paga +2 de novo
+  for (let k = 0; k < 600 && teste.estadoAneis().cadeia !== 0; k += 10) rodarFrames(10);
+  const aF = teste.estadoAneis();
+  ok(!!aF && aF.cadeia === 0, `cadeia esfria após 8s sem anel (cadeia=${aF && aF.cadeia})`);
+  ok(!!aF && aF.hudTexto === `💍 ${aF.coletados}`, `chip volta a mostrar só a contagem (texto=${aF && aF.hudTexto})`);
+  const moedasF = aF.moedas;
+  ok(teste.forcarAnel(), 'forcarAnel cria o anel da cadeia nova');
+  rodarFrames(5);
+  const aN = teste.estadoAneis();
+  ok(!!aN && aN.cadeia === 1, `cadeia nova começa em x1 (cadeia=${aN && aN.cadeia})`);
+  ok(!!aN && aN.moedas === moedasF + 2, `cadeia nova paga +2 ⭐ de novo (moedas ${moedasF} -> ${aN && aN.moedas})`);
+  // o anel congela com o jogo pausado (não é coletado parado) e volta ao retomar
+  ok(teste.forcarAnel(), 'forcarAnel cria o anel do teste de pausa');
+  const apPausa = teste.estadoAneis().coletados;
+  elementos['btn-pausa'].onclick();
+  rodarFrames(30);
+  const aP = teste.estadoAneis();
+  ok(!!aP && aP.coletados === apPausa, `anel congelado na pausa (coletados=${aP && aP.coletados})`);
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(5);
+  const aP2 = teste.estadoAneis();
+  ok(!!aP2 && aP2.coletados === apPausa + 1, `anel coletado após retomar (coletados ${apPausa} -> ${aP2 && aP2.coletados})`);
+  // resumo do fim de noite conta os anéis; a noite nova zera o contador
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.voarAteAnel();
+  rodarFrames(5);
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  ok(String(elementos['fim-detalhe'].textContent).includes('💍') && String(elementos['fim-detalhe'].textContent).includes('anel'),
+    `resumo conta os anéis da noite (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
+  ok(teste.estadoAneis().ativos === 0, `anéis somem no fim da noite (ativos=${teste.estadoAneis().ativos})`);
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const aNovo = teste.estadoAneis();
+  ok(!!aNovo && aNovo.ativos === 4 && aNovo.coletados === 0 && aNovo.cadeia === 0,
+    `noite nova: 4 anéis e contadores zerados (ativos=${aNovo && aNovo.ativos}, coletados=${aNovo && aNovo.coletados}, cadeia=${aNovo && aNovo.cadeia})`);
+  // Noite Infinita: o anel também soma +2 nos pontos da corrida
+  teste.iniciarInfinito();
+  rodarFrames(5);
+  const pAntes = teste.estadoInfinito().pontos;
+  teste.voarAteAnel();
+  rodarFrames(5);
+  const iA = teste.estadoInfinito();
+  ok(!!iA && iA.pontos === pAntes + 2, `anel na Infinita soma +2 nos pontos (pontos ${pAntes} -> ${iA && iA.pontos})`);
+  teste.forcarTempo(0.05);
+  rodarFrames(5);
+  ok(teste.estadoAneis().ativos === 0, 'anéis somem no fim da corrida infinita');
+  teste.novaNoite(1);
+  rodarFrames(3);
+  // estatísticas: a tela do menu mostra os anéis atravessados
+  const totalAneis = teste.estadoAneis().totalEstatisticas;
+  elementos['btn-estatisticas'].click();
+  ok(String(elementos['estat-aneis'].textContent) === String(totalAneis),
+    `estat-aneis: ${elementos['estat-aneis'].textContent} (esperado ${totalAneis})`);
+  elementos['btn-estatisticas-voltar'].click();
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
