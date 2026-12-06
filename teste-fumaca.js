@@ -1055,5 +1055,185 @@ if (teste) {
     `minimapa ligado volta (config=${mmOn.config}, display=${mmOn.display}, desenhado=${mmOn.desenhado})`);
 }
 
+// ---------- Fragmentos de Sonho + Ímã de Sonhos: colecionáveis no céu ----------
+// dados: 8 fragmentos por noite, +1 ⭐ cada, coleta a 3u; o ímã da loja
+// atrai a 7u (Nv.2) e 12u (Nv.3), por 45 e 90 ⭐
+ok(!!FRAGMENTOS, 'config FRAGMENTOS existe em sonhos.js');
+ok(!!FRAGMENTOS && FRAGMENTOS.quantidade === 8, `FRAGMENTOS: quantidade=${FRAGMENTOS && FRAGMENTOS.quantidade} (esperado 8)`);
+ok(!!FRAGMENTOS && FRAGMENTOS.recompensa === 1, `FRAGMENTOS: recompensa=${FRAGMENTOS && FRAGMENTOS.recompensa} ⭐ (esperado 1)`);
+ok(!!FRAGMENTOS && FRAGMENTOS.raioColeta === 3, `FRAGMENTOS: raio de coleta=${FRAGMENTOS && FRAGMENTOS.raioColeta} (esperado 3)`);
+ok(!!FRAGMENTOS && FRAGMENTOS.respawn.join(',') === '6000,10000', `FRAGMENTOS: respawn=${FRAGMENTOS && FRAGMENTOS.respawn}ms (esperado 6000,10000)`);
+ok(!!LOJA.ima, 'item Ímã de Sonhos existe na loja');
+ok(!!LOJA.ima && LOJA.ima.max === 3 && LOJA.ima.custos.join(',') === '45,90',
+  `Ímã de Sonhos: max=${LOJA.ima && LOJA.ima.max}, custos=${LOJA.ima && LOJA.ima.custos} (esperado 3, 45,90)`);
+ok(!!LOJA.ima && LOJA.ima.valor(1) === 3 && LOJA.ima.valor(2) === 7 && LOJA.ima.valor(3) === 12,
+  `raio do ímã por nível: ${LOJA.ima && [1, 2, 3].map(n => LOJA.ima.valor(n)).join(',')} (esperado 3,7,12)`);
+// save padrão e saves antigos (sem o ímã e sem a estatística) ganham os valores padrão
+ok(Save.padrao().niveis.ima === 1, `save padrão tem ímã Nv.1 (niveis.ima=${Save.padrao().niveis.ima})`);
+ok(Save.padrao().estatisticas.fragmentos === 0, `save padrão: fragmentos zerados (fragmentos=${Save.padrao().estatisticas.fragmentos})`);
+{
+  const chaveSave = 'entregadorSonhosSaveV2';
+  const brutoAtual = localStorage.getItem(chaveSave);
+  localStorage.setItem(chaveSave, JSON.stringify({ moedas: 33,
+    niveis: { mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1 }, noite: 2 }));
+  const antigo = Save.load();
+  ok(!!antigo && antigo.niveis.ima === 1 && antigo.estatisticas.fragmentos === 0 && antigo.moedas === 33,
+    `migração: save antigo ganha ímã Nv.1 e fragmentos zerados sem perder moedas (moedas=${antigo && antigo.moedas})`);
+  if (brutoAtual === null) localStorage.removeItem(chaveSave);
+  else localStorage.setItem(chaveSave, brutoAtual);
+}
+if (teste) {
+  // a noite começa com 8 fragmentos no céu, todos ao alcance do voo
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const f0 = teste.estadoFragmentos();
+  ok(!!f0 && f0.ativos === 8, `noite começa com 8 fragmentos (ativos=${f0 && f0.ativos})`);
+  ok(!!f0 && f0.coletados === 0 && f0.nivelIma === 1 && f0.raioIma === 3,
+    `íman Nv.1: só coleta a 3u (nivelIma=${f0 && f0.nivelIma}, raioIma=${f0 && f0.raioIma})`);
+  ok(!!f0 && f0.posicoes.every(p => Math.abs(p.x) <= 60 && Math.abs(p.z) <= 40 && p.y >= 5 && p.y <= 18),
+    `fragmentos dentro dos limites do voo e ao alcance (y 5–18)`);
+  // o minimapa mostra os 8 fragmentos como pontinhos ciano
+  ok(teste.estadoMinimapa().fragmentos === 8, `minimapa mostra os 8 fragmentos (fragmentos=${teste.estadoMinimapa().fragmentos})`);
+  // coleta: voar até o fragmento dá +1 ⭐, mostra o popup e ele some
+  const moedasAntes = f0.moedas;
+  ok(teste.voarAteFragmento(), 'voarAteFragmento leva o jogador até o fragmento');
+  rodarFrames(2);
+  const f1 = teste.estadoFragmentos();
+  ok(!!f1 && f1.coletados === 1, `1 fragmento coletado na noite (coletados=${f1 && f1.coletados})`);
+  ok(!!f1 && f1.moedas === moedasAntes + 1, `coleta vale +1 ⭐ (moedas ${moedasAntes} -> ${f1 && f1.moedas})`);
+  ok(!!f1 && f1.ativos === 7, `um fragmento some ao ser coletado (ativos=${f1 && f1.ativos})`);
+  ok(!!f1 && f1.proximoEm > 0, `novo fragmento agendado após a coleta (proximoEm=${f1 && f1.proximoEm}ms)`);
+  ok(!!f1 && f1.totalEstatisticas >= 1, `estatística de fragmentos soma (total=${f1 && f1.totalEstatisticas})`);
+  const pqF = teste.estadoPopup();
+  ok(!!pqF && pqF.ultimo && pqF.ultimo.texto === '+1 ⭐', `popup do fragmento \"+1 ⭐\" (texto=${pqF && pqF.ultimo && pqF.ultimo.texto})`);
+  ok(!!pqF && pqF.ultimo && pqF.ultimo.classe === 'fragmento', `popup do fragmento tem classe fragmento (classe=${pqF && pqF.ultimo && pqF.ultimo.classe})`);
+  // o fragmento coletado renasce em outro lugar do céu (6–10s depois)
+  rodarFrames(800);
+  const fR = teste.estadoFragmentos();
+  ok(!!fR && fR.ativos === 8, `fragmento renasce e o céu volta a ter 8 (ativos=${fR && fR.ativos})`);
+  // o tom do sino sobe um semitom por coleta rápida seguida (e volta
+  // ao tom base quando a sequência esfria — a coleta anterior foi há
+  // mais de 800ms, então esta 2ª coleta recomeça no tom base)
+  teste.forcarFragmento(0, 0, 0);
+  rodarFrames(2);
+  const f2 = teste.estadoFragmentos();
+  ok(!!f2 && f2.coletados === 2, `2ª coleta após o intervalo (coletados=${f2 && f2.coletados})`);
+  ok(!!f2 && Math.abs(f2.fatorSom - 1) < 0.001,
+    `tom volta ao tom base após a sequência esfriar (fator=${f2 && f2.fatorSom})`);
+  teste.forcarFragmento(0, 0, 0);
+  rodarFrames(2);
+  const f2b = teste.estadoFragmentos();
+  ok(!!f2b && f2b.coletados === 3, `3ª coleta rápida (coletados=${f2b && f2b.coletados})`);
+  ok(!!f2b && Math.abs(f2b.fatorSom - Math.pow(2, 1 / 12)) < 0.001,
+    `som sobe 1 semitom na coleta rápida seguinte (fator=${f2b && f2b.fatorSom}, esperado ${Math.pow(2, 1 / 12).toFixed(4)})`);
+  teste.forcarFragmento(0, 0, 0);
+  rodarFrames(2);
+  const f3 = teste.estadoFragmentos();
+  ok(!!f3 && f3.coletados === 4, `4ª coleta rápida (coletados=${f3 && f3.coletados})`);
+  ok(!!f3 && Math.abs(f3.fatorSom - Math.pow(2, 2 / 12)) < 0.001,
+    `som sobe 2 semitons na 2ª coleta rápida seguida (fator=${f3 && f3.fatorSom}, esperado ${Math.pow(2, 2 / 12).toFixed(4)})`);
+  // ímã Nv.1 não atrai: o fragmento a 8u fica onde está
+  teste.definirIma(1);
+  teste.forcarFragmento(8, 0, 0);
+  rodarFrames(2);
+  const dAntes1 = Math.hypot(teste.estadoFragmentos().primeiro.x - teste.estadoFragmentos().jogador.x,
+    teste.estadoFragmentos().primeiro.y - teste.estadoFragmentos().jogador.y,
+    teste.estadoFragmentos().primeiro.z - teste.estadoFragmentos().jogador.z);
+  rodarFrames(10);
+  const fN1 = teste.estadoFragmentos();
+  const dDepois1 = Math.hypot(fN1.primeiro.x - fN1.jogador.x, fN1.primeiro.y - fN1.jogador.y, fN1.primeiro.z - fN1.jogador.z);
+  ok(Math.abs(dDepois1 - dAntes1) < 1.5, `sem ímã, o fragmento não é atraído (dist ${dAntes1.toFixed(1)} -> ${dDepois1.toFixed(1)})`);
+  // ímã Nv.3 atrai: o fragmento a 8u voa até o jogador e é coletado sozinho
+  teste.definirIma(3);
+  ok(teste.estadoFragmentos().raioIma === 12, `íma Nv.3 atrai a 12u (raioIma=${teste.estadoFragmentos().raioIma})`);
+  teste.forcarFragmento(8, 0, 0);
+  rodarFrames(2);
+  const cAntes = teste.estadoFragmentos().coletados;
+  const dAntes3 = Math.hypot(teste.estadoFragmentos().primeiro.x - teste.estadoFragmentos().jogador.x,
+    teste.estadoFragmentos().primeiro.y - teste.estadoFragmentos().jogador.y,
+    teste.estadoFragmentos().primeiro.z - teste.estadoFragmentos().jogador.z);
+  rodarFrames(4); // poucos frames: o fragmento se aproxima, mas ainda não foi coletado
+  const fN3 = teste.estadoFragmentos();
+  const dDepois3 = Math.hypot(fN3.primeiro.x - fN3.jogador.x, fN3.primeiro.y - fN3.jogador.y, fN3.primeiro.z - fN3.jogador.z);
+  ok(dDepois3 < dAntes3 - 1, `com ímã, o fragmento se aproxima sozinho (dist ${dAntes3.toFixed(1)} -> ${dDepois3.toFixed(1)})`);
+  rodarFrames(60);
+  const fN3b = teste.estadoFragmentos();
+  ok(!!fN3b && fN3b.coletados >= cAntes + 1, `ímã coleta o fragmento sem voar até ele (coletados ${cAntes} -> ${fN3b && fN3b.coletados})`);
+  // o fragmento congela com o jogo pausado (o ímã também para)
+  teste.forcarFragmento(8, 0, 0);
+  rodarFrames(2);
+  const pPausa = teste.estadoFragmentos().primeiro;
+  elementos['btn-pausa'].onclick();
+  rodarFrames(30);
+  const fP = teste.estadoFragmentos();
+  ok(!!fP && fP.primeiro && fP.primeiro.x === pPausa.x && fP.primeiro.y === pPausa.y && fP.primeiro.z === pPausa.z,
+    `fragmento congelado na pausa (pos ${pPausa.x.toFixed(1)},${pPausa.y.toFixed(1)},${pPausa.z.toFixed(1)} -> ${fP.primeiro.x.toFixed(1)},${fP.primeiro.y.toFixed(1)},${fP.primeiro.z.toFixed(1)})`);
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(2);
+  ok(teste.estadoFragmentos().ativos >= 1, 'fragmento continua após retomar');
+  // loja: o card do Ímã de Sonhos aparece com o preço do Nv.2
+  const fakeSaveIma = { moedas: 200,
+    niveis: { mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1, ima: 1 }, noite: 2,
+    asas: { compradas: ['padrao'], equipada: 'padrao' } };
+  const itensAntes = (elementos['loja-itens'] && elementos['loja-itens'].children.length) || 0;
+  Loja.abrir(fakeSaveIma, () => {});
+  const cardsIma = elementos['loja-itens'].children.slice(itensAntes);
+  ok(cardsIma.some(c => String(c.innerHTML).includes('Ímã de Sonhos')),
+    'card do Ímã de Sonhos aparece na loja');
+  ok(cardsIma.some(c => String(c.innerHTML).includes('COMPRAR · 45 ⭐')),
+    'Ímã Nv.2 à venda por 45 ⭐');
+  Loja.fechar();
+  // compra do ímã: 45 ⭐ pelo Nv.2, 90 ⭐ pelo Nv.3; sem ⭐ falha
+  teste.darMoedas(-teste.moedas());
+  teste.definirIma(1);
+  ok(teste.comprarIma() === false, 'comprar ímã sem ⭐ falha');
+  teste.darMoedas(200);
+  ok(teste.comprarIma() === true, 'comprar o ímã Nv.2 com ⭐ funciona');
+  const i1 = teste.estadoFragmentos();
+  ok(!!i1 && i1.nivelIma === 2 && i1.raioIma === 7 && i1.moedas === 155,
+    `ímã Nv.2 custou 45 ⭐ e atrai a 7u (nivel=${i1 && i1.nivelIma}, raio=${i1 && i1.raioIma}, moedas=${i1 && i1.moedas})`);
+  ok(teste.comprarIma() === true, 'comprar o ímã Nv.3 funciona');
+  const i2 = teste.estadoFragmentos();
+  ok(!!i2 && i2.nivelIma === 3 && i2.raioIma === 12 && i2.moedas === 65,
+    `ímã Nv.3 custou 90 ⭐ e atrai a 12u (nivel=${i2 && i2.nivelIma}, raio=${i2 && i2.raioIma}, moedas=${i2 && i2.moedas})`);
+  ok(teste.comprarIma() === false, 'comprar ímã no nível máximo falha');
+  teste.definirIma(1); // volta ao nível padrão
+  // resumo do fim de noite conta os fragmentos; a noite nova zera o contador
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.voarAteFragmento();
+  rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  ok(String(elementos['fim-detalhe'].textContent).includes('✨ 1 fragmento'),
+    `resumo conta o fragmento da noite (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
+  ok(teste.estadoFragmentos().ativos === 0, `fragmentos somem no fim da noite (ativos=${teste.estadoFragmentos().ativos})`);
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const fNovo = teste.estadoFragmentos();
+  ok(!!fNovo && fNovo.ativos === 8 && fNovo.coletados === 0,
+    `noite nova: 8 fragmentos e contador zerado (ativos=${fNovo && fNovo.ativos}, coletados=${fNovo && fNovo.coletados})`);
+  // Noite Infinita: o fragmento também soma nos pontos da corrida
+  teste.iniciarInfinito();
+  rodarFrames(5);
+  const pAntes = teste.estadoInfinito().pontos;
+  teste.voarAteFragmento();
+  rodarFrames(2);
+  const iF = teste.estadoInfinito();
+  ok(!!iF && iF.pontos === pAntes + 1, `fragmento na Infinita soma +1 nos pontos (pontos ${pAntes} -> ${iF && iF.pontos})`);
+  teste.forcarTempo(0.05);
+  rodarFrames(5);
+  ok(teste.estadoFragmentos().ativos === 0, 'fragmentos somem no fim da corrida infinita');
+  teste.novaNoite(1);
+  rodarFrames(3);
+  // estatísticas: a tela do menu mostra os fragmentos coletados
+  const totalFrag = teste.estadoFragmentos().totalEstatisticas;
+  elementos['btn-estatisticas'].click();
+  ok(String(elementos['estat-fragmentos'].textContent) === String(totalFrag),
+    `estat-fragmentos: ${elementos['estat-fragmentos'].textContent} (esperado ${totalFrag})`);
+  elementos['btn-estatisticas-voltar'].click();
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
