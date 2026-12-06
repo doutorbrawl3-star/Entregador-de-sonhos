@@ -785,7 +785,11 @@ if (teste) {
   rodarFrames(30);
   const s1b = teste.estadoEstrela();
   ok(!!s1b && s1b.ativa && Math.abs(s1b.cabeca.x - xAntes) > 5, `estrela se move pelo céu (x ${xAntes} -> ${s1b && s1b.cabeca.x})`);
-  // coleta: voar até a cabeça dá +10 ⭐ e a estrela some
+  // coleta: voar até a cabeça dá +10 ⭐ e a estrela some — sem segredos
+  // no caminho (um segredo nascido por acaso perto da estrela seria
+  // coletado junto e a conta fecharia +15 em vez de +10: o jogo estaria
+  // certo, o teste é que mede só a estrela)
+  teste.limparSegredos();
   const moedasAntes = s1b.moedas;
   ok(teste.voarAteEstrela(), 'voarAteEstrela leva o jogador até a estrela');
   rodarFrames(2);
@@ -2653,6 +2657,135 @@ if (teste) {
   const cssSeg = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
   ok(cssSeg.includes('#hud-segredo'), 'CSS tem a cor do chip do segredo (#hud-segredo)');
   ok(cssSeg.includes('.popup-pontos.segredo'), 'CSS tem o popup do segredo (.popup-pontos.segredo)');
+}
+
+// ---------- 🪟 Morador na janela: ao entregar, o morador aparece, acena e some ----------
+// constantes de tuning em MORADOR_JANELA (sonhos.js); o modelo é 1 grupo
+// por casa (brilho, corpo, cabeça, cabelo, braço que acena), escondido
+// até a entrega; a janela acende (brilho quente, rosa no especial) e o
+// aceno conta nas estatísticas e no resumo da noite.
+ok(!!MORADOR_JANELA, 'config MORADOR_JANELA existe em sonhos.js');
+ok(!!MORADOR_JANELA && MORADOR_JANELA.duracao === 2.8, `MORADOR_JANELA: duracao=${MORADOR_JANELA && MORADOR_JANELA.duracao} (esperado 2.8s na janela)`);
+ok(!!MORADOR_JANELA && MORADOR_JANELA.subir === 0.35, `MORADOR_JANELA: subir=${MORADOR_JANELA && MORADOR_JANELA.subir} (esperado 0.35s de entrada)`);
+ok(!!MORADOR_JANELA && MORADOR_JANELA.especialExtra === 1.2, `MORADOR_JANELA: especialExtra=${MORADOR_JANELA && MORADOR_JANELA.especialExtra} (esperado +1.2s no pedido especial)`);
+ok(!!MORADOR_JANELA && MORADOR_JANELA.corBrilho === '#ffcf8a' && MORADOR_JANELA.corBrilhoEspecial === '#ff7ab8',
+  `MORADOR_JANELA: brilho quente ${MORADOR_JANELA && MORADOR_JANELA.corBrilho}, rosa no especial ${MORADOR_JANELA && MORADOR_JANELA.corBrilhoEspecial}`);
+ok(MORADORES.length === 8, `moradores: ${MORADORES.length} (esperado 8, um por casa)`);
+ok(MORADORES.every(m => m.pijama && m.cabelo), 'todo morador tem cor de pijama e de cabelo');
+ok(new Set(MORADORES.map(m => m.pijama)).size === 8, 'cada morador tem um pijama de cor própria');
+if (teste) {
+  ok(Save.padrao().estatisticas.acenos === 0, 'save padrão: acenos zerado');
+  {
+    // save antigo sem acenos: a migração completa sem perder as moedas
+    localStorage.setItem('entregadorSonhosSaveV2', JSON.stringify({ moedas: 7, noite: 2 }));
+    const antigo = Save.load();
+    ok(antigo.estatisticas.acenos === 0 && antigo.moedas === 7,
+      `migração: save antigo ganha acenos zerado sem perder moedas (moedas=${antigo.moedas})`);
+  }
+  // Noite 1: 8 moradores criados, todos escondidos, cada um com 5 peças
+  // na janela de cima (coordenadas locais da casa: y = altura-1.6 entre
+  // 3.4 e 5.4, |x| = largura/2-2.1 entre 2.15 e 2.85, |z| = 4.3 na fachada)
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const m0 = teste.estadoMorador();
+  ok(!!m0 && m0.ativos === 8, `8 moradores criados (ativos=${m0 && m0.ativos})`);
+  ok(!!m0 && m0.visiveis === 0, `nenhum morador visível antes de entregar (visiveis=${m0 && m0.visiveis})`);
+  ok(!!m0 && m0.moradores.every(m => m.filhos === 5), 'cada morador tem 5 peças (brilho, corpo, cabeça, cabelo, braço)');
+  ok(!!m0 && m0.moradores.every(m => m.y >= 3.4 && m.y <= 5.4), 'moradores na altura da janela de cima (y 3.4–5.4)');
+  ok(!!m0 && m0.moradores.every(m => Math.abs(m.x) >= 2.1 && Math.abs(m.x) <= 2.9), 'moradores numa janela de cima (|x| 2.1–2.9)');
+  ok(!!m0 && m0.moradores.every(m => Math.abs(Math.abs(m.z) - 4.3) < 0.01), 'moradores na fachada da casa (|z| = 4.3)');
+  // entrega normal: o morador da casa aparece, a janela acende e o
+  // aceno conta — o especial é limpo antes para a entrega ser normal
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  const acenosAntes = teste.estadoMorador().totalEstatisticas;
+  teste.entregarPrimeira();
+  rodarFrames(1);
+  const m1 = teste.estadoMorador();
+  ok(!!m1 && m1.ativo, 'entrega faz o morador aparecer na janela');
+  ok(!!m1 && m1.visiveis === 1, `só 1 morador visível por vez (visiveis=${m1 && m1.visiveis})`);
+  ok(!!m1 && m1.casa !== null && m1.casa >= 0 && m1.casa < 8, `morador na casa da entrega (casa=${m1 && m1.casa})`);
+  ok(!!m1 && m1.acenosNoite === 1, `1 aceno na noite (acenosNoite=${m1 && m1.acenosNoite})`);
+  ok(!!m1 && m1.totalEstatisticas === acenosAntes + 1, `estatística conta o aceno (total ${acenosAntes} -> ${m1 && m1.totalEstatisticas})`);
+  ok(!!m1 && m1.brilho > 0, `janela acende com o morador (brilho=${m1 && m1.brilho})`);
+  ok(!!m1 && m1.brilhoCor === '#ffcf8a', `brilho quente na entrega normal (cor=${m1 && m1.brilhoCor})`);
+  ok(!!m1 && m1.duracao === MORADOR_JANELA.duracao, `duração normal da janela (duracao=${m1 && m1.duracao})`);
+  // entra com um pulinho: logo depois de aparecer (1 frame, dt de até
+  // 0,05s no relógio falso do teste) a escala ainda é pequena, e depois
+  // de ~30 frames já está em tamanho normal
+  ok(m1.escala !== null && m1.escala < 0.9, `morador entra pequeno (escala=${m1 && m1.escala})`);
+  rodarFrames(30);
+  const escCheia = teste.estadoMorador().escala;
+  ok(escCheia !== null && escCheia > 0.9 && escCheia <= 1.01, `morador em tamanho normal depois da entrada (escala=${escCheia})`);
+  // o braço acena de verdade: o ângulo muda entre duas amostras
+  const braco1 = teste.estadoMorador().bracoZ;
+  rodarFrames(10);
+  const braco2 = teste.estadoMorador().bracoZ;
+  ok(braco1 !== null && braco2 !== null && Math.abs(braco2 - braco1) > 0.05,
+    `braço acena (ângulo ${braco1 && braco1.toFixed(2)} -> ${braco2 && braco2.toFixed(2)})`);
+  // some sozinho no fim do tempo (espera até esconder, com teto)
+  let sumiu = false;
+  for (let k = 0; k < 40 && !sumiu; k++) { rodarFrames(10); sumiu = !teste.estadoMorador().ativo; }
+  ok(sumiu && teste.estadoMorador().visiveis === 0, 'morador some sozinho no fim do tempo');
+  // pedido especial: brilho rosa e mais tempo na janela (forçado, para
+  // ser determinístico — a entrega do especial é testada logo abaixo)
+  teste.mostrarMoradorTeste(3, true);
+  rodarFrames(2);
+  const mEsp = teste.estadoMorador();
+  ok(!!mEsp && mEsp.ativo && mEsp.casa === 3, `morador forçado na casa 3 (casa=${mEsp && mEsp.casa})`);
+  ok(!!mEsp && mEsp.especial === true, 'entrega especial marcada como especial');
+  ok(!!mEsp && mEsp.brilhoCor === '#ff7ab8', `brilho rosa no pedido especial (cor=${mEsp && mEsp.brilhoCor})`);
+  ok(!!mEsp && mEsp.duracao === MORADOR_JANELA.duracao + MORADOR_JANELA.especialExtra,
+    `especial fica mais tempo (duracao=${mEsp && mEsp.duracao}, esperado ${MORADOR_JANELA.duracao + MORADOR_JANELA.especialExtra})`);
+  teste.limparMoradores();
+  ok(teste.estadoMorador().visiveis === 0, 'limparMoradores esconde todos');
+  // entrega do pedido especial de verdade: o morador aparece rosa
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago();
+  teste.entregarEspecial();
+  rodarFrames(2);
+  const mEsp2 = teste.estadoMorador();
+  ok(!!mEsp2 && mEsp2.ativo && mEsp2.brilhoCor === '#ff7ab8',
+    `entregar o especial mostra o morador com brilho rosa (cor=${mEsp2 && mEsp2.brilhoCor})`);
+  // a pausa congela o morador (o tempo na janela não anda parado)
+  const tPausa = teste.estadoMorador().t;
+  elementos['btn-pausa'].onclick();
+  rodarFrames(10);
+  ok(teste.estadoMorador().t === tPausa, `morador congelado na pausa (t=${tPausa} -> ${teste.estadoMorador().t})`);
+  elementos['btn-pausa-continuar'].onclick();
+  // fim de noite de verdade: entregar os 3 pedidos da Noite 1 — o resumo
+  // cita os acenos e a noite nova zera o contador
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  ok(String(elementos['fim-detalhe'].textContent).includes('👋') && String(elementos['fim-detalhe'].textContent).includes('aceno'),
+    `resumo do fim de noite cita os acenos ("${elementos['fim-detalhe'].textContent}")`);
+  ok(teste.estadoMorador().visiveis === 0, `moradores somem no fim da noite (visiveis=${teste.estadoMorador().visiveis})`);
+  teste.novaNoite(1);
+  rodarFrames(3);
+  ok(teste.estadoMorador().acenosNoite === 0, `noite nova: contador de acenos zerado (acenosNoite=${teste.estadoMorador().acenosNoite})`);
+  // Noite Infinita: a entrega também mostra o morador, e ele some no
+  // fim da corrida
+  teste.iniciarInfinito();
+  rodarFrames(5);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  teste.entregarPrimeira();
+  rodarFrames(2);
+  ok(teste.estadoMorador().ativo, 'morador aparece também na Noite Infinita');
+  teste.forcarTempo(0.05);
+  rodarFrames(5);
+  ok(teste.estadoMorador().visiveis === 0, 'moradores somem no fim da corrida infinita');
+  // estatísticas: a tela do menu mostra os acenos acumulados
+  const totalAc = teste.estadoMorador().totalEstatisticas;
+  elementos['btn-estatisticas'].click();
+  ok(String(elementos['estat-acenos'].textContent) === String(totalAc),
+    `estat-acenos: ${elementos['estat-acenos'].textContent} (esperado ${totalAc})`);
+  elementos['btn-estatisticas-voltar'].click();
+  // HTML bate com o JS novo
+  const htmlMor = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(htmlMor.includes('id="estat-acenos"'), 'index.html tem a linha de acenos nas estatísticas');
+  ok(htmlMor.includes('morador aparece na janela'), 'index.html explica o aceno no menu');
 }
 
 // ---------- 🌌 Passe de luz e céu: ACES, domo em gradiente, lua com crateras, estrelas que cintilam, janelas com vida, poças de luz ----------
