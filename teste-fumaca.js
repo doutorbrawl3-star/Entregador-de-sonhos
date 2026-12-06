@@ -374,63 +374,73 @@ if (teste) {
   teste.zerarEstatisticas();
   teste.novaNoite(2); // 5 entregas, 1 Comedor (o roubo precisa dele)
   rodarFrames(5);
-  // noite sem dourado nem relâmpago sorteados: ganhos determinísticos (15)
+  // noite sem dourado nem relâmpago nem especial sorteados: ganhos
+  // determinísticos (15) e popups sem classe de bônus
   teste.limparDourado();
   teste.limparRelampago();
+  teste.limparEspecial();
   ok(teste.estadoNoite().dourado === 0 && teste.estadoNoite().relampago === 0,
     'noite limpa para o teste do popup (sem dourado nem relâmpago sorteados)');
-  // 1ª entrega: +15 ⭐ (10 + 5 da 1ª metade da noite), som no tom base
+  // 1ª entrega: +15 ⭐ (10 + 5 da 1ª metade da noite), som no tom base.
+  // Um fragmento coletado no caminho também mostra popup ("+1 ⭐") e
+  // pode ser o último — a entrega é procurada entre os popups novos.
+  const popAntes1 = teste.estadoPopup().ativos;
   const q1 = teste.entregarPrimeira();
   rodarFrames(2);
   const pq1 = teste.estadoPopup();
   ok(!!q1 && q1.ganho === 15, `1ª entrega vale 15 ⭐ (ganho=${q1 && q1.ganho})`);
-  ok(!!pq1 && pq1.ultimo && pq1.ultimo.texto === '+15 ⭐', `popup "+15 ⭐" na 1ª entrega (texto=${pq1 && pq1.ultimo && pq1.ultimo.texto})`);
-  ok(!!pq1 && pq1.ultimo && pq1.ultimo.classe === '', `popup normal sem classe especial (classe=${pq1 && pq1.ultimo && pq1.ultimo.classe})`);
+  ok(!!pq1 && pq1.lista.slice(popAntes1).some(p => p.texto === '+15 ⭐' && p.classe === ''),
+    `popup "+15 ⭐" sem classe na 1ª entrega (novos=${JSON.stringify(pq1 && pq1.lista.slice(popAntes1))})`);
   ok(!!pq1 && pq1.ativos >= 1, `popup ativo após a entrega (ativos=${pq1 && pq1.ativos})`);
   ok(!!pq1 && pq1.ultimo && pq1.ultimo.x >= 5 && pq1.ultimo.x <= 95 && pq1.ultimo.y >= 8 && pq1.ultimo.y <= 92,
     `popup dentro da tela (x=${pq1 && pq1.ultimo && pq1.ultimo.x}, y=${pq1 && pq1.ultimo && pq1.ultimo.y})`);
   ok(!!pq1 && Math.abs(pq1.fatorSom - 1) < 0.001, `som no tom base na 1ª entrega (fator=${pq1 && pq1.fatorSom})`);
   // 2ª entrega seguida: combo x2 — o som sobe 1 semitom e o popup mostra o combo
+  const popAntes2 = teste.estadoPopup().ativos;
   const q2 = teste.entregarPrimeira();
   rodarFrames(2);
   const pq2 = teste.estadoPopup();
   ok(!!q2 && q2.ganho === 15, `2ª entrega vale 15 ⭐ (ganho=${q2 && q2.ganho})`);
   ok(!!pq2 && Math.abs(pq2.fatorSom - Math.pow(2, 1 / 12)) < 0.001,
     `som sobe 1 semitom no combo x2 (fator=${pq2 && pq2.fatorSom}, esperado ${Math.pow(2, 1 / 12).toFixed(4)})`);
-  ok(!!pq2 && pq2.ultimo && pq2.ultimo.texto === '+15 ⭐ 🔥 x2', `popup mostra o combo x2 (texto=${pq2 && pq2.ultimo && pq2.ultimo.texto})`);
-  ok(!!pq2 && pq2.ultimo && pq2.ultimo.classe === 'combo', `popup de combo tem classe combo (classe=${pq2 && pq2.ultimo && pq2.ultimo.classe})`);
+  ok(!!pq2 && pq2.lista.slice(popAntes2).some(p => p.texto === '+15 ⭐ 🔥 x2' && p.classe === 'combo'),
+    `popup "+15 ⭐ 🔥 x2" de combo na 2ª entrega (novos=${JSON.stringify(pq2 && pq2.lista.slice(popAntes2))})`);
   ok(!!pq2 && pq2.ativos >= 2, `2 popups ativos após 2 entregas (ativos=${pq2 && pq2.ativos})`);
   // roubo zera o combo: a próxima entrega volta ao tom base
   ok(teste.simularRoubo() === true, 'roubo simulado para zerar o combo');
   rodarFrames(2);
+  const popAntes3 = teste.estadoPopup().ativos;
   const q3 = teste.entregarPrimeira();
   rodarFrames(2);
   const pq3 = teste.estadoPopup();
   ok(!!q3 && q3.ganho === 15, `3ª entrega vale 15 ⭐ (ganho=${q3 && q3.ganho})`);
   ok(!!pq3 && Math.abs(pq3.fatorSom - 1) < 0.001, `som volta ao tom base após o roubo (fator=${pq3 && pq3.fatorSom})`);
-  ok(!!pq3 && pq3.ultimo && pq3.ultimo.texto === '+15 ⭐', `popup sem combo após o roubo (texto=${pq3 && pq3.ultimo && pq3.ultimo.texto})`);
+  ok(!!pq3 && pq3.lista.slice(popAntes3).some(p => p.texto === '+15 ⭐' && p.classe === ''),
+    `popup "+15 ⭐" sem combo após o roubo (novos=${JSON.stringify(pq3 && pq3.lista.slice(popAntes3))})`);
   // dourado: popup maior e dourado com o valor triplo (45)
   teste.novaNoite(1);
   rodarFrames(3);
   teste.forcarDourado();
   rodarFrames(2);
+  const popAntesD = teste.estadoPopup().ativos;
   const qD = teste.entregarDourada();
   rodarFrames(2);
   const pqD = teste.estadoPopup();
   ok(!!qD && qD.ganho === 45, `entrega dourada vale 45 ⭐ (ganho=${qD && qD.ganho})`);
-  ok(!!pqD && pqD.ultimo && pqD.ultimo.texto === '+45 ⭐', `popup dourado "+45 ⭐" (texto=${pqD && pqD.ultimo && pqD.ultimo.texto})`);
-  ok(!!pqD && pqD.ultimo && pqD.ultimo.classe === 'dourado', `popup dourado tem classe dourado (classe=${pqD && pqD.ultimo && pqD.ultimo.classe})`);
+  ok(!!pqD && pqD.lista.slice(popAntesD).some(p => p.texto === '+45 ⭐' && p.classe === 'dourado'),
+    `popup dourado "+45 ⭐" (novos=${JSON.stringify(pqD && pqD.lista.slice(popAntesD))})`);
   // relâmpago: popup laranja com o bônus somado (20)
   teste.novaNoite(2);
   rodarFrames(3);
   teste.forcarRelampago();
   rodarFrames(2);
+  const popAntesR = teste.estadoPopup().ativos;
   const qR = teste.entregarRelampago();
   rodarFrames(2);
   const pqR = teste.estadoPopup();
   ok(!!qR && qR.ganho === 20, `entrega relâmpago vale 20 ⭐ (ganho=${qR && qR.ganho})`);
-  ok(!!pqR && pqR.ultimo && pqR.ultimo.texto === '+20 ⭐', `popup relâmpago "+20 ⭐" (texto=${pqR && pqR.ultimo && pqR.ultimo.texto})`);
-  ok(!!pqR && pqR.ultimo && pqR.ultimo.classe === 'relampago', `popup relâmpago tem classe relampago (classe=${pqR && pqR.ultimo && pqR.ultimo.classe})`);
+  ok(!!pqR && pqR.lista.slice(popAntesR).some(p => p.texto === '+20 ⭐' && p.classe === 'relampago'),
+    `popup relâmpago "+20 ⭐" (novos=${JSON.stringify(pqR && pqR.lista.slice(popAntesR))})`);
   // estrela cadente: a coleta também mostra o número flutuando
   teste.novaNoite(1);
   rodarFrames(3);
@@ -1624,10 +1634,12 @@ if (teste) {
   // a mensagem da fuga pode ser coberta depois pelo aviso do Pirilampo
   // (um Comedor perto dispara o aviso a qualquer momento, mesmo com o
   // jogador escondido) — por isso o teste procura a mensagem frame a
-  // frame durante a perseguição, em vez de ler só no fim
+  // frame durante a perseguição, em vez de ler só no fim; a checagem é
+  // a cada 2 frames (32ms), porque o aviso pode cobrir a mensagem em
+  // menos de 160ms e o teste falhava 1 vez em ~15 rodadas com passos de 10
   let viuFuga = String(elementos['msg'].textContent).includes('névoa');
-  for (let k = 0; k < 8; k++) {
-    rodarFrames(10);
+  for (let k = 0; k < 40; k++) {
+    rodarFrames(2);
     if (String(elementos['msg'].textContent).includes('névoa')) viuFuga = true;
   }
   const n2 = teste.estadoNuvens();
@@ -1764,6 +1776,7 @@ if (teste) {
   // entrega na lua cheia vale 50% a mais (15 na 1ª metade da noite x1.5 = 22.5 -> 23)
   teste.limparDourado();
   teste.limparRelampago();
+  teste.limparEspecial();
   const entLua = teste.entregarPrimeira();
   ok(!!entLua && entLua.ganho === 23, `entrega na lua cheia vale +50% (ganho=${entLua && entLua.ganho}, esperado 23)`);
   // completar a Noite 4: resumo marca a lua cheia e a estatística conta 1
@@ -2317,7 +2330,7 @@ ok(OFICINA.custoLapidar === 20 && OFICINA.multLapidado === 2, `oficina: lapidar 
     ok(teste.estadoOficina().niveis.voar === 3, 'Voar no Nv.3 no jogo');
     teste.novaNoite(1);
     rodarFrames(3);
-    teste.limparDourado(); teste.limparRelampago();
+    teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
     const alvo = teste.forcarPedido('voar');
     ok(!!alvo, 'pedido de Voar forçado na Noite 1');
     const marc = teste.estadoMarcador('voar');
@@ -2365,6 +2378,125 @@ ok(OFICINA.custoLapidar === 20 && OFICINA.multLapidado === 2, `oficina: lapidar 
   const css3 = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
   ok(css3.includes('#oficina-niveis'), 'CSS tem o layout da Oficina (#oficina-niveis)');
   ok(css3.includes('.popup-pontos.lapidado'), 'CSS tem o popup do lapidado (.popup-pontos.lapidado)');
+}
+
+// ---------- 💗 Pedidos Especiais dos Moradores: a casa pede um sonho, o morador agradece ----------
+// constantes de tuning: 1 especial nas Noites 1-2, 2 nas Noites 3-4,
+// 1 por onda na Infinita; entregar o especial paga +8 ⭐ fixos
+ok(!!MORADORES && MORADORES.length === 8, `moradores: ${MORADORES && MORADORES.length} nomes (esperado 8, um por casa)`);
+ok(MORADORES.every(m => m.nome && m.curto), 'todo morador tem nome e nome curto para a placa');
+ok(new Set(MORADORES.map(m => m.nome)).size === 8, 'nomes dos moradores são todos distintos');
+ok(new Set(MORADORES.map(m => m.curto)).size === 8, 'nomes curtos dos moradores são todos distintos');
+ok(!!ESPECIAIS && ESPECIAIS.bonus === 8, `ESPECIAIS: bonus=${ESPECIAIS && ESPECIAIS.bonus} ⭐ (esperado 8)`);
+ok(JSON.stringify(ESPECIAIS.porNoite) === '[1,1,2,2]', `ESPECIAIS: porNoite=${JSON.stringify(ESPECIAIS.porNoite)} (esperado [1,1,2,2])`);
+ok(ESPECIAIS.infinito === 1, `ESPECIAIS: infinito=${ESPECIAIS.infinito} por onda (esperado 1)`);
+ok(ESPECIAIS.cor === '#ff7ab8', `ESPECIAIS: cor=${ESPECIAIS.cor} (esperado #ff7ab8, rosa)`);
+ok(Save.padrao().estatisticas.especiais === 0, 'save padrão: especiais zerado');
+{
+  // save antigo sem especiais: a migração completa sem perder as moedas
+  localStorage.setItem('entregadorSonhosSaveV2', JSON.stringify({ moedas: 7, noite: 2 }));
+  const antigo = Save.load();
+  ok(antigo.estatisticas.especiais === 0 && antigo.moedas === 7,
+    `migração: save antigo ganha especiais zerado sem perder moedas (moedas=${antigo.moedas})`);
+}
+if (teste) {
+  teste.zerarEstatisticas();
+  // Noite 1: exatamente 1 especial, com morador, tipo e placa rosa.
+  // A abertura é lida antes dos frames, porque o recarregamento da
+  // mochila reescreve o balão (o mesmo que acontece com a lua cheia).
+  teste.novaNoite(1);
+  const e1 = teste.estadoEspeciais();
+  ok(String(elementos['msg'].textContent).includes('Pedido especial') && String(elementos['msg'].textContent).includes(e1.lista[0].morador),
+    `abertura da noite anuncia o pedido especial (msg="${elementos['msg'].textContent}")`);
+  rodarFrames(5);
+  ok(!!e1 && e1.quantidade === 1, `Noite 1 tem 1 pedido especial (quantidade=${e1 && e1.quantidade})`);
+  ok(!!e1 && !!e1.lista[0].morador && !!e1.lista[0].tipo,
+    `especial tem morador e tipo (${e1 && e1.lista[0].morador} quer ${e1 && e1.lista[0].tipo})`);
+  ok(!!e1 && e1.lista[0].marcadorRosa, 'marcador do especial é rosa (orbe #ff7ab8)');
+  ok(!!e1 && String(e1.lista[0].placa).includes('💗') && String(e1.lista[0].placa).includes(e1.lista[0].curto)
+    && String(e1.lista[0].placa).includes(e1.lista[0].tipo.toUpperCase()),
+    `placa do especial mostra o morador e o sonho ("${e1 && e1.lista[0].placa}")`);
+  ok(!!e1 && e1.hud === 'inline' && String(e1.hudTexto).includes('💗') && String(e1.hudTexto).includes('1 especial'),
+    `chip 💗 no HUD (display=${e1 && e1.hud}, texto="${e1 && e1.hudTexto}")`);
+  ok(teste.estadoMinimapa().especiais === 1, `minimapa marca 1 especial (especiais=${teste.estadoMinimapa().especiais})`);
+  // o especial nunca é a casa dourada nem a relâmpago: em 10 noites
+  // sorteadas, nenhum marcador especial tem a marca dourada/relâmpago
+  let exclusaoOk = true;
+  for (let n = 1; n <= 10; n++) {
+    teste.novaNoite((n % 4) + 1);
+    rodarFrames(3);
+    const eN = teste.estadoEspeciais();
+    if (!eN.lista.length || !eN.lista.every(s => !s.dourado && !s.relampago)) exclusaoOk = false;
+  }
+  ok(exclusaoOk, 'em 10 noites sorteadas, nenhum especial é dourado nem relâmpago');
+  // Noite 3 e Noite 4: 2 especiais por noite
+  teste.novaNoite(3);
+  rodarFrames(5);
+  ok(teste.estadoEspeciais().quantidade === 2, `Noite 3 tem 2 especiais (quantidade=${teste.estadoEspeciais().quantidade})`);
+  teste.novaNoite(4);
+  rodarFrames(5);
+  ok(teste.estadoEspeciais().quantidade === 2, `Noite 4 tem 2 especiais (quantidade=${teste.estadoEspeciais().quantidade})`);
+  // Noite Infinita: 1 especial por onda
+  teste.iniciarInfinito();
+  rodarFrames(5);
+  ok(teste.estadoEspeciais().quantidade === 1, `onda da Infinita tem 1 especial (quantidade=${teste.estadoEspeciais().quantidade})`);
+  // forçar duas vezes não duplica o especial
+  teste.forcarEspecial(); teste.forcarEspecial();
+  rodarFrames(3);
+  ok(teste.estadoEspeciais().quantidade === 1, `forçar 2x não duplica o especial (quantidade=${teste.estadoEspeciais().quantidade})`);
+  // entrega do especial: 15 na 1ª metade da noite (× nível da Oficina)
+  // + 8 de bônus, com agradecimento do morador e estatística contada
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  const casaEsp = teste.forcarEspecial();
+  const tipoEsp = casaEsp && casaEsp.pedido.id;
+  const nvEsp = teste.estadoOficina().niveis[tipoEsp];
+  const esperadoEsp = Math.round(15 * Oficina.multNivel(nvEsp)) + ESPECIAIS.bonus;
+  const popAntesEsp = teste.estadoPopup().ativos;
+  const entEsp = teste.entregarEspecial();
+  ok(!!entEsp && entEsp.ganho === esperadoEsp,
+    `entrega especial vale +${ESPECIAIS.bonus} de bônus (ganho=${entEsp && entEsp.ganho}, esperado ${esperadoEsp} = 15 × ${Oficina.multNivel(nvEsp)} + 8)`);
+  ok(!!entEsp && entEsp.especialEntregue, 'casa do especial marcada como entregue');
+  ok(!!entEsp && entEsp.especiais === 1, `estatística conta 1 especial (especiais=${entEsp && entEsp.especiais})`);
+  ok(String(entEsp.msg).includes('agradece'), `mensagem da entrega traz o agradecimento (msg="${entEsp && entEsp.msg}")`);
+  // o coração vai junto no número flutuante, num só popup rosa
+  const pqEsp = teste.estadoPopup();
+  ok(!!pqEsp && pqEsp.lista.slice(popAntesEsp).some(p => p.texto === `+${entEsp.ganho} ⭐ 💗` && p.classe === 'especial'),
+    `popup do especial "+${entEsp.ganho} ⭐ 💗" rosa (novos=${JSON.stringify(pqEsp && pqEsp.lista.slice(popAntesEsp))})`);
+  ok(!!pqEsp && Math.abs(pqEsp.fatorSom - 1) < 0.001,
+    `o som da entrega especial toca no tom base com o combo zerado (fator=${pqEsp && pqEsp.fatorSom})`);
+  ok(teste.estadoEspeciais().quantidade === 0 && teste.estadoEspeciais().hud === 'none',
+    'depois de entregar o único especial, o chip some do HUD');
+  rodarFrames(3); // o minimapa só redesenha no loop
+  ok(teste.estadoMinimapa().especiais === 0, 'minimapa não marca mais o especial entregue');
+  // entrega normal (sem especial) não conta especial nem paga bônus:
+  // limpa os especiais, entrega a primeira casa e confere os contadores
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  const antesNormal = teste.estadoEspeciais().total;
+  const entNormal = teste.entregarPrimeira();
+  ok(!!entNormal && entNormal.ganho !== null, 'entrega normal funciona sem especiais na noite');
+  ok(teste.estadoEspeciais().entreguesNoite === 0 && teste.estadoEspeciais().total === antesNormal,
+    'entrega normal não conta como especial');
+  // fim de noite de verdade: entregar os 3 pedidos da Noite 1 (um é o
+  // especial) e o resumo cita os pedidos especiais
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago();
+  for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  ok(String(elementos['fim-detalhe'].textContent).includes('💗') && String(elementos['fim-detalhe'].textContent).includes('especial'),
+    `resumo do fim de noite cita os pedidos especiais ("${elementos['fim-detalhe'].textContent}")`);
+  ok(teste.estadoEspeciais().total >= 1, `total de especiais no save cresceu (total=${teste.estadoEspeciais().total})`);
+  // HTML e CSS batem com o JS novo
+  const htmlEsp = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(htmlEsp.includes('id="hud-especial"'), 'index.html tem o chip do pedido especial no HUD');
+  ok(htmlEsp.includes('id="estat-especiais"'), 'index.html tem a linha de especiais nas estatísticas');
+  ok(htmlEsp.includes('Pedidos especiais'), 'index.html explica os pedidos especiais no menu');
+  const cssEsp = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  ok(cssEsp.includes('#hud-especial'), 'CSS tem a cor do chip do especial (#hud-especial)');
+  ok(cssEsp.includes('.popup-pontos.especial'), 'CSS tem o popup do coração (.popup-pontos.especial)');
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
