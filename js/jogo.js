@@ -153,6 +153,9 @@
   // modo foto: interface escondida e jogo congelado para tirar print
   let modoFoto = false;
   let setaGuia = null;
+  // Minimapa: contexto 2D do canvas e o último desenho (para o teste
+  // verificar o que foi desenhado sem ler pixels do canvas)
+  let minimapaCtx = null, minimapaUltimo = null;
   let casaPerto = null;
   // chuva: pingos em linhas, poças no asfalto e rua molhada (noites 2 e 3)
   let chuvaPts = null, chuvaGotas = [], chuvaIntensidade = 0;
@@ -591,6 +594,25 @@
       tempo: tempoRestante,
     }),
     alternarFoto: () => { modoFoto ? sairModoFoto() : entrarModoFoto(); return modoFoto; },
+    // Minimapa: estado do desenho e da configuração (só para o teste).
+    // O desenho guarda o último estado em minimapaUltimo, porque o
+    // stub de canvas do teste não permite ler pixels de volta.
+    estadoMinimapa: () => ({
+      config: save.config.minimapa,
+      canvas: !!document.getElementById('minimapa'),
+      display: document.getElementById('minimapa').style.display,
+      desenhado: !!minimapaUltimo,
+      jogador: minimapaUltimo ? minimapaUltimo.jogador : null,
+      casas: minimapaUltimo ? minimapaUltimo.casas : 0,
+      pedidos: minimapaUltimo ? minimapaUltimo.pedidos : 0,
+      comedores: minimapaUltimo ? minimapaUltimo.comedores : 0,
+      estrela: minimapaUltimo ? minimapaUltimo.estrela : false,
+      dourado: minimapaUltimo ? minimapaUltimo.dourado : false,
+      relampago: minimapaUltimo ? minimapaUltimo.relampago : false,
+      rumo,
+    }),
+    definirMinimapa: on => { save.config.minimapa = !!on; Save.save(save); atualizarVisibilidadeMinimapa(); },
+    desenharMinimapa: () => { desenharMinimapa(performance.now() / 1000); return minimapaUltimo; },
     // Noite Infinita: deixa o tempo quase no fim (só para o teste do amanhecer)
     forcarTempo: s => { tempoRestante = s; },
     // Estrela Cadente: estado da estrela, forçar o nascimento e voar
@@ -1328,6 +1350,95 @@
     $('btn-po').textContent = `PÓ (${usosPo})`;
   }
 
+  // ================= MINIMAPA =================
+  // Janela redonda no HUD com o bairro visto de cima (norte para cima):
+  // a seta branca é o jogador (gira com o rumo), as casas com pedido
+  // pendente usam a cor do tipo de sonho (dourado = ouro com halo,
+  // relâmpago = laranja-avermelhado pulsante), a Agência é o quadrado
+  // roxo, a estrela cadente é o ponto dourado e os Comedores só aparecem
+  // como pontinhos vermelhos quando a Lanterna Lunar os revela (a mesma
+  // regra do sinal 3D — sem lanterna, o mapa não entrega o perigo).
+  // O canvas vive dentro do #hud, então some junto no modo foto e nos
+  // menus; a opção nas configurações desliga só ele.
+  function desenharMinimapa(t) {
+    if (!minimapaCtx || !jogando || modoFoto || !save.config.minimapa) { minimapaUltimo = null; return; }
+    const g = minimapaCtx, T = MINIMAPA.tamanho, c = T / 2;
+    // o bairro é retangular (x=±76, z=±54): a escala usa o lado maior
+    // para caber inteiro no círculo, com margem para a borda e a seta
+    const escala = (c - 7) / Math.max(MINIMAPA.metadeX, MINIMAPA.metadeZ);
+    const px = x => c + x * escala; // +x = leste = direita
+    const py = z => c + z * escala; // -z = norte = para cima
+    g.clearRect(0, 0, T, T);
+    g.save();
+    g.beginPath(); g.arc(c, c, c - 1, 0, Math.PI * 2); g.clip();
+    // fundo noturno e a rua principal (faixa horizontal no meio do mapa)
+    g.fillStyle = MINIMAPA.fundo; g.fillRect(0, 0, T, T);
+    g.fillStyle = 'rgba(255, 255, 255, 0.07)';
+    g.fillRect(0, py(-9), T, py(9) - py(-9));
+    // Agência: quadrado roxo com borda branca
+    g.fillStyle = '#5a48c8';
+    g.fillRect(px(agenciaPos.x) - 4, py(agenciaPos.z) - 4, 8, 8);
+    g.strokeStyle = '#ffffff'; g.lineWidth = 1;
+    g.strokeRect(px(agenciaPos.x) - 4, py(agenciaPos.z) - 4, 8, 8);
+    // casas: cinza sem pedido; com pedido, a cor do tipo de sonho
+    let pedidos = 0, dourado = false, relampago = false;
+    for (const casa of casas3d) {
+      const temPedido = casa.pedido && !casa.entregue;
+      if (temPedido) pedidos++;
+      if (casa.dourado) dourado = true;
+      if (casa.relampago) relampago = true;
+      const cor = !temPedido ? '#5a6a85'
+        : casa.dourado ? DOURADO.cor
+        : casa.relampago ? RELAMPAGO.cor
+        : casa.pedido.cor;
+      if (casa.dourado) { // halo dourado ao redor da casa do sonho dourado
+        g.fillStyle = 'rgba(255, 215, 0, 0.35)';
+        g.beginPath(); g.arc(px(casa.x), py(casa.z), 8.5, 0, Math.PI * 2); g.fill();
+      }
+      const raio = casa.relampago ? 4.5 + Math.sin(t * 6) * 1.5 : temPedido ? 4.5 : 3.5;
+      g.fillStyle = cor;
+      g.beginPath(); g.arc(px(casa.x), py(casa.z), raio, 0, Math.PI * 2); g.fill();
+    }
+    // Comedores: só os revelados pela Lanterna Lunar (mesma regra do sinal 3D)
+    let comedores = 0;
+    for (const cd of comedores3d) {
+      if (!cd.sinal.visible) continue;
+      comedores++;
+      g.fillStyle = '#ff3b30';
+      g.beginPath(); g.arc(px(cd.grupo.position.x), py(cd.grupo.position.z), 3.5, 0, Math.PI * 2); g.fill();
+    }
+    // estrela cadente ativa: ponto dourado brilhante no céu do mapa
+    let estrela = false;
+    if (estrelaCadente && estrelaCadente.grupo.visible) {
+      estrela = true;
+      g.fillStyle = '#fff3b0';
+      g.beginPath(); g.arc(px(estrelaCadente.grupo.position.x), py(estrelaCadente.grupo.position.z), 4, 0, Math.PI * 2); g.fill();
+    }
+    // jogador: seta branca que gira com o rumo (PI - rumo leva o
+    // triângulo, desenhado para cima, para a direção do voo no mapa)
+    const jx = px(player.position.x), jy = py(player.position.z);
+    g.save();
+    g.translate(jx, jy);
+    g.rotate(Math.PI - rumo);
+    g.fillStyle = '#ffffff';
+    g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 6); g.lineTo(-5, 6); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(0, 0, 0, 0.6)'; g.lineWidth = 1; g.stroke();
+    g.restore();
+    g.restore(); // fim do recorte circular
+    // borda do círculo e o "N" do norte
+    g.strokeStyle = MINIMAPA.borda; g.lineWidth = 2;
+    g.beginPath(); g.arc(c, c, c - 1, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#ffffff'; g.font = 'bold 11px system-ui, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('N', c, 11);
+    minimapaUltimo = { jogador: { x: Math.round(jx), y: Math.round(jy) }, casas: casas3d.length, pedidos, comedores, estrela, dourado, relampago };
+  }
+
+  // Liga/desliga só o canvas do minimapa (o #hud continua aparecendo)
+  function atualizarVisibilidadeMinimapa() {
+    const cv = $('minimapa');
+    if (cv) cv.style.display = save.config.minimapa ? '' : 'none';
+  }
+
   // Desafio Diário: cartão no menu com o desafio de hoje, o progresso
   // (barra) e a sequência de dias. Mostra "concluído" quando já foi feito.
   function mostrarDesafioMenu() {
@@ -1490,6 +1601,7 @@
 
     $('hud').style.display = 'flex';
     $('controles').style.display = 'block';
+    atualizarVisibilidadeMinimapa(); // o minimapa respeita a configuração ao começar a noite
     mostrar(null);
     atualizarHUD();
     Audio3.iniciar(save.config);
@@ -2023,6 +2135,8 @@
       $('hud-tempo').textContent = `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`;
     }
     renderer.render(scene, camera);
+    // Minimapa: redesenha o bairro visto de cima a cada frame da noite
+    desenharMinimapa(t);
   }
 
   // ================= CONTROLES =================
@@ -2088,12 +2202,14 @@
       $('cfg-musica').textContent = save.config.musica ? 'LIGADA' : 'DESLIGADA';
       $('cfg-sons').textContent = save.config.sons ? 'LIGADOS' : 'DESLIGADOS';
       $('cfg-sombras').textContent = save.config.sombras ? 'LIGADAS' : 'DESLIGADAS';
+      $('cfg-minimapa').textContent = save.config.minimapa ? 'LIGADO' : 'DESLIGADO';
     };
     $('btn-config').addEventListener('click', () => { atualiza(); mostrar('tela-config'); });
     $('btn-config-voltar').addEventListener('click', () => mostrar('tela-inicial'));
     $('cfg-musica').addEventListener('click', () => { save.config.musica = !save.config.musica; Save.save(save); Audio3.setConfig(save.config); atualiza(); });
     $('cfg-sons').addEventListener('click', () => { save.config.sons = !save.config.sons; Save.save(save); Audio3.setConfig(save.config); atualiza(); });
     $('cfg-sombras').addEventListener('click', () => { save.config.sombras = !save.config.sombras; Save.save(save); if (luzLua) luzLua.castShadow = save.config.sombras; atualiza(); });
+    $('cfg-minimapa').addEventListener('click', () => { save.config.minimapa = !save.config.minimapa; Save.save(save); atualizarVisibilidadeMinimapa(); atualiza(); });
     return atualiza;
   }
 
@@ -2101,6 +2217,9 @@
   document.addEventListener('DOMContentLoaded', () => {
     save = Save.load();
     criarCena();
+    // Minimapa: contexto 2D do canvas do HUD (null se o canvas não existir)
+    const cvMin = document.getElementById('minimapa');
+    minimapaCtx = cvMin && cvMin.getContext ? cvMin.getContext('2d') : null;
     player = criarJogador();
     setaGuia = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), player.position.clone(), 2.4, 0xffe27a, 0.9, 0.5);
     setaGuia.visible = false;
