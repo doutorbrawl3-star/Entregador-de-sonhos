@@ -94,6 +94,9 @@
       relampago() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [2093, 1568, 2093, 2637].forEach((f, i) => nota(f, t + i * 0.05, 0.4, 'square', 0.07)); },
       // tique do cronômetro do relâmpago nos últimos 5 segundos
       tique() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(1568, t, 0.08, 'square', 0.05); },
+      // aviso do Pirilampo: duas notas suaves e descendentes — um Comedor
+      // está perto, mas o tom continua calmo (o jogo é de sonhos, não de susto)
+      aviso() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(880, t, 0.25, 'sine', 0.08); nota(659.3, t + 0.14, 0.35, 'sine', 0.08); },
       roubo() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(320, t, 0.35, 'sawtooth', 0.07); nota(210, t + 0.12, 0.45, 'sawtooth', 0.07); },
       // Bolha de Sonho estourando: "pop" agudo que cai — protegeu o jogador
       bolha() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(880, t, 0.1, 'sine', 0.12); nota(520, t + 0.06, 0.22, 'sine', 0.1); },
@@ -169,6 +172,9 @@
   let luzJogador = null;
   // bolha 3D da Bolha de Sonho (esfera translúcida ao redor do jogador)
   let bolhaMesh = null;
+  // Pirilampo, o vaga-lume companheiro: grupo 3D (corpo, halo e luz), o
+  // ângulo da órbita preguiçosa e se ele está em alerta (Comedor perto)
+  let vagalume = null, vagalumeAng = 0, vagalumeAlerta = false;
   // Rastros de Sonho: próxima soltura (ms) e a cor da última nuvenzinha
   // (o teste lê a cor para confirmar o rastro equipado)
   let rastroAte = 0, rastroCorUltima = null;
@@ -747,6 +753,30 @@
       Save.save(save);
       return true;
     },
+    // Pirilampo, o vaga-lume companheiro: estado, mover o primeiro
+    // Comedor para perto do jogador (só para o teste) e ligar/desligar
+    // (só para o teste)
+    estadoVagalume: () => (!vagalume ? null : {
+      visivel: vagalume.grupo.visible,
+      alerta: vagalumeAlerta,
+      x: vagalume.grupo.position.x, y: vagalume.grupo.position.y, z: vagalume.grupo.position.z,
+      corCorpo: '#' + vagalume.corpo.material.color.getHexString(),
+      jogador: player ? { x: player.position.x, y: player.position.y, z: player.position.z } : null,
+      comedores: comedores3d.length,
+      distComedor: comedores3d.length ? Math.min(...comedores3d.map(c => c.grupo.position.distanceTo(player.position))) : null,
+      config: !!save.config.vagalume,
+    }),
+    moverComedorPerto: dist => {
+      if (!comedores3d.length || !player) return false;
+      const c = comedores3d[0];
+      c.grupo.position.set(player.position.x + dist, player.position.y, player.position.z);
+      return true;
+    },
+    // teletransporta o jogador (só para o teste do Pirilampo seguir ele)
+    moverJogador: (x, y, z) => { if (!player) return false; player.position.set(x, y, z); vel.set(0, 0, 0); return true; },
+    // volta ao menu (só para o teste verificar que o Pirilampo some)
+    voltarMenu: () => { voltarMenu(); return true; },
+    definirVagalume: on => { save.config.vagalume = !!on; Save.save(save); if (vagalume) vagalume.grupo.visible = !!on && jogando; return save.config.vagalume; },
     // Desafio Diário: estado de hoje, forçar um desafio, simular outro
     // dia e redesenhar o cartão do menu (só para o teste)
     estadoDesafio: () => Desafio.estado(save),
@@ -1718,6 +1748,97 @@
     if (!c.usada && agora - c.dentroDesde >= CORRENTES.dwell) aproveitarCorrente(c, agora);
   }
 
+  // ================= PIRILAMPO, O VAGA-LUME COMPANHEIRO =================
+  // Um vaga-lume verde-dourado voa com você em todas as noites: orbita
+  // preguiçoso ao seu redor com uma luzinha suave e, quando um Comedor
+  // chega a menos de VAGALUME.raioAlerta, pisca vermelho, dispara para o
+  // lado do perigo e avisa. Não muda nenhuma regra nem vale estrela: é
+  // companhia e alerta. O grupo é corpo (esfera emissiva), halo (esfera
+  // transparente maior) e uma luz pontual fraca.
+  function criarVagalume() {
+    const g = new THREE.Group();
+    const corpo = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 12),
+      new THREE.MeshStandardMaterial({ color: 0xa8ff6a, emissive: 0xa8ff6a, emissiveIntensity: 2 }));
+    g.add(corpo);
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 12),
+      new THREE.MeshBasicMaterial({ color: 0xa8ff6a, transparent: true, opacity: 0.22, depthWrite: false }));
+    g.add(halo);
+    const luz = new THREE.PointLight(0xa8ff6a, 0.55, 10);
+    g.add(luz);
+    g.visible = false;
+    scene.add(g);
+    vagalume = { grupo: g, corpo, halo, luz };
+    return vagalume;
+  }
+
+  // Mostra o Pirilampo no começo da noite (só se a opção estiver ligada)
+  // e o coloca ao lado do jogador, sem alerta.
+  function mostrarVagalume() {
+    if (!vagalume || !player) return;
+    vagalumeAlerta = false;
+    vagalume.grupo.position.copy(player.position).add(new THREE.Vector3(VAGALUME.orbita.raio, VAGALUME.orbita.altura, 0));
+    vagalume.grupo.visible = !!save.config.vagalume;
+  }
+
+  // Esconde o Pirilampo (fim de noite, fim de corrida, menu). Sem
+  // vaga-lume criado, não faz nada.
+  function esconderVagalume() {
+    if (vagalume) vagalume.grupo.visible = false;
+    vagalumeAlerta = false;
+  }
+
+  // Anima o Pirilampo: segue o jogador com atraso (órbita preguiçosa que
+  // flutua) e vigia os Comedores. Em alerta ele dispara para o lado do
+  // Comedor mais perto, pisca vermelho rápido e avisa uma vez — o aviso
+  // rearma quando o perigo se afasta. Só roda com o jogo em andamento:
+  // na pausa e no modo foto o Pirilampo congela junto com o resto (o
+  // loop só chama esta função dentro do bloco de jogo rodando).
+  function atualizarVagalume(dt, agora) {
+    if (!vagalume || !vagalume.grupo.visible || !player) return;
+    const t = agora / 1000;
+    // o Comedor mais perto do jogador (null = noite sem Comedores)
+    let maisPerto = null, menorDist = Infinity;
+    for (const c of comedores3d) {
+      const d = c.grupo.position.distanceTo(player.position);
+      if (d < menorDist) { menorDist = d; maisPerto = c; }
+    }
+    const emAlerta = !!maisPerto && menorDist < VAGALUME.raioAlerta;
+    if (emAlerta && !vagalumeAlerta) {
+      msg('🔥 O Pirilampo avisa: um Comedor está perto!', 2600);
+      Audio3.aviso();
+    }
+    vagalumeAlerta = emAlerta;
+    // alvo: em alerta, um ponto entre o jogador e o Comedor (ele aponta
+    // o perigo); calmo, a órbita preguiçosa ao redor do jogador
+    const alvo = new THREE.Vector3();
+    if (emAlerta) {
+      const dir = maisPerto.grupo.position.clone().sub(player.position);
+      dir.y = 0;
+      if (dir.length() > 0.01) dir.normalize();
+      alvo.copy(player.position).addScaledVector(dir, 1.6).add(new THREE.Vector3(0, 1, 0));
+    } else {
+      vagalumeAng += dt * 0.9;
+      alvo.set(
+        player.position.x + Math.cos(vagalumeAng) * VAGALUME.orbita.raio,
+        player.position.y + VAGALUME.orbita.altura + Math.sin(t * 2) * 0.3,
+        player.position.z + Math.sin(vagalumeAng) * VAGALUME.orbita.raio);
+    }
+    // segue com atraso (em alerta dispara mais rápido) — o atraso é o
+    // que faz ele parecer vivo, em vez de grudado no jogador
+    vagalume.grupo.position.lerp(alvo, Math.min(1, dt * (emAlerta ? 6 : 2.5)));
+    // cor e brilho: verde-dourado calmo, vermelho-laranja em alerta
+    const cor = emAlerta ? VAGALUME.corAlerta : VAGALUME.cor;
+    vagalume.corpo.material.color.set(cor);
+    vagalume.corpo.material.emissive.set(cor);
+    vagalume.halo.material.color.set(cor);
+    vagalume.luz.color.set(cor);
+    // pisca devagar calmo, rápido em alerta
+    vagalume.halo.material.opacity = emAlerta
+      ? 0.15 + 0.35 * (0.5 + 0.5 * Math.sin(t * 12))
+      : 0.18 + 0.08 * Math.sin(t * 3);
+    vagalume.luz.intensity = emAlerta ? 0.8 : 0.55;
+  }
+
   // ================= TELAS / HUD =================
   const $ = id => document.getElementById(id);
   function mostrar(id) {
@@ -2006,6 +2127,7 @@
     correntesNoite = 0; // o contador de correntes é por noite
     for (let i = 0; i < CORRENTES.quantidade; i++) nascerCorrente();
     agendarEstrelaCadente(true); // a primeira estrela vem depois de 18–35s
+    mostrarVagalume(); // o Pirilampo voa com você nesta noite
     limparRelampago(); // noite nova começa sem pedido relâmpago
     inicioNoite = performance.now();
     mochila = [];
@@ -2244,6 +2366,7 @@
     esconderEstrelaCadente(); // a estrela não fica no céu do menu
     esconderFragmentos(); // os fragmentos não ficam no céu do menu
     esconderCorrentes(); // as correntes não ficam no céu do menu
+    esconderVagalume(); // o Pirilampo não fica no céu do menu
     limparRelampago(); // o relâmpago não fica no menu
     configurarChuva(0); Audio3.chuva(0);
     ventoAtual = { x: 0, z: 0 };
@@ -2261,6 +2384,7 @@
     esconderEstrelaCadente(); // a noite acabou: a estrela sai do céu
     esconderFragmentos(); // a noite acabou: os fragmentos saem do céu
     esconderCorrentes(); // a noite acabou: as correntes saem do céu
+    esconderVagalume(); // a noite acabou: o Pirilampo volta para a Agência
     limparRelampago(); // a noite acabou: o relâmpago expira junto
     Audio3.vento(0);
     Audio3.chuva(0);
@@ -2324,6 +2448,7 @@
     esconderEstrelaCadente(); // a corrida acabou: a estrela sai do céu
     esconderFragmentos(); // a corrida acabou: os fragmentos saem do céu
     esconderCorrentes(); // a corrida acabou: as correntes saem do céu
+    esconderVagalume(); // a corrida acabou: o Pirilampo volta para a Agência
     limparRelampago(); // a corrida acabou: o relâmpago expira junto
     Audio3.vento(0);
     Audio3.chuva(0);
@@ -2602,6 +2727,9 @@
       // --- rastros de sonho: poeira brilhante atrás do jogador no voo ---
       soltarRastro(agora, t);
 
+      // --- Pirilampo: o vaga-lume companheiro orbita e vigia os Comedores ---
+      atualizarVagalume(dt, agora);
+
       // --- entrega relâmpago: o cronômetro do pedido com pressa ---
       atualizarRelampago(dt);
 
@@ -2701,6 +2829,7 @@
       $('cfg-sons').textContent = save.config.sons ? 'LIGADOS' : 'DESLIGADOS';
       $('cfg-sombras').textContent = save.config.sombras ? 'LIGADAS' : 'DESLIGADAS';
       $('cfg-minimapa').textContent = save.config.minimapa ? 'LIGADO' : 'DESLIGADO';
+      $('cfg-vagalume').textContent = save.config.vagalume ? 'LIGADO' : 'DESLIGADO';
     };
     $('btn-config').addEventListener('click', () => { atualiza(); mostrar('tela-config'); });
     $('btn-config-voltar').addEventListener('click', () => mostrar('tela-inicial'));
@@ -2708,7 +2837,30 @@
     $('cfg-sons').addEventListener('click', () => { save.config.sons = !save.config.sons; Save.save(save); Audio3.setConfig(save.config); atualiza(); });
     $('cfg-sombras').addEventListener('click', () => { save.config.sombras = !save.config.sombras; Save.save(save); if (luzLua) luzLua.castShadow = save.config.sombras; atualiza(); });
     $('cfg-minimapa').addEventListener('click', () => { save.config.minimapa = !save.config.minimapa; Save.save(save); atualizarVisibilidadeMinimapa(); atualiza(); });
+    $('cfg-vagalume').addEventListener('click', () => { save.config.vagalume = !save.config.vagalume; Save.save(save); if (vagalume) vagalume.grupo.visible = save.config.vagalume && jogando; atualiza(); });
     return atualiza;
+  }
+
+  // Atualiza o menu inicial (botão CONTINUAR, Noite Infinita, status,
+  // Desafio Diário e Álbum de Sonhos). Fica no escopo do jogo — antes
+  // vivia dentro do boot e voltarMenu() não a enxergava: clicar em MENU
+  // na pausa quebrava com ReferenceError e o menu não se atualizava.
+  function atualizarMenu() {
+    const tem = save.noite > 1 || save.moedas > 0 || save.estrelasTotal > 0;
+    $('btn-continuar').style.display = (tem && save.noite <= 4) ? 'block' : 'none';
+    // a Noite Infinita só aparece no menu depois de completar as 4 noites
+    $('btn-infinito').style.display = save.infinitoDesbloqueado ? 'block' : 'none';
+    $('menu-status').textContent = save.noite > 4
+      ? 'Você já completou o jogo! Pode jogar de novo.'
+      : tem ? `Progresso: Noite ${save.noite} · ${save.moedas} ⭐ · ${save.estrelasTotal} ★`
+      : 'Novo jogo — 4 noites te esperam';
+    if (save.infinitoDesbloqueado) {
+      $('menu-status').textContent += ` · 🌙 melhor infinita: ${save.estatisticas.melhorInfinito} ⭐`;
+    }
+    // Desafio Diário: o cartão do menu mostra o desafio de hoje e o progresso
+    mostrarDesafioMenu();
+    // Álbum de Sonhos: o cartão do menu mostra os 7 tipos coletados
+    mostrarAlbumMenu();
   }
 
   // ================= BOOT =================
@@ -2719,6 +2871,7 @@
     const cvMin = document.getElementById('minimapa');
     minimapaCtx = cvMin && cvMin.getContext ? cvMin.getContext('2d') : null;
     player = criarJogador();
+    criarVagalume(); // o vaga-lume companheiro nasce junto com o jogador
     setaGuia = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), player.position.clone(), 2.4, 0xffe27a, 0.9, 0.5);
     setaGuia.visible = false;
     scene.add(setaGuia);
@@ -2754,23 +2907,6 @@
     $('btn-apagar').addEventListener('click', () => { save = Save.apagar(); atualizarMenu(); msg('Save apagado. Começando do zero!'); });
     $('btn-fim-acao').addEventListener('click', acaoFimNoite);
     $('btn-de-novo').addEventListener('click', () => { save.noite = 1; Save.save(save); comecar(1); });
-    function atualizarMenu() {
-      const tem = save.noite > 1 || save.moedas > 0 || save.estrelasTotal > 0;
-      $('btn-continuar').style.display = (tem && save.noite <= 4) ? 'block' : 'none';
-      // a Noite Infinita só aparece no menu depois de completar as 4 noites
-      $('btn-infinito').style.display = save.infinitoDesbloqueado ? 'block' : 'none';
-      $('menu-status').textContent = save.noite > 4
-        ? 'Você já completou o jogo! Pode jogar de novo.'
-        : tem ? `Progresso: Noite ${save.noite} · ${save.moedas} ⭐ · ${save.estrelasTotal} ★`
-        : 'Novo jogo — 4 noites te esperam';
-      if (save.infinitoDesbloqueado) {
-        $('menu-status').textContent += ` · 🌙 melhor infinita: ${save.estatisticas.melhorInfinito} ⭐`;
-      }
-      // Desafio Diário: o cartão do menu mostra o desafio de hoje e o progresso
-      mostrarDesafioMenu();
-      // Álbum de Sonhos: o cartão do menu mostra os 7 tipos coletados
-      mostrarAlbumMenu();
-    }
     atualizarMenu();
     loop();
   });
