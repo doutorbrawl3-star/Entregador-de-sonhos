@@ -22,13 +22,19 @@ jogador novo precisa conseguir voar bem de primeira. O que foi feito:
   quando ele testar e conseguir pilotar bem de primeira — pedir o veredito
   dele no próximo contato (ainda não houve teste real no celular dele).
 
-Próximos na fila (ordem do backlog): 🧪 Oficina de Sonhos (níveis por tipo + Sonho Lapidado) — o outro pedido novo do Isaac em 2026-12-06. Também: gráficos e visual continuam no P2 — o Isaac quer que eu capriche nisso também (iluminação, céu, modelos, efeitos). A 🎓 Introdução e tutorial guiado foi concluída em 2026-12-06 (abertura narrativa + passo da Agência no tutorial + guias de primeira vez do turbo e do Comedor).
+Próximos na fila (ordem do backlog): P2 — passe visual de luz e céu
+(iluminação, céu, modelos, efeitos). A 🧪 Oficina de Sonhos foi
+concluída em 2026-12-06 (níveis por tipo + Sonho Lapidado). Também:
+gráficos e visual continuam no P2 — o Isaac quer que eu capriche nisso
+também (iluminação, céu, modelos, efeitos). A 🎓 Introdução e tutorial
+guiado foi concluída em 2026-12-06 (abertura narrativa + passo da
+Agência no tutorial + guias de primeira vez do turbo e do Comedor).
 
 ## Inventário do que já existe (verificado no código)
 
-- **Código:** `js/jogo.js` ~3.630 linhas, `js/sonhos.js` ~347, `js/loja.js` ~173,
-  `js/save.js` ~97, `js/album.js` ~55, `js/desafio.js` ~145, `teste-fumaca.js`
-  ~2.140 linhas (679 verificações). Total ~6.600 linhas.
+- **Código:** `js/jogo.js` ~4.050 linhas, `js/sonhos.js` ~430, `js/loja.js` ~173,
+  `js/save.js` ~125, `js/album.js` ~55, `js/desafio.js` ~145, `js/oficina.js`
+  ~115, `teste-fumaca.js` ~2.450 linhas (794 verificações). Total ~7.500 linhas.
 - **Campanha:** 4 noites (3→8 entregas), Noite Infinita com ondas, 3 vidas, recorde.
 - **Sonhos:** 7 tipos (Voar, Mar, Praia, Jovem, Festa, Tesouro, Aventura) + Dourado
   (triplo, 50%/noite) + Relâmpago (cronômetro 20s, +5 ⭐).
@@ -40,9 +46,10 @@ Próximos na fila (ordem do backlog): 🧪 Oficina de Sonhos (níveis por tipo +
   pausa, modo foto, Álbum de Sonhos (7 tipos, +50 ⭐), Desafio Diário (+25 ⭐,
   sequência de dias), Estrela Cadente (+10 ⭐), Fragmentos de Sonho,
   Correntes de Sonho (colunas douradas), Pirilampo (vaga-lume companheiro),
-  números flutuantes "+N ⭐", som de entrega que sobe com o combo.
+  números flutuantes "+N ⭐", som de entrega que sobe com o combo,
+  Pedidos Especiais dos Moradores (1–2 por noite, +8 ⭐, morador agradece).
 - **Versões:** hospedada (artifact), arquivos locais (index/standalone/offline)
-  e GitHub (main no commit 2060f1f em 2026-12-06). Publicação via token
+  e GitHub (main no commit 31d576f em 2026-12-06, ciclo dos Pedidos Especiais). Publicação via token
   (branch dev → main), sem cartão de aprovação.
 
 ## Pontos fracos encontrados (por prioridade)
@@ -60,7 +67,11 @@ Próximos na fila (ordem do backlog): 🧪 Oficina de Sonhos (níveis por tipo +
 - Iluminação básica: lua + luzes pontuais; sombras simples; céu é cúpula com
   gradiente, sem profundidade real.
 - Janelas acesas são emissivas simples; falta variação de vida no bairro
-  (moradores, luzes que acendem/apagam, fumaça das chaminés é básica).
+  (luzes que acendem/apagam, moradores visíveis reagindo às entregas).
+  ✅ PARCIALMENTE RESOLVIDO em 2026-12-06 (Pedidos Especiais): cada casa
+  tem um morador com nome e a entrega do pedido especial mostra a reação
+  dele (coração rosa, sino, agradecimento) — mas o morador continua sem
+  modelo 3D visível na janela.
 
 ### P3 — Jogabilidade e sensação de voo
 - ✅ RESOLVIDO em 2026-12-06 (ciclo de voo): aceleração 40, freio ao soltar,
@@ -83,6 +94,12 @@ Próximos na fila (ordem do backlog): 🧪 Oficina de Sonhos (níveis por tipo +
 ### P5 — Diversão e progressão
 - Muita quantidade (sistemas demais), mas a progressão de longo prazo é rasa:
   depois de comprar tudo, resta só a Infinita e o Desafio Diário.
+- ✅ PARCIALMENTE RESOLVIDO em 2026-12-06 (Pedidos Especiais): as noites
+  ganharam decisões no meio do jogo (seguir a rota ótima ou desviar para o
+  pedido especial) e as casas ganharam identidade (moradores com nome) —
+  o elo mais fraco apontado na análise de game design. Faltam as outras
+  duas ideias da análise: Segredos do Bairro e Eventos Noturnos
+  Imprevisíveis (ambas no backlog).
 
 ### P6 — Áudio
 - Tudo sintetizado em WebAudio (bom e leve), mas a música é um loop de acordes
@@ -95,15 +112,17 @@ Próximos na fila (ordem do backlog): 🧪 Oficina de Sonhos (níveis por tipo +
 
 ## Top 3 para os próximos ciclos (ordem de prioridade)
 
-1. **🧪 Oficina de Sonhos (Isaac):** níveis por tipo de sonho (pagam mais)
-   + Sonho Lapidado valendo o dobro — design já escolhido, falta construir.
-2. **P2 — Visual:** passe de luz e céu — tone mapping, brilho da lua,
+1. **P2 — Visual:** passe de luz e céu — tone mapping, brilho da lua,
    janelas com variação, reflexo nas poças, profundidade do céu.
-3. **P1 — Robustez:** unificar o id do tipo Jovem nas duas versões
+2. **P1 — Robustez:** unificar o id do tipo Jovem nas duas versões
    ('juventude' na hospedada × 'jovem' nos arquivos — o nome visível já
    está unificado; trocar o id órfão o Álbum salvo, por isso ficou para
    quando as versões forem unificadas). Flake raro a observar: 1 vez em
-   30 rodadas a corrente da Noite Infinita não somou +2 nos pontos.
+   ~30 rodadas a corrente da Noite Infinita não somou +2 nos pontos —
+   reapareceu no ciclo da Oficina (2026-12-06) sem relação com a mudança.
+3. **P5 — Progressão/variedade:** as ideias 2 e 3 da análise de game design
+   (🔍 Segredos do Bairro e 🌠 Eventos Noturnos Imprevisíveis) — a Ideia 1
+   (💗 Pedidos Especiais) foi implementada em 2026-12-06.
 
 ## Regras do modo profissional (valem para todos os ciclos)
 
