@@ -103,6 +103,24 @@ const CORRENTES = {
   cor: '#ffd97a', pontos: 12, dwell: 600,
 };
 
+// Nuvens de Névoa: nuvens fofas no céu da noite onde o jogador pode se
+// esconder dos Comedores. Ideia da pesquisa de esconderijos e furtividade
+// (Ace Combat 8: a nuvem quebra a linha de visão e o perseguidor perde o
+// alvo; Sky Pirates: mergulhar na nuvem some do radar; Yoroll "Hiding
+// Spots and Exit Timing": entrar é fácil, escolher a hora certa de sair
+// é o jogo): dentro da nuvem o jogador fica invisível — um Comedor em
+// patrulha não começa perseguição e um perseguidor vai até onde viu o
+// jogador pela última vez e desiste, voltando a patrulhar. quantidade =
+// nuvens por noite · raio = distância 3D do centro para estar "dentro"
+// · altura = faixa de altura do centro da nuvem (o jogador voa de y=1,6
+// a y=20, então sempre dá para entrar) · perderRastroEm = ms sem ver o
+// jogador até o perseguidor desistir (ou ao chegar onde viu ele pela
+// última vez, o que acontecer primeiro) · cor = cor dos pontinhos no minimapa.
+const NUVENS = {
+  quantidade: 3, raio: 6,
+  altura: [10, 14], perderRastroEm: 1200, cor: '#dfe9ff',
+};
+
 // Pirilampo, o vaga-lume companheiro: um vaga-lume verde-dourado voa
 // com você em todas as noites — orbita preguiçoso ao seu redor com uma
 // luzinha suave e, quando um Comedor chega perto, pisca vermelho, dispara
