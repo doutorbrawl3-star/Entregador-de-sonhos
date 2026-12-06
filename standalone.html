@@ -42,7 +42,11 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
 .cfg-linha { display: flex; align-items: center; gap: 16px; font-size: 16px; font-weight: 700; }
 .btn-cfg { min-width: 130px; padding: 9px 14px; border-radius: 10px; border: 1px solid #2c3a63; background: #141d38; color: #ffd34a; font-weight: 800; cursor: pointer; }
 
-#loja-itens { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 640px; }
+#loja-itens, #loja-asas { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 640px; }
+.loja-secao { font-size: 20px; margin: 10px 0 0; }
+#loja-colecao { color: #ffd34a; font-weight: 800; }
+.loja-card.equipada { border-color: #ffd34a; box-shadow: 0 0 0 1px #ffd34a; }
+.btn-loja.equipado { background: #28c76f; color: #04180c; }
 .loja-card { background: #141d38; border: 1px solid #2c3a63; border-radius: 14px; padding: 12px; width: 190px; text-align: left; }
 .loja-nome { font-weight: 800; font-size: 15px; }
 .loja-nv { color: #ffd34a; }
@@ -178,6 +182,9 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
     <h1>🛒 Loja da Agência</h1>
     <p class="sub">Você tem <b id="loja-moedas">0</b> ⭐ · <span id="loja-noite"></span></p>
     <div id="loja-itens"></div>
+    <h2 class="loja-secao">🌈 Asas de Sonho</h2>
+    <p class="sub menor" id="loja-colecao"></p>
+    <div id="loja-asas"></div>
     <button id="btn-loja-continuar" class="btn-grande">COMEÇAR A NOITE</button>
   </div>
 
@@ -284,6 +291,31 @@ const LOJA = {
   },
 };
 
+// Asas de Sonho: asas colecionáveis na loja — visuais que mudam as asas 3D
+// do jogador durante o voo. Ideia da pesquisa de coleção/retenção: itens
+// colecionáveis visíveis na loja (mesmo bloqueados, com o preço à mostra)
+// dão às ⭐ um destino depois que os upgrades chegam ao máximo e criam
+// "negócio inacabado" para voltar a jogar. preco = ⭐ para comprar
+// (0 = já vem com o jogo) · cor/emissiva = cores da asa 3D · arcoiris =
+// a cor gira pelo arco-íris enquanto o jogador voa.
+const ASAS = [
+  { id: 'padrao', nome: 'Asas de Sonho', emoji: '🤍', preco: 0,
+    cor: '#ffffff', emissiva: '#bfd9ff',
+    desc: 'As asas brancas de sempre, com brilho azul de sonho.' },
+  { id: 'dourada', nome: 'Asas Douradas', emoji: '✨', preco: 60,
+    cor: '#ffd700', emissiva: '#ff9d00',
+    desc: 'Asas de ouro puro — brilham no céu da noite.' },
+  { id: 'fogo', nome: 'Asas de Fogo', emoji: '🔥', preco: 100,
+    cor: '#ff6a1a', emissiva: '#ff2200',
+    desc: 'Asas de brasa viva, como o pôr do sol.' },
+  { id: 'arcoiris', nome: 'Asas Arco-íris', emoji: '🌈', preco: 150,
+    cor: '#ff6bd5', emissiva: '#ff6bd5', arcoiris: true,
+    desc: 'Mudam de cor sem parar enquanto você voa.' },
+  { id: 'lua', nome: 'Asas da Lua', emoji: '🌙', preco: 220,
+    cor: '#c9b8ff', emissiva: '#8a7fd0',
+    desc: 'Prata lilás da lua cheia — o visual mais raro do bairro.' },
+];
+
 // ===== save =====
 // save.js — save no aparelho (localStorage) ou no estado do widget (quando embutido no chat)
 const Save = (() => {
@@ -298,6 +330,8 @@ const Save = (() => {
     estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0 },
     // desafio diário: null até o primeiro acesso sortear o de hoje
     desafio: null,
+    // Asas de Sonho: asas compradas na loja e a equipada no voo
+    asas: { compradas: ['padrao'], equipada: 'padrao' },
     config: { musica: true, sons: true, sombras: true },
   });
 
@@ -310,6 +344,13 @@ const Save = (() => {
     if (typeof out.infinitoDesbloqueado !== 'boolean') out.infinitoDesbloqueado = false;
     // saves antigos não têm o desafio diário: começa sem desafio (o primeiro acesso sorteia o de hoje)
     if (!out.desafio || typeof out.desafio !== 'object') out.desafio = null;
+    // saves antigos não têm as Asas de Sonho: começam com a padrão comprada e equipada
+    if (!out.asas || typeof out.asas !== 'object' || !Array.isArray(out.asas.compradas)) {
+      out.asas = { compradas: ['padrao'], equipada: 'padrao' };
+    } else {
+      if (!out.asas.compradas.includes('padrao')) out.asas.compradas.unshift('padrao');
+      if (!ASAS.some(a => a.id === out.asas.equipada)) out.asas.equipada = 'padrao';
+    }
     out.config = Object.assign({ musica: true, sons: true, sombras: true }, (salvo && salvo.config) || {});
     return out;
   }
@@ -529,6 +570,29 @@ const Loja = (() => {
     render();
   }
 
+  // Asas de Sonho: compra uma asa com ⭐ (e já equipa) ou equipa uma
+  // asa que o jogador já tem. A coleção fica visível mesmo bloqueada:
+  // ver o que falta é o motivo para juntar ⭐ e voltar a jogar.
+  function comprarAsa(id) {
+    const asa = ASAS.find(a => a.id === id);
+    if (!asa || estado.asas.compradas.includes(id)) return;
+    if (estado.moedas < asa.preco) return;
+    estado.moedas -= asa.preco;
+    estado.asas.compradas.push(id);
+    estado.asas.equipada = id;
+    Save.save(estado);
+    if (window.__somCompra) window.__somCompra();
+    render();
+  }
+
+  function equiparAsa(id) {
+    if (!estado.asas.compradas.includes(id)) return;
+    estado.asas.equipada = id;
+    Save.save(estado);
+    if (window.__somCompra) window.__somCompra();
+    render();
+  }
+
   function render() {
     document.getElementById('loja-moedas').textContent = estado.moedas;
     document.getElementById('loja-noite').textContent =
@@ -557,6 +621,36 @@ const Loja = (() => {
     });
     lista.querySelectorAll('[data-compra]').forEach(b =>
       b.addEventListener('click', () => comprar(b.getAttribute('data-compra'))));
+    // Asas de Sonho: uma seção própria, com o contador da coleção
+    document.getElementById('loja-colecao').textContent =
+      `Coleção: ${estado.asas.compradas.length}/${ASAS.length} asas`;
+    const listaAsas = document.getElementById('loja-asas');
+    listaAsas.innerHTML = '';
+    ASAS.forEach(asa => {
+      const tem = estado.asas.compradas.includes(asa.id);
+      const equipada = estado.asas.equipada === asa.id;
+      const card = document.createElement('div');
+      card.className = 'loja-card' + (equipada ? ' equipada' : '');
+      let botao;
+      if (equipada) {
+        botao = '<button class="btn-loja equipado" disabled>EQUIPADA ✓</button>';
+      } else if (tem) {
+        botao = `<button class="btn-loja" data-equipar="${asa.id}">EQUIPAR</button>`;
+      } else {
+        const pode = estado.moedas >= asa.preco;
+        botao = `<button class="btn-loja" data-compra-asa="${asa.id}" ${pode ? '' : 'disabled'}>COMPRAR · ${asa.preco} ⭐</button>`;
+      }
+      card.innerHTML = `
+        <div class="loja-nome">${asa.emoji} ${asa.nome}</div>
+        <div class="loja-desc">${asa.desc}</div>
+        <div class="loja-prox">${tem ? (equipada ? 'Em uso no voo' : 'Na sua coleção') : 'Ainda não coletada'}</div>
+        ${botao}`;
+      listaAsas.appendChild(card);
+    });
+    listaAsas.querySelectorAll('[data-compra-asa]').forEach(b =>
+      b.addEventListener('click', () => comprarAsa(b.getAttribute('data-compra-asa'))));
+    listaAsas.querySelectorAll('[data-equipar]').forEach(b =>
+      b.addEventListener('click', () => equiparAsa(b.getAttribute('data-equipar'))));
   }
 
   return { abrir, fechar };
@@ -1076,6 +1170,35 @@ document.addEventListener('DOMContentLoaded', () => {
     forcarDesafio: (id, manter) => Desafio.forcar(save, id, manter),
     desafioEmDia: data => Desafio.garantirHoje(save, data),
     simularData: data => Desafio.definirDataSimulada(data),
+    // Asas de Sonho: estado da coleção, comprar e equipar (só para o
+    // teste). Comprar cobra as ⭐, guarda na coleção e já equipa.
+    estadoAsas: () => ({
+      compradas: (save.asas.compradas || []).slice(),
+      equipada: save.asas.equipada,
+      total: ASAS.length,
+      corAsa: asas.length && asas[0].mat ? '#' + asas[0].mat.color.getHexString() : null,
+      matizAsa: asas.length && asas[0].mat ? asas[0].mat.color.getHSL({}).h : null,
+      moedas: save.moedas,
+    }),
+    comprarAsa: id => {
+      const asa = ASAS.find(a => a.id === id);
+      if (!asa || save.asas.compradas.includes(id)) return false;
+      if (save.moedas < asa.preco) return false;
+      save.moedas -= asa.preco;
+      save.asas.compradas.push(id);
+      save.asas.equipada = id;
+      Save.save(save);
+      aplicarAsaEquipada();
+      return true;
+    },
+    equiparAsa: id => {
+      if (!save.asas.compradas.includes(id)) return false;
+      save.asas.equipada = id;
+      Save.save(save);
+      aplicarAsaEquipada();
+      return true;
+    },
+    darMoedas: n => { save.moedas += n; Save.save(save); return save.moedas; },
     moedas: () => save.moedas,
     mostrarDesafioMenu: () => { mostrarDesafioMenu(); return true; },
   };
@@ -1340,7 +1463,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const asa = criarAsa();
       asa.rotation.x = lado * Math.PI / 2; // deita a asa na horizontal, para fora
       asa.castShadow = true; piv.add(asa);
-      modelo.add(piv); asas.push({ piv, lado });
+      // guarda o material da asa: aplicarAsaEquipada() troca a cor dele
+      modelo.add(piv); asas.push({ piv, lado, mat: asa.material });
     });
     // lanterninha na mão direita (luz do jogador)
     const lanterna = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.24, 10),
@@ -1356,6 +1480,7 @@ document.addEventListener('DOMContentLoaded', () => {
     bolhaMesh.position.set(0, 0.7, 0);
     bolhaMesh.visible = false;
     g.add(bolhaMesh);
+    aplicarAsaEquipada(); // a asa comprada na loja já vale ao criar o jogador
     scene.add(g);
     return g;
   }
@@ -1373,6 +1498,21 @@ document.addEventListener('DOMContentLoaded', () => {
   // para a compra feita entre as noites valer já na próxima.
   function aplicarLanterna() {
     if (luzJogador) luzJogador.distance = LOJA.lanterna.valor(save.niveis.lanterna);
+  }
+
+  // Asas de Sonho: aplica a asa equipada nas asas 3D do jogador (cor e
+  // brilho do material). Chamado ao criar o jogador e a cada nova noite,
+  // para a compra feita entre as noites valer já na próxima. A asa
+  // Arco-íris não fixa cor aqui: o loop principal gira o matiz dela.
+  function aplicarAsaEquipada() {
+    const id = (save.asas && save.asas.equipada) || 'padrao';
+    const asa = ASAS.find(a => a.id === id) || ASAS[0];
+    asas.forEach(a => {
+      if (!a.mat) return;
+      a.mat.color.set(asa.cor);
+      a.mat.emissive.set(asa.emissiva);
+      a.mat.emissiveIntensity = asa.id === 'lua' ? 0.7 : 0.35;
+    });
   }
 
   // ================= COMEDORES =================
@@ -1728,6 +1868,7 @@ document.addEventListener('DOMContentLoaded', () => {
     usosPo = LOJA.po.valor(save.niveis.po);
     aplicarLanterna(); // a Lanterna Lunar comprada vale já nesta noite
     aplicarBolha(); // a Bolha de Sonho comprada vale já nesta noite
+    aplicarAsaEquipada(); // a asa equipada na loja vale já nesta noite
     stamina = 1;
     congeladoAte = 0; invulneravelAte = 0; animEntregaAte = 0;
     esconderEstrelaCadente(); // noite nova começa sem estrela no céu
@@ -2157,6 +2298,15 @@ document.addEventListener('DOMContentLoaded', () => {
       // batida das asas e flutuação
       const flap = jogando ? 14 : 6;
       asas.forEach(a => a.piv.rotation.x = Math.sin(t * flap) * 0.85 * a.lado);
+      // Asas Arco-íris: o matiz das asas gira sem parar enquanto voa
+      if (save.asas && save.asas.equipada === 'arcoiris') {
+        const matiz = (t * 0.08) % 1;
+        asas.forEach(a => {
+          if (!a.mat) return;
+          a.mat.color.setHSL(matiz, 0.8, 0.62);
+          a.mat.emissive.setHSL(matiz, 0.8, 0.55);
+        });
+      }
       player.position.y += 0; // voo livre controla o Y
       // a Bolha de Sonho pulsa devagar ao redor do jogador
       if (bolhaMesh && bolhaMesh.visible) {
