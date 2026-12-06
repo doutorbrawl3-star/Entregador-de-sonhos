@@ -52,6 +52,7 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
 
 #btn-pausa, #btn-foto { pointer-events: auto; width: 38px; height: 38px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); background: rgba(10,16,40,.55); color: #fff; font-size: 16px; cursor: pointer; margin-left: 6px; vertical-align: middle; }
 #hud-combo { color: #ffb02e; }
+#hud-vidas { color: #ff5a78; }
 /* dica do modo foto: discreta, some sozinha, não atrapalha o print */
 #dica-foto { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); left: 50%; transform: translateX(-50%); background: rgba(5,10,25,.65); color: #dce6f0; padding: 7px 14px; border-radius: 16px; font-size: 13px; font-weight: 700; pointer-events: none; text-align: center; max-width: 90%; z-index: 5; transition: opacity .6s; white-space: nowrap; }
 
