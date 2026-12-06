@@ -506,6 +506,35 @@
     forcarDesafio: (id, manter) => Desafio.forcar(save, id, manter),
     desafioEmDia: data => Desafio.garantirHoje(save, data),
     simularData: data => Desafio.definirDataSimulada(data),
+    // Asas de Sonho: estado da coleção, comprar e equipar (só para o
+    // teste). Comprar cobra as ⭐, guarda na coleção e já equipa.
+    estadoAsas: () => ({
+      compradas: (save.asas.compradas || []).slice(),
+      equipada: save.asas.equipada,
+      total: ASAS.length,
+      corAsa: asas.length && asas[0].mat ? '#' + asas[0].mat.color.getHexString() : null,
+      matizAsa: asas.length && asas[0].mat ? asas[0].mat.color.getHSL({}).h : null,
+      moedas: save.moedas,
+    }),
+    comprarAsa: id => {
+      const asa = ASAS.find(a => a.id === id);
+      if (!asa || save.asas.compradas.includes(id)) return false;
+      if (save.moedas < asa.preco) return false;
+      save.moedas -= asa.preco;
+      save.asas.compradas.push(id);
+      save.asas.equipada = id;
+      Save.save(save);
+      aplicarAsaEquipada();
+      return true;
+    },
+    equiparAsa: id => {
+      if (!save.asas.compradas.includes(id)) return false;
+      save.asas.equipada = id;
+      Save.save(save);
+      aplicarAsaEquipada();
+      return true;
+    },
+    darMoedas: n => { save.moedas += n; Save.save(save); return save.moedas; },
     moedas: () => save.moedas,
     mostrarDesafioMenu: () => { mostrarDesafioMenu(); return true; },
   };
@@ -770,7 +799,8 @@
       const asa = criarAsa();
       asa.rotation.x = lado * Math.PI / 2; // deita a asa na horizontal, para fora
       asa.castShadow = true; piv.add(asa);
-      modelo.add(piv); asas.push({ piv, lado });
+      // guarda o material da asa: aplicarAsaEquipada() troca a cor dele
+      modelo.add(piv); asas.push({ piv, lado, mat: asa.material });
     });
     // lanterninha na mão direita (luz do jogador)
     const lanterna = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.24, 10),
@@ -786,6 +816,7 @@
     bolhaMesh.position.set(0, 0.7, 0);
     bolhaMesh.visible = false;
     g.add(bolhaMesh);
+    aplicarAsaEquipada(); // a asa comprada na loja já vale ao criar o jogador
     scene.add(g);
     return g;
   }
@@ -803,6 +834,21 @@
   // para a compra feita entre as noites valer já na próxima.
   function aplicarLanterna() {
     if (luzJogador) luzJogador.distance = LOJA.lanterna.valor(save.niveis.lanterna);
+  }
+
+  // Asas de Sonho: aplica a asa equipada nas asas 3D do jogador (cor e
+  // brilho do material). Chamado ao criar o jogador e a cada nova noite,
+  // para a compra feita entre as noites valer já na próxima. A asa
+  // Arco-íris não fixa cor aqui: o loop principal gira o matiz dela.
+  function aplicarAsaEquipada() {
+    const id = (save.asas && save.asas.equipada) || 'padrao';
+    const asa = ASAS.find(a => a.id === id) || ASAS[0];
+    asas.forEach(a => {
+      if (!a.mat) return;
+      a.mat.color.set(asa.cor);
+      a.mat.emissive.set(asa.emissiva);
+      a.mat.emissiveIntensity = asa.id === 'lua' ? 0.7 : 0.35;
+    });
   }
 
   // ================= COMEDORES =================
@@ -1158,6 +1204,7 @@
     usosPo = LOJA.po.valor(save.niveis.po);
     aplicarLanterna(); // a Lanterna Lunar comprada vale já nesta noite
     aplicarBolha(); // a Bolha de Sonho comprada vale já nesta noite
+    aplicarAsaEquipada(); // a asa equipada na loja vale já nesta noite
     stamina = 1;
     congeladoAte = 0; invulneravelAte = 0; animEntregaAte = 0;
     esconderEstrelaCadente(); // noite nova começa sem estrela no céu
@@ -1587,6 +1634,15 @@
       // batida das asas e flutuação
       const flap = jogando ? 14 : 6;
       asas.forEach(a => a.piv.rotation.x = Math.sin(t * flap) * 0.85 * a.lado);
+      // Asas Arco-íris: o matiz das asas gira sem parar enquanto voa
+      if (save.asas && save.asas.equipada === 'arcoiris') {
+        const matiz = (t * 0.08) % 1;
+        asas.forEach(a => {
+          if (!a.mat) return;
+          a.mat.color.setHSL(matiz, 0.8, 0.62);
+          a.mat.emissive.setHSL(matiz, 0.8, 0.55);
+        });
+      }
       player.position.y += 0; // voo livre controla o Y
       // a Bolha de Sonho pulsa devagar ao redor do jogador
       if (bolhaMesh && bolhaMesh.visible) {
