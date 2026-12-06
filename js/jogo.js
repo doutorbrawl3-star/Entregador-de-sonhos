@@ -67,6 +67,8 @@
       // sonho dourado: arpejo ascendente mais alto e brilhante que a entrega normal
       dourado() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [1046.5, 1318.5, 1568, 2093].forEach((f, i) => nota(f, t + i * 0.08, 0.7, 'triangle', 0.12)); },
       roubo() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(320, t, 0.35, 'sawtooth', 0.07); nota(210, t + 0.12, 0.45, 'sawtooth', 0.07); },
+      // Bolha de Sonho estourando: "pop" agudo que cai — protegeu o jogador
+      bolha() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(880, t, 0.1, 'sine', 0.12); nota(520, t + 0.06, 0.22, 'sine', 0.1); },
       rugido() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(98, t, 0.5, 'sawtooth', 0.05); nota(110, t + 0.08, 0.5, 'sawtooth', 0.045); },
       compra() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(784, t, 0.25, 'square', 0.06); nota(1174.7, t + 0.09, 0.4, 'square', 0.06); },
       clique() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(660, t, 0.12, 'square', 0.06); },
@@ -90,6 +92,8 @@
   // roubos desta noite: o Desafio Diário "noite sem roubos" precisa deles
   let roubosNaNoite = 0;
   let usosPo = 0, congeladoAte = 0, invulneravelAte = 0, animEntregaAte = 0;
+  // Bolha de Sonho: cargas restantes nesta noite (recarregam a cada noite)
+  let bolhasRestantes = 0;
   // sonho dourado raro: id do tipo dourado da noite e a casa dele (null = sem dourado nesta noite)
   let douradoId = null, douradoCasa = null;
   // Noite Infinita: modo sem fim desbloqueado ao completar as 4 noites.
@@ -110,6 +114,8 @@
   let player, asas = [], casas3d = [], comedores3d = [], nuvens = [], particulas = [], voosMagicos = [];
   // luz da lanterninha do jogador (o raio cresce com a Lanterna Lunar)
   let luzJogador = null;
+  // bolha 3D da Bolha de Sonho (esfera translúcida ao redor do jogador)
+  let bolhaMesh = null;
   let agenciaPos;
   const vel = new THREE.Vector3();
   let rumo = 0, rumoAlvo = 0; // direção do personagem (rad)
@@ -348,6 +354,18 @@
     }),
     // Lanterna Lunar: muda o nível comprado e aplica (só para o teste)
     definirLanterna: nv => { save.niveis.lanterna = nv; aplicarLanterna(); },
+    // Bolha de Sonho: estado da bolha na noite atual (só para o teste)
+    estadoBolha: () => ({
+      nivel: save.niveis.bolha,
+      restantes: bolhasRestantes,
+      visivel: bolhaMesh ? bolhaMesh.visible : false,
+      mochila: mochila.length,
+      hud: document.getElementById('hud-bolha').style.display,
+      hudTexto: document.getElementById('hud-bolha').textContent,
+    }),
+    // Bolha de Sonho: muda o nível comprado e recarrega as cargas da
+    // noite (só para o teste)
+    definirBolha: nv => { save.niveis.bolha = nv; aplicarBolha(); atualizarHUD(); },
     // Sonho dourado raro: força um pedido dourado na noite atual (só para
     // o teste). Limpa um dourado sorteado (pode estar numa casa fora do
     // alcance da mochila Nv.1) e escolhe a primeira casa com tipo único,
@@ -734,8 +752,23 @@
     const luz = new THREE.PointLight(0xffe2a8, 0.9, LOJA.lanterna.valor(save.niveis.lanterna));
     luz.position.set(0.95, 0.12, 0.5); modelo.add(luz);
     luzJogador = luz;
+    // Bolha de Sonho: esfera translúcida azul-clara ao redor do jogador,
+    // visível só enquanto houver cargas na noite (aplicarBolha controla)
+    bolhaMesh = new THREE.Mesh(new THREE.SphereGeometry(1.7, 24, 18),
+      new THREE.MeshStandardMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.28, emissive: 0x4fb8e8, emissiveIntensity: 0.5, roughness: 0.15, metalness: 0 }));
+    bolhaMesh.position.set(0, 0.7, 0);
+    bolhaMesh.visible = false;
+    g.add(bolhaMesh);
     scene.add(g);
     return g;
+  }
+
+  // Bolha de Sonho: recarrega as cargas da noite conforme o nível comprado
+  // na loja e mostra/esconde a bolha 3D. Chamado a cada nova noite e onda,
+  // como os usos do Pó do Sono.
+  function aplicarBolha() {
+    bolhasRestantes = LOJA.bolha.valor(save.niveis.bolha);
+    if (bolhaMesh) bolhaMesh.visible = bolhasRestantes > 0;
   }
 
   // Lanterna Lunar: aplica o raio da luz do jogador conforme o nível
@@ -908,6 +941,12 @@
     const hc = $('hud-combo');
     hc.style.display = comboAtual >= 2 ? 'inline' : 'none';
     if (comboAtual >= 2) hc.textContent = '🔥 x' + comboAtual;
+    // a Bolha de Sonho aparece no HUD enquanto houver cargas na noite
+    const hb = $('hud-bolha');
+    if (hb) {
+      hb.style.display = bolhasRestantes > 0 ? 'inline' : 'none';
+      if (bolhasRestantes > 0) hb.textContent = '🫧 x' + bolhasRestantes;
+    }
     $('hud-mochila').textContent = 'Mochila: ' + (mochila.length
       // o sonho dourado carregado aparece com ✦ na mochila
       ? mochila.map(id => (id === douradoId ? '✦ ' : '') + SONHOS.find(s => s.id === id).nome).join(' · ')
@@ -989,6 +1028,7 @@
     Desafio.garantirHoje(save); // o desafio do dia existe a partir da primeira noite
     usosPo = LOJA.po.valor(save.niveis.po);
     aplicarLanterna(); // a Lanterna Lunar comprada vale já nesta noite
+    aplicarBolha(); // a Bolha de Sonho comprada vale já nesta noite
     stamina = 1;
     congeladoAte = 0; invulneravelAte = 0; animEntregaAte = 0;
     inicioNoite = performance.now();
@@ -1334,6 +1374,25 @@
   // Na Noite Infinita, também tira 1 ❤; sem vidas, a corrida acaba.
   function aplicarRoubo(c) {
     const pos = c.grupo.position;
+    // Bolha de Sonho: se ainda houver cargas, a bolha estoura no lugar do
+    // jogador — nada é roubado, o combo fica e, na Noite Infinita, não
+    // perde ❤. O Comedor é empurrado para longe e o jogador fica
+    // invulnerável por 2,5s. Um roubo bloqueado não conta como roubo para
+    // o desafio "noite sem roubos" nem para as estatísticas.
+    if (bolhasRestantes > 0) {
+      bolhasRestantes--;
+      if (bolhaMesh) bolhaMesh.visible = bolhasRestantes > 0;
+      invulneravelAte = performance.now() + 2500;
+      if (navigator.vibrate) navigator.vibrate(40);
+      explosaoMagica(player.position.clone(), 0x9fe8ff, 24, 4.5);
+      Audio3.bolha();
+      const empurrao = c.grupo.position.clone().sub(player.position).normalize().multiplyScalar(9);
+      c.grupo.position.add(empurrao);
+      c.perseguindo = false;
+      msg(`🫧 A Bolha de Sonho estourou e protegeu você!${bolhasRestantes > 0 ? ` Restam ${bolhasRestantes} bolha${bolhasRestantes > 1 ? 's' : ''}!` : ' Era a última bolha!'}`, 2600);
+      atualizarHUD();
+      return;
+    }
     roubosNaNoite++; // a noite deixa de ser "limpa" para o Desafio Diário
     invulneravelAte = performance.now() + 2500;
     if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
@@ -1391,6 +1450,11 @@
       const flap = jogando ? 14 : 6;
       asas.forEach(a => a.piv.rotation.x = Math.sin(t * flap) * 0.85 * a.lado);
       player.position.y += 0; // voo livre controla o Y
+      // a Bolha de Sonho pulsa devagar ao redor do jogador
+      if (bolhaMesh && bolhaMesh.visible) {
+        const s = 1 + Math.sin(t * 3) * 0.04;
+        bolhaMesh.scale.set(s, s, s);
+      }
     }
 
     if (setaGuia && !jogando) setaGuia.visible = false;
