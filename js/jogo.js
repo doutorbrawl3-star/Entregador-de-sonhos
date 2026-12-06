@@ -90,6 +90,13 @@
   let usosPo = 0, congeladoAte = 0, invulneravelAte = 0, animEntregaAte = 0;
   // sonho dourado raro: id do tipo dourado da noite e a casa dele (null = sem dourado nesta noite)
   let douradoId = null, douradoCasa = null;
+  // Noite Infinita: modo sem fim desbloqueado ao completar as 4 noites.
+  // modoInfinito = corrida em andamento; ondaInfinita = onda atual (1, 2, ...);
+  // vidasInfinito = ❤ restantes (cada roubo tira 1); pontosInfinito e
+  // entregasInfinito acumulam na corrida; fimInfinito = a tela de fim de
+  // noite está mostrando o fim de uma corrida (o botão de ação recomeça).
+  let modoInfinito = false, ondaInfinita = 1, vidasInfinito = INFINITO.vidas;
+  let pontosInfinito = 0, entregasInfinito = 0, fimInfinito = false;
   // Bairro maior na Noite 4 (8 casas até x=±45): limites do voo alargados.
   const LIM = { x: 68, z: 46, yMin: 1.6, yMax: 20 };
   // vento da noite atual (x/z em u/s²); zero nas noites sem vento
@@ -320,6 +327,8 @@
     // estado da noite atual (para o teste verificar a Noite 4)
     estadoNoite: () => ({
       noite: noiteAtual,
+      infinito: modoInfinito,
+      onda: ondaInfinita,
       entregas: cfg ? cfg.entregas : 0,
       comedores: comedores3d.length,
       vento: Math.hypot(ventoAtual.x, ventoAtual.z),
@@ -380,6 +389,14 @@
     // estatísticas: entregas, melhor combo, estrelas, noites, dourados e roubos
     estadoEstatisticas: () => Object.assign(
       { estrelas: save.estrelasTotal, comboAtual }, save.estatisticas),
+    // Noite Infinita: começa uma corrida (desbloqueia no save do teste) e o estado dela
+    iniciarInfinito: () => { save.infinitoDesbloqueado = true; Save.save(save); iniciarInfinito(); return true; },
+    estadoInfinito: () => ({
+      ativo: modoInfinito, onda: ondaInfinita, vidas: vidasInfinito,
+      pontos: pontosInfinito, entregas: entregasInfinito,
+      melhor: save.estatisticas.melhorInfinito,
+      desbloqueado: !!save.infinitoDesbloqueado, jogando,
+    }),
     // zera as estatísticas (só para o teste começar do zero)
     zerarEstatisticas: () => {
       save.estatisticas = Save.padrao().estatisticas;
@@ -434,6 +451,8 @@
       tempo: tempoRestante,
     }),
     alternarFoto: () => { modoFoto ? sairModoFoto() : entrarModoFoto(); return modoFoto; },
+    // Noite Infinita: deixa o tempo quase no fim (só para o teste do amanhecer)
+    forcarTempo: s => { tempoRestante = s; },
   };
 
   function criarPostesEArvores() {
@@ -866,7 +885,13 @@
     clearTimeout(msg._t); msg._t = setTimeout(() => el.style.opacity = '0', ms);
   }
   function atualizarHUD() {
-    $('hud-noite').textContent = 'Noite ' + noiteAtual;
+    // na Noite Infinita o HUD mostra a onda em vez da noite, e os ❤ de vida
+    $('hud-noite').textContent = modoInfinito ? `∞ Onda ${ondaInfinita}` : 'Noite ' + noiteAtual;
+    const hv = $('hud-vidas');
+    if (hv) {
+      hv.style.display = modoInfinito ? 'inline' : 'none';
+      if (modoInfinito) hv.textContent = '❤'.repeat(Math.max(0, vidasInfinito)) + '🖤'.repeat(Math.max(0, INFINITO.vidas - vidasInfinito));
+    }
     $('hud-moedas').textContent = save.moedas + ' ⭐';
     $('hud-entregas').textContent = `🎁 ${entregasFeitas}/${cfg.entregas}`;
     // o combo só aparece no HUD a partir de 2 entregas seguidas
@@ -882,14 +907,60 @@
   }
 
   // ================= NOITE =================
+  // Noite normal (1..4): grava o progresso e começa com a configuração da noite.
   function novaNoite(n) {
+    modoInfinito = false; fimInfinito = false;
+    noiteAtual = n;
+    save.noite = n; Save.save(save);
+    const texto = n === 1
+      ? 'Noite 1: pouse na AGÊNCIA para carregar a mochila e entregue os sonhos!'
+      : n === 4
+        ? 'Noite 4: bairro maior, 8 entregas e vento forte empurrando o voo! Segure firme!'
+        : `Noite ${n}: ${NOITES[n - 1].entregas} entregas. Os Comedores estão no céu... fuja ou use o PÓ!`;
+    comecarNoite(NOITES[n - 1], texto);
+  }
+
+  // Começa uma corrida da Noite Infinita: onda 1, 3 vidas e pontos zerados.
+  function iniciarInfinito() {
+    modoInfinito = true; fimInfinito = false;
+    ondaInfinita = 1; vidasInfinito = INFINITO.vidas;
+    pontosInfinito = 0; entregasInfinito = 0;
+    novaOndaInfinita(1);
+  }
+
+  // Prepara a onda N da Noite Infinita: bairro grande da Noite 4, com a
+  // dificuldade subindo a cada onda — +1 Comedor (até o máximo), +6 de
+  // velocidade e vento com direção sorteada. Os pontos da corrida não zeram.
+  // bonusOnda = moedas do bônus da onda anterior (mostrado no texto).
+  function novaOndaInfinita(n, bonusOnda) {
+    ondaInfinita = n;
+    noiteAtual = 4; // o bairro grande é o da Noite 4 (o maior que existe)
+    const cfgOnda = {
+      entregas: INFINITO.entregas,
+      tempo: INFINITO.tempo,
+      comedores: Math.min(INFINITO.comedoresBase + (n - 1), INFINITO.comedoresMax),
+      velComedor: INFINITO.velBase + (n - 1) * INFINITO.velPorOnda,
+      chuva: INFINITO.chuva,
+      vento: INFINITO.vento,
+      ventoDir: Math.random() * Math.PI * 2,
+    };
+    let texto = n === 1
+      ? '🌙 Noite Infinita! Entregue sem parar — cada roubo tira 1 ❤. Sobreviva o quanto puder!'
+      : `Onda ${n}: mais Comedores e mais rápidos! O vento mudou de direção!`;
+    if (bonusOnda > 0) texto = `Onda ${n - 1} completa! +${bonusOnda} ⭐ de bônus. ` + texto;
+    comecarNoite(cfgOnda, texto);
+  }
+
+  // Núcleo comum de início de noite: recebe a configuração e o texto de
+  // abertura; sorteia pedidos e o sonho dourado, cria os Comedores e liga
+  // HUD, chuva e vento. Usado pela noite normal e pelas ondas infinitas.
+  function comecarNoite(cfgNoite, textoAbertura) {
     retomar();
     modoFoto = false; // uma noite nova nunca começa no modo foto
     $('dica-foto').style.display = 'none';
-    noiteAtual = n; cfg = NOITES[n - 1];
-    save.noite = n; Save.save(save);
+    cfg = cfgNoite;
     tempoRestante = cfg.tempo; moedasNoite = 0; entregasFeitas = 0;
-    comboAtual = 0; // o combo recomeça a cada noite
+    comboAtual = 0; // o combo recomeça a cada noite (e a cada onda infinita)
     usosPo = LOJA.po.valor(save.niveis.po);
     aplicarLanterna(); // a Lanterna Lunar comprada vale já nesta noite
     stamina = 1;
@@ -957,11 +1028,7 @@
       hv.style.display = forcaVento > 0 ? 'inline' : 'none';
       if (forcaVento > 0) hv.textContent = `💨 vento ${setaVento(cfg.ventoDir || 0)}`;
     }
-    let textoNoite = n === 1
-      ? 'Noite 1: pouse na AGÊNCIA para carregar a mochila e entregue os sonhos!'
-      : n === 4
-        ? 'Noite 4: bairro maior, 8 entregas e vento forte empurrando o voo! Segure firme!'
-        : `Noite ${n}: ${cfg.entregas} entregas. Os Comedores estão no céu... fuja ou use o PÓ!`;
+    let textoNoite = textoAbertura;
     if (douradoCasa) textoNoite += ` Um sonho dourado ✦ ${douradoCasa.pedido.nome} brilha no bairro — vale o triplo!`;
     msg(textoNoite, 4200);
     jogando = true;
@@ -1005,6 +1072,8 @@
     // o sonho dourado vale o triplo da recompensa normal (10, ou 15 na primeira metade da noite)
     const ganho = (10 + (decorrido < cfg.tempo * 0.5 ? 5 : 0)) * (eraDourado ? DOURADO.multiplicador : 1);
     moedasNoite += ganho; save.moedas += ganho;
+    // na Noite Infinita a entrega também soma nos pontos da corrida
+    if (modoInfinito) { pontosInfinito += ganho; entregasInfinito++; }
     // estatísticas: cada entrega conta; o combo sobe e o melhor fica salvo
     comboAtual++;
     save.estatisticas.entregas++;
@@ -1014,7 +1083,15 @@
     const textoCombo = comboAtual >= 2 ? ` 🔥 Combo x${comboAtual}!` : '';
     msg((eraDourado ? `✦ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)` : `Entrega certa! +${ganho} ⭐`) + textoCombo);
     atualizarHUD();
-    if (pedidosRestantes <= 0) fimDaNoite(true);
+    if (pedidosRestantes <= 0) {
+      if (modoInfinito) {
+        // onda completa: bônus em moedas e nos pontos, e a próxima onda
+        // vem mais difícil — a corrida só acaba com 0 vidas ou ao amanhecer
+        const bonus = INFINITO.bonusOnda;
+        moedasNoite += bonus; pontosInfinito += bonus; save.moedas += bonus; Save.save(save);
+        novaOndaInfinita(ondaInfinita + 1, bonus);
+      } else fimDaNoite(true);
+    }
   }
 
   function usarPo() {
@@ -1058,6 +1135,7 @@
   }
   function voltarMenu() {
     retomar(); jogando = false;
+    modoInfinito = false; fimInfinito = false; // sair limpa o modo infinito
     configurarChuva(0); Audio3.chuva(0);
     ventoAtual = { x: 0, z: 0 };
     comedores3d.forEach(c => scene.remove(c.grupo));
@@ -1075,6 +1153,7 @@
     Audio3.chuva(0);
     $('controles').style.display = 'none';
     $('dica-entregar').style.display = 'none';
+    $('btn-fim-menu').style.display = 'none'; // o botão MENU só aparece no fim da corrida infinita
     if (venceu) {
       save.moedas += 20; moedasNoite += 20;
       const frac = tempoRestante / cfg.tempo;
@@ -1082,10 +1161,16 @@
       save.estrelasTotal += est;
       save.estatisticas.noites++; // noite completa conta nas estatísticas
       save.noite = noiteAtual + 1;
+      // completar a Noite 4 desbloqueia a Noite Infinita (modo sem fim)
+      let textoDesbloqueio = '';
+      if (noiteAtual >= 4 && !save.infinitoDesbloqueado) {
+        save.infinitoDesbloqueado = true;
+        textoDesbloqueio = ' 🌙 Noite Infinita desbloqueada no menu!';
+      }
       Save.save(save);
       Audio3.vitoria();
       $('fim-titulo').textContent = `Noite ${noiteAtual} completa!`;
-      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}`;
+      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoDesbloqueio}`;
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
     } else {
       Save.save(save);
@@ -1097,10 +1182,37 @@
     mostrar('tela-fim-noite');
   }
 
+  // Fim da corrida da Noite Infinita: salva o recorde (se for novo) e
+  // mostra o resumo. motivo = 'tempo' (o sol nasceu no meio de uma onda)
+  // ou 'roubo' (as 3 vidas acabaram).
+  function fimDaNoiteInfinito(motivo) {
+    if (!jogando) return;
+    jogando = false;
+    fimInfinito = true;
+    Audio3.vento(0);
+    Audio3.chuva(0);
+    $('controles').style.display = 'none';
+    $('dica-entregar').style.display = 'none';
+    const recorde = pontosInfinito > save.estatisticas.melhorInfinito;
+    if (recorde) { save.estatisticas.melhorInfinito = pontosInfinito; Save.save(save); }
+    Audio3.derrota();
+    $('fim-titulo').textContent = motivo === 'tempo'
+      ? 'O sol nasceu na Noite Infinita...'
+      : 'Os Comedores te pegaram 3 vezes...';
+    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida`
+      + (recorde ? ' — NOVO RECORDE! 🌙' : ` · recorde: ${save.estatisticas.melhorInfinito} ⭐`);
+    $('btn-fim-acao').textContent = '🌙 DE NOVO';
+    $('btn-fim-menu').style.display = 'block';
+    mostrar('tela-fim-noite');
+  }
+
   function acaoFimNoite() {
+    // fim de corrida infinita: o botão de ação recomeça a corrida
+    if (fimInfinito) { iniciarInfinito(); return; }
     if (save.noite > 4) {
       $('fim-jogo-detalhe').textContent = `Você completou as 4 noites! Total: ${save.estrelasTotal} ★ e ${save.moedas} ⭐ no bolso.`;
       $('hud').style.display = 'none';
+      $('btn-fim-jogo-infinito').style.display = save.infinitoDesbloqueado ? 'block' : 'none';
       mostrar('tela-fim-jogo');
     } else if (pedidosRestantes > 0 && tempoRestante <= 0) {
       novaNoite(noiteAtual);
@@ -1156,6 +1268,7 @@
   }
 
   // Um Comedor te pegou: rouba um sonho da mochila e zera o combo da noite.
+  // Na Noite Infinita, também tira 1 ❤; sem vidas, a corrida acaba.
   function aplicarRoubo(c) {
     const pos = c.grupo.position;
     invulneravelAte = performance.now() + 2500;
@@ -1165,17 +1278,22 @@
     comboAtual = 0;
     save.estatisticas.roubos++;
     Save.save(save);
+    if (modoInfinito) vidasInfinito--;
+    const textoVidas = modoInfinito
+      ? (vidasInfinito > 0 ? ` Restam ${vidasInfinito} ❤!` : ' Sem ❤!')
+      : '';
     if (mochila.length) {
       const roubado = mochila.pop();
       Audio3.roubo();
-      msg(`Um Comedor roubou o sonho "${SONHOS.find(s => s.id === roubado).nome}"!${tinhaCombo ? ' Combo perdido!' : ''} Volte à Agência.`, 2800);
+      msg(`Um Comedor roubou o sonho "${SONHOS.find(s => s.id === roubado).nome}"!${tinhaCombo ? ' Combo perdido!' : ''}${textoVidas} Volte à Agência.`, 2800);
     } else {
-      msg('Um Comedor te alcançou, mas a mochila estava vazia!' + (tinhaCombo ? ' Combo perdido!' : ''), 2400);
+      msg('Um Comedor te alcançou, mas a mochila estava vazia!' + (tinhaCombo ? ' Combo perdido!' : '') + textoVidas, 2400);
     }
     // empurrão para dar chance de fuga
     const fuga = player.position.clone().sub(pos).normalize().multiplyScalar(6);
     player.position.add(fuga);
     atualizarHUD();
+    if (modoInfinito && vidasInfinito <= 0) fimDaNoiteInfinito('roubo');
   }
 
   // ================= LOOP PRINCIPAL =================
@@ -1214,7 +1332,8 @@
     if (setaGuia && !jogando) setaGuia.visible = false;
     if (jogando && player && !pausado) {
       tempoRestante -= dt;
-      if (tempoRestante <= 0) { tempoRestante = 0; fimDaNoite(false); }
+      // o sol nasceu: na noite normal, a noite falha; na Infinita, a corrida acaba
+      if (tempoRestante <= 0) { tempoRestante = 0; if (modoInfinito) fimDaNoiteInfinito('tempo'); else fimDaNoite(false); }
 
       // --- entrada ---
       let ix = (teclas.ArrowRight || teclas.KeyD ? 1 : 0) - (teclas.ArrowLeft || teclas.KeyA ? 1 : 0) + joy.dx;
@@ -1367,7 +1486,8 @@
     $('btn-foto').addEventListener('click', entrarModoFoto);
     $('gl').addEventListener('click', () => { if (modoFoto) sairModoFoto(); });
     $('btn-pausa-continuar').onclick = () => { tocarSom('clique'); retomar(); };
-    $('btn-reiniciar-noite').onclick = () => { tocarSom('clique'); novaNoite(save.noite); };
+    // reiniciar: na Noite Infinita recomeça a corrida (novaNoite(5) não existe — o jogo só tem 4 noites)
+    $('btn-reiniciar-noite').onclick = () => { tocarSom('clique'); if (modoInfinito) iniciarInfinito(); else novaNoite(save.noite); };
     $('btn-pausa-menu').onclick = () => { tocarSom('clique'); voltarMenu(); };
     $('btn-entregar').addEventListener('click', tentarEntregar);
     $('btn-po').addEventListener('click', usarPo);
@@ -1403,6 +1523,11 @@
     const comecar = n => { Audio3.iniciar(save.config); novaNoite(n); };
     $('btn-jogar').addEventListener('click', () => comecar(1));
     $('btn-continuar').addEventListener('click', () => comecar(Math.min(save.noite, 4)));
+    // Noite Infinita: entra direto na corrida (só aparece no menu quando desbloqueada)
+    $('btn-infinito').addEventListener('click', () => { tocarSom('clique'); Audio3.iniciar(save.config); iniciarInfinito(); });
+    $('btn-fim-jogo-infinito').addEventListener('click', () => { tocarSom('clique'); iniciarInfinito(); });
+    // fim de corrida infinita: volta ao menu
+    $('btn-fim-menu').addEventListener('click', () => { tocarSom('clique'); voltarMenu(); });
     // tela de estatísticas: preenche com o save e mostra (12 = 4 noites x 3 estrelas)
     $('btn-estatisticas').addEventListener('click', () => { tocarSom('clique'); mostrarEstatisticas(); });
     $('btn-estatisticas-voltar').addEventListener('click', () => mostrar('tela-inicial'));
@@ -1414,6 +1539,7 @@
       $('estat-noites').textContent = e.noites;
       $('estat-dourados').textContent = e.dourados;
       $('estat-roubos').textContent = e.roubos;
+      $('estat-infinito').textContent = e.melhorInfinito + ' ⭐';
       mostrar('tela-estatisticas');
     }
     $('btn-apagar').addEventListener('click', () => { save = Save.apagar(); atualizarMenu(); msg('Save apagado. Começando do zero!'); });
@@ -1422,10 +1548,15 @@
     function atualizarMenu() {
       const tem = save.noite > 1 || save.moedas > 0 || save.estrelasTotal > 0;
       $('btn-continuar').style.display = (tem && save.noite <= 4) ? 'block' : 'none';
+      // a Noite Infinita só aparece no menu depois de completar as 4 noites
+      $('btn-infinito').style.display = save.infinitoDesbloqueado ? 'block' : 'none';
       $('menu-status').textContent = save.noite > 4
         ? 'Você já completou o jogo! Pode jogar de novo.'
         : tem ? `Progresso: Noite ${save.noite} · ${save.moedas} ⭐ · ${save.estrelasTotal} ★`
         : 'Novo jogo — 4 noites te esperam';
+      if (save.infinitoDesbloqueado) {
+        $('menu-status').textContent += ` · 🌙 melhor infinita: ${save.estatisticas.melhorInfinito} ⭐`;
+      }
     }
     atualizarMenu();
     loop();
