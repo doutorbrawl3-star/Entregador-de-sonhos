@@ -20,6 +20,12 @@ const NOITES = [
   { entregas: 8, tempo: 140, comedores: 3, velComedor: 88, chuva: 0.5, vento: 6, ventoDir: Math.PI / 2 },
 ];
 
+// Sonho dourado raro: um pedido por noite pode nascer dourado — vale o
+// triplo de moedas e brilha no bairro. chance = probabilidade por noite
+// (só vale se houver 2+ pedidos, e o tipo dourado aparece uma só vez
+// na noite, para não se confundir com o tipo repetido da Noite 4).
+const DOURADO = { chance: 0.5, multiplicador: 3, cor: '#ffd700' };
+
 // custos por nível: índice 0 = preço do Nv2, índice 1 = preço do Nv3
 const LOJA = {
   mochila: {
