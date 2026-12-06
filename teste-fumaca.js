@@ -1677,5 +1677,96 @@ if (teste) {
   rodarFrames(3);
 }
 
+// ---------- Noite de Lua Cheia: Noite 4 e ondas múltiplas de 4 ----------
+ok(!!LUA_CHEIA, 'config LUA_CHEIA existe em sonhos.js');
+ok(!!LUA_CHEIA && LUA_CHEIA.bonus === 1.5, `LUA_CHEIA: bonus=${LUA_CHEIA && LUA_CHEIA.bonus} (esperado 1.5, entregas +50%)`);
+ok(!!LUA_CHEIA && LUA_CHEIA.velComedor === 1.1, `LUA_CHEIA: velComedor=${LUA_CHEIA && LUA_CHEIA.velComedor} (esperado 1.1, Comedores 10% mais rápidos)`);
+ok(!!LUA_CHEIA && LUA_CHEIA.aCadaOnda === 4, `LUA_CHEIA: aCadaOnda=${LUA_CHEIA && LUA_CHEIA.aCadaOnda} (esperado 4)`);
+ok(!!LUA_CHEIA && LUA_CHEIA.escalaLua === 1.6, `LUA_CHEIA: escalaLua=${LUA_CHEIA && LUA_CHEIA.escalaLua} (esperado 1.6)`);
+ok(!!LUA_CHEIA && LUA_CHEIA.luzLua === 1.25, `LUA_CHEIA: luzLua=${LUA_CHEIA && LUA_CHEIA.luzLua} (esperado 1.25)`);
+ok(Save.padrao().estatisticas.luasCheias === 0, `save padrão: luas cheias zeradas (luasCheias=${Save.padrao().estatisticas.luasCheias})`);
+if (teste) {
+  teste.zerarEstatisticas();
+  // Noite 2 (1 Comedor, sem lua cheia): linha de base da velocidade
+  teste.novaNoite(2);
+  rodarFrames(5);
+  const lua2 = teste.estadoLuaCheia();
+  ok(!!lua2 && !lua2.ativa, `Noite 2: sem lua cheia (ativa=${lua2 && lua2.ativa})`);
+  ok(!!lua2 && lua2.escalaLua === 1, `Noite 2: lua tamanho normal (escalaLua=${lua2 && lua2.escalaLua})`);
+  ok(!!lua2 && Math.abs(lua2.luzLua - 0.6) < 0.001, `Noite 2: luz da lua fraca com chuva (luzLua=${lua2 && lua2.luzLua}, esperado 0.6 — a chuva enfraquece a lua)`);
+  ok(!!lua2 && lua2.hud === 'none', `Noite 2: chip 🌕 escondido (display=${lua2 && lua2.hud})`);
+  ok(!!lua2 && Math.abs(lua2.velPerseguicao - 10.6) < 0.01, `Noite 2: velocidade de perseguição normal (velPerseguicao=${lua2 && lua2.velPerseguicao}, esperado 10.6)`);
+  // o Comedor persegue o jogador: mede o deslocamento horizontal em 20 frames
+  const medirPerseguicao = () => {
+    teste.moverComedorPerto(15);
+    rodarFrames(2);
+    const a = teste.estadoNuvens().comedores[0];
+    rodarFrames(20);
+    const b = teste.estadoNuvens().comedores[0];
+    return Math.hypot(b.x - a.x, b.z - a.z);
+  };
+  const dNormal = medirPerseguicao();
+  ok(dNormal > 3, `Comedor persegue na noite normal (deslocamento=${dNormal.toFixed(2)}u em 20 frames)`);
+  // Noite 4: lua cheia — a mensagem de abertura avisa na hora (antes
+  // dos frames, porque o recarregamento da mochila reescreve o balão)
+  teste.novaNoite(4);
+  ok(String(teste.estadoLuaCheia().msg).includes('Lua Cheia'),
+    `abertura da Noite 4 avisa a lua cheia (msg=${teste.estadoLuaCheia().msg})`);
+  rodarFrames(5);
+  const lua4 = teste.estadoLuaCheia();
+  ok(!!lua4 && lua4.ativa, `Noite 4: lua cheia ativa (ativa=${lua4 && lua4.ativa})`);
+  ok(!!lua4 && lua4.escalaLua === 1.6, `Noite 4: lua maior no céu (escalaLua=${lua4 && lua4.escalaLua}, esperado 1.6)`);
+  ok(!!lua4 && Math.abs(lua4.luzLua - 0.75) < 0.001, `Noite 4: luz da lua mais forte mesmo com chuva (luzLua=${lua4 && lua4.luzLua}, esperado 0.75 = 0.6 x 1.25)`);
+  ok(!!lua4 && lua4.ceu === '#141c48', `Noite 4: céu mais claro (ceu=${lua4 && lua4.ceu}, esperado #141c48)`);
+  ok(!!lua4 && lua4.hud === 'inline', `Noite 4: chip 🌕 visível no HUD (display=${lua4 && lua4.hud})`);
+  ok(!!lua4 && Math.abs(lua4.velPerseguicao - 11.66) < 0.01, `Noite 4: perseguição 10% mais rápida (velPerseguicao=${lua4 && lua4.velPerseguicao}, esperado 11.66)`);
+  ok(!!lua4 && Math.abs(lua4.velPatrulha - 6.05) < 0.01, `Noite 4: patrulha 10% mais rápida (velPatrulha=${lua4 && lua4.velPatrulha}, esperado 6.05)`);
+  ok(!!teste.estadoNoite().luaCheia, `estadoNoite marca luaCheia na Noite 4 (luaCheia=${teste.estadoNoite().luaCheia})`);
+  // o Comedor cobre mais chão na lua cheia (mesmos 20 frames, mesma distância inicial)
+  const dLua = medirPerseguicao();
+  ok(dLua > dNormal * 1.05, `Comedor mais rápido na lua cheia (deslocamento=${dLua.toFixed(2)}u vs ${dNormal.toFixed(2)}u normal, esperado +5% ou mais)`);
+  // entrega na lua cheia vale 50% a mais (15 na 1ª metade da noite x1.5 = 22.5 -> 23)
+  teste.limparDourado();
+  teste.limparRelampago();
+  const entLua = teste.entregarPrimeira();
+  ok(!!entLua && entLua.ganho === 23, `entrega na lua cheia vale +50% (ganho=${entLua && entLua.ganho}, esperado 23)`);
+  // completar a Noite 4: resumo marca a lua cheia e a estatística conta 1
+  for (let k = 0; k < 7; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  ok(String(elementos['fim-detalhe'].textContent).includes('Lua Cheia'),
+    `resumo do fim de noite marca a lua cheia (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
+  ok(teste.estadoEstatisticas().luasCheias === 1,
+    `estatísticas: 1 noite de lua cheia (luasCheias=${teste.estadoEstatisticas().luasCheias})`);
+  elementos['btn-estatisticas'].click();
+  ok(String(elementos['estat-luas'].textContent) === '1',
+    `estat-luas: ${elementos['estat-luas'].textContent} (esperado 1)`);
+  elementos['btn-estatisticas-voltar'].click();
+  // Noite Infinita: onda 1 sem lua cheia, onda 4 com lua cheia
+  teste.iniciarInfinito();
+  rodarFrames(5);
+  ok(!teste.estadoLuaCheia().ativa, `onda 1 da Infinita: sem lua cheia (ativa=${teste.estadoLuaCheia().ativa})`);
+  ok(teste.irParaOndaInfinita(4), 'irParaOndaInfinita(4) pula para a onda 4');
+  rodarFrames(5);
+  const luaO4 = teste.estadoLuaCheia();
+  ok(!!luaO4 && luaO4.ativa, `onda 4 da Infinita: lua cheia (ativa=${luaO4 && luaO4.ativa})`);
+  ok(!!luaO4 && luaO4.escalaLua === 1.6, `onda 4: lua maior no céu (escalaLua=${luaO4 && luaO4.escalaLua})`);
+  ok(!!luaO4 && luaO4.hud === 'inline', `onda 4: chip 🌕 visível no HUD (display=${luaO4 && luaO4.hud})`);
+  // completar a onda 4 conta mais uma lua cheia nas estatísticas
+  for (let k = 0; k < 8; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  ok(teste.estadoEstatisticas().luasCheias === 2,
+    `onda 4 completa: 2 luas cheias no total (luasCheias=${teste.estadoEstatisticas().luasCheias})`);
+  // fim da corrida e volta ao menu: a lua volta ao normal
+  teste.forcarTempo(0.05);
+  rodarFrames(5);
+  teste.voltarMenu();
+  rodarFrames(3);
+  const luaMenu = teste.estadoLuaCheia();
+  ok(!!luaMenu && !luaMenu.ativa, `menu: sem lua cheia (ativa=${luaMenu && luaMenu.ativa})`);
+  ok(!!luaMenu && luaMenu.escalaLua === 1, `menu: lua volta ao tamanho normal (escalaLua=${luaMenu && luaMenu.escalaLua})`);
+  ok(!!luaMenu && Math.abs(luaMenu.luzLua - 0.85) < 0.001, `menu: luz da lua volta ao normal (luzLua=${luaMenu && luaMenu.luzLua})`);
+  ok(!!luaMenu && luaMenu.hud === 'none', `menu: chip 🌕 escondido (display=${luaMenu && luaMenu.hud})`);
+  teste.novaNoite(1);
+  rodarFrames(3);
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
