@@ -92,6 +92,17 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
    na prática; some sozinha quando o gesto é cumprido (nunca trava a tela) */
 #dica-voo { position: absolute; top: 108px; left: 50%; transform: translateX(-50%); background: rgba(5,10,25,.8); color: #ffe27a; padding: 8px 16px; border-radius: 18px; font-size: 14px; font-weight: 800; pointer-events: none; text-align: center; max-width: 92%; z-index: 5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* Guia de primeira vez: explica um sistema na hora em que ele aparece
+   (turbo, Comedor) — fica logo abaixo da dica de voo, em azul, e some
+   sozinha em 7s; nunca repete (o save guarda o que já foi explicado) */
+#dica-guia { position: absolute; top: 140px; left: 50%; transform: translateX(-50%); background: rgba(5,10,25,.8); color: #9fd8ff; padding: 8px 16px; border-radius: 18px; font-size: 14px; font-weight: 800; pointer-events: none; text-align: center; max-width: 92%; z-index: 5; }
+
+/* Introdução: a abertura narrativa — os passos do que fazer em cada
+   noite aparecem como cartões, para o jogador novo não ficar perdido */
+#intro-historia p { margin: 6px 0; }
+#intro-passos { width: min(460px, 94%); }
+.intro-passo { background: rgba(255,255,255,.08); border: 1px solid rgba(255,226,122,.35); border-radius: 12px; padding: 9px 13px; margin: 7px 0; font-weight: 700; text-align: left; line-height: 1.4; }
+
 /* Paisagem (jogar deitado): a tela é baixa — controles e HUD encolhem
    para não comer a visão do bairro; o minimapa fica menor e mais alto */
 @media (orientation: landscape) and (max-height: 500px) {
@@ -106,6 +117,7 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
   .hud-linha { font-size: 13px; gap: 10px; }
   #dica-entregar { bottom: 150px; }
   #dica-voo { font-size: 13px; }
+  #dica-guia { font-size: 13px; top: 136px; }
 }
 
 .estat-lista { display: flex; flex-direction: column; gap: 10px; width: min(420px, 92%); }
@@ -162,6 +174,7 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
   <div id="msg"></div>
   <div id="dica-entregar" style="display:none">ENTREGAR</div>
   <div id="dica-voo" style="display:none"></div>
+  <div id="dica-guia" style="display:none"></div>
   <div id="dica-foto" style="display:none">📷 Modo foto — toque na tela para sair</div>
 
   <div id="controles" style="display:none">
@@ -178,7 +191,7 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
   <div id="tela-inicial" class="tela">
     <h1>🌙 Entregador de Sonhos <span class="tresd">3D</span></h1>
     <p class="sub">Voe pelo bairro 3D, carregue sonhos na <b>Agência</b> e entregue o sonho certo em cada casa antes do amanhecer. Fuja dos <b>Comedores de Pesadelos</b>! 🌠 Estrelas cadentes cruzam o céu de tempos em tempos — voe até elas e ganhe +10 ⭐!</p>
-    <p class="sub menor">📱 Celular: joystick voa · ▲▼ sobe/desce · ENTREGAR entrega<br>🛫 Primeira vez? A Noite 1 ensina a pilotar com dicas na tela!<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>🗺️ Minimapa no canto superior direito mostra as casas com pedidos, a Agência e você!<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!<br>✨ Fragmentos de sonho brilham no céu — voe até eles para ganhar +1 ⭐ cada! O 🧲 Ímã de Sonhos na loja atrai os fragmentos de longe!<br>🌬️ Correntes de sonho douradas sobem no céu — voe dentro delas para subir rápido, recarregar o turbo e ganhar +2 ⭐!<br>💍 Anéis de sonho dourados flutuam no céu — atravesse um para ganhar +2 ⭐ e encher o turbo! Em cadeia, valem mais!<br>🔥 Pirilampo, seu vaga-lume, voa com você e avisa quando um Comedor se aproxima!<br>☁️ Nuvens de névoa escondem você — entre numa nuvem e os Comedores perdem seu rastro!<br>🌕 A Noite 4 é noite de Lua Cheia: entregas valem 50% a mais — mas os Comedores voam mais rápido! Na Noite Infinita, a Lua Cheia volta a cada 4 ondas!</p>
+    <p class="sub menor">📱 Celular: joystick voa · ▲▼ sobe/desce · ENTREGAR entrega<br>🛫 Primeira vez? A história te apresenta e a Noite 1 ensina tudo passo a passo!<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>🗺️ Minimapa no canto superior direito mostra as casas com pedidos, a Agência e você!<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!<br>✨ Fragmentos de sonho brilham no céu — voe até eles para ganhar +1 ⭐ cada! O 🧲 Ímã de Sonhos na loja atrai os fragmentos de longe!<br>🌬️ Correntes de sonho douradas sobem no céu — voe dentro delas para subir rápido, recarregar o turbo e ganhar +2 ⭐!<br>💍 Anéis de sonho dourados flutuam no céu — atravesse um para ganhar +2 ⭐ e encher o turbo! Em cadeia, valem mais!<br>🔥 Pirilampo, seu vaga-lume, voa com você e avisa quando um Comedor se aproxima!<br>☁️ Nuvens de névoa escondem você — entre numa nuvem e os Comedores perdem seu rastro!<br>🌕 A Noite 4 é noite de Lua Cheia: entregas valem 50% a mais — mas os Comedores voam mais rápido! Na Noite Infinita, a Lua Cheia volta a cada 4 ondas!</p>
     <button id="btn-jogar" class="btn-grande">▶ JOGAR</button>
     <button id="btn-continuar" class="btn-grande secundario" style="display:none">CONTINUAR</button>
     <button id="btn-infinito" class="btn-grande secundario" style="display:none">🌙 NOITE INFINITA</button>
@@ -187,7 +200,19 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
     <div id="menu-status" class="sub menor"></div>
     <div id="desafio-dia" class="desafio-card" style="display:none"></div>
     <div id="album-menu" class="album-card" style="display:none"></div>
+    <button id="btn-historia" class="btn-link">📖 A história</button>
     <button id="btn-apagar" class="btn-link">apagar save</button>
+  </div>
+
+  <!-- Introdução: abertura narrativa para o jogador novo — conta que
+       você é um entregador de sonhos da Agência e resume o que fazer em
+       cada noite; o texto vem de INTRO (js/sonhos.js) -->
+  <div id="tela-intro" class="tela" style="display:none">
+    <h1 id="intro-titulo">🌙 Você é o Entregador de Sonhos</h1>
+    <div id="intro-historia" class="sub"></div>
+    <div id="intro-passos"></div>
+    <button id="btn-intro-comecar" class="btn-grande">🌙 COMEÇAR A PRIMEIRA NOITE</button>
+    <button id="btn-intro-voltar" class="btn-grande secundario" style="display:none">VOLTAR AO MENU</button>
   </div>
 
   <div id="tela-estatisticas" class="tela" style="display:none">
@@ -607,12 +632,46 @@ const VOO = {
 // prática, sem pausar o jogo e sem bloquear nada. Cada passo some quando
 // o jogador cumpre o gesto (ou depois de alguns segundos, para nunca
 // travar a tela). passo = texto da dica · condicao = o que faz avançar.
+// O passo da Agência (2) ensina o coração do jogo — carregar sonhos
+// antes de entregar — e a seta-guia já aponta para lá quando a mochila
+// está vazia, então o jogador novo não precisa adivinhar para onde ir.
+// minSeg = tempo mínimo de leitura do passo: a mochila já nasce carregada
+// (o jogador começa ao lado da Agência), então sem ele o passo 2 piscaria
+// sem ser lido — com 3s o jogador lê, entende e só então avança.
 const TUTORIAL_VOO = [
   { texto: '🕹️ Empurre o joystick para voar', maxSeg: 9 },
   { texto: '▲ Segure ▲ para subir · ▼ para descer', maxSeg: 9 },
+  { texto: '🏢 Voe até a AGÊNCIA roxa e pouse nela para carregar sonhos', maxSeg: 20, minSeg: 3 },
   { texto: '➡️ Siga a seta dourada até a casa do pedido', maxSeg: 10 },
   { texto: '🟢 Perto da janela, toque em ENTREGAR', maxSeg: 999 },
 ];
+
+// Introdução e tutorial guiado: a abertura conta quem você é e o que
+// fazer, e as dicas de sistema aparecem na hora em que cada coisa surge
+// pela primeira vez — nunca antes (não adianta explicar o Pó antes de
+// existir Comedor no céu, e a Noite 1 nem tem Comedores).
+// INTRO.historia = os parágrafos da abertura · INTRO.passos = o resumo
+// do que fazer em cada noite · GUIAS[id] = a dica de primeira vez
+// daquele sistema (turbo = ao usar o turbo pela 1ª vez; comedor = ao
+// ser perseguido pela 1ª vez).
+const INTRO = {
+  titulo: '🌙 Você é o Entregador de Sonhos',
+  historia: [
+    'Enquanto a cidade dorme, a Agência Noturna confia a você a tarefa mais bonita da noite: levar o sonho certo para cada pessoa adormecida.',
+    'Voe de janela em janela com sua mochila cheia de sonhos — e cuidado: os Comedores de Pesadelo rondam o céu para roubar os sonhos que você carrega.',
+  ],
+  passos: [
+    '1 · Pouse na AGÊNCIA roxa para carregar sonhos na mochila',
+    '2 · Siga a seta dourada até a casa do pedido',
+    '3 · Perto da janela, toque em ENTREGAR — antes do amanhecer!',
+  ],
+  botao: '🌙 COMEÇAR A PRIMEIRA NOITE',
+};
+
+const GUIAS = {
+  turbo: { texto: '⚡ Turbo! Você voa mais rápido, mas gasta a barra amarela — ela recarrega sozinha!', duracaoMs: 7000 },
+  comedor: { texto: '😱 Um Comedor de Pesadelo te viu! Fuja — ou toque em PÓ para fazê-lo dormir!', duracaoMs: 7000 },
+};
 
 // ===== save =====
 // save.js — save no aparelho (localStorage) ou no estado do widget (quando embutido no chat)
@@ -636,6 +695,9 @@ const Save = (() => {
     // recompensa de completar os 7 já foi paga (uma só vez)
     album: { tipos: [], recompensa: false },
     config: { musica: true, sons: true, sombras: true, minimapa: true, vagalume: true },
+    // Introdução e tutorial guiado: o que já foi explicado ao jogador
+    // (intro = abertura vista; turbo/comedor = dicas de primeira vez)
+    guias: { intro: false, turbo: false, comedor: false },
   });
 
   function mesclar(base, salvo) {
@@ -674,6 +736,14 @@ const Save = (() => {
     if (typeof out.config.minimapa !== 'boolean') out.config.minimapa = true;
     // saves antigos não têm a opção do vaga-lume: começa ligado
     if (typeof out.config.vagalume !== 'boolean') out.config.vagalume = true;
+    // saves antigos não têm as guias do tutorial: nada foi explicado ainda
+    if (!out.guias || typeof out.guias !== 'object') {
+      out.guias = { intro: false, turbo: false, comedor: false };
+    } else {
+      if (typeof out.guias.intro !== 'boolean') out.guias.intro = false;
+      if (typeof out.guias.turbo !== 'boolean') out.guias.turbo = false;
+      if (typeof out.guias.comedor !== 'boolean') out.guias.comedor = false;
+    }
     return out;
   }
 
@@ -1395,9 +1465,40 @@ document.addEventListener('DOMContentLoaded', () => {
     let cumpriu = false;
     if (passo === 0) cumpriu = Math.hypot(player.position.x - tutorial.x0, player.position.z - tutorial.z0) > 6;
     else if (passo === 1) cumpriu = Math.abs(player.position.y - tutorial.y0) > 2;
-    else if (passo === 2) cumpriu = casas3d.some(c => c.pedido && !c.entregue && perto(c.janelaPos.x, c.janelaPos.y, c.janelaPos.z, 20));
-    else if (passo === 3) cumpriu = entregasFeitas > 0;
-    if (cumpriu || tutorial.tPasso > TUTORIAL_VOO[passo].maxSeg) avancarTutorial();
+    // passo 2 = a Agência: o coração do jogo é carregar sonhos antes de
+    // entregar — a mochila cheia (qualquer sonho) faz o passo avançar
+    else if (passo === 2) cumpriu = mochila.length > 0;
+    else if (passo === 3) cumpriu = casas3d.some(c => c.pedido && !c.entregue && perto(c.janelaPos.x, c.janelaPos.y, c.janelaPos.z, 20));
+    else if (passo === 4) cumpriu = entregasFeitas > 0;
+    // minSeg = tempo mínimo de leitura: o passo da Agência já nasce
+    // cumprido (a mochila carrega sozinha ao nascer na Agência), então
+    // sem ele a dica piscaria e o jogador não leria nada
+    const minSeg = TUTORIAL_VOO[passo].minSeg || 0;
+    if ((cumpriu && tutorial.tPasso > minSeg) || tutorial.tPasso > TUTORIAL_VOO[passo].maxSeg) avancarTutorial();
+  }
+
+  // ================= GUIAS DE PRIMEIRA VEZ =================
+  // Dicas de sistema que aparecem na hora em que cada coisa surge pela
+  // primeira vez (e só uma vez): o turbo quando o jogador usa o turbo,
+  // o Comedor quando um Comedor começa a perseguir. O save guarda o que
+  // já foi explicado, para a dica nunca repetir. Some sozinha em 7s e
+  // nunca aparece no modo foto, no menu nem no fim da noite.
+  let guiaAtiva = null;
+  function mostrarGuia(id) {
+    if (!GUIAS[id] || !save.guias || save.guias[id]) return false;
+    save.guias[id] = true; Save.save(save);
+    guiaAtiva = id;
+    const el = $('dica-guia');
+    el.textContent = GUIAS[id].texto;
+    el.style.display = 'block';
+    clearTimeout(mostrarGuia._t);
+    mostrarGuia._t = setTimeout(() => esconderGuia(), GUIAS[id].duracaoMs);
+    return true;
+  }
+  function esconderGuia() {
+    guiaAtiva = null;
+    clearTimeout(mostrarGuia._t);
+    $('dica-guia').style.display = 'none';
   }
 
   function textoSprite(texto, corFundo = '#6a4fd0', tamanho = 44) {
@@ -2084,6 +2185,28 @@ document.addEventListener('DOMContentLoaded', () => {
       noitesCompletas: save.estatisticas.noites,
     }),
     forcarTutorial: () => { iniciarTutorial(); return tutorial.ativo; },
+    // Introdução e tutorial guiado: estado das guias e da intro, abrir
+    // a intro num modo, redefinir as guias e voltar a ser jogador novo
+    // (só para o teste)
+    estadoGuias: () => ({
+      guias: save.guias ? { intro: save.guias.intro, turbo: save.guias.turbo, comedor: save.guias.comedor } : null,
+      guiaAtiva,
+      texto: document.getElementById('dica-guia').textContent,
+      visivel: document.getElementById('dica-guia').style.display,
+    }),
+    estadoIntro: () => ({
+      visivel: document.getElementById('tela-intro').style.display,
+      menu: document.getElementById('tela-inicial').style.display,
+      titulo: document.getElementById('intro-titulo').textContent,
+      comecar: document.getElementById('btn-intro-comecar').style.display,
+      voltar: document.getElementById('btn-intro-voltar').style.display,
+      jogadorNovo: ehJogadorNovo(),
+    }),
+    mostrarIntro: modo => { mostrarIntro(modo); return document.getElementById('tela-intro').style.display; },
+    redefinirGuias: () => { save.guias = { intro: false, turbo: false, comedor: false }; Save.save(save); esconderGuia(); return true; },
+    redefinirJogadorNovo: () => { save.estatisticas.noites = 0; save.noite = 1; save.guias = { intro: false, turbo: false, comedor: false }; Save.save(save); esconderGuia(); return true; },
+    esconderGuia: () => { esconderGuia(); return true; },
+    posAgencia: () => agenciaPos ? { x: agenciaPos.x, y: agenciaPos.y, z: agenciaPos.z } : null,
     zonaMorta: (dx, dy) => aplicarZonaMorta(dx, dy),
     definirJoy: (dx, dy) => { joy.dx = dx; joy.dy = dy; return true; },
     segurarTecla: code => { teclas[code] = true; return true; },
@@ -3478,12 +3601,32 @@ document.addEventListener('DOMContentLoaded', () => {
   // ================= TELAS / HUD =================
   const $ = id => document.getElementById(id);
   function mostrar(id) {
-    ['tela-inicial', 'tela-config', 'tela-estatisticas', 'tela-fim-noite', 'tela-fim-jogo', 'tela-loja', 'tela-pausa'].forEach(t =>
+    ['tela-inicial', 'tela-intro', 'tela-config', 'tela-estatisticas', 'tela-fim-noite', 'tela-fim-jogo', 'tela-loja', 'tela-pausa'].forEach(t =>
       $(t).style.display = t === id ? 'flex' : 'none');
   }
   function msg(texto, ms = 2400) {
     const el = $('msg'); el.textContent = texto; el.style.opacity = '1';
     clearTimeout(msg._t); msg._t = setTimeout(() => el.style.opacity = '0', ms);
+  }
+
+  // ================= INTRODUÇÃO =================
+  // Abertura narrativa: conta que você é um entregador de sonhos da
+  // Agência e resume o que fazer em cada noite. Aparece sozinha na
+  // primeira vez que um jogador novo toca em JOGAR; depois, dá para
+  // reler no menu ("📖 A história"). modo 'comecar' = o botão começa a
+  // Noite 1 (e marca a intro como vista); modo 'ler' = só leitura, o
+  // botão volta ao menu.
+  let introModo = 'comecar';
+  function ehJogadorNovo() { return save.estatisticas.noites === 0 && (!save.guias || !save.guias.intro); }
+  function mostrarIntro(modo) {
+    introModo = modo || 'comecar';
+    $('intro-titulo').textContent = INTRO.titulo;
+    $('intro-historia').innerHTML = INTRO.historia.map(p => `<p>${p}</p>`).join('');
+    $('intro-passos').innerHTML = INTRO.passos.map(p => `<div class="intro-passo">${p}</div>`).join('');
+    $('btn-intro-comecar').textContent = INTRO.botao;
+    $('btn-intro-comecar').style.display = introModo === 'comecar' ? 'block' : 'none';
+    $('btn-intro-voltar').style.display = introModo === 'ler' ? 'block' : 'none';
+    mostrar('tela-intro');
   }
   // Números flutuantes "+N ⭐": o ganho de cada entrega aparece flutuando
   // sobre a janela da casa (ou sobre a estrela coletada) e some sozinho
@@ -4064,6 +4207,7 @@ document.addEventListener('DOMContentLoaded', () => {
     $('msg').style.display = 'none';
     $('dica-entregar').style.display = 'none';
     $('dica-voo').style.display = 'none'; // a dica de voo não aparece no print
+    $('dica-guia').style.display = 'none'; // a guia de sistema também não
     const dica = $('dica-foto');
     dica.style.display = 'block'; dica.style.opacity = '1';
     clearTimeout(entrarModoFoto._t);
@@ -4081,12 +4225,15 @@ document.addEventListener('DOMContentLoaded', () => {
     $('controles').style.display = 'block';
     // a dica de voo volta com o jogo, se o tutorial ainda estiver ativo
     if (tutorial.ativo) $('dica-voo').style.display = 'block';
+    // a guia de sistema volta também, se ainda estiver no tempo dela
+    if (guiaAtiva) $('dica-guia').style.display = 'block';
     tocarSom('clique');
   }
   function voltarMenu() {
     retomar(); jogando = false;
     modoInfinito = false; fimInfinito = false; // sair limpa o modo infinito
     esconderTutorial(); // a dica de voo não fica no menu
+    esconderGuia(); // a guia de sistema não fica no menu
     esconderEstrelaCadente(); // a estrela não fica no céu do menu
     esconderFragmentos(); // os fragmentos não ficam no céu do menu
     esconderCorrentes(); // as correntes não ficam no céu do menu
@@ -4109,6 +4256,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!jogando) return;
     jogando = false;
     esconderTutorial(); // a noite acabou: a dica de voo some junto
+    esconderGuia(); // a noite acabou: a guia de sistema some junto
     esconderEstrelaCadente(); // a noite acabou: a estrela sai do céu
     esconderFragmentos(); // a noite acabou: os fragmentos saem do céu
     esconderCorrentes(); // a noite acabou: as correntes saem do céu
@@ -4183,6 +4331,7 @@ document.addEventListener('DOMContentLoaded', () => {
     jogando = false;
     fimInfinito = true;
     esconderTutorial(); // a corrida acabou: a dica de voo some junto
+    esconderGuia(); // a corrida acabou: a guia de sistema some junto
     esconderEstrelaCadente(); // a corrida acabou: a estrela sai do céu
     esconderFragmentos(); // a corrida acabou: os fragmentos saem do céu
     esconderCorrentes(); // a corrida acabou: as correntes saem do céu
@@ -4274,6 +4423,10 @@ document.addEventListener('DOMContentLoaded', () => {
         // céu aberto: o rastro guardado não vale mais (o jogador está visível)
         c.ultimoVisto = null; c.perdeuDesde = 0;
         const perseguindo = distJogador < 20;
+        // Guia de primeira vez: o primeiro Comedor que persegue explica
+        // o perigo e o Pó do Sono na hora — nunca antes (a Noite 1 não
+        // tem Comedores, então a dica só aparece a partir da Noite 2)
+        if (perseguindo && !c.perseguindo) mostrarGuia('comedor');
         if (perseguindo && !c.perseguindo && agora - c.rugiuEm > 5000) { Audio3.rugido(); c.rugiuEm = agora; }
         c.perseguindo = perseguindo;
         if (perseguindo) { destino = player.position; velocidade = velPerseguicao; }
@@ -4424,7 +4577,12 @@ document.addEventListener('DOMContentLoaded', () => {
       // quase 3x mais rápido — a corrente é o "posto" do céu
       const correnteAtual = correnteSobJogador();
       const querTurbo = (botoesVoo.turbo || teclas.ShiftLeft || teclas.ShiftRight) && desejo.length() > 0.1;
-      if (querTurbo && stamina > 0.02) { velMax *= 1.7; stamina = Math.max(0, stamina - dt / 1.8); }
+      if (querTurbo && stamina > 0.02) {
+        velMax *= 1.7; stamina = Math.max(0, stamina - dt / 1.8);
+        // Guia de primeira vez: usar o turbo pela 1ª vez explica o que
+        // ele faz e o que ele gasta (só aparece uma vez por save)
+        mostrarGuia('turbo');
+      }
       else stamina = Math.min(1, stamina + dt / (correnteAtual ? CORRENTES.recargaTurbo : 4));
       const tf = document.getElementById('turbo-fill'); if (tf) tf.style.width = (stamina * 100) + '%';
       // Física do voo: aceleração maior (resposta imediata ao joystick)
@@ -4689,7 +4847,22 @@ document.addEventListener('DOMContentLoaded', () => {
     ligarControles();
     ligarConfig();
     const comecar = n => { Audio3.iniciar(save.config); novaNoite(n); };
-    $('btn-jogar').addEventListener('click', () => comecar(1));
+    // Jogador novo (nenhuma noite completa e intro não vista): JOGAR
+    // mostra a abertura narrativa antes da primeira noite — depois disso,
+    // JOGAR vai direto para a noite, como sempre
+    $('btn-jogar').addEventListener('click', () => {
+      if (ehJogadorNovo()) { tocarSom('clique'); mostrarIntro('comecar'); }
+      else comecar(1);
+    });
+    // "📖 A história" no menu reabre a abertura só para ler
+    $('btn-historia').addEventListener('click', () => { tocarSom('clique'); mostrarIntro('ler'); });
+    // Começar a primeira noite marca a intro como vista (não repete)
+    $('btn-intro-comecar').addEventListener('click', () => {
+      tocarSom('clique');
+      if (save.guias) { save.guias.intro = true; Save.save(save); }
+      comecar(1);
+    });
+    $('btn-intro-voltar').addEventListener('click', () => { tocarSom('clique'); mostrar('tela-inicial'); });
     $('btn-continuar').addEventListener('click', () => comecar(Math.min(save.noite, 4)));
     // Noite Infinita: entra direto na corrida (só aparece no menu quando desbloqueada)
     $('btn-infinito').addEventListener('click', () => { tocarSom('clique'); Audio3.iniciar(save.config); iniciarInfinito(); });
