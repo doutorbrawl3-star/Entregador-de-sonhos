@@ -64,6 +64,14 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
 #dica-foto { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); left: 50%; transform: translateX(-50%); background: rgba(5,10,25,.65); color: #dce6f0; padding: 7px 14px; border-radius: 16px; font-size: 13px; font-weight: 700; pointer-events: none; text-align: center; max-width: 90%; z-index: 5; transition: opacity .6s; white-space: nowrap; }
 
 .estat-lista { display: flex; flex-direction: column; gap: 10px; width: min(420px, 92%); }
+
+/* Desafio Diário: cartão no menu com o desafio de hoje e o progresso */
+.desafio-card { background: #141d38; border: 1px solid #2c3a63; border-radius: 14px; padding: 12px 16px; width: min(420px, 92%); text-align: left; }
+.desafio-titulo { font-weight: 800; font-size: 13px; color: #ffd34a; letter-spacing: .5px; }
+.desafio-texto { font-size: 15px; font-weight: 700; margin-top: 4px; }
+.desafio-barra { height: 8px; background: rgba(255,255,255,.15); border-radius: 6px; margin-top: 8px; overflow: hidden; }
+.desafio-preenchimento { height: 100%; background: linear-gradient(90deg, #4fd1ff, #ffe27a); border-radius: 6px; }
+.desafio-recompensa { font-size: 12.5px; color: #8fa3c0; margin-top: 6px; }
 .estat-linha { display: flex; justify-content: space-between; align-items: center; background: #141d38; border: 1px solid #2c3a63; border-radius: 12px; padding: 12px 16px; font-size: 16px; }
 .estat-linha b { color: #ffd34a; }
 
@@ -114,6 +122,7 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
     <button id="btn-estatisticas" class="btn-grande secundario">📊 ESTATÍSTICAS</button>
     <button id="btn-config" class="btn-grande secundario">⚙ CONFIGURAÇÕES</button>
     <div id="menu-status" class="sub menor"></div>
+    <div id="desafio-dia" class="desafio-card" style="display:none"></div>
     <button id="btn-apagar" class="btn-link">apagar save</button>
   </div>
 
@@ -258,6 +267,8 @@ const Save = (() => {
     estrelasTotal: 0,
     // estatísticas da tela de estatísticas do menu (zeram com "apagar save")
     estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0 },
+    // desafio diário: null até o primeiro acesso sortear o de hoje
+    desafio: null,
     config: { musica: true, sons: true, sombras: true },
   });
 
@@ -268,6 +279,8 @@ const Save = (() => {
     out.estatisticas = Object.assign({ entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0 }, (salvo && salvo.estatisticas) || {});
     // saves antigos não têm o desbloqueio da Noite Infinita: começa bloqueada
     if (typeof out.infinitoDesbloqueado !== 'boolean') out.infinitoDesbloqueado = false;
+    // saves antigos não têm o desafio diário: começa sem desafio (o primeiro acesso sorteia o de hoje)
+    if (!out.desafio || typeof out.desafio !== 'object') out.desafio = null;
     out.config = Object.assign({ musica: true, sons: true, sombras: true }, (salvo && salvo.config) || {});
     return out;
   }
@@ -306,6 +319,153 @@ const Save = (() => {
   }
 
   return { load, save, apagar, padrao };
+})();
+
+// ===== desafio =====
+// desafio.js — Desafio Diário: todo dia um desafio diferente, sorteado pela data.
+// Um desafio por dia, sempre o mesmo durante o dia todo e outro no dia
+// seguinte. Concluir dá +25 ⭐ e conta na sequência de dias (sem punição
+// por faltar um dia: a sequência só recomeça, nada é perdido).
+// Ideia da pesquisa de LiveOps: desafios diários rotativos dão um motivo
+// para voltar todo dia sem mudar o jogo base.
+const Desafio = (() => {
+  const RECOMPENSA = 25; // ⭐ ao concluir o desafio do dia
+
+  // Data simulada (só para o teste de fumaça): quando definida, hojeStr()
+  // usa ela em vez da data real — permite testar a virada do dia e a
+  // sequência sem esperar até amanhã. O jogo nunca define isso.
+  let dataSimulada = null;
+
+  // Pool de desafios. tipo = o evento que conta o progresso:
+  // entregas = entregas feitas no dia · moedas = ⭐ ganhas no dia
+  // (moedas atuais - moedas no início do dia) · combo = maior combo
+  // numa noite · dourado = sonhos dourados entregues · noiteLimpa =
+  // noites completas sem nenhum roubo · po = usos do Pó do Sono ·
+  // onda = ondas completas na Noite Infinita (só aparece com ela
+  // desbloqueada, para o desafio nunca ser impossível).
+  const DESAFIOS = [
+    { id: 'entregas-5', tipo: 'entregas', meta: 5, texto: 'Entregue 5 sonhos' },
+    { id: 'moedas-50', tipo: 'moedas', meta: 50, texto: 'Ganhe 50 ⭐ em entregas' },
+    { id: 'combo-3', tipo: 'combo', meta: 3, texto: 'Alcance combo x3 numa noite' },
+    { id: 'dourado-1', tipo: 'dourado', meta: 1, texto: 'Entregue 1 sonho dourado' },
+    { id: 'noite-limpa', tipo: 'noiteLimpa', meta: 1, texto: 'Complete uma noite sem nenhum roubo' },
+    { id: 'po-2', tipo: 'po', meta: 2, texto: 'Congele os Comedores 2 vezes com o Pó do Sono' },
+    { id: 'entregas-10', tipo: 'entregas', meta: 10, texto: 'Entregue 10 sonhos no dia' },
+    { id: 'onda-1', tipo: 'onda', meta: 1, texto: 'Complete 1 onda da Noite Infinita', precisaInfinito: true },
+  ];
+
+  // data local no formato AAAA-MM-DD (o desafio muda à meia-noite local)
+  function hojeStr(ref) {
+    const d = ref instanceof Date ? ref : (dataSimulada || new Date());
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const dia = String(d.getDate()).padStart(2, '0');
+    return `${d.getFullYear()}-${m}-${dia}`;
+  }
+  function ontemStr(ref) {
+    const d = ref instanceof Date ? new Date(ref) : (dataSimulada ? new Date(dataSimulada) : new Date());
+    d.setDate(d.getDate() - 1);
+    return hojeStr(d);
+  }
+  // hash simples e estável: a mesma data sempre sorteia o mesmo desafio
+  function hash(s) {
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return h;
+  }
+
+  function disponiveis(infinitoDesbloqueado) {
+    return DESAFIOS.filter(d => !d.precisaInfinito || infinitoDesbloqueado);
+  }
+  // sorteio puro (sem tocar no save): o desafio de uma data é sempre o mesmo
+  function escolher(dataStr, infinitoDesbloqueado) {
+    const lista = disponiveis(!!infinitoDesbloqueado);
+    return lista[hash(dataStr) % lista.length];
+  }
+
+  // Garante o desafio de hoje no save (ref = data simulada, só para o teste).
+  // Num dia novo, sorteia o desafio do dia; a sequência continua se o
+  // desafio de ontem foi concluído, senão recomeça do zero.
+  function garantirHoje(save, ref) {
+    const hoje = hojeStr(ref);
+    if (save.desafio && save.desafio.data === hoje) return save.desafio;
+    const anterior = save.desafio;
+    const continua = anterior && anterior.feito && anterior.data === ontemStr(ref);
+    const sequencia = continua ? anterior.sequencia : 0;
+    const def = escolher(hoje, !!save.infinitoDesbloqueado);
+    save.desafio = {
+      data: hoje, id: def.id, tipo: def.tipo, meta: def.meta, texto: def.texto,
+      progresso: 0, feito: false, sequencia, baseMoedas: save.moedas,
+    };
+    Save.save(save);
+    return save.desafio;
+  }
+
+  // Progresso atual do desafio do dia. O de moedas é calculado (moedas de
+  // hoje = moedas atuais - moedas no início do dia); os outros acumulam
+  // em save.desafio.progresso a cada evento registrado.
+  function progressoAtual(save) {
+    const d = save.desafio;
+    if (!d) return 0;
+    if (d.tipo === 'moedas') return Math.max(0, save.moedas - (d.baseMoedas || 0));
+    return d.progresso || 0;
+  }
+
+  // Registra um evento do jogo (tipo, valor) e conclui o desafio se a meta
+  // foi batida. Qualquer evento reavalia a conclusão, então o desafio de
+  // moedas se conclui sozinho quando as moedas chegam à meta.
+  // Devolve { concluiu, recompensa, sequencia, id } ao concluir, ou null.
+  function registrar(save, tipo, valor) {
+    const d = garantirHoje(save);
+    if (!d || d.feito) return null;
+    let mudou = false;
+    if (d.tipo === tipo) {
+      if (tipo === 'combo') {
+        const novo = Math.max(d.progresso || 0, valor || 0);
+        mudou = novo !== d.progresso;
+        d.progresso = novo;
+      } else {
+        d.progresso = (d.progresso || 0) + (valor || 1);
+        mudou = true;
+      }
+    }
+    if (progressoAtual(save) >= d.meta) {
+      d.feito = true;
+      d.sequencia = (d.sequencia || 0) + 1;
+      save.moedas += RECOMPENSA;
+      Save.save(save);
+      return { concluiu: true, recompensa: RECOMPENSA, sequencia: d.sequencia, id: d.id };
+    }
+    if (mudou) Save.save(save);
+    return null;
+  }
+
+  // Estado pronto para mostrar no menu (com o progresso calculado).
+  function estado(save) {
+    const d = garantirHoje(save);
+    if (!d) return null;
+    return {
+      data: d.data, id: d.id, texto: d.texto, meta: d.meta,
+      progresso: progressoAtual(save), feito: !!d.feito,
+      recompensa: RECOMPENSA, sequencia: d.sequencia || 0,
+    };
+  }
+
+  // Força o desafio de hoje a ser um id do pool (só para o teste de
+  // fumaça). manterSequencia = true preserva a sequência (para o teste
+  // de dias seguidos); sem ele, a sequência recomeça do zero.
+  function forcar(save, id, manterSequencia) {
+    const def = DESAFIOS.find(x => x.id === id);
+    if (!def) return null;
+    const d = garantirHoje(save);
+    d.id = def.id; d.tipo = def.tipo; d.meta = def.meta; d.texto = def.texto;
+    d.progresso = 0; d.feito = false;
+    d.baseMoedas = save.moedas;
+    if (!manterSequencia) d.sequencia = 0;
+    Save.save(save);
+    return d;
+  }
+
+  return { RECOMPENSA, lista: DESAFIOS, hojeStr, escolher, garantirHoje, progressoAtual, registrar, estado, forcar, definirDataSimulada: d => { dataSimulada = d; } };
 })();
 
 // ===== loja =====
@@ -468,6 +628,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let mochila = [], entregasFeitas = 0, pedidosRestantes = 0, moedasNoite = 0;
   // combo: entregas seguidas sem ser pego por um Comedor (um roubo zera)
   let comboAtual = 0;
+  // roubos desta noite: o Desafio Diário "noite sem roubos" precisa deles
+  let roubosNaNoite = 0;
   let usosPo = 0, congeladoAte = 0, invulneravelAte = 0, animEntregaAte = 0;
   // sonho dourado raro: id do tipo dourado da noite e a casa dele (null = sem dourado nesta noite)
   let douradoId = null, douradoCasa = null;
@@ -834,6 +996,14 @@ document.addEventListener('DOMContentLoaded', () => {
     alternarFoto: () => { modoFoto ? sairModoFoto() : entrarModoFoto(); return modoFoto; },
     // Noite Infinita: deixa o tempo quase no fim (só para o teste do amanhecer)
     forcarTempo: s => { tempoRestante = s; },
+    // Desafio Diário: estado de hoje, forçar um desafio, simular outro
+    // dia e redesenhar o cartão do menu (só para o teste)
+    estadoDesafio: () => Desafio.estado(save),
+    forcarDesafio: (id, manter) => Desafio.forcar(save, id, manter),
+    desafioEmDia: data => Desafio.garantirHoje(save, data),
+    simularData: data => Desafio.definirDataSimulada(data),
+    moedas: () => save.moedas,
+    mostrarDesafioMenu: () => { mostrarDesafioMenu(); return true; },
   };
 
   function criarPostesEArvores() {
@@ -1287,6 +1457,20 @@ document.addEventListener('DOMContentLoaded', () => {
     $('btn-po').textContent = `PÓ (${usosPo})`;
   }
 
+  // Desafio Diário: cartão no menu com o desafio de hoje, o progresso
+  // (barra) e a sequência de dias. Mostra "concluído" quando já foi feito.
+  function mostrarDesafioMenu() {
+    const d = Desafio.estado(save);
+    const el = $('desafio-dia');
+    if (!d || !el) return;
+    el.style.display = 'block';
+    const pct = Math.min(100, Math.round((d.progresso / d.meta) * 100));
+    const seq = d.sequencia > 0 ? ` · 🔥 ${d.sequencia} dia${d.sequencia > 1 ? 's' : ''} seguido${d.sequencia > 1 ? 's' : ''}` : '';
+    el.innerHTML = d.feito
+      ? `<div class="desafio-titulo">📅 DESAFIO DO DIA ✅</div><div class="desafio-texto">${d.texto} — concluído! +${d.recompensa} ⭐${seq}</div>`
+      : `<div class="desafio-titulo">📅 DESAFIO DO DIA</div><div class="desafio-texto">${d.texto} — ${d.progresso}/${d.meta}</div><div class="desafio-barra"><div class="desafio-preenchimento" style="width:${pct}%"></div></div><div class="desafio-recompensa">+${d.recompensa} ⭐ ao concluir${seq}</div>`;
+  }
+
   // ================= NOITE =================
   // Noite normal (1..4): grava o progresso e começa com a configuração da noite.
   function novaNoite(n) {
@@ -1342,6 +1526,8 @@ document.addEventListener('DOMContentLoaded', () => {
     cfg = cfgNoite;
     tempoRestante = cfg.tempo; moedasNoite = 0; entregasFeitas = 0;
     comboAtual = 0; // o combo recomeça a cada noite (e a cada onda infinita)
+    roubosNaNoite = 0; // o desafio "noite sem roubos" conta os roubos desta noite
+    Desafio.garantirHoje(save); // o desafio do dia existe a partir da primeira noite
     usosPo = LOJA.po.valor(save.niveis.po);
     aplicarLanterna(); // a Lanterna Lunar comprada vale já nesta noite
     stamina = 1;
@@ -1431,6 +1617,19 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // Desafio Diário: registra um evento e, se o desafio do dia se
+  // concluiu, avisa com a recompensa e a sequência de dias.
+  function registrarDesafio(tipo, valor) {
+    const r = Desafio.registrar(save, tipo, valor);
+    if (r && r.concluiu) avisarDesafioConcluido(r);
+    return r;
+  }
+  function avisarDesafioConcluido(r) {
+    msg(`🎉 Desafio do dia concluído! +${r.recompensa} ⭐ · 🔥 ${r.sequencia} dia${r.sequencia > 1 ? 's' : ''} seguido${r.sequencia > 1 ? 's' : ''}!`, 4500);
+    Audio3.vitoria();
+    atualizarHUD();
+  }
+
   function tentarEntregar() {
     if (!jogando || pausado || !casaPerto) return;
     const c = casaPerto;
@@ -1464,15 +1663,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const textoCombo = comboAtual >= 2 ? ` 🔥 Combo x${comboAtual}!` : '';
     msg((eraDourado ? `✦ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)` : `Entrega certa! +${ganho} ⭐`) + textoCombo);
     atualizarHUD();
+    // Desafio Diário: a entrega conta para o desafio do dia (entregas,
+    // sonho dourado e combo). A mensagem de conclusão só aparece depois
+    // do fim da noite/onda, para a tela seguinte não apagá-la.
+    let rDesafio = Desafio.registrar(save, 'entregas', 1);
+    if (eraDourado) rDesafio = Desafio.registrar(save, 'dourado', 1) || rDesafio;
+    rDesafio = Desafio.registrar(save, 'combo', comboAtual) || rDesafio;
     if (pedidosRestantes <= 0) {
       if (modoInfinito) {
         // onda completa: bônus em moedas e nos pontos, e a próxima onda
         // vem mais difícil — a corrida só acaba com 0 vidas ou ao amanhecer
         const bonus = INFINITO.bonusOnda;
         moedasNoite += bonus; pontosInfinito += bonus; save.moedas += bonus; Save.save(save);
+        rDesafio = Desafio.registrar(save, 'onda', 1) || rDesafio;
         novaOndaInfinita(ondaInfinita + 1, bonus);
-      } else fimDaNoite(true);
+      } else fimDaNoite(true, rDesafio);
     }
+    // noite continua (ou nova onda): avisa a conclusão do desafio do dia
+    if (rDesafio && rDesafio.concluiu && (modoInfinito || pedidosRestantes > 0)) avisarDesafioConcluido(rDesafio);
   }
 
   function usarPo() {
@@ -1482,6 +1690,8 @@ document.addEventListener('DOMContentLoaded', () => {
     comedores3d.forEach(c => explosaoMagica(c.grupo.position.clone(), 0xa8d8ff, 16, 3.5));
     msg('Pó do Sono! Comedores congelados por 3s');
     atualizarHUD();
+    // Desafio Diário: cada uso do Pó do Sono conta para o desafio do dia
+    registrarDesafio('po', 1);
   }
 
   function pausar() { if (!jogando || pausado) return; pausado = true; $('tela-pausa').style.display = 'flex'; tocarSom('clique'); }
@@ -1527,7 +1737,7 @@ document.addEventListener('DOMContentLoaded', () => {
     atualizarMenu();
   }
 
-  function fimDaNoite(venceu) {
+  function fimDaNoite(venceu, rDesafio) {
     if (!jogando) return;
     jogando = false;
     Audio3.vento(0);
@@ -1548,10 +1758,23 @@ document.addEventListener('DOMContentLoaded', () => {
         save.infinitoDesbloqueado = true;
         textoDesbloqueio = ' 🌙 Noite Infinita desbloqueada no menu!';
       }
+      // Desafio Diário: o bônus de 20 ⭐ pode completar o desafio de
+      // moedas, e a noite sem nenhum roubo conta para o desafio de noite
+      // limpa; um desafio concluído nesta última entrega também entra aqui
+      // (a mensagem de fim de noite fica por cima do aviso, então o texto
+      // vai no detalhe em vez do balão).
+      let textoDesafio = '';
+      const rBonus = Desafio.registrar(save, 'checagem', 0);
+      if (rBonus && rBonus.concluiu) textoDesafio = ` 🎉 Desafio do dia concluído! +${rBonus.recompensa} ⭐`;
+      if (roubosNaNoite === 0) {
+        const r = Desafio.registrar(save, 'noiteLimpa', 1);
+        if (r && r.concluiu && !textoDesafio) textoDesafio = ` 🎉 Desafio do dia concluído! +${r.recompensa} ⭐`;
+      }
+      if (rDesafio && rDesafio.concluiu && !textoDesafio) textoDesafio = ` 🎉 Desafio do dia concluído! +${rDesafio.recompensa} ⭐`;
       Save.save(save);
       Audio3.vitoria();
       $('fim-titulo').textContent = `Noite ${noiteAtual} completa!`;
-      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoDesbloqueio}`;
+      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoDesbloqueio}${textoDesafio}`;
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
     } else {
       Save.save(save);
@@ -1652,6 +1875,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Na Noite Infinita, também tira 1 ❤; sem vidas, a corrida acaba.
   function aplicarRoubo(c) {
     const pos = c.grupo.position;
+    roubosNaNoite++; // a noite deixa de ser "limpa" para o Desafio Diário
     invulneravelAte = performance.now() + 2500;
     if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
     explosaoMagica(pos.clone(), 0x8a2be2, 20, 4);
@@ -1938,6 +2162,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (save.infinitoDesbloqueado) {
         $('menu-status').textContent += ` · 🌙 melhor infinita: ${save.estatisticas.melhorInfinito} ⭐`;
       }
+      // Desafio Diário: o cartão do menu mostra o desafio de hoje e o progresso
+      mostrarDesafioMenu();
     }
     atualizarMenu();
     loop();
