@@ -294,16 +294,20 @@ if (teste) {
   rodarFrames(3);
   ok(!teste.estadoRelampago().presente, `sem relâmpago pendente após a entrega (presente=${teste.estadoRelampago().presente})`);
   ok(elementos['hud-relampago'].style.display === 'none', `chip some após a entrega (display=${elementos['hud-relampago'].style.display})`);
-  // expiração: o tempo acaba e o pedido volta ao normal, sem punição
+  // expiração: o tempo acaba e o pedido volta ao normal, sem punição.
+  // A mensagem "esfriou" pode ser coberta por um roubo de Comedor nos
+  // frames seguintes (o jogador fica parado no bairro), então ela é
+  // procurada frame a frame em vez de lida só no fim.
   teste.forcarRelampago();
   rodarFrames(2);
   teste.definirRelampagoRestante(1);
-  rodarFrames(120);
+  let viuEsfriou = false;
+  for (let k = 0; k < 120; k++) { rodarFrames(1); if (String(elementos['msg'].textContent).includes('esfriou')) viuEsfriou = true; }
   const r2 = teste.estadoRelampago();
   ok(!!r2 && !r2.presente, `relâmpago expira sozinho (presente=${r2 && r2.presente})`);
   ok(teste.estadoNoite().relampago === 0, `marcador volta ao normal após expirar (relampago=${teste.estadoNoite().relampago})`);
   ok(elementos['hud-relampago'].style.display === 'none', `chip some após expirar (display=${elementos['hud-relampago'].style.display})`);
-  ok(String(elementos['msg'].textContent).includes('esfriou'), `mensagem de expiração sem punição (msg=${elementos['msg'].textContent})`);
+  ok(viuEsfriou, 'mensagem de expiração sem punição ("esfriou" apareceu durante os frames)');
   // depois de expirar não há mais relâmpago para entregar
   ok(teste.entregarRelampago() === null, 'sem relâmpago para entregar após expirar');
   teste.novaNoite(1);
@@ -363,6 +367,81 @@ if (teste) {
   ok(String(elementos['estat-roubos'].textContent) === '1', `estat-roubos: ${elementos['estat-roubos'].textContent} (esperado 1)`);
   elementos['btn-estatisticas-voltar'].click();
   ok(elementos['tela-inicial'].style.display === 'flex', `voltar leva ao menu (display=${elementos['tela-inicial'].style.display})`);
+}
+
+// ---------- Números flutuantes "+N ⭐" e som que sobe com o combo ----------
+if (teste) {
+  teste.zerarEstatisticas();
+  teste.novaNoite(2); // 5 entregas, 1 Comedor (o roubo precisa dele)
+  rodarFrames(5);
+  // noite sem dourado nem relâmpago sorteados: ganhos determinísticos (15)
+  teste.limparDourado();
+  teste.limparRelampago();
+  ok(teste.estadoNoite().dourado === 0 && teste.estadoNoite().relampago === 0,
+    'noite limpa para o teste do popup (sem dourado nem relâmpago sorteados)');
+  // 1ª entrega: +15 ⭐ (10 + 5 da 1ª metade da noite), som no tom base
+  const q1 = teste.entregarPrimeira();
+  rodarFrames(2);
+  const pq1 = teste.estadoPopup();
+  ok(!!q1 && q1.ganho === 15, `1ª entrega vale 15 ⭐ (ganho=${q1 && q1.ganho})`);
+  ok(!!pq1 && pq1.ultimo && pq1.ultimo.texto === '+15 ⭐', `popup "+15 ⭐" na 1ª entrega (texto=${pq1 && pq1.ultimo && pq1.ultimo.texto})`);
+  ok(!!pq1 && pq1.ultimo && pq1.ultimo.classe === '', `popup normal sem classe especial (classe=${pq1 && pq1.ultimo && pq1.ultimo.classe})`);
+  ok(!!pq1 && pq1.ativos >= 1, `popup ativo após a entrega (ativos=${pq1 && pq1.ativos})`);
+  ok(!!pq1 && pq1.ultimo && pq1.ultimo.x >= 5 && pq1.ultimo.x <= 95 && pq1.ultimo.y >= 8 && pq1.ultimo.y <= 92,
+    `popup dentro da tela (x=${pq1 && pq1.ultimo && pq1.ultimo.x}, y=${pq1 && pq1.ultimo && pq1.ultimo.y})`);
+  ok(!!pq1 && Math.abs(pq1.fatorSom - 1) < 0.001, `som no tom base na 1ª entrega (fator=${pq1 && pq1.fatorSom})`);
+  // 2ª entrega seguida: combo x2 — o som sobe 1 semitom e o popup mostra o combo
+  const q2 = teste.entregarPrimeira();
+  rodarFrames(2);
+  const pq2 = teste.estadoPopup();
+  ok(!!q2 && q2.ganho === 15, `2ª entrega vale 15 ⭐ (ganho=${q2 && q2.ganho})`);
+  ok(!!pq2 && Math.abs(pq2.fatorSom - Math.pow(2, 1 / 12)) < 0.001,
+    `som sobe 1 semitom no combo x2 (fator=${pq2 && pq2.fatorSom}, esperado ${Math.pow(2, 1 / 12).toFixed(4)})`);
+  ok(!!pq2 && pq2.ultimo && pq2.ultimo.texto === '+15 ⭐ 🔥 x2', `popup mostra o combo x2 (texto=${pq2 && pq2.ultimo && pq2.ultimo.texto})`);
+  ok(!!pq2 && pq2.ultimo && pq2.ultimo.classe === 'combo', `popup de combo tem classe combo (classe=${pq2 && pq2.ultimo && pq2.ultimo.classe})`);
+  ok(!!pq2 && pq2.ativos >= 2, `2 popups ativos após 2 entregas (ativos=${pq2 && pq2.ativos})`);
+  // roubo zera o combo: a próxima entrega volta ao tom base
+  ok(teste.simularRoubo() === true, 'roubo simulado para zerar o combo');
+  rodarFrames(2);
+  const q3 = teste.entregarPrimeira();
+  rodarFrames(2);
+  const pq3 = teste.estadoPopup();
+  ok(!!q3 && q3.ganho === 15, `3ª entrega vale 15 ⭐ (ganho=${q3 && q3.ganho})`);
+  ok(!!pq3 && Math.abs(pq3.fatorSom - 1) < 0.001, `som volta ao tom base após o roubo (fator=${pq3 && pq3.fatorSom})`);
+  ok(!!pq3 && pq3.ultimo && pq3.ultimo.texto === '+15 ⭐', `popup sem combo após o roubo (texto=${pq3 && pq3.ultimo && pq3.ultimo.texto})`);
+  // dourado: popup maior e dourado com o valor triplo (45)
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.forcarDourado();
+  rodarFrames(2);
+  const qD = teste.entregarDourada();
+  rodarFrames(2);
+  const pqD = teste.estadoPopup();
+  ok(!!qD && qD.ganho === 45, `entrega dourada vale 45 ⭐ (ganho=${qD && qD.ganho})`);
+  ok(!!pqD && pqD.ultimo && pqD.ultimo.texto === '+45 ⭐', `popup dourado "+45 ⭐" (texto=${pqD && pqD.ultimo && pqD.ultimo.texto})`);
+  ok(!!pqD && pqD.ultimo && pqD.ultimo.classe === 'dourado', `popup dourado tem classe dourado (classe=${pqD && pqD.ultimo && pqD.ultimo.classe})`);
+  // relâmpago: popup laranja com o bônus somado (20)
+  teste.novaNoite(2);
+  rodarFrames(3);
+  teste.forcarRelampago();
+  rodarFrames(2);
+  const qR = teste.entregarRelampago();
+  rodarFrames(2);
+  const pqR = teste.estadoPopup();
+  ok(!!qR && qR.ganho === 20, `entrega relâmpago vale 20 ⭐ (ganho=${qR && qR.ganho})`);
+  ok(!!pqR && pqR.ultimo && pqR.ultimo.texto === '+20 ⭐', `popup relâmpago "+20 ⭐" (texto=${pqR && pqR.ultimo && pqR.ultimo.texto})`);
+  ok(!!pqR && pqR.ultimo && pqR.ultimo.classe === 'relampago', `popup relâmpago tem classe relampago (classe=${pqR && pqR.ultimo && pqR.ultimo.classe})`);
+  // estrela cadente: a coleta também mostra o número flutuando
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.forcarEstrela();
+  teste.voarAteEstrela();
+  rodarFrames(3);
+  const pqE = teste.estadoPopup();
+  ok(!!pqE && pqE.ultimo && pqE.ultimo.texto === '+10 ⭐', `popup da estrela "+10 ⭐" (texto=${pqE && pqE.ultimo && pqE.ultimo.texto})`);
+  ok(!!pqE && pqE.ultimo && pqE.ultimo.classe === 'estrela', `popup da estrela tem classe estrela (classe=${pqE && pqE.ultimo && pqE.ultimo.classe})`);
+  teste.novaNoite(1);
+  rodarFrames(3);
 }
 
 // ---------- Modo foto: esconde a interface e congela o jogo ----------
