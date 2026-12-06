@@ -55,10 +55,11 @@
   <div id="tela-inicial" class="tela">
     <h1>🌙 Entregador de Sonhos <span class="tresd">3D</span></h1>
     <p class="sub">Voe pelo bairro 3D, carregue sonhos na <b>Agência</b> e entregue o sonho certo em cada casa antes do amanhecer. Fuja dos <b>Comedores de Pesadelos</b>! 🌠 Estrelas cadentes cruzam o céu de tempos em tempos — voe até elas e ganhe +10 ⭐!</p>
-    <p class="sub menor">📱 Celular: joystick voa · ▲▼ sobe/desce · ENTREGAR entrega<br>🛫 Primeira vez? A história te apresenta e a Noite 1 ensina tudo passo a passo!<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>🗺️ Minimapa no canto superior direito mostra as casas com pedidos, a Agência e você!<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!<br>✨ Fragmentos de sonho brilham no céu — voe até eles para ganhar +1 ⭐ cada! O 🧲 Ímã de Sonhos na loja atrai os fragmentos de longe!<br>🌬️ Correntes de sonho douradas sobem no céu — voe dentro delas para subir rápido, recarregar o turbo e ganhar +2 ⭐!<br>💍 Anéis de sonho dourados flutuam no céu — atravesse um para ganhar +2 ⭐ e encher o turbo! Em cadeia, valem mais!<br>🔥 Pirilampo, seu vaga-lume, voa com você e avisa quando um Comedor se aproxima!<br>☁️ Nuvens de névoa escondem você — entre numa nuvem e os Comedores perdem seu rastro!<br>🌕 A Noite 4 é noite de Lua Cheia: entregas valem 50% a mais — mas os Comedores voam mais rápido! Na Noite Infinita, a Lua Cheia volta a cada 4 ondas!</p>
+    <p class="sub menor">📱 Celular: joystick voa · ▲▼ sobe/desce · ENTREGAR entrega<br>🛫 Primeira vez? A história te apresenta e a Noite 1 ensina tudo passo a passo!<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>🗺️ Minimapa no canto superior direito mostra as casas com pedidos, a Agência e você!<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!<br>✨ Fragmentos de sonho brilham no céu — voe até eles para ganhar +1 ⭐ cada! O 🧲 Ímã de Sonhos na loja atrai os fragmentos de longe!<br>🌬️ Correntes de sonho douradas sobem no céu — voe dentro delas para subir rápido, recarregar o turbo e ganhar +2 ⭐!<br>💍 Anéis de sonho dourados flutuam no céu — atravesse um para ganhar +2 ⭐ e encher o turbo! Em cadeia, valem mais!<br>🔥 Pirilampo, seu vaga-lume, voa com você e avisa quando um Comedor se aproxima!<br>☁️ Nuvens de névoa escondem você — entre numa nuvem e os Comedores perdem seu rastro!<br>🌕 A Noite 4 é noite de Lua Cheia: entregas valem 50% a mais — mas os Comedores voam mais rápido! Na Noite Infinita, a Lua Cheia volta a cada 4 ondas!<br>🧪 Oficina de Sonhos na Agência: melhore cada tipo de sonho para valer mais ⭐ e lapide sonhos raros para valer o dobro!</p>
     <button id="btn-jogar" class="btn-grande">▶ JOGAR</button>
     <button id="btn-continuar" class="btn-grande secundario" style="display:none">CONTINUAR</button>
     <button id="btn-infinito" class="btn-grande secundario" style="display:none">🌙 NOITE INFINITA</button>
+    <button id="btn-oficina" class="btn-grande secundario">🧪 OFICINA DE SONHOS</button>
     <button id="btn-estatisticas" class="btn-grande secundario">📊 ESTATÍSTICAS</button>
     <button id="btn-config" class="btn-grande secundario">⚙ CONFIGURAÇÕES</button>
     <div id="menu-status" class="sub menor"></div>
@@ -143,7 +144,23 @@
     <h2 class="loja-secao">🌠 Rastros de Sonho</h2>
     <p class="sub menor" id="loja-colecao-rastros"></p>
     <div id="loja-rastros"></div>
+    <button id="btn-oficina-loja" class="btn-grande secundario">🧪 OFICINA DE SONHOS</button>
     <button id="btn-loja-continuar" class="btn-grande">COMEÇAR A NOITE</button>
+  </div>
+
+  <!-- Oficina de Sonhos: a lojinha da Agência onde os sonhos são
+       fabricados e melhorados — os cartões são montados por
+       mostrarOficina() em js/jogo.js -->
+  <div id="tela-oficina" class="tela" style="display:none">
+    <h1>🧪 Oficina de Sonhos</h1>
+    <p class="sub">Na Agência, os sonhos são fabricados e melhorados. Você tem <b id="oficina-moedas">0</b> ⭐</p>
+    <h2 class="loja-secao">✨ Melhorar sonhos</h2>
+    <p class="sub menor">Cada tipo de sonho tem um nível: nível maior paga mais na entrega — e o orbe brilha mais no céu.</p>
+    <div id="oficina-niveis"></div>
+    <h2 class="loja-secao">💎 Lapidar sonho</h2>
+    <p class="sub menor">Entregou o mesmo sonho 2 vezes na última noite? Lapide-o: a próxima entrega dele vale o dobro! Só dá para ter 1 sonho lapidado por vez.</p>
+    <div id="oficina-lapidar"></div>
+    <button id="btn-oficina-voltar" class="btn-grande">VOLTAR AO MENU</button>
   </div>
 
   <div id="tela-erro" class="tela" style="display:none">
@@ -156,6 +173,7 @@
 <script src="js/save.js"></script>
 <script src="js/desafio.js"></script>
 <script src="js/album.js"></script>
+<script src="js/oficina.js"></script>
 <script src="js/loja.js"></script>
 <script src="js/jogo.js"></script>
 </body>
