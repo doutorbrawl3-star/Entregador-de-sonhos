@@ -9,6 +9,10 @@ const path = require('path');
 const vm = require('vm');
 
 const BASE = __dirname;
+// relógio falso: cada chamada de performance.now() avança 16 ms, para o
+// teste do vento ter dt determinístico (o Clock do Three usa performance.now)
+let tempoFake = 100000;
+global.performance = { now: () => (tempoFake += 16) };
 const THREE = require('./vendor/three-r128.min.js');
 global.THREE = THREE;
 
@@ -101,7 +105,7 @@ ultimaCena.traverse(o => {
 ultimaCena.children.forEach(c => { if (c.isGroup && c.children.length >= 30) casas.push(c); });
 
 ok(totalMeshes > 350, `meshes na cena: ${totalMeshes} (> 350, casas detalhadas)`);
-ok(casas.length === 6, `casas detalhadas encontradas: ${casas.length} (esperado 6)`);
+ok(casas.length === 8, `casas detalhadas encontradas: ${casas.length} (esperado 8)`);
 ok(casas.every(c => c.children.length >= 40), `filhos por casa: ${casas.map(c => c.children.length).join(', ')} (>= 40 cada)`);
 ok(asasPena === 2, `asas com penas (ShapeGeometry): ${asasPena} (esperado 2)`);
 ok(totalLuzes >= 5, `luzes na cena: ${totalLuzes} (lua + ambiente + lanterninha + marcadores >= 5)`);
@@ -131,6 +135,31 @@ if (teste) {
   ok(!!ch1 && !ch1.ativa, `sem chuva na Noite 1 (ativa=${ch1 && ch1.ativa})`);
   ok(!!ch1 && ch1.pocas === 0, `sem poças na Noite 1 (poças=${ch1 && ch1.pocas})`);
   ok(!!ch1 && ch1.ruaRugosidade >= 0.9, `asfalto seco na Noite 1 (rugosidade=${ch1 && ch1.ruaRugosidade} >= 0.9)`);
+}
+
+// ---------- Noite 4: bairro maior, 8 entregas, 3 Comedores e vento ----------
+if (teste) {
+  teste.novaNoite(4);
+  rodarFrames(5);
+  const n4 = teste.estadoNoite();
+  ok(!!n4 && n4.casas === 8, `Noite 4: casas no bairro: ${n4 && n4.casas} (esperado 8)`);
+  ok(!!n4 && n4.entregas === 8, `Noite 4: entregas: ${n4 && n4.entregas} (esperado 8)`);
+  ok(!!n4 && n4.marcadores === 8, `Noite 4: marcadores de pedido: ${n4 && n4.marcadores} (esperado 8)`);
+  ok(!!n4 && n4.comedores === 3, `Noite 4: Comedores: ${n4 && n4.comedores} (esperado 3)`);
+  ok(!!n4 && n4.vento > 0, `Noite 4: vento ativo (força=${n4 && n4.vento})`);
+  // o vento empurra o voo: sem tocar em nada, o jogador deriva para o leste (+x)
+  const xAntes = n4.jogadorX;
+  rodarFrames(60);
+  const xDepois = teste.estadoNoite().jogadorX;
+  ok(xAntes !== null && xDepois !== null && xDepois > xAntes + 1,
+    `vento empurra o jogador (x ${xAntes} -> ${xDepois}, esperado +1 ou mais)`);
+  // o indicador de vento aparece no HUD na Noite 4
+  ok(elementos['hud-vento'].style.display === 'inline',
+    `indicador de vento visível no HUD (display=${elementos['hud-vento'].style.display})`);
+  teste.novaNoite(1);
+  rodarFrames(3);
+  ok(elementos['hud-vento'].style.display === 'none',
+    `indicador de vento some na Noite 1 (display=${elementos['hud-vento'].style.display})`);
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
