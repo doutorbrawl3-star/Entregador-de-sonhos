@@ -3,7 +3,7 @@ const Save = (() => {
   const KEY = 'entregadorSonhosSaveV2';
   const padrao = () => ({
     moedas: 0,
-    niveis: { mochila: 1, asa: 1, po: 1 },
+    niveis: { mochila: 1, asa: 1, po: 1, lanterna: 1 },
     noite: 1,          // próxima noite a jogar (1..4); 5 = jogo completo
     estrelasTotal: 0,
     config: { musica: true, sons: true, sombras: true },
@@ -11,7 +11,7 @@ const Save = (() => {
 
   function mesclar(base, salvo) {
     const out = Object.assign(base, salvo || {});
-    out.niveis = Object.assign({ mochila: 1, asa: 1, po: 1 }, (salvo && salvo.niveis) || {});
+    out.niveis = Object.assign({ mochila: 1, asa: 1, po: 1, lanterna: 1 }, (salvo && salvo.niveis) || {});
     out.config = Object.assign({ musica: true, sons: true, sombras: true }, (salvo && salvo.config) || {});
     return out;
   }
