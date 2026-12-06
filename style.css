@@ -85,6 +85,17 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
    na prática; some sozinha quando o gesto é cumprido (nunca trava a tela) */
 #dica-voo { position: absolute; top: 108px; left: 50%; transform: translateX(-50%); background: rgba(5,10,25,.8); color: #ffe27a; padding: 8px 16px; border-radius: 18px; font-size: 14px; font-weight: 800; pointer-events: none; text-align: center; max-width: 92%; z-index: 5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* Guia de primeira vez: explica um sistema na hora em que ele aparece
+   (turbo, Comedor) — fica logo abaixo da dica de voo, em azul, e some
+   sozinha em 7s; nunca repete (o save guarda o que já foi explicado) */
+#dica-guia { position: absolute; top: 140px; left: 50%; transform: translateX(-50%); background: rgba(5,10,25,.8); color: #9fd8ff; padding: 8px 16px; border-radius: 18px; font-size: 14px; font-weight: 800; pointer-events: none; text-align: center; max-width: 92%; z-index: 5; }
+
+/* Introdução: a abertura narrativa — os passos do que fazer em cada
+   noite aparecem como cartões, para o jogador novo não ficar perdido */
+#intro-historia p { margin: 6px 0; }
+#intro-passos { width: min(460px, 94%); }
+.intro-passo { background: rgba(255,255,255,.08); border: 1px solid rgba(255,226,122,.35); border-radius: 12px; padding: 9px 13px; margin: 7px 0; font-weight: 700; text-align: left; line-height: 1.4; }
+
 /* Paisagem (jogar deitado): a tela é baixa — controles e HUD encolhem
    para não comer a visão do bairro; o minimapa fica menor e mais alto */
 @media (orientation: landscape) and (max-height: 500px) {
@@ -99,6 +110,7 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
   .hud-linha { font-size: 13px; gap: 10px; }
   #dica-entregar { bottom: 150px; }
   #dica-voo { font-size: 13px; }
+  #dica-guia { font-size: 13px; top: 136px; }
 }
 
 .estat-lista { display: flex; flex-direction: column; gap: 10px; width: min(420px, 92%); }
