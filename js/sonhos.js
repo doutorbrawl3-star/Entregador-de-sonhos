@@ -9,9 +9,9 @@ const SONHOS = [
 ];
 
 const NOITES = [
-  { entregas: 3, tempo: 120, comedores: 0, velComedor: 0 },
-  { entregas: 5, tempo: 110, comedores: 1, velComedor: 55 },
-  { entregas: 6, tempo: 100, comedores: 2, velComedor: 75 },
+  { entregas: 3, tempo: 120, comedores: 0, velComedor: 0, chuva: 0 },
+  { entregas: 5, tempo: 110, comedores: 1, velComedor: 55, chuva: 0.6 },
+  { entregas: 6, tempo: 100, comedores: 2, velComedor: 75, chuva: 1 },
 ];
 
 // custos por nível: índice 0 = preço do Nv2, índice 1 = preço do Nv3
