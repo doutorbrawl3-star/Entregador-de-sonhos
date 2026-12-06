@@ -112,6 +112,14 @@ ok(totalLuzes >= 5, `luzes na cena: ${totalLuzes} (lua + ambiente + lanterninha 
 ok(semNaN, 'nenhuma posição ou vértice com NaN/Infinity');
 ok(!!ultimaCamera && ultimaCamera.position.length() > 0, 'câmera posicionada');
 
+// ---------- tipo de sonho novo: Aventura (laranja) ----------
+const aventura = SONHOS.find(s => s.id === 'aventura');
+ok(SONHOS.length === 7, `tipos de sonho: ${SONHOS.length} (esperado 7)`);
+ok(!!aventura, 'tipo Aventura existe em SONHOS');
+ok(!!aventura && aventura.nome === 'Aventura', `nome do tipo novo: ${aventura && aventura.nome} (esperado Aventura)`);
+ok(!!aventura && aventura.cor === '#ff6a1a', `cor da Aventura: ${aventura && aventura.cor} (esperado #ff6a1a, laranja)`);
+ok(new Set(SONHOS.map(s => s.cor)).size === SONHOS.length, 'todos os tipos de sonho têm cores distintas');
+
 // ---------- chuva: Noite 2 tem chuva leve, Noite 1 não ----------
 const teste = global.__jogoTeste;
 ok(!!teste, 'gancho de teste (__jogoTeste) exposto');
@@ -146,6 +154,10 @@ if (teste) {
   ok(!!n4 && n4.entregas === 8, `Noite 4: entregas: ${n4 && n4.entregas} (esperado 8)`);
   ok(!!n4 && n4.marcadores === 8, `Noite 4: marcadores de pedido: ${n4 && n4.marcadores} (esperado 8)`);
   ok(!!n4 && n4.comedores === 3, `Noite 4: Comedores: ${n4 && n4.comedores} (esperado 3)`);
+  // Noite 4 tem 8 entregas com 7 tipos: todos os tipos aparecem, incluindo Aventura
+  ok(!!n4 && n4.pedidos.length === 8, `Noite 4: pedidos nas casas: ${n4 && n4.pedidos.length} (esperado 8)`);
+  ok(!!n4 && new Set(n4.pedidos).size === 7, `Noite 4: tipos distintos pedidos: ${n4 && new Set(n4.pedidos).size} (esperado 7)`);
+  ok(!!n4 && n4.pedidos.includes('aventura'), `Noite 4: pedido de Aventura presente (${n4 && n4.pedidos.join(', ')})`);
   ok(!!n4 && n4.vento > 0, `Noite 4: vento ativo (força=${n4 && n4.vento})`);
   // o vento empurra o voo: sem tocar em nada, o jogador deriva para o leste (+x)
   const xAntes = n4.jogadorX;
