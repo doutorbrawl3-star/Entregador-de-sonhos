@@ -15,7 +15,7 @@ em arquivos separados. Nada de arquivo gigante único.
   - Noite 1: tutorial — 3 entregas, sem Comedores, tempo folgado (120s)
   - Noite 2: 5 entregas, 1 Comedor lento, tempo 110s
   - Noite 3: 6 entregas, 2 Comedores, tempo 100s
-- 7 tipos de sonho: Voar, Mar, Praia, Juventude, Festa, Tesouro, Aventura (laranja)
+- 7 tipos de sonho: Voar, Mar, Praia, Jovem, Festa, Tesouro, Aventura (laranja)
   (cada casa mostra um balão com o ícone do sonho pedido)
 - Mochila: começa carregando 3 sonhos; voltou à Agência, recarrega
 - Comedores de Pesadelo: voam em patrulha; se encostar, roubam 1 sonho da mochila
