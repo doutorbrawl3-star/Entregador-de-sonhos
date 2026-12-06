@@ -159,6 +159,9 @@
   let luzJogador = null;
   // bolha 3D da Bolha de Sonho (esfera translúcida ao redor do jogador)
   let bolhaMesh = null;
+  // Rastros de Sonho: próxima soltura (ms) e a cor da última nuvenzinha
+  // (o teste lê a cor para confirmar o rastro equipado)
+  let rastroAte = 0, rastroCorUltima = null;
   let agenciaPos;
   const vel = new THREE.Vector3();
   let rumo = 0, rumoAlvo = 0; // direção do personagem (rad)
@@ -730,6 +733,32 @@
       aplicarAsaEquipada();
       return true;
     },
+    // Rastros de Sonho: estado da coleção, comprar e equipar (só para o
+    // teste). Comprar cobra as ⭐, guarda na coleção e já equipa.
+    estadoRastros: () => ({
+      comprados: (save.rastros.comprados || []).slice(),
+      equipado: save.rastros.equipado,
+      total: RASTROS.length,
+      corUltima: rastroCorUltima,
+      puffs: particulas.filter(p => p.rastro).length,
+      moedas: save.moedas,
+    }),
+    comprarRastro: id => {
+      const rastro = RASTROS.find(r => r.id === id);
+      if (!rastro || save.rastros.comprados.includes(id)) return false;
+      if (save.moedas < rastro.preco) return false;
+      save.moedas -= rastro.preco;
+      save.rastros.comprados.push(id);
+      save.rastros.equipado = id;
+      Save.save(save);
+      return true;
+    },
+    equiparRastro: id => {
+      if (!save.rastros.comprados.includes(id)) return false;
+      save.rastros.equipado = id;
+      Save.save(save);
+      return true;
+    },
     darMoedas: n => { save.moedas += n; Save.save(save); return save.moedas; },
     moedas: () => save.moedas,
     mostrarDesafioMenu: () => { mostrarDesafioMenu(); return true; },
@@ -1127,7 +1156,8 @@
       const P = particulas[i]; P.vida -= dt * 1.1;
       const arr = P.pts.geometry.attributes.position.array;
       for (let j = 0; j < P.v.length; j++) {
-        P.v[j].y -= 3.5 * dt;
+        // a poeira do rastro cai devagar (0.8), a explosão despenca (3.5)
+        P.v[j].y -= (P.rastro ? 0.8 : 3.5) * dt;
         arr[j * 3] += P.v[j].x * dt; arr[j * 3 + 1] += P.v[j].y * dt; arr[j * 3 + 2] += P.v[j].z * dt;
       }
       P.pts.geometry.attributes.position.needsUpdate = true;
@@ -1150,6 +1180,51 @@
       new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: 2 }));
     mesh.position.copy(de); scene.add(mesh);
     voosMagicos.push({ mesh, de: de.clone(), para: para.clone(), cor, t: 0 });
+  }
+
+  // Rastros de Sonho: uma nuvenzinha de poeira brilhante — os pontos
+  // nascem com uma dispersão pequena e descem devagar, como poeira no
+  // ar. Reaproveita o sistema de partículas (atualizarParticulas cuida
+  // do sumiço), marcado com rastro: true para o teto de puffs e o teste.
+  function criarRastroPuff(pos, cor) {
+    const qtd = RASTRO.pontos;
+    const geo = new THREE.BufferGeometry();
+    const p = new Float32Array(qtd * 3), v = [];
+    for (let i = 0; i < qtd; i++) {
+      p[i * 3] = pos.x + (Math.random() - 0.5) * 0.7;
+      p[i * 3 + 1] = pos.y + (Math.random() - 0.5) * 0.7;
+      p[i * 3 + 2] = pos.z + (Math.random() - 0.5) * 0.7;
+      // o rastro fica parado no ar e desce devagar (a gravidade dele é
+      // menor, em atualizarParticulas, para não despencar como explosão)
+      v.push(new THREE.Vector3((Math.random() - 0.5) * 0.4, -0.6 - Math.random() * 0.4, (Math.random() - 0.5) * 0.4));
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    const m = new THREE.PointsMaterial({ color: cor, size: RASTRO.tamanho, transparent: true, opacity: 1 });
+    const pts = new THREE.Points(geo, m);
+    scene.add(pts);
+    particulas.push({ pts, v, vida: 1, rastro: true });
+  }
+
+  // Solta o rastro atrás do jogador, na cor do rastro equipado — o
+  // Arco-íris gira de cor no mesmo ritmo das asas. Só é chamado dentro
+  // do bloco jogando && !pausado do loop, então congela na pausa e no
+  // modo foto; o teto de puffs impede que o rastro pese no celular.
+  function soltarRastro(agora, t) {
+    if (agora < rastroAte) return;
+    rastroAte = agora + RASTRO.intervalo * 1000;
+    if (particulas.filter(p => p.rastro).length >= RASTRO.maxPuffs) return;
+    const id = (save.rastros && save.rastros.equipado) || 'padrao';
+    const rastro = RASTROS.find(r => r.id === id) || RASTROS[0];
+    let cor = rastro.cor;
+    if (rastro.arcoiris) {
+      cor = '#' + new THREE.Color().setHSL((t * 0.08) % 1, 0.8, 0.62).getHexString();
+    }
+    rastroCorUltima = cor;
+    // 1,1u atrás do jogador no rumo do voo, um pouco abaixo do corpo
+    const tras = new THREE.Vector3(-Math.sin(rumo), 0, -Math.cos(rumo));
+    const pos = player.position.clone().addScaledVector(tras, 1.1);
+    pos.y -= 0.3;
+    criarRastroPuff(pos, cor);
   }
 
   // ================= MARCADORES DE PEDIDO =================
@@ -2303,6 +2378,9 @@
 
       // --- fragmentos de sonho: flutuam, são atraídos pelo ímã e coletados ---
       atualizarFragmentos(dt, agora);
+
+      // --- rastros de sonho: poeira brilhante atrás do jogador no voo ---
+      soltarRastro(agora, t);
 
       // --- entrega relâmpago: o cronômetro do pedido com pressa ---
       atualizarRelampago(dt);
