@@ -106,6 +106,10 @@
       // pedido especial entregue: sino quente e carinhoso — o morador
       // agradece (duas notas ascendentes suaves, como a lua cheia)
       especial() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(659.3, t, 0.4, 'sine', 0.08); nota(880, t + 0.16, 0.6, 'sine', 0.08); },
+      // morador na janela: dois sinos suaves e agudos — o morador acena
+      // e agradece (baixo, para não brigar com o som da entrega que já
+      // tocou por cima do combo)
+      aceno() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(987.8, t, 0.35, 'sine', 0.06); nota(1318.5, t + 0.14, 0.5, 'sine', 0.06); },
       // segredo do bairro: arpejo dourado e ascendente — a descoberta
       // pede um som de "achou!", mais brilhante que o do fragmento
       segredo() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [880, 1174.7, 1568].forEach((f, i) => nota(f, t + i * 0.08, 0.6, 'triangle', 0.1)); },
@@ -201,6 +205,13 @@
   // na cena (com baseY para o balanço e fase para o pulso); segredosNoite
   // = coletados nesta noite (para o chip do HUD e o resumo do fim de noite).
   let segredos3d = [], segredosNoite = 0;
+  // 🪟 Morador na janela: ao entregar, o morador da casa aparece na
+  // janela de cima e acena. moradores3d = um grupo por casa (criado em
+  // criarCasas, escondido até a entrega — corpo, cabeça, cabelo, braço
+  // que acena e brilho da janela); moradorAtivo = o que está acenando
+  // agora { m, t, duracao, especial } ou null (só 1 por vez); acenosNoite
+  // = acenos nesta noite (para o resumo do fim de noite).
+  let moradores3d = [], moradorAtivo = null, acenosNoite = 0;
   // Nuvens de Névoa: nuvens fofas no céu onde o jogador se esconde dos
   // Comedores. nevoas3d = as ativas na cena (com os puffs que formam a
   // nuvem); nuvensNoite = fugas nesta noite (para o resumo do fim de
@@ -1279,6 +1290,37 @@
     },
     // teletransporta o jogador (só para o teste do Pirilampo seguir ele)
     moverJogador: (x, y, z) => { if (!player) return false; player.position.set(x, y, z); vel.set(0, 0, 0); return true; },
+    // 🪟 Morador na janela: estado, forçar o morador de uma casa a
+    // aparecer (só para o teste) e esconder todos (só para o teste).
+    // brilhoCor = cor do brilho da janela · bracoZ = ângulo do braço
+    // (muda a cada frame enquanto acena) · escala = tamanho do grupo
+    estadoMorador: () => ({
+      ativos: moradores3d.length,
+      visiveis: moradores3d.filter(m => m.grupo.visible).length,
+      ativo: !!moradorAtivo,
+      casa: moradorAtivo ? casas3d.indexOf(moradorAtivo.casa) : null,
+      t: moradorAtivo ? moradorAtivo.t : null,
+      duracao: moradorAtivo ? moradorAtivo.duracao : null,
+      especial: moradorAtivo ? moradorAtivo.especial : null,
+      brilho: moradorAtivo ? moradorAtivo.m.brilho.material.opacity : null,
+      brilhoCor: moradorAtivo ? '#' + moradorAtivo.m.brilho.material.color.getHexString() : null,
+      bracoZ: moradorAtivo ? moradorAtivo.m.braco.rotation.z : null,
+      escala: moradorAtivo ? moradorAtivo.m.grupo.scale.x : null,
+      acenosNoite,
+      totalEstatisticas: save.estatisticas.acenos,
+      moradores: moradores3d.map((m, i) => ({
+        casa: i, visivel: m.grupo.visible,
+        x: m.grupo.position.x, y: m.grupo.position.y, z: m.grupo.position.z,
+        filhos: m.grupo.children.length,
+      })),
+    }),
+    mostrarMoradorTeste: (idx, especial = false) => {
+      const c = casas3d[idx];
+      if (!c) return false;
+      mostrarMorador(c, especial);
+      return true;
+    },
+    limparMoradores: () => { esconderMoradores(); return true; },
     // Voo e pilotagem: estado do voo (velocidade, FOV, inclinação, arfagem,
     // rumo e joystick) e do tutorial (passo e texto na tela), zona morta
     // pura (sem tocar no joystick) e controle do joystick/teclas — só
@@ -1543,6 +1585,7 @@
   const CORES_CASAS = [0x7a5a48, 0x4a6b8a, 0x8a4a5e, 0x5e7a4a, 0x746a9a, 0x9a7a3c, 0x6b4a8a, 0x4a8a7a];
   function criarCasas() {
     casas3d = [];
+    moradores3d = []; // recriação zera os moradores junto com as casas
     janelasContagem = { acesa: 0, morna: 0, apagada: 0 }; // recriação zera o contador
     // 🌌 janelas com variação de vida: nem toda casa está acordada — 60%
     // acesas (quente), 20% mornas (luz baixa) e 20% apagadas (vidro
@@ -1643,10 +1686,15 @@
       // jardim
       const jardim = new THREE.Mesh(new THREE.PlaneGeometry(10, 5), mat(0x2e5231, { roughness: 1 }));
       jardim.rotation.x = -Math.PI / 2; jardim.position.set(0, 0.03, frente * 6.4); g.add(jardim);
+      // 🪟 morador da casa: aparece na janela de cima quando o sonho
+      // dele é entregue — um grupo por casa, escondido até a entrega
+      const morador = criarMorador(i, altura, largura, frente, faceZ);
+      g.add(morador.grupo);
+      moradores3d.push(morador);
       g.position.set(x, 0, z);
       scene.add(g);
       casas3d.push({
-        grupo: g, x, z, frente, altura,
+        grupo: g, x, z, frente, altura, largura,
         janelaPos: new THREE.Vector3(x, altura - 1.2, z + frente * 4.6),
         pedido: null, entregue: false, marcador: null, dourado: false,
       });
@@ -2992,6 +3040,128 @@
     vagalume.luz.intensity = emAlerta ? 0.8 : 0.55;
   }
 
+  // ================= MORADOR NA JANELA =================
+  // Ao entregar um sonho, o morador da casa aparece na janela de cima e
+  // acena — a entrega vira um momento e os moradores finalmente ficam
+  // visíveis (até aqui só existiam por nome na placa do pedido especial).
+  // O modelo é simples de propósito: cabeça, cabelo, ombros de pijama e
+  // um braço que acena, com um brilho quente atrás que "acende" a janela
+  // (rosa no pedido especial, como o coração da placa). 1 morador visível
+  // por vez, sem luz nova: 8 grupos pequenos, 5 meshes cada — custo
+  // desprezível no Redmi Note 8 Pro.
+  function criarMorador(i, altura, largura, frente, faceZ) {
+    const morador = MORADORES[i] || MORADORES[0];
+    const g = new THREE.Group();
+    // brilho da janela: plano quente atrás do morador, que acende quando
+    // ele aparece (material próprio por morador, para não tocar nas
+    // janelas das outras casas, que compartilham material)
+    const brilho = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.5),
+      new THREE.MeshBasicMaterial({ color: MORADOR_JANELA.corBrilho, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    brilho.position.set(0, 0, -0.18);
+    g.add(brilho);
+    // ombros de pijama (a cor é a do morador) — só o alto do corpo, como
+    // quem se debruça na janela; o resto fica atrás do peitoril
+    const corpo = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.75, 0.42), mat(morador.pijama));
+    corpo.position.set(0, -0.18, 0.02);
+    g.add(corpo);
+    // cabeça com cabelo (o cabelo é uma esfera achatada um fio maior,
+    // deslocada para trás — de frente, vira a moldura do rosto)
+    const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.33, 14, 14), mat(0xffd9a0));
+    cabeca.position.set(0, 0.48, 0.02);
+    g.add(cabeca);
+    const cabelo = new THREE.Mesh(new THREE.SphereGeometry(0.35, 14, 14), mat(morador.cabelo));
+    cabelo.scale.set(1, 0.72, 1);
+    cabelo.position.set(0, 0.58, -0.05);
+    g.add(cabelo);
+    // braço que acena: o pivô fica no ombro e o braço estende para cima
+    // — a onda gira o pivô, não o braço (se girasse o braço, ele giraria
+    // em torno do próprio centro e pareceria uma hélice)
+    const braco = new THREE.Group();
+    braco.position.set(0.58, 0.05, 0.05);
+    const bracoMesh = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.72, 0.17), mat(0xffd9a0));
+    bracoMesh.position.set(0, 0.34, 0);
+    braco.add(bracoMesh);
+    braco.rotation.z = -0.45; // levantado, pronto para acenar
+    g.add(braco);
+    // nasce na janela de cima da esquerda; mostrarMorador escolhe a
+    // janela mais perto do jogador (esquerda ou direita) na hora
+    const wx = largura / 2 - 2.1;
+    g.position.set(-wx, altura - 1.6, faceZ + frente * 0.30);
+    g.rotation.y = frente > 0 ? 0 : Math.PI; // de frente para a rua
+    g.visible = false;
+    return { grupo: g, braco, brilho, baseY: altura - 1.6 };
+  }
+
+  // Mostra o morador da casa na janela: escolhe a janela de cima mais
+  // perto do jogador, acende o brilho (rosa no pedido especial), conta o
+  // aceno nas estatísticas e toca o sino suave do agradecimento. Se outro
+  // morador ainda estiver acenando (entrega rápida seguida), ele some
+  // antes — só 1 morador aparece por vez.
+  function mostrarMorador(casa, especial) {
+    const idx = casas3d.indexOf(casa);
+    if (idx < 0 || !moradores3d[idx]) return;
+    if (moradorAtivo) moradorAtivo.m.grupo.visible = false;
+    const m = moradores3d[idx];
+    const wx = casa.largura / 2 - 2.1;
+    const jx = (player && player.position.x >= casa.x) ? wx : -wx;
+    m.grupo.position.set(jx, casa.altura - 1.6, casa.frente * 4 + casa.frente * 0.30);
+    m.grupo.rotation.y = casa.frente > 0 ? 0 : Math.PI;
+    m.baseY = casa.altura - 1.6;
+    m.brilho.material.color.set(especial ? MORADOR_JANELA.corBrilhoEspecial : MORADOR_JANELA.corBrilho);
+    m.grupo.visible = true;
+    moradorAtivo = {
+      m, casa, t: 0, especial: !!especial,
+      duracao: MORADOR_JANELA.duracao + (especial ? MORADOR_JANELA.especialExtra : 0),
+    };
+    acenosNoite++;
+    save.estatisticas.acenos = (save.estatisticas.acenos || 0) + 1;
+    Save.save(save);
+    Audio3.aceno();
+  }
+
+  // Esconde todos os moradores (fim de noite, fim de corrida, menu,
+  // noite nova) e restaura a pose de descanso de cada um — sem isto, um
+  // morador escondido no meio do balanço ou do encolhimento ficaria com
+  // a posição/escala torta na próxima vez que aparecesse. Sem morador
+  // criado, não faz nada.
+  function esconderMoradores() {
+    moradores3d.forEach(m => {
+      m.grupo.visible = false;
+      m.grupo.scale.set(1, 1, 1);
+      m.grupo.position.y = m.baseY;
+      m.brilho.material.opacity = 0;
+    });
+    moradorAtivo = null;
+  }
+
+  // Anima o morador que está acenando: entra com um pulinho (escala com
+  // overshoot, como quem surge na janela), balança um fio, acena com o
+  // braço e some encolhendo no fim do tempo. Só roda com o jogo em
+  // andamento — na pausa e no modo foto o morador congela junto com o
+  // resto (o loop só chama esta função dentro do bloco de jogo rodando).
+  function atualizarMorador(dt, agora) {
+    if (!moradorAtivo || !jogando) return;
+    const a = moradorAtivo, m = a.m;
+    a.t += dt;
+    const t = a.t, dur = a.duracao;
+    // escala: sobe com overshoot, fica em 1 e encolhe nos últimos 0,3s
+    let escala = 1;
+    if (t < MORADOR_JANELA.subir) {
+      const x = t / MORADOR_JANELA.subir;
+      escala = 1 + 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2); // easeOutBack
+    } else if (t > dur - 0.3) {
+      escala = Math.max(0.01, 1 - (t - (dur - 0.3)) / 0.3);
+    }
+    m.grupo.scale.set(escala, escala, escala);
+    // balanço leve, como quem se inclina na janela para ver o entregador
+    m.grupo.position.y = m.baseY + Math.sin(t * 3) * 0.04;
+    // braço acena: gira para lá e para cá em torno do ombro
+    m.braco.rotation.z = -0.45 + Math.sin(t * 7) * 0.5;
+    // brilho da janela acende junto e apaga no fim, com a escala
+    m.brilho.material.opacity = 0.35 * Math.min(1, escala);
+    if (t >= dur) { m.grupo.visible = false; moradorAtivo = null; }
+  }
+
   // ================= TELAS / HUD =================
   const $ = id => document.getElementById(id);
   function mostrar(id) {
@@ -3478,6 +3648,8 @@
     esconderSegredos(); // noite nova começa com o céu limpo de segredos
     segredosNoite = 0; // o contador de segredos é por noite
     for (let i = 0; i < qtdSegredosNoite(); i++) nascerSegredo();
+    esconderMoradores(); // noite nova começa sem ninguém na janela
+    acenosNoite = 0; // o contador de acenos é por noite
     agendarEstrelaCadente(true); // a primeira estrela vem depois de 18–35s
     mostrarVagalume(); // o Pirilampo voa com você nesta noite
     limparRelampago(); // noite nova começa sem pedido relâmpago
@@ -3653,6 +3825,9 @@
     animEntregaAte = performance.now() + 850; // animação especial de entrega
     if (navigator.vibrate) navigator.vibrate(eraDourado ? [40, 40, 40, 40, 80] : eraRelampago ? [30, 30, 60] : 30);
     vooMagico(player.position.clone(), c.janelaPos.clone(), eraDourado ? DOURADO.cor : eraRelampago ? RELAMPAGO.cor : c.pedido.cor);
+    // 🪟 Morador na janela: o morador da casa aparece na janela de cima
+    // e acena para agradecer (brilho rosa e mais tempo no pedido especial)
+    mostrarMorador(c, eraEspecial);
     if (eraDourado) { explosaoMagica(c.janelaPos.clone(), 0xffd700, 40, 6); Audio3.dourado(); }
     else if (eraRelampago) { explosaoMagica(c.janelaPos.clone(), 0xff5e3a, 30, 5); Audio3.relampago(); }
     // Pedido Especial: o som da entrega toca normal (o tom sobe com o
@@ -3797,6 +3972,7 @@
     esconderAneis(); // os anéis não ficam no céu do menu
     esconderSegredos(); // os segredos não ficam no céu do menu
     esconderVagalume(); // o Pirilampo não fica no céu do menu
+    esconderMoradores(); // ninguém fica acenando na janela do menu
     limparRelampago(); // o relâmpago não fica no menu
     limparEspeciais(); // os pedidos especiais não ficam no menu
     luaCheia = false; aplicarLuaCheia(); // a lua volta ao normal no menu
@@ -3825,6 +4001,7 @@
     esconderAneis(); // a noite acabou: os anéis saem do céu
     esconderSegredos(); // a noite acabou: os segredos saem do céu
     esconderVagalume(); // a noite acabou: o Pirilampo volta para a Agência
+    esconderMoradores(); // a noite acabou: ninguém fica na janela
     limparRelampago(); // a noite acabou: o relâmpago expira junto
     limparEspeciais(); // a noite acabou: os pedidos especiais expiram junto
     Audio3.vento(0);
@@ -3873,12 +4050,14 @@
       const textoEspecial = especiaisNoite > 0 ? ` · 💗 ${especiaisNoite} pedido${especiaisNoite > 1 ? 's' : ''} especial${especiaisNoite > 1 ? 'is' : ''} (+${especiaisBonusNoite} ⭐)` : '';
       // segredos do bairro encontrados nesta noite entram no resumo
       const textoSegredo = segredosNoite > 0 ? ` · 🔍 ${segredosNoite} segredo${segredosNoite > 1 ? 's' : ''} do bairro` : '';
+      // moradores que acenaram na janela nesta noite entram no resumo
+      const textoAceno = acenosNoite > 0 ? ` · 👋 ${acenosNoite} aceno${acenosNoite > 1 ? 's' : ''} na janela` : '';
       // noite de lua cheia entra no resumo
       const textoLua = luaCheia ? ' · 🌕 Lua Cheia' : '';
       Save.save(save);
       Audio3.vitoria();
       $('fim-titulo').textContent = `Noite ${noiteAtual} completa!`;
-      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoNuvem}${textoAnel}${textoEspecial}${textoSegredo}${textoLua}${textoDesbloqueio}${textoDesafio}`;
+      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoNuvem}${textoAnel}${textoEspecial}${textoSegredo}${textoAceno}${textoLua}${textoDesbloqueio}${textoDesafio}`;
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
     } else {
       Save.save(save);
@@ -3909,6 +4088,7 @@
     esconderAneis(); // a corrida acabou: os anéis saem do céu
     esconderSegredos(); // a corrida acabou: os segredos saem do céu
     esconderVagalume(); // a corrida acabou: o Pirilampo volta para a Agência
+    esconderMoradores(); // a corrida acabou: ninguém fica na janela
     limparRelampago(); // a corrida acabou: o relâmpago expira junto
     limparEspeciais(); // a corrida acabou: os pedidos especiais expiram junto
     Audio3.vento(0);
@@ -3928,8 +4108,9 @@
     const textoAnelInf = aneisNoite > 0 ? ` · 💍 ${aneisNoite}` : '';
     const textoEspecialInf = especiaisNoite > 0 ? ` · 💗 ${especiaisNoite} (+${especiaisBonusNoite} ⭐)` : '';
     const textoSegredoInf = segredosNoite > 0 ? ` · 🔍 ${segredosNoite}` : '';
+    const textoAcenoInf = acenosNoite > 0 ? ` · 👋 ${acenosNoite}` : '';
     const textoLuaInf = luaCheia ? ' · 🌕 Lua Cheia' : '';
-    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoSegredoInf}${textoLuaInf}`
+    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoSegredoInf}${textoAcenoInf}${textoLuaInf}`
       + (recorde ? ' — NOVO RECORDE! 🌙' : ` · recorde: ${save.estatisticas.melhorInfinito} ⭐`);
     $('btn-fim-acao').textContent = '🌙 DE NOVO';
     $('btn-fim-menu').style.display = 'block';
@@ -4275,6 +4456,9 @@
       // --- Pirilampo: o vaga-lume companheiro orbita e vigia os Comedores ---
       atualizarVagalume(dt, agora);
 
+      // --- morador na janela: aparece na entrega, acena e some sozinho ---
+      atualizarMorador(dt, agora);
+
       // --- entrega relâmpago: o cronômetro do pedido com pressa ---
       atualizarRelampago(dt);
 
@@ -4475,6 +4659,7 @@
       $('estat-luas').textContent = e.luasCheias || 0;
       $('estat-especiais').textContent = e.especiais || 0;
       $('estat-segredos').textContent = e.segredos || 0;
+      $('estat-acenos').textContent = e.acenos || 0;
       $('estat-roubos').textContent = e.roubos;
       $('estat-infinito').textContent = e.melhorInfinito + ' ⭐';
       mostrar('tela-estatisticas');
