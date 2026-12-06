@@ -32,6 +32,7 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
 .popup-pontos.corrente { font-size: 22px; color: #ffe9a8; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 14px rgba(255,217,122,.8); }
 .popup-pontos.anel { font-size: 22px; color: #ffd700; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(255,215,0,.8); }
 .popup-pontos.especial { font-size: 30px; color: #ff7ab8; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(255,122,184,.8); }
+.popup-pontos.segredo { font-size: 26px; color: #ffe9a8; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(255,217,122,.8); }
 @keyframes sobe-pontos { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 12% { opacity: 1; transform: translate(-50%, -70%) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1); } }
 
 #controles { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
@@ -82,6 +83,7 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
 #hud-nuvem { color: #dfe9ff; }
 #hud-relampago { color: #ff8a5c; font-weight: 800; }
 #hud-especial { color: #ff7ab8; font-weight: 800; }
+#hud-segredo { color: #ffe9a8; font-weight: 800; }
 #hud-vidas { color: #ff5a78; }
 /* Minimapa: janela redonda no canto superior direito, abaixo da linha
    do HUD — o canvas vive dentro do #hud e some junto no modo foto e
@@ -159,6 +161,7 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
       <span id="hud-bolha" style="display:none">🫧 x1</span>
       <span id="hud-corrente" style="display:none">🌬️ 0/3</span>
       <span id="hud-anel" style="display:none">💍 0</span>
+      <span id="hud-segredo" style="display:none">🔍 0/3</span>
       <span id="hud-nuvem" style="display:none">☁️ Escondido</span>
       <span id="hud-lua" style="display:none">🌕 Lua Cheia</span>
       <span id="hud-relampago" style="display:none">⚡ 20s</span>
@@ -195,7 +198,7 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
   <div id="tela-inicial" class="tela">
     <h1>🌙 Entregador de Sonhos <span class="tresd">3D</span></h1>
     <p class="sub">Voe pelo bairro 3D, carregue sonhos na <b>Agência</b> e entregue o sonho certo em cada casa antes do amanhecer. Fuja dos <b>Comedores de Pesadelos</b>! 🌠 Estrelas cadentes cruzam o céu de tempos em tempos — voe até elas e ganhe +10 ⭐!</p>
-    <p class="sub menor">📱 Celular: joystick voa · ▲▼ sobe/desce · ENTREGAR entrega<br>🛫 Primeira vez? A história te apresenta e a Noite 1 ensina tudo passo a passo!<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>🗺️ Minimapa no canto superior direito mostra as casas com pedidos, a Agência e você!<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!<br>✨ Fragmentos de sonho brilham no céu — voe até eles para ganhar +1 ⭐ cada! O 🧲 Ímã de Sonhos na loja atrai os fragmentos de longe!<br>🌬️ Correntes de sonho douradas sobem no céu — voe dentro delas para subir rápido, recarregar o turbo e ganhar +2 ⭐!<br>💍 Anéis de sonho dourados flutuam no céu — atravesse um para ganhar +2 ⭐ e encher o turbo! Em cadeia, valem mais!<br>🔥 Pirilampo, seu vaga-lume, voa com você e avisa quando um Comedor se aproxima!<br>☁️ Nuvens de névoa escondem você — entre numa nuvem e os Comedores perdem seu rastro!<br>🌕 A Noite 4 é noite de Lua Cheia: entregas valem 50% a mais — mas os Comedores voam mais rápido! Na Noite Infinita, a Lua Cheia volta a cada 4 ondas!<br>🧪 Oficina de Sonhos na Agência: melhore cada tipo de sonho para valer mais ⭐ e lapide sonhos raros para valer o dobro!<br>💗 Pedidos especiais: alguns moradores pedem um sonho específico — entregue o pedido certo e ganhe +8 ⭐ e um agradecimento!</p>
+    <p class="sub menor">📱 Celular: joystick voa · ▲▼ sobe/desce · ENTREGAR entrega<br>🛫 Primeira vez? A história te apresenta e a Noite 1 ensina tudo passo a passo!<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>🗺️ Minimapa no canto superior direito mostra as casas com pedidos, a Agência e você!<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!<br>✨ Fragmentos de sonho brilham no céu — voe até eles para ganhar +1 ⭐ cada! O 🧲 Ímã de Sonhos na loja atrai os fragmentos de longe!<br>🌬️ Correntes de sonho douradas sobem no céu — voe dentro delas para subir rápido, recarregar o turbo e ganhar +2 ⭐!<br>💍 Anéis de sonho dourados flutuam no céu — atravesse um para ganhar +2 ⭐ e encher o turbo! Em cadeia, valem mais!<br>🔥 Pirilampo, seu vaga-lume, voa com você e avisa quando um Comedor se aproxima!<br>☁️ Nuvens de névoa escondem você — entre numa nuvem e os Comedores perdem seu rastro!<br>🌕 A Noite 4 é noite de Lua Cheia: entregas valem 50% a mais — mas os Comedores voam mais rápido! Na Noite Infinita, a Lua Cheia volta a cada 4 ondas!<br>🧪 Oficina de Sonhos na Agência: melhore cada tipo de sonho para valer mais ⭐ e lapide sonhos raros para valer o dobro!<br>💗 Pedidos especiais: alguns moradores pedem um sonho específico — entregue o pedido certo e ganhe +8 ⭐ e um agradecimento!<br>🔍 Segredos do bairro: 3 estrelas escondidas por noite valem +5 ⭐ cada — explore além da seta-guia, atrás das casas e no alto do céu!</p>
     <button id="btn-jogar" class="btn-grande">▶ JOGAR</button>
     <button id="btn-continuar" class="btn-grande secundario" style="display:none">CONTINUAR</button>
     <button id="btn-infinito" class="btn-grande secundario" style="display:none">🌙 NOITE INFINITA</button>
@@ -235,6 +238,7 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
       <div class="estat-linha"><span>☁️ Fugas na névoa</span><b id="estat-nuvens">0</b></div>
       <div class="estat-linha"><span>🌕 Noites de Lua Cheia</span><b id="estat-luas">0</b></div>
       <div class="estat-linha"><span>💗 Pedidos especiais</span><b id="estat-especiais">0</b></div>
+      <div class="estat-linha"><span>🔍 Segredos do bairro</span><b id="estat-segredos">0</b></div>
       <div class="estat-linha"><span>😱 Roubos de Comedor</span><b id="estat-roubos">0</b></div>
       <div class="estat-linha"><span>🌙 Melhor Noite Infinita</span><b id="estat-infinito">0 ⭐</b></div>
     </div>
@@ -523,6 +527,26 @@ const ANEIS = {
   respawn: [8000, 12000],
 };
 
+// Segredos do Bairro: estrelas douradas escondidas no bairro — atrás
+// de casas, no alto do céu, nas bordas do mapa — que recompensam quem
+// explora em vez de só seguir a seta-guia. Ideia 2 da análise de game
+// design (2026-12-06): o bairro era cenário; o segredo cria um motivo
+// para voar além da rota e olhar o céu com atenção. Não há marca no
+// minimapa nem seta apontando: a estrela é pequena e dourada, e só
+// "acende" (pulso mais rápido e mais forte) quando o jogador chega
+// perto — a descoberta é o jogo. Não renascem na noite: são 3 por
+// noite, 1 por onda na Infinita, e acabou — um segredo encontrado é
+// uma conquista, não uma farm. quantidade = estrelas por noite ·
+// recompensa = ⭐ por segredo · raioColeta = distância para coletar ·
+// infinito = segredos por onda da Noite Infinita · altura = faixa de
+// altura (o jogador voa de y=1,6 a y=20, então sempre dá para chegar) ·
+// brilhoPerto = distância em que a estrela acende o brilho de perto.
+const SEGREDOS = {
+  quantidade: 3, recompensa: 5, raioColeta: 3.5,
+  infinito: 1, cor: '#ffe9a8', altura: [6, 19],
+  brilhoPerto: 15,
+};
+
 // Nuvens de Névoa: nuvens fofas no céu da noite onde o jogador pode se
 // esconder dos Comedores. Ideia da pesquisa de esconderijos e furtividade
 // (Ace Combat 8: a nuvem quebra a linha de visão e o perseguidor perde o
@@ -789,7 +813,7 @@ const Save = (() => {
     infinitoDesbloqueado: false, // Noite Infinita libera ao completar as 4 noites
     estrelasTotal: 0,
     // estatísticas da tela de estatísticas do menu (zeram com "apagar save")
-    estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0 },
+    estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, segredos: 0 },
     // desafio diário: null até o primeiro acesso sortear o de hoje
     desafio: null,
     // Asas de Sonho: asas compradas na loja e a equipada no voo
@@ -813,7 +837,7 @@ const Save = (() => {
     const out = Object.assign(base, salvo || {});
     out.niveis = Object.assign({ mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1, ima: 1 }, (salvo && salvo.niveis) || {});
     // saves antigos não têm estatísticas: completam com zeros
-    out.estatisticas = Object.assign({ entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0 }, (salvo && salvo.estatisticas) || {});
+    out.estatisticas = Object.assign({ entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, segredos: 0 }, (salvo && salvo.estatisticas) || {});
     // saves antigos não têm o desbloqueio da Noite Infinita: começa bloqueada
     if (typeof out.infinitoDesbloqueado !== 'boolean') out.infinitoDesbloqueado = false;
     // saves antigos não têm o desafio diário: começa sem desafio (o primeiro acesso sorteia o de hoje)
@@ -1510,6 +1534,9 @@ document.addEventListener('DOMContentLoaded', () => {
       // pedido especial entregue: sino quente e carinhoso — o morador
       // agradece (duas notas ascendentes suaves, como a lua cheia)
       especial() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(659.3, t, 0.4, 'sine', 0.08); nota(880, t + 0.16, 0.6, 'sine', 0.08); },
+      // segredo do bairro: arpejo dourado e ascendente — a descoberta
+      // pede um som de "achou!", mais brilhante que o do fragmento
+      segredo() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [880, 1174.7, 1568].forEach((f, i) => nota(f, t + i * 0.08, 0.6, 'triangle', 0.1)); },
       // tique do cronômetro do relâmpago nos últimos 5 segundos
       tique() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(1568, t, 0.08, 'square', 0.05); },
       // lua cheia: duas notas suaves e ascendentes — a noite especial
@@ -1597,6 +1624,11 @@ document.addEventListener('DOMContentLoaded', () => {
   // anel e o próximo).
   let aneis3d = [], aneisNoite = 0, proximoAnelEm = 0;
   let cadeiaAneis = 0, ultimoAnelEm = 0;
+  // Segredos do Bairro: estrelas douradas escondidas no bairro — 3 por
+  // noite, 1 por onda na Infinita, sem renascer. segredos3d = as ativas
+  // na cena (com baseY para o balanço e fase para o pulso); segredosNoite
+  // = coletados nesta noite (para o chip do HUD e o resumo do fim de noite).
+  let segredos3d = [], segredosNoite = 0;
   // Nuvens de Névoa: nuvens fofas no céu onde o jogador se esconde dos
   // Comedores. nevoas3d = as ativas na cena (com os puffs que formam a
   // nuvem); nuvensNoite = fugas nesta noite (para o resumo do fim de
@@ -2476,6 +2508,9 @@ document.addEventListener('DOMContentLoaded', () => {
         : null,
       posicoes: fragmentos3d.map(f => ({ x: f.grupo.position.x, y: f.grupo.position.y, z: f.grupo.position.z })),
       jogador: { x: player.position.x, y: player.position.y, z: player.position.z },
+      // janelas de entrega (para o teste confirmar que nenhum fragmento
+      // nasce colado numa janela — sem coleta grátis ao entregar)
+      janelas: casas3d.filter(c => c.janelaPos).map(c => ({ x: c.janelaPos.x, z: c.janelaPos.z })),
       fatorSom: Audio3.fatorFragmento(),
     }),
     forcarFragmento: (dx = 0, dy = 0, dz = 0) => {
@@ -2565,6 +2600,47 @@ document.addEventListener('DOMContentLoaded', () => {
       return true;
     },
     limparAneis: () => { esconderAneis(); return true; },
+    // Segredos do Bairro: estado, voar até o primeiro e forçar um
+    // segredo no jogador (só para o teste). escondido = o segredo está
+    // num esconderijo de verdade (alto, na borda ou atrás de uma casa),
+    // não no meio do céu aberto.
+    estadoSegredos: () => ({
+      ativos: segredos3d.length,
+      coletados: segredosNoite,
+      totalEstatisticas: save.estatisticas.segredos,
+      moedas: save.moedas,
+      moedasNoite,
+      jogador: player ? { x: player.position.x, y: player.position.y, z: player.position.z } : null,
+      primeiro: segredos3d.length
+        ? { x: segredos3d[0].grupo.position.x, y: segredos3d[0].grupo.position.y, z: segredos3d[0].grupo.position.z }
+        : null,
+      posicoes: segredos3d.map(s => ({
+        x: s.grupo.position.x, y: s.grupo.position.y, z: s.grupo.position.z,
+        escondido: segredoEscondido(s.grupo.position.x, s.grupo.position.y, s.grupo.position.z),
+      })),
+      // brilho do primeiro segredo: o halo fica mais forte (0,45) quando
+      // o jogador está perto (15u) e fraco (0,22) de longe — é a pista
+      // de que há algo escondido ali
+      brilho: segredos3d.length ? segredos3d[0].halo.material.opacity : null,
+      hud: document.getElementById('hud-segredo').style.display,
+      hudTexto: document.getElementById('hud-segredo').textContent,
+    }),
+    voarAteSegredo: () => {
+      if (!segredos3d.length) return false;
+      player.position.copy(segredos3d[0].grupo.position);
+      vel.set(0, 0, 0);
+      return true;
+    },
+    forcarSegredo: (dx = 2, dy = 0, dz = 0) => {
+      esconderSegredos();
+      const s = nascerSegredo();
+      if (!s) return false;
+      s.grupo.position.set(player.position.x + dx, player.position.y + dy, player.position.z + dz);
+      s.baseY = s.grupo.position.y;
+      vel.set(0, 0, 0);
+      return true;
+    },
+    limparSegredos: () => { esconderSegredos(); return true; },
     // Nuvens de Névoa: estado, voar até a primeira e forçar uma nuvem
     // no jogador (só para o teste). comedores traz o estado de cada
     // Comedor (perseguindo ou patrulhando) para o teste confirmar que
@@ -3551,6 +3627,15 @@ document.addEventListener('DOMContentLoaded', () => {
       const longeDoJogador = !player || player.position.distanceTo(pos) > 8;
       const longeDosOutros = fragmentos3d.every(f => f.grupo.position.distanceTo(pos) > 6);
       const longeDaAgencia = !agenciaPos || Math.hypot(agenciaPos.x - x, agenciaPos.z - z) > 10;
+      // um fragmento não nasce colado numa janela de entrega: quem voa
+      // até a janela para entregar coletaria o fragmento sem querer
+      // junto, e a recompensa exata da entrega ficaria poluída (+1 ⭐
+      // que nenhum contador explica — foi o que o teste de fumaça
+      // expôs no ciclo dos Segredos: a conta de moedas do desafio
+      // fechava 1 ⭐ acima do esperado). A regra é a mesma das
+      // correntes (9u no plano XZ da janela).
+      const longeDasJanelas = casas3d.every(c =>
+        !c.janelaPos || Math.hypot(c.janelaPos.x - x, c.janelaPos.z - z) > 9);
       // um fragmento não nasce dentro da coluna de uma corrente nem
       // colado num anel: quem cavalga a corrente (ou atravessa o anel)
       // coletaria o fragmento sem querer, e a recompensa exata da
@@ -3561,7 +3646,14 @@ document.addEventListener('DOMContentLoaded', () => {
       const longeDasCorrentes = correntes3d.every(c =>
         Math.hypot(c.grupo.position.x - x, c.grupo.position.z - z) > 8);
       const longeDosAneis = aneis3d.every(a => a.grupo.position.distanceTo(pos) > 6);
-      if (longeDoJogador && longeDosOutros && longeDaAgencia && longeDasCorrentes && longeDosAneis) break;
+      // um fragmento não nasce colado num segredo: quem voa até o
+      // segredo coletaria o fragmento sem querer junto, e a recompensa
+      // exata do segredo (+5 ⭐) ficaria poluída — cada alvo do céu é
+      // uma decisão de rota separada (o segredo se coleta a 3,5u e o
+      // fragmento a 3u; a folga é 7,5u porque o fragmento balança ±0,5u
+      // e o segredo ±0,4u no lugar)
+      const longeDosSegredos = segredos3d.every(s => s.grupo.position.distanceTo(pos) > 7.5);
+      if (longeDoJogador && longeDosOutros && longeDaAgencia && longeDasJanelas && longeDasCorrentes && longeDosAneis && longeDosSegredos) break;
     }
     const visual = criarFragmento();
     visual.grupo.position.set(x, y, z);
@@ -3644,6 +3736,154 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       const pulso = 1 + Math.sin(agora / 1000 * 3 + f.fase) * 0.15;
       f.halo.scale.set(pulso, pulso, pulso);
+    }
+  }
+
+  // ================= SEGREDOS DO BAIRRO =================
+  // Quantos segredos tem a noite: 3 na campanha, 1 por onda na Infinita.
+  function qtdSegredosNoite() {
+    return modoInfinito ? SEGREDOS.infinito : SEGREDOS.quantidade;
+  }
+
+  // Cria o visual de um segredo: uma estrelinha dourada (octaedro) com
+  // halo suave e 4 faíscas orbitando — pequena de propósito: de longe
+  // ela some no céu, e é o brilho de perto que entrega o esconderijo.
+  function criarSegredo() {
+    const g = new THREE.Group();
+    const nucleo = new THREE.Mesh(new THREE.OctahedronGeometry(0.55),
+      new THREE.MeshBasicMaterial({ color: 0xffe9a8 }));
+    g.add(nucleo);
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(1.5, 10, 10),
+      new THREE.MeshBasicMaterial({ color: 0xffd97a, transparent: true, opacity: 0.22 }));
+    g.add(halo);
+    const faiscas = [];
+    for (let i = 0; i < 4; i++) {
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 6),
+        new THREE.MeshBasicMaterial({ color: 0xfff6c9 }));
+      const ang = (i / 4) * Math.PI * 2;
+      p.position.set(Math.cos(ang) * 1.1, Math.sin(ang * 2) * 0.4, Math.sin(ang) * 1.1);
+      p.userData.ang = ang;
+      g.add(p);
+      faiscas.push(p);
+    }
+    scene.add(g);
+    return { grupo: g, nucleo, halo, faiscas };
+  }
+
+  // Um ponto é um esconderijo de verdade quando não está no meio do céu
+  // aberto: no alto (acima do voo comum), nas bordas do bairro, ou atrás
+  // de uma casa (anel de 9–14u do centro — a janela fica na fachada,
+  // então o fundo da casa é o esconderijo, e a regra das janelas abaixo
+  // garante que o segredo nunca nasce colado numa entrega).
+  function segredoEscondido(x, y, z) {
+    if (y >= 14) return true;
+    if (Math.abs(x) > 48 || Math.abs(z) > 34) return true;
+    return casas3d.some(c => {
+      const d = Math.hypot(c.x - x, c.z - z);
+      return d >= 9 && d <= 14;
+    });
+  }
+
+  // Faz um segredo nascer num esconderijo do céu, dentro dos limites do
+  // voo e sempre ao alcance (y 6–19, o jogador voa de 1,6 a 20). Não
+  // nasce colado no jogador (não pode ser um presente grátis), na
+  // Agência, numa janela de entrega, noutro segredo, nem colado em
+  // nenhum outro alvo do céu — um segredo que nasce em cima de um
+  // fragmento, anel ou corrente seria coletado sem querer junto com
+  // ele, e a recompensa exata (+5 ⭐) ficaria poluída. 60 tentativas:
+  // com o céu cheio, poucas tentativas nem sempre acham um ponto
+  // escondido e longe de tudo — a última sorteada é aceita mesmo assim,
+  // como nos fragmentos, para a noite nunca ficar sem segredo.
+  function nascerSegredo() {
+    if (segredos3d.length >= qtdSegredosNoite()) return null;
+    let x = 0, y = 0, z = 0;
+    for (let t = 0; t < 60; t++) {
+      x = (Math.random() * 2 - 1) * 60;
+      z = (Math.random() * 2 - 1) * 40;
+      y = SEGREDOS.altura[0] + Math.random() * (SEGREDOS.altura[1] - SEGREDOS.altura[0]);
+      const pos = new THREE.Vector3(x, y, z);
+      const longeDoJogador = !player || player.position.distanceTo(pos) > 10;
+      // o jogador nasce ao lado da Agência (agenciaPos + 4, 6, +4) — o
+      // segredo tem que ficar longe DESSE ponto também: na hora do
+      // nascimento o jogador ainda está onde a noite anterior terminou,
+      // então só a distância dele não basta para não virar um presente
+      // grátis no primeiro segundo da noite
+      const longeDoComeco = !agenciaPos || new THREE.Vector3(agenciaPos.x + 4, 6, agenciaPos.z + 4).distanceTo(pos) > 10;
+      const longeDaAgencia = !agenciaPos || Math.hypot(agenciaPos.x - x, agenciaPos.z - z) > 10;
+      const longeDasJanelas = casas3d.every(c =>
+        !c.janelaPos || Math.hypot(c.janelaPos.x - x, c.janelaPos.z - z) > 8);
+      const longeDosOutros = segredos3d.every(s => s.grupo.position.distanceTo(pos) > 10);
+      const longeDasCorrentes = correntes3d.every(c =>
+        Math.hypot(c.grupo.position.x - x, c.grupo.position.z - z) > 8);
+      // 7,5u dos anéis e dos fragmentos (não 6u): o anel balança ±0,6u
+      // e o fragmento ±0,5u no lugar, e o segredo balança ±0,4u — a
+      // folga de 1,5u é o balanço dos dois somado, para a distância
+      // nunca fechar abaixo dos 6u que o teste e a coleta exigem
+      const longeDosAneis = aneis3d.every(a => a.grupo.position.distanceTo(pos) > 7.5);
+      const longeDosFragmentos = fragmentos3d.every(f => f.grupo.position.distanceTo(pos) > 7.5);
+      const longeDasNuvens = nevoas3d.every(n => n.grupo.position.distanceTo(pos) > 8);
+      if (longeDoJogador && longeDoComeco && longeDaAgencia && longeDasJanelas && longeDosOutros
+        && longeDasCorrentes && longeDosAneis && longeDosFragmentos && longeDasNuvens
+        && segredoEscondido(x, y, z)) break;
+    }
+    const visual = criarSegredo();
+    visual.grupo.position.set(x, y, z);
+    const s = { grupo: visual.grupo, nucleo: visual.nucleo, halo: visual.halo, faiscas: visual.faiscas, baseY: y, fase: Math.random() * Math.PI * 2 };
+    segredos3d.push(s);
+    return s;
+  }
+
+  // Esconde todos os segredos (fim de noite, menu, nova noite). Sem
+  // segredos ativos, não faz nada.
+  function esconderSegredos() {
+    segredos3d.forEach(s => scene.remove(s.grupo));
+    segredos3d = [];
+  }
+
+  // Coleta um segredo: +5 ⭐ (na Noite Infinita também soma nos pontos
+  // da corrida), explosão dourada, popup flutuante e arpejo ascendente.
+  // O segredo não renasce: achou, achou — a noite tem 3, e só.
+  function coletarSegredo(s) {
+    const ganho = SEGREDOS.recompensa;
+    moedasNoite += ganho; save.moedas += ganho;
+    if (modoInfinito) pontosInfinito += ganho;
+    segredosNoite++;
+    save.estatisticas.segredos++;
+    explosaoMagica(s.grupo.position.clone(), 0xffd97a, 16, 4);
+    mostrarPopupPontos(`+${ganho} ⭐ 🔍`, s.grupo.position, 'segredo');
+    Audio3.segredo();
+    if (navigator.vibrate) navigator.vibrate(25);
+    msg(`🔍 Segredo do bairro encontrado! (${segredosNoite}/${qtdSegredosNoite()})`);
+    scene.remove(s.grupo);
+    segredos3d.splice(segredos3d.indexOf(s), 1);
+    Save.save(save);
+    atualizarHUD();
+  }
+
+  // Move os segredos: balanço suave no lugar e coleta ao voar perto.
+  // O brilho "acende" quando o jogador chega perto (15u): o halo pulsa
+  // mais rápido e mais forte, o núcleo gira mais depressa e as faíscas
+  // orbitam mais rápido — é a pista de que há algo escondido ali, sem
+  // entregar o lugar de longe. Só roda com o jogo em andamento — na
+  // pausa e no modo foto os segredos congelam junto com o resto.
+  function atualizarSegredos(dt, agora) {
+    if (!jogando) return;
+    for (let i = segredos3d.length - 1; i >= 0; i--) {
+      const s = segredos3d[i];
+      const g = s.grupo;
+      const d = player.position.distanceTo(g.position);
+      if (d <= SEGREDOS.raioColeta) { coletarSegredo(s); continue; }
+      const perto = d <= SEGREDOS.brilhoPerto;
+      g.position.y = s.baseY + Math.sin(agora / 1000 * 1.5 + s.fase) * 0.4;
+      const velPulso = perto ? 6 : 2;
+      const pulso = 1 + Math.sin(agora / 1000 * velPulso + s.fase) * (perto ? 0.3 : 0.15);
+      s.halo.scale.set(pulso, pulso, pulso);
+      s.halo.material.opacity = perto ? 0.45 : 0.22;
+      s.nucleo.rotation.y += dt * (perto ? 2.5 : 0.8);
+      s.faiscas.forEach((p, k) => {
+        const ang = p.userData.ang + agora / 1000 * (perto ? 2.2 : 0.7) + k * 0.5;
+        p.position.set(Math.cos(ang) * 1.1, Math.sin(ang * 2) * 0.4, Math.sin(ang) * 1.1);
+      });
     }
   }
 
@@ -3846,7 +4086,10 @@ document.addEventListener('DOMContentLoaded', () => {
   function nascerAnel() {
     if (aneis3d.length >= ANEIS.quantidade) return null;
     let melhor = null, melhorNota = -Infinity;
-    for (let t = 0; t < 10; t++) {
+    // 20 tentativas (eram 10): com o céu cheio de alvos, 10 nem sempre
+    // achavam um ponto com folga de tudo — a melhor nota podia violar
+    // uma regra por pouco (um anel a 5,8u de um segredo, que balança)
+    for (let t = 0; t < 20; t++) {
       const x = (Math.random() * 2 - 1) * 55;
       const z = (Math.random() * 2 - 1) * 38;
       const y = ANEIS.altura[0] + Math.random() * (ANEIS.altura[1] - ANEIS.altura[0]);
@@ -3863,9 +4106,12 @@ document.addEventListener('DOMContentLoaded', () => {
         ? Math.min(...correntes3d.map(c => Math.hypot(c.grupo.position.x - x, c.grupo.position.z - z))) : 1e9;
       const dNuvens = nevoas3d.length
         ? Math.min(...nevoas3d.map(n => Math.hypot(n.grupo.position.x - x, n.grupo.position.z - z))) : 1e9;
+      const dSegredos = segredos3d.length
+        ? Math.min(...segredos3d.map(s => s.grupo.position.distanceTo(pos))) : 1e9;
       // nota = a menor folga entre as regras (quanto maior, melhor o ponto)
+      // (o segredo pede 7,5u: o anel balança ±0,6u e o segredo ±0,4u)
       const nota = Math.min(dJogador - 8, dOutros - 12, dAgencia - 10, dJanelas - 9,
-        dFragmentos - 6, dCorrentes - 8, dNuvens - 9);
+        dFragmentos - 6, dCorrentes - 8, dNuvens - 9, dSegredos - 7.5);
       if (nota > melhorNota) { melhorNota = nota; melhor = { x, y, z }; }
       if (nota >= 0) break; // ponto bom: todas as regras cumpridas
     }
@@ -4277,6 +4523,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // nela — o chip "☁️ Escondido" confirma que os Comedores não te veem
     const hnuv = $('hud-nuvem');
     if (hnuv) hnuv.style.display = nuvemSobJogador() ? 'inline' : 'none';
+    // os Segredos do Bairro aparecem no HUD com quantos já foram
+    // encontrados nesta noite — o chip lembra que há segredos no céu
+    const hseg = $('hud-segredo');
+    if (hseg) {
+      hseg.style.display = segredos3d.length ? 'inline' : 'none';
+      if (segredos3d.length) hseg.textContent = `🔍 ${segredosNoite}/${qtdSegredosNoite()}`;
+    }
     // os Pedidos Especiais aparecem no HUD com quantos ainda faltam
     // entregar nesta noite — o chip lembra que há um morador esperando
     const hesp = $('hud-especial');
@@ -4650,6 +4903,9 @@ document.addEventListener('DOMContentLoaded', () => {
     cadeiaAneis = 0; // a cadeia não atravessa a noite
     ultimoAnelEm = 0;
     for (let i = 0; i < ANEIS.quantidade; i++) nascerAnel();
+    esconderSegredos(); // noite nova começa com o céu limpo de segredos
+    segredosNoite = 0; // o contador de segredos é por noite
+    for (let i = 0; i < qtdSegredosNoite(); i++) nascerSegredo();
     agendarEstrelaCadente(true); // a primeira estrela vem depois de 18–35s
     mostrarVagalume(); // o Pirilampo voa com você nesta noite
     limparRelampago(); // noite nova começa sem pedido relâmpago
@@ -4763,6 +5019,9 @@ document.addEventListener('DOMContentLoaded', () => {
       textoNoite += ` 🌕 Lua Cheia! A lua está enorme — entregas valem 50% a mais, mas os Comedores voam mais rápido!`;
       Audio3.lua();
     }
+    // Segredos do Bairro: a abertura avisa que há estrelas escondidas —
+    // sem dizer onde, para a exploração continuar sendo o jogo
+    if (segredos3d.length) textoNoite += ` 🔍 Há ${segredos3d.length} segredo${segredos3d.length > 1 ? 's' : ''} escondido${segredos3d.length > 1 ? 's' : ''} no bairro esta noite — explore além da seta!`;
     msg(textoNoite, 4200);
     jogando = true;
   }
@@ -4964,6 +5223,7 @@ document.addEventListener('DOMContentLoaded', () => {
     esconderCorrentes(); // as correntes não ficam no céu do menu
     esconderNevoas(); // as nuvens não ficam no céu do menu
     esconderAneis(); // os anéis não ficam no céu do menu
+    esconderSegredos(); // os segredos não ficam no céu do menu
     esconderVagalume(); // o Pirilampo não fica no céu do menu
     limparRelampago(); // o relâmpago não fica no menu
     limparEspeciais(); // os pedidos especiais não ficam no menu
@@ -4991,6 +5251,7 @@ document.addEventListener('DOMContentLoaded', () => {
     esconderCorrentes(); // a noite acabou: as correntes saem do céu
     esconderNevoas(); // a noite acabou: as nuvens saem do céu
     esconderAneis(); // a noite acabou: os anéis saem do céu
+    esconderSegredos(); // a noite acabou: os segredos saem do céu
     esconderVagalume(); // a noite acabou: o Pirilampo volta para a Agência
     limparRelampago(); // a noite acabou: o relâmpago expira junto
     limparEspeciais(); // a noite acabou: os pedidos especiais expiram junto
@@ -5038,12 +5299,14 @@ document.addEventListener('DOMContentLoaded', () => {
       const textoAnel = aneisNoite > 0 ? ` · 💍 ${aneisNoite} anel${aneisNoite > 1 ? 'is' : ''} de sonho` : '';
       // pedidos especiais entregues nesta noite entram no resumo
       const textoEspecial = especiaisNoite > 0 ? ` · 💗 ${especiaisNoite} pedido${especiaisNoite > 1 ? 's' : ''} especial${especiaisNoite > 1 ? 'is' : ''} (+${especiaisBonusNoite} ⭐)` : '';
+      // segredos do bairro encontrados nesta noite entram no resumo
+      const textoSegredo = segredosNoite > 0 ? ` · 🔍 ${segredosNoite} segredo${segredosNoite > 1 ? 's' : ''} do bairro` : '';
       // noite de lua cheia entra no resumo
       const textoLua = luaCheia ? ' · 🌕 Lua Cheia' : '';
       Save.save(save);
       Audio3.vitoria();
       $('fim-titulo').textContent = `Noite ${noiteAtual} completa!`;
-      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoNuvem}${textoAnel}${textoEspecial}${textoLua}${textoDesbloqueio}${textoDesafio}`;
+      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoNuvem}${textoAnel}${textoEspecial}${textoSegredo}${textoLua}${textoDesbloqueio}${textoDesafio}`;
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
     } else {
       Save.save(save);
@@ -5072,6 +5335,7 @@ document.addEventListener('DOMContentLoaded', () => {
     esconderCorrentes(); // a corrida acabou: as correntes saem do céu
     esconderNevoas(); // a corrida acabou: as nuvens saem do céu
     esconderAneis(); // a corrida acabou: os anéis saem do céu
+    esconderSegredos(); // a corrida acabou: os segredos saem do céu
     esconderVagalume(); // a corrida acabou: o Pirilampo volta para a Agência
     limparRelampago(); // a corrida acabou: o relâmpago expira junto
     limparEspeciais(); // a corrida acabou: os pedidos especiais expiram junto
@@ -5091,8 +5355,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const textoNuvemInf = nuvensNoite > 0 ? ` · ☁️ ${nuvensNoite}` : '';
     const textoAnelInf = aneisNoite > 0 ? ` · 💍 ${aneisNoite}` : '';
     const textoEspecialInf = especiaisNoite > 0 ? ` · 💗 ${especiaisNoite} (+${especiaisBonusNoite} ⭐)` : '';
+    const textoSegredoInf = segredosNoite > 0 ? ` · 🔍 ${segredosNoite}` : '';
     const textoLuaInf = luaCheia ? ' · 🌕 Lua Cheia' : '';
-    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoLuaInf}`
+    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoSegredoInf}${textoLuaInf}`
       + (recorde ? ' — NOVO RECORDE! 🌙' : ` · recorde: ${save.estatisticas.melhorInfinito} ⭐`);
     $('btn-fim-acao').textContent = '🌙 DE NOVO';
     $('btn-fim-menu').style.display = 'block';
@@ -5426,6 +5691,9 @@ document.addEventListener('DOMContentLoaded', () => {
       // --- anéis de sonho: atravessar paga ⭐, enche o turbo e emenda cadeia ---
       atualizarAneis(dt, agora);
 
+      // --- segredos do bairro: estrelas escondidas que brilham de perto ---
+      atualizarSegredos(dt, agora);
+
       // --- nuvens de névoa: escondem o jogador dos Comedores ---
       atualizarNevoas(dt, agora);
 
@@ -5634,6 +5902,7 @@ document.addEventListener('DOMContentLoaded', () => {
       $('estat-nuvens').textContent = e.nuvens || 0;
       $('estat-luas').textContent = e.luasCheias || 0;
       $('estat-especiais').textContent = e.especiais || 0;
+      $('estat-segredos').textContent = e.segredos || 0;
       $('estat-roubos').textContent = e.roubos;
       $('estat-infinito').textContent = e.melhorInfinito + ' ⭐';
       mostrar('tela-estatisticas');
