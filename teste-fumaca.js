@@ -897,7 +897,8 @@ if (teste) {
   // loja: a seção de asas renderiza as 5 asas, com preço e coleção
   const fakeSave = { moedas: 200,
     niveis: { mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1 }, noite: 2,
-    asas: { compradas: ['padrao'], equipada: 'padrao' } };
+    asas: { compradas: ['padrao'], equipada: 'padrao' },
+    rastros: { comprados: ['padrao'], equipado: 'padrao' } };
   const asasAntes = (elementos['loja-asas'] && elementos['loja-asas'].children.length) || 0;
   Loja.abrir(fakeSave, () => {});
   ok(String(elementos['loja-colecao'].textContent).includes('1/5'),
@@ -911,6 +912,114 @@ if (teste) {
   ok(String(cardsAsas[4].innerHTML).includes('disabled'), 'Lua indisponível com 200 ⭐ (preço 220)');
   ok(String(cardsAsas[0].innerHTML).includes('EQUIPADA ✓') && String(cardsAsas[0].className).includes('equipada'),
     'asa padrão marcada como equipada');
+  Loja.fechar();
+}
+
+// ---------- Rastros de Sonho: coleção de rastros na loja ----------
+// dados: 5 rastros, preços crescentes, ids únicos, só o Arco-íris gira de cor
+ok(Array.isArray(RASTROS) && RASTROS.length === 5, `rastros na coleção: ${RASTROS && RASTROS.length} (esperado 5)`);
+ok(!!RASTROS && RASTROS.map(r => r.id).join(',') === 'padrao,dourado,ciano,arcoiris,fogofatuo',
+  `ids dos rastros: ${RASTROS && RASTROS.map(r => r.id).join(',')}`);
+ok(!!RASTROS && RASTROS[0].preco === 0, `rastro padrão é grátis (preco=${RASTROS && RASTROS[0].preco})`);
+ok(!!RASTROS && RASTROS.slice(1).map(r => r.preco).join(',') === '50,90,140,200',
+  `preços dos rastros: ${RASTROS && RASTROS.slice(1).map(r => r.preco).join(',')} (esperado 50,90,140,200)`);
+ok(!!RASTROS && RASTROS.filter(r => r.arcoiris).length === 1 && RASTROS[3].arcoiris === true,
+  'só o Arco-íris tem arcoiris=true');
+ok(!!RASTROS && RASTROS.every(r => /^#[0-9a-f]{6}$/.test(r.cor)),
+  'todos os rastros têm cor hex válida');
+ok(!!RASTRO && RASTRO.intervalo === 0.06 && RASTRO.maxPuffs === 24,
+  `config do rastro: intervalo=${RASTRO && RASTRO.intervalo}s, teto=${RASTRO && RASTRO.maxPuffs} puffs`);
+// save padrão e saves antigos (sem o campo rastros) ganham o padrão
+ok(Array.isArray(Save.padrao().rastros.comprados) && Save.padrao().rastros.comprados.join(',') === 'padrao'
+  && Save.padrao().rastros.equipado === 'padrao',
+  `save padrão: padrão comprado e equipado (rastros=${JSON.stringify(Save.padrao().rastros)})`);
+{
+  const chaveSave = 'entregadorSonhosSaveV2';
+  const brutoAtual = localStorage.getItem(chaveSave);
+  localStorage.setItem(chaveSave, JSON.stringify({ moedas: 50,
+    niveis: { mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1 }, noite: 2 }));
+  const antigo = Save.load();
+  ok(!!antigo && antigo.rastros.comprados.join(',') === 'padrao' && antigo.rastros.equipado === 'padrao',
+    `save antigo sem rastros ganha o padrão (rastros=${JSON.stringify(antigo && antigo.rastros)})`);
+  localStorage.setItem(chaveSave, JSON.stringify({ moedas: 50,
+    niveis: { mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1 }, noite: 2,
+    rastros: { comprados: ['dourado'], equipado: 'inexistente' } }));
+  const quebrado = Save.load();
+  ok(!!quebrado && quebrado.rastros.comprados.join(',') === 'padrao,dourado' && quebrado.rastros.equipado === 'padrao',
+    `save com rastro equipado inválido volta para o padrão (rastros=${JSON.stringify(quebrado && quebrado.rastros)})`);
+  if (brutoAtual === null) localStorage.removeItem(chaveSave);
+  else localStorage.setItem(chaveSave, brutoAtual);
+}
+if (teste) {
+  teste.novaNoite(1);
+  rodarFrames(10);
+  const r0 = teste.estadoRastros();
+  ok(!!r0 && r0.comprados.join(',') === 'padrao' && r0.equipado === 'padrao' && r0.total === 5,
+    `coleção começa só com o padrão (comprados=${r0 && r0.comprados}, equipado=${r0 && r0.equipado})`);
+  ok(!!r0 && r0.puffs >= 1, `rastro solta poeira voando (puffs=${r0 && r0.puffs})`);
+  ok(!!r0 && r0.corUltima === '#ffffff', `rastro padrão é branco (corUltima=${r0 && r0.corUltima})`);
+  // sem moedas, a compra falha e a coleção não muda
+  teste.darMoedas(-teste.moedas());
+  ok(teste.comprarRastro('dourado') === false, 'comprar rastro sem ⭐ falha');
+  ok(teste.estadoRastros().comprados.join(',') === 'padrao', 'coleção intacta após compra sem ⭐');
+  // com 200 ⭐: o Dourado (50) é comprado, equipado na hora e o rastro fica dourado
+  teste.darMoedas(200);
+  ok(teste.comprarRastro('dourado') === true, 'comprar o Dourado com ⭐ funciona');
+  rodarFrames(10);
+  const r1 = teste.estadoRastros();
+  ok(!!r1 && r1.comprados.join(',') === 'padrao,dourado' && r1.equipado === 'dourado',
+    `Dourado na coleção e equipado (comprados=${r1 && r1.comprados}, equipado=${r1 && r1.equipado})`);
+  ok(!!r1 && r1.moedas === 150, `Dourado custou 50 ⭐ (moedas=${r1 && r1.moedas}, esperado 150)`);
+  ok(!!r1 && r1.corUltima === '#ffd700', `rastro fica dourado no voo (corUltima=${r1 && r1.corUltima})`);
+  // comprar de novo não cobra duas vezes
+  ok(teste.comprarRastro('dourado') === false, 'comprar rastro que já tem falha');
+  ok(teste.estadoRastros().moedas === 150, 'sem cobrança dupla na recompra');
+  // equipar rastro que não tem falha; equipar o padrão volta o branco
+  ok(teste.equiparRastro('fogofatuo') === false, 'equipar rastro não comprado falha');
+  ok(teste.equiparRastro('padrao') === true, 'equipar o padrão funciona');
+  rodarFrames(10);
+  ok(teste.estadoRastros().corUltima === '#ffffff', `rastro volta a ser branco (corUltima=${teste.estadoRastros().corUltima})`);
+  // Arco-íris (140): compra com 150 e a cor gira no voo
+  ok(teste.comprarRastro('arcoiris') === true, 'comprar o Arco-íris funciona');
+  rodarFrames(10);
+  const corAntes = teste.estadoRastros().corUltima;
+  rodarFrames(60);
+  const corDepois = teste.estadoRastros().corUltima;
+  ok(corAntes !== null && corDepois !== null && corAntes !== corDepois,
+    `Arco-íris gira de cor no voo (${corAntes} -> ${corDepois})`);
+  // a pausa congela o rastro: nenhum puff novo nasce pausado
+  const puffsAntes = teste.estadoRastros().puffs;
+  elementos['btn-pausa'].onclick();
+  rodarFrames(30);
+  const puffsPausa = teste.estadoRastros().puffs;
+  ok(puffsPausa <= puffsAntes, `rastro congelado na pausa (puffs ${puffsAntes} -> ${puffsPausa})`);
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(10);
+  ok(teste.estadoRastros().puffs >= 1, `rastro volta a soltar poeira após retomar (puffs=${teste.estadoRastros().puffs})`);
+  // noite nova mantém a coleção e o rastro equipado
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const r2 = teste.estadoRastros();
+  ok(!!r2 && r2.equipado === 'arcoiris' && r2.comprados.length === 3,
+    `noite nova mantém a coleção (equipado=${r2 && r2.equipado}, rastros=${r2 && r2.comprados.length})`);
+  // loja: a seção de rastros renderiza os 5 rastros, com preço e coleção
+  const fakeSaveR = { moedas: 150,
+    niveis: { mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1 }, noite: 2,
+    asas: { compradas: ['padrao'], equipada: 'padrao' },
+    rastros: { comprados: ['padrao'], equipado: 'padrao' } };
+  const rastrosAntes = (elementos['loja-rastros'] && elementos['loja-rastros'].children.length) || 0;
+  Loja.abrir(fakeSaveR, () => {});
+  ok(String(elementos['loja-colecao-rastros'].textContent).includes('1/5'),
+    `coleção de rastros mostrada na loja: ${elementos['loja-colecao-rastros'].textContent}`);
+  ok(elementos['loja-rastros'].children.length === rastrosAntes + 5,
+    `5 cards de rastros renderizados (${elementos['loja-rastros'].children.length - rastrosAntes})`);
+  const cardsRastros = elementos['loja-rastros'].children.slice(rastrosAntes);
+  ok(cardsRastros.every((c, i) => String(c.innerHTML).includes(RASTROS[i].nome)),
+    'cada card mostra o nome do rastro');
+  ok(String(cardsRastros[1].innerHTML).includes('COMPRAR · 50 ⭐'), 'Dourado à venda por 50 ⭐');
+  ok(String(cardsRastros[4].innerHTML).includes('disabled'), 'Fogo-fátuo indisponível com 150 ⭐ (preço 200)');
+  ok(String(cardsRastros[0].innerHTML).includes('EQUIPADO ✓') && String(cardsRastros[0].className).includes('equipada'),
+    'rastro padrão marcado como equipado');
   Loja.fechar();
 }
 
@@ -1174,7 +1283,8 @@ if (teste) {
   // loja: o card do Ímã de Sonhos aparece com o preço do Nv.2
   const fakeSaveIma = { moedas: 200,
     niveis: { mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1, ima: 1 }, noite: 2,
-    asas: { compradas: ['padrao'], equipada: 'padrao' } };
+    asas: { compradas: ['padrao'], equipada: 'padrao' },
+    rastros: { comprados: ['padrao'], equipado: 'padrao' } };
   const itensAntes = (elementos['loja-itens'] && elementos['loja-itens'].children.length) || 0;
   Loja.abrir(fakeSaveIma, () => {});
   const cardsIma = elementos['loja-itens'].children.slice(itensAntes);
