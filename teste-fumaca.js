@@ -71,7 +71,7 @@ function rodarFrames(n) {
 }
 
 // ---------- carrega os arquivos do jogo na ordem ----------
-for (const nome of ['sonhos', 'save', 'desafio', 'loja', 'jogo']) {
+for (const nome of ['sonhos', 'save', 'desafio', 'album', 'loja', 'jogo']) {
   vm.runInThisContext(fs.readFileSync(path.join(BASE, 'js', `${nome}.js`), 'utf-8'), { filename: `${nome}.js` });
 }
 
@@ -773,6 +773,69 @@ if (teste) {
   ok(String(cardsAsas[0].innerHTML).includes('EQUIPADA ✓') && String(cardsAsas[0].className).includes('equipada'),
     'asa padrão marcada como equipada');
   Loja.fechar();
+}
+
+// ---------- Álbum de Sonhos: coleção dos 7 tipos, recompensa única de +50 ⭐ ----------
+ok(!!Album, 'módulo Album existe (album.js)');
+ok(!!Album && Album.RECOMPENSA === 50, `álbum: recompensa=${Album && Album.RECOMPENSA} ⭐ (esperado 50)`);
+{
+  // save padrão nasce com o álbum vazio e a recompensa por pagar
+  const pad = Save.padrao();
+  ok(Array.isArray(pad.album.tipos) && pad.album.tipos.length === 0 && pad.album.recompensa === false,
+    `save padrão: álbum vazio (tipos=${JSON.stringify(pad.album.tipos)}, recompensa=${pad.album.recompensa})`);
+  // save antigo sem álbum: a migração completa com o álbum vazio
+  localStorage.setItem('entregadorSonhosSaveV2', JSON.stringify({ moedas: 5, noite: 2 }));
+  const antigo = Save.load();
+  ok(Array.isArray(antigo.album.tipos) && antigo.album.tipos.length === 0 && antigo.album.recompensa === false && antigo.moedas === 5,
+    `migração: save antigo ganha álbum vazio sem perder moedas (moedas=${antigo.moedas})`);
+  // registrar num save avulso: os 7 tipos, um a um — só o 7º paga +50 ⭐
+  const s = Save.padrao();
+  let pagos = 0, r;
+  SONHOS.forEach((tipo, i) => {
+    r = Album.registrar(s, tipo.id);
+    if (i < 6) ok(r.novo === true && r.recompensa === 0 && r.completo === false,
+      `álbum: ${tipo.nome} entra (${i + 1}/7) sem recompensa`);
+    else ok(r.novo === true && r.completo === true && r.recompensa === 50,
+      `álbum: ${tipo.nome} fecha os 7/7 e paga +50 ⭐`);
+    pagos += r.recompensa;
+  });
+  ok(pagos === 50 && s.moedas === 50, `recompensa total paga uma vez: ${pagos} ⭐ (moedas=${s.moedas})`);
+  ok(Album.estado(s).coletados === 7 && Album.estado(s).faltam.length === 0,
+    `estado: 7/7 coletados, nada faltando`);
+  // tipo repetido não conta de novo e nunca paga duas vezes
+  const antes = s.moedas;
+  const rep = Album.registrar(s, 'voar');
+  ok(rep.novo === false && rep.recompensa === 0 && s.moedas === antes,
+    `tipo repetido não paga de novo (moedas=${s.moedas})`);
+  ok(Album.registrar(s, 'inexistente').novo === false, 'tipo inválido não entra no álbum');
+  // cartão no menu: completa o álbum no save do jogo e mostra 7/7 e a recompensa
+  if (teste) {
+    SONHOS.forEach(t => teste.registrarAlbum(t.id));
+    const a = teste.estadoAlbum();
+    ok(a.completo === true && a.coletados === 7 && a.recompensaPaga === true,
+      `álbum do jogo completo: ${a.coletados}/7, recompensa paga=${a.recompensaPaga}`);
+    teste.mostrarAlbumMenu();
+    ok(elementos['album-menu'].style.display === 'block',
+      `cartão do álbum visível no menu (display=${elementos['album-menu'].style.display})`);
+    ok(String(elementos['album-menu'].innerHTML).includes('ÁLBUM DE SONHOS'),
+      'cartão mostra o título do álbum');
+    ok(String(elementos['album-menu'].innerHTML).includes('+50 ⭐'),
+      'cartão mostra a recompensa de +50 ⭐');
+    ok(SONHOS.every(t => String(elementos['album-menu'].innerHTML).includes(t.nome)),
+      'cartão mostra os 7 tipos de sonho');
+    // entregar de verdade registra o tipo: zera o álbum, noite nova e
+    // entrega o 1º pedido — o tipo entra no álbum e a mensagem avisa
+    teste.zerarAlbum();
+    teste.novaNoite(1);
+    rodarFrames(5);
+    const tipoPrimeiro = teste.estadoNoite().pedidos[0];
+    const ent = teste.entregarPrimeira();
+    ok(!!ent && ent.entregue === true, `entrega de verdade na Noite 1 (ganho=${ent && ent.ganho} ⭐)`);
+    ok(teste.estadoAlbum().tipos.includes(tipoPrimeiro),
+      `entrega registra o tipo no álbum (${tipoPrimeiro})`);
+    ok(String(elementos['msg'].textContent).includes('Álbum'),
+      `mensagem da entrega cita o álbum (${elementos['msg'].textContent})`);
+  }
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
