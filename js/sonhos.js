@@ -78,6 +78,31 @@ const FRAGMENTOS = {
   respawn: [6000, 10000], cor: '#7fe7ff', altura: [5, 18],
 };
 
+// Correntes de Sonho: colunas douradas de ar ascendente no céu da
+// noite — voar dentro de uma empurra o jogador para cima e recarrega
+// o turbo bem mais rápido. Ideia da pesquisa de térmicas/updrafts em
+// jogos de voo (Windmancer: "See the air — gold where air rises";
+// Aether Wings: updrafts dão um impulso suave se você escolher bem o
+// caminho; Steady Wings: ler o céu antes dele chegar): a corrente
+// cria uma decisão de rota no meio do voo — vale a pena desviar para
+// pegar carona no ar? quantidade = colunas por noite · recompensa = ⭐
+// na primeira vez em cada corrente na noite (entrar de novo na mesma
+// não paga de novo, mas o empurrão e a recarga continuam valendo) ·
+// raio = distância horizontal do centro para estar "dentro" ·
+// altura = faixa vertical da coluna (2–20 cobre o voo todo) ·
+// elevacao = aceleração para cima dentro da corrente (u/s²) ·
+// recargaTurbo = segundos para encher o turbo dentro da corrente
+// (fora dela são 4s) · pontos = partículas douradas subindo na coluna ·
+// dwell = ms dentro da mesma corrente para a recompensa pagar: a
+// corrente se cavalga, não se atravessa — um voo reto a 13,5 u/s leva
+// 0,74s para cruzar os 10u de diâmetro, então 0,6s paga o cruzamento
+// normal sem pagar um teletransporte que caia dentro da coluna.
+const CORRENTES = {
+  quantidade: 3, recompensa: 2, raio: 5,
+  altura: [2, 20], elevacao: 26, recargaTurbo: 1.2,
+  cor: '#ffd97a', pontos: 12, dwell: 600,
+};
+
 const MINIMAPA = {
   tamanho: 132, metadeX: 76, metadeZ: 54,
   fundo: 'rgba(10, 16, 48, 0.72)', borda: '#8a7fd0',
