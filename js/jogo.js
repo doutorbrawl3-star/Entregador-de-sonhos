@@ -103,6 +103,9 @@
       estrela() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [1318.5, 1568, 2093, 2637].forEach((f, i) => nota(f, t + i * 0.06, 0.5, 'triangle', 0.1)); },
       // entrega relâmpago a tempo: "zap" rápido e agudo — recompensa a pressa
       relampago() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [2093, 1568, 2093, 2637].forEach((f, i) => nota(f, t + i * 0.05, 0.4, 'square', 0.07)); },
+      // pedido especial entregue: sino quente e carinhoso — o morador
+      // agradece (duas notas ascendentes suaves, como a lua cheia)
+      especial() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(659.3, t, 0.4, 'sine', 0.08); nota(880, t + 0.16, 0.6, 'sine', 0.08); },
       // tique do cronômetro do relâmpago nos últimos 5 segundos
       tique() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(1568, t, 0.08, 'square', 0.05); },
       // lua cheia: duas notas suaves e ascendentes — a noite especial
@@ -157,6 +160,11 @@
   // O cronômetro só anda com o jogo rodando (dt do loop): pausa e modo
   // foto congelam o tempo, então o jogador nunca perde segundos parado.
   let relampagoCasa = null, relampagoRestante = 0, relampagoUltimoTique = -1;
+  // Pedidos Especiais dos Moradores: quantos especiais foram entregues
+  // nesta noite/onda e quantos ⭐ de bônus eles pagaram (para o resumo
+  // do fim de noite). O especial vive na casa (c.especial), não numa
+  // variável própria: o morador quer o tipo do pedido da casa dele.
+  let especiaisNoite = 0, especiaisBonusNoite = 0;
   // Estrela Cadente: evento-surpresa do céu — grupo 3D da estrela ativa
   // (null = nenhuma no céu), quando a próxima nasce (performance.now) e
   // quantas foram coletadas nesta noite (para o resumo do fim de noite)
@@ -605,6 +613,9 @@
       // um pedido nunca é dourado e relâmpago ao mesmo tempo: se o
       // sorteio da noite tinha marcado esta casa como relâmpago, limpa
       if (alvo.relampago) { alvo.relampago = false; limparRelampago(); }
+      // nem dourado e especial ao mesmo tempo: o pedido especial sai
+      // da casa (o sorteio da noite já evita isso; o gancho garante)
+      if (alvo.especial) { alvo.especial = false; }
       alvo.dourado = true;
       douradoCasa = alvo; douradoId = alvo.pedido.id;
       alvo.marcador = criarMarcador(alvo);
@@ -654,6 +665,9 @@
       if (!comPedido.length) return null;
       const alvo = comPedido[0];
       if (alvo.marcador) scene.remove(alvo.marcador);
+      // nem relâmpago e especial ao mesmo tempo: o pedido especial sai
+      // da casa (o sorteio da noite já evita isso; o gancho garante)
+      if (alvo.especial) { alvo.especial = false; }
       alvo.relampago = true;
       relampagoCasa = alvo; relampagoRestante = RELAMPAGO.tempo; relampagoUltimoTique = -1;
       alvo.marcador = criarMarcador(alvo);
@@ -692,6 +706,81 @@
     // Entrega Relâmpago: muda os segundos restantes do cronômetro (só
     // para o teste acelerar a expiração sem rodar milhares de frames)
     definirRelampagoRestante: s => { relampagoRestante = s; },
+    // Pedidos Especiais dos Moradores: estado dos especiais da noite
+    // atual (só para o teste) — quantos há, quem quer o quê e o chip.
+    estadoEspeciais: () => ({
+      quantidade: casas3d.filter(c => c.especial).length,
+      restantes: casas3d.filter(c => c.especial && !c.entregue).length,
+      lista: casas3d.filter(c => c.especial).map(c => ({
+        morador: (MORADORES[casas3d.indexOf(c)] || {}).nome || null,
+        curto: (MORADORES[casas3d.indexOf(c)] || {}).curto || null,
+        tipo: c.pedido ? c.pedido.id : null,
+        entregue: !!c.entregue,
+        placa: c.marcador ? c.marcador.userData.placa : null,
+        marcadorRosa: !!c.marcador && c.marcador.userData.especial === true
+          && c.marcador.userData.orbe.material.color.getHex() === 0xff7ab8,
+        // o especial nunca é dourado nem relâmpago ao mesmo tempo
+        dourado: !!c.marcador && !!c.marcador.userData.dourado,
+        relampago: !!c.marcador && !!c.marcador.userData.relampago,
+      })),
+      entreguesNoite: especiaisNoite,
+      bonusNoite: especiaisBonusNoite,
+      total: save.estatisticas.especiais || 0,
+      hud: document.getElementById('hud-especial').style.display,
+      hudTexto: document.getElementById('hud-especial').textContent,
+    }),
+    // Pedidos Especiais: força um pedido especial na noite atual (só
+    // para o teste). Limpa os especiais sorteados e marca a primeira
+    // casa com pedido que não seja dourada nem relâmpago — nunca há
+    // dois especiais na mesma casa, como no sorteio de verdade.
+    forcarEspecial: () => {
+      casas3d.forEach(c => {
+        if (c.especial) {
+          if (c.marcador) scene.remove(c.marcador);
+          c.especial = false;
+          c.marcador = criarMarcador(c); // volta o marcador normal dela
+        }
+      });
+      const comPedido = casas3d.filter(c => c.pedido && !c.entregue && !c.dourado && !c.relampago);
+      if (!comPedido.length) return null;
+      const alvo = comPedido[0];
+      if (alvo.marcador) scene.remove(alvo.marcador);
+      alvo.especial = true;
+      alvo.marcador = criarMarcador(alvo);
+      atualizarHUD();
+      return alvo;
+    },
+    // Pedidos Especiais: limpa os especiais da noite atual (só para o
+    // teste ter entregas normais determinísticas — o bônus de +8 ⭐
+    // bagunçaria a conta de outros testes de ganho)
+    limparEspecial: () => {
+      let limpou = false;
+      casas3d.forEach(c => {
+        if (c.especial) {
+          if (c.marcador) scene.remove(c.marcador);
+          c.especial = false;
+          c.marcador = criarMarcador(c);
+          limpou = true;
+        }
+      });
+      atualizarHUD();
+      return limpou;
+    },
+    // Teletransporta o jogador para a Agência (recarrega a mochila),
+    // depois para a janela da casa do pedido especial e entrega —
+    // devolve o ganho e quantos especiais já foram entregues no total.
+    entregarEspecial: () => {
+      const alvo = casas3d.find(c => c.especial && !c.entregue);
+      if (!alvo || !jogando) return null;
+      const antes = moedasNoite;
+      player.position.set(agenciaPos.x, 5, agenciaPos.z);
+      tentarRecarregar();
+      if (!mochila.includes(alvo.pedido.id)) return { ganho: null, motivo: 'sonho especial não entrou na mochila' };
+      player.position.copy(alvo.janelaPos);
+      casaPerto = alvo;
+      tentarEntregar();
+      return { ganho: moedasNoite - antes, especialEntregue: alvo.entregue, especiais: save.estatisticas.especiais || 0, msg: document.getElementById('msg').textContent };
+    },
     // Teletransporta o jogador para a Agência (recarrega a mochila),
     // depois para a janela da casa relâmpago e entrega — devolve o ganho
     // e quantos relâmpagos já foram entregues no total.
@@ -711,10 +800,14 @@
     estadoEstatisticas: () => Object.assign(
       { estrelas: save.estrelasTotal, comboAtual }, save.estatisticas),
     // Números flutuantes: último popup criado, quantos estão ativos e o
-    // fator de tom do som da última entrega (1 = tom base; só para o teste)
+    // fator de tom do som da última entrega (1 = tom base; só para o teste).
+    // lista = todos os popups ativos (texto e classe), na ordem em que
+    // nasceram — um fragmento coletado no caminho também mostra popup,
+    // então o teste procura a entrega entre os popups novos, não só no último
     estadoPopup: () => ({
       ultimo: ultimoPopup,
       ativos: popupsAtivos.length,
+      lista: popupsAtivos.map(p => ({ texto: p.texto, classe: p.classe })),
       fatorSom: Audio3.fatorEntrega(),
     }),
     // Noite Infinita: começa uma corrida (desbloqueia no save do teste) e o estado dela
@@ -802,6 +895,7 @@
       aneis: minimapaUltimo ? minimapaUltimo.aneis : 0,
       dourado: minimapaUltimo ? minimapaUltimo.dourado : false,
       relampago: minimapaUltimo ? minimapaUltimo.relampago : false,
+      especiais: minimapaUltimo ? minimapaUltimo.especiais : 0,
       rumo,
     }),
     definirMinimapa: on => { save.config.minimapa = !!on; Save.save(save); atualizarVisibilidadeMinimapa(); },
@@ -1659,24 +1753,30 @@
     const sonho = casa.pedido;
     const dourado = !!casa.dourado;
     const relampago = !!casa.relampago;
+    // Pedido Especial: a casa tem um morador que quer aquele sonho — o
+    // marcador fica rosa, com a placa do morador (nunca é dourado nem
+    // relâmpago ao mesmo tempo: os bônus não se misturam)
+    const especial = !!casa.especial;
+    const morador = MORADORES[casas3d.indexOf(casa)] || MORADORES[0];
     // Oficina de Sonhos: o nível do tipo deixa o orbe maior e mais
     // brilhante (o jogador vê de longe o sonho que vale mais), e o
     // sonho lapidado ganha a placa 💎 e um orbe ainda maior
     const nv = Oficina.nivel(save, sonho.id);
     const lapidado = !!(save.oficina && save.oficina.lapidado === sonho.id);
     const esc = (1 + 0.14 * (nv - 1)) * (lapidado ? 1.2 : 1);
-    const cor = dourado ? DOURADO.cor : relampago ? RELAMPAGO.cor : sonho.cor;
+    const cor = dourado ? DOURADO.cor : relampago ? RELAMPAGO.cor : especial ? ESPECIAIS.cor : sonho.cor;
     const g = new THREE.Group();
-    const orbe = new THREE.Mesh(new THREE.SphereGeometry((dourado ? 0.85 : relampago ? 0.75 : 0.62) * esc, 16, 16),
-      new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: (dourado ? 2.6 : relampago ? 2.2 : 1.5) + 0.4 * (nv - 1) + (lapidado ? 0.5 : 0), transparent: true, opacity: 0.95 }));
+    const orbe = new THREE.Mesh(new THREE.SphereGeometry((dourado ? 0.85 : relampago || especial ? 0.75 : 0.62) * esc, 16, 16),
+      new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: (dourado ? 2.6 : relampago || especial ? 2.2 : 1.5) + 0.4 * (nv - 1) + (lapidado ? 0.5 : 0), transparent: true, opacity: 0.95 }));
     g.add(orbe);
-    const anel = new THREE.Mesh(new THREE.TorusGeometry((dourado ? 1.3 : relampago ? 1.15 : 1.0) * esc, dourado ? 0.14 : relampago ? 0.12 : 0.09, 8, 24),
-      new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: dourado ? 1.8 : relampago ? 1.5 : 1 }));
+    const anel = new THREE.Mesh(new THREE.TorusGeometry((dourado ? 1.3 : relampago || especial ? 1.15 : 1.0) * esc, dourado ? 0.14 : relampago || especial ? 0.12 : 0.09, 8, 24),
+      new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: dourado ? 1.8 : relampago || especial ? 1.5 : 1 }));
     anel.rotation.x = Math.PI / 2.4; g.add(anel);
-    const placa = textoSprite(dourado ? `✦ ${sonho.nome.toUpperCase()} ✦` : relampago ? `⚡ ${sonho.nome.toUpperCase()} ⚡` : lapidado ? `💎 ${sonho.nome.toUpperCase()} 💎` : sonho.nome.toUpperCase() + (nv > 1 ? ' ' + '★'.repeat(nv - 1) : ''),
-      dourado ? '#8a6d00' : relampago ? '#3d0a00' : '#10162e', dourado ? 44 : relampago ? 48 : 52);
+    const textoPlaca = dourado ? `✦ ${sonho.nome.toUpperCase()} ✦` : relampago ? `⚡ ${sonho.nome.toUpperCase()} ⚡` : especial ? `💗 ${morador.curto} · ${sonho.nome.toUpperCase()}` : lapidado ? `💎 ${sonho.nome.toUpperCase()} 💎` : sonho.nome.toUpperCase() + (nv > 1 ? ' ' + '★'.repeat(nv - 1) : '');
+    const placa = textoSprite(textoPlaca,
+      dourado ? '#8a6d00' : relampago ? '#3d0a00' : '#10162e', dourado ? 44 : relampago || especial ? 48 : 52);
     placa.position.y = 1.7; placa.scale.set(6.4, 1.6, 1); g.add(placa);
-    const luz = new THREE.PointLight(cor, dourado ? 1.5 : relampago ? 1.2 : 0.8, dourado ? 16 : relampago ? 14 : 11); g.add(luz);
+    const luz = new THREE.PointLight(cor, dourado ? 1.5 : relampago || especial ? 1.2 : 0.8, dourado ? 16 : relampago || especial ? 14 : 11); g.add(luz);
     // faíscas douradas: pontinhos que orbitam o orbe (só no dourado)
     let faiscas = null;
     if (dourado) {
@@ -1693,7 +1793,7 @@
       g.add(faiscas);
     }
     g.position.set(casa.x, casa.altura + 4.6, casa.z);
-    g.userData = { orbe, anel, baseY: casa.altura + 4.6, dourado, relampago, faiscas, nivel: nv, lapidado };
+    g.userData = { orbe, anel, baseY: casa.altura + 4.6, dourado, relampago, especial, placa: textoPlaca, faiscas, nivel: nv, lapidado };
     scene.add(g);
     return g;
   }
@@ -1763,6 +1863,16 @@
     relampagoCasa = null; relampagoRestante = 0; relampagoUltimoTique = -1;
     const hr = $('hud-relampago');
     if (hr) hr.style.display = 'none';
+  }
+
+  // Limpa os pedidos especiais da noite (fim de noite, menu, nova
+  // noite): as casas perdem a marca rosa e o chip do HUD some. Os
+  // contadores da noite (especiaisNoite) não são zerados aqui — o
+  // resumo do fim de noite lê eles depois da limpeza.
+  function limparEspeciais() {
+    casas3d.forEach(c => { c.especial = false; });
+    const he = $('hud-especial');
+    if (he) he.style.display = 'none';
   }
 
   // Cronômetro do pedido relâmpago: só anda com o jogo rodando (o loop
@@ -2608,6 +2718,14 @@
     // nela — o chip "☁️ Escondido" confirma que os Comedores não te veem
     const hnuv = $('hud-nuvem');
     if (hnuv) hnuv.style.display = nuvemSobJogador() ? 'inline' : 'none';
+    // os Pedidos Especiais aparecem no HUD com quantos ainda faltam
+    // entregar nesta noite — o chip lembra que há um morador esperando
+    const hesp = $('hud-especial');
+    if (hesp) {
+      const restantes = casas3d.filter(c => c.especial && !c.entregue).length;
+      hesp.style.display = restantes > 0 ? 'inline' : 'none';
+      if (restantes > 0) hesp.textContent = restantes === 1 ? '💗 1 especial' : `💗 ${restantes} especiais`;
+    }
     // a Lua Cheia aparece no HUD durante a noite de lua cheia
     const hl = $('hud-lua');
     if (hl) hl.style.display = luaCheia ? 'inline' : 'none';
@@ -2617,7 +2735,9 @@
       ? mochila.map(id => {
         const s = SONHOS.find(x => x.id === id);
         const nv = Oficina.nivel(save, id);
-        const pre = (id === douradoId ? '✦ ' : '') + (save.oficina && save.oficina.lapidado === id ? '💎 ' : '');
+        // o sonho do pedido especial carregado aparece com 💗 na mochila
+        const ehEspecial = casas3d.some(c => c.especial && c.pedido && c.pedido.id === id);
+        const pre = (ehEspecial ? '💗 ' : '') + (id === douradoId ? '✦ ' : '') + (save.oficina && save.oficina.lapidado === id ? '💎 ' : '');
         return pre + s.nome + (nv > 1 ? ' ' + '★'.repeat(nv - 1) : '');
       }).join(' · ')
       : 'vazia — vá à AGÊNCIA');
@@ -2669,6 +2789,10 @@
       if (casa.dourado) { // halo dourado ao redor da casa do sonho dourado
         g.fillStyle = 'rgba(255, 215, 0, 0.35)';
         g.beginPath(); g.arc(px(casa.x), py(casa.z), 8.5, 0, Math.PI * 2); g.fill();
+      }
+      if (casa.especial && temPedido) { // anel rosa ao redor da casa do pedido especial
+        g.strokeStyle = ESPECIAIS.cor; g.lineWidth = 2;
+        g.beginPath(); g.arc(px(casa.x), py(casa.z), 7.5, 0, Math.PI * 2); g.stroke();
       }
       const raio = casa.relampago ? 4.5 + Math.sin(t * 6) * 1.5 : temPedido ? 4.5 : 3.5;
       g.fillStyle = cor;
@@ -2739,7 +2863,7 @@
     g.beginPath(); g.arc(c, c, c - 1, 0, Math.PI * 2); g.stroke();
     g.fillStyle = '#ffffff'; g.font = 'bold 11px system-ui, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('N', c, 11);
-    minimapaUltimo = { jogador: { x: Math.round(jx), y: Math.round(jy) }, casas: casas3d.length, pedidos, comedores, estrela, dourado, relampago, fragmentos, correntes, nuvens, aneis };
+    minimapaUltimo = { jogador: { x: Math.round(jx), y: Math.round(jy) }, casas: casas3d.length, pedidos, comedores, estrela, dourado, relampago, especiais: casas3d.filter(c => c.especial && !c.entregue).length, fragmentos, correntes, nuvens, aneis };
   }
 
   // Liga/desliga só o canvas do minimapa (o #hud continua aparecendo)
@@ -2985,6 +3109,7 @@
       c.entregue = false;
       c.dourado = false;
       c.relampago = false;
+      c.especial = false;
     });
     // sonho dourado raro: com chance por noite, um pedido vira dourado
     // (vale o triplo e brilha). Só vale um tipo que aparece uma só vez
@@ -3013,6 +3138,15 @@
         relampagoRestante = RELAMPAGO.tempo;
       }
     }
+    // Pedidos Especiais dos Moradores: 1 casa (2 a partir da Noite 3,
+    // 1 por onda na Infinita) tem um morador que quer aquele sonho —
+    // entregar o pedido certo paga +8 ⭐ e o morador agradece. Nunca é a
+    // casa dourada nem a relâmpago, para os bônus não se misturarem.
+    especiaisNoite = 0; especiaisBonusNoite = 0;
+    const qtdEspeciais = modoInfinito ? ESPECIAIS.infinito : (ESPECIAIS.porNoite[noiteAtual - 1] || 1);
+    const candidatasE = comPedido.filter(c => c !== douradoCasa && c !== relampagoCasa);
+    candidatasE.sort(() => Math.random() - 0.5);
+    candidatasE.slice(0, Math.min(qtdEspeciais, candidatasE.length)).forEach(c => { c.especial = true; });
     casas3d.forEach(c => { if (c.pedido) c.marcador = criarMarcador(c); });
     pedidosRestantes = cfg.entregas;
 
@@ -3057,6 +3191,13 @@
     let textoNoite = textoAbertura;
     if (douradoCasa) textoNoite += ` Um sonho dourado ✦ ${douradoCasa.pedido.nome} brilha no bairro — vale o triplo!`;
     if (relampagoCasa) textoNoite += ` ⚡ Pedido relâmpago: entregue ${relampagoCasa.pedido.nome} em ${RELAMPAGO.tempo}s e ganhe +${RELAMPAGO.bonus} ⭐!`;
+    // Pedidos Especiais: a abertura lista quem quer o quê — o jogador
+    // já começa a noite decidindo a rota (seguir a seta ou desviar)
+    const especiaisAtivos = casas3d.filter(c => c.especial && c.pedido);
+    if (especiaisAtivos.length) {
+      const lista = especiaisAtivos.map(c => `${(MORADORES[casas3d.indexOf(c)] || {}).nome || 'Um morador'} quer ${c.pedido.nome}`).join(' · ');
+      textoNoite += ` 💗 Pedido especial: ${lista} (+${ESPECIAIS.bonus} ⭐ cada)!`;
+    }
     if (luaCheia) {
       textoNoite += ` 🌕 Lua Cheia! A lua está enorme — entregas valem 50% a mais, mas os Comedores voam mais rápido!`;
       Audio3.lua();
@@ -3111,12 +3252,20 @@
     // ao mesmo tempo) e conta nas estatísticas; o relâmpago da noite acaba.
     const eraRelampago = !!c.relampago;
     if (eraRelampago) { c.relampago = false; limparRelampago(); }
+    // Pedido Especial: entregar o sonho que o morador pediu paga +8 ⭐
+    // de bônus (fixos, fora dos multiplicadores) e o morador agradece
+    const eraEspecial = !!c.especial;
+    const morador = MORADORES[casas3d.indexOf(c)] || MORADORES[0];
+    if (eraEspecial) { c.especial = false; }
     if (c.marcador) { scene.remove(c.marcador); c.marcador = null; }
     animEntregaAte = performance.now() + 850; // animação especial de entrega
     if (navigator.vibrate) navigator.vibrate(eraDourado ? [40, 40, 40, 40, 80] : eraRelampago ? [30, 30, 60] : 30);
     vooMagico(player.position.clone(), c.janelaPos.clone(), eraDourado ? DOURADO.cor : eraRelampago ? RELAMPAGO.cor : c.pedido.cor);
     if (eraDourado) { explosaoMagica(c.janelaPos.clone(), 0xffd700, 40, 6); Audio3.dourado(); }
     else if (eraRelampago) { explosaoMagica(c.janelaPos.clone(), 0xff5e3a, 30, 5); Audio3.relampago(); }
+    // Pedido Especial: o som da entrega toca normal (o tom sobe com o
+    // combo, como sempre) e o sino do agradecimento toca por cima
+    else if (eraEspecial) { explosaoMagica(c.janelaPos.clone(), 0xff7ab8, 30, 5); Audio3.entrega(comboAtual); Audio3.especial(); }
     // o som da entrega sobe um semitom por entrega seguida: comboAtual
     // ainda é o combo antes desta entrega (o incremento vem abaixo)
     else Audio3.entrega(comboAtual);
@@ -3133,6 +3282,7 @@
     ganho = Math.round(ganho * Oficina.multNivel(Oficina.nivel(save, c.pedido.id)) * (eraLapidado ? OFICINA.multLapidado : 1));
     if (eraLapidado) save.oficina.lapidado = null;
     if (eraRelampago) ganho += RELAMPAGO.bonus; // bônus do relâmpago: +5 ⭐ fixos
+    if (eraEspecial) ganho += ESPECIAIS.bonus; // bônus do pedido especial: +8 ⭐ fixos
     moedasNoite += ganho; save.moedas += ganho;
     // na Noite Infinita a entrega também soma nos pontos da corrida
     if (modoInfinito) { pontosInfinito += ganho; entregasInfinito++; }
@@ -3144,6 +3294,11 @@
     if (comboAtual > save.estatisticas.melhorCombo) save.estatisticas.melhorCombo = comboAtual;
     if (eraDourado) save.estatisticas.dourados++;
     if (eraRelampago) save.estatisticas.relampagos++;
+    // Pedido Especial: conta nas estatísticas e no resumo da noite
+    if (eraEspecial) {
+      especiaisNoite++; especiaisBonusNoite += ESPECIAIS.bonus;
+      save.estatisticas.especiais = (save.estatisticas.especiais || 0) + 1;
+    }
     Save.save(save);
     // Álbum de Sonhos: o tipo entregue entra no álbum; completar os 7
     // tipos paga +50 ⭐ uma única vez (a recompensa já vem somada)
@@ -3153,16 +3308,20 @@
     // hora, maior e dourado no dourado, laranja no relâmpago, azul-claro
     // no lapidado, com o 🔥 do combo quando houver (o texto do popup é
     // o ganho, sem o "!")
-    mostrarPopupPontos(`+${ganho} ⭐` + (comboAtual >= 2 ? ` 🔥 x${comboAtual}` : ''),
-      c.janelaPos, eraDourado ? 'dourado' : eraRelampago ? 'relampago' : eraLapidado ? 'lapidado' : (comboAtual >= 2 ? 'combo' : ''));
+    // Pedido Especial: o coração vai junto no número flutuante (um só
+    // popup por entrega — o último popup continua sendo o "+N ⭐", como
+    // o teste do combo espera) e a classe rosa marca o especial
+    mostrarPopupPontos(`+${ganho} ⭐` + (eraEspecial ? ' 💗' : '') + (comboAtual >= 2 ? ` 🔥 x${comboAtual}` : ''),
+      c.janelaPos, eraDourado ? 'dourado' : eraRelampago ? 'relampago' : eraLapidado ? 'lapidado' : eraEspecial ? 'especial' : (comboAtual >= 2 ? 'combo' : ''));
     const textoAlbum = rAlbum.recompensa > 0
       ? ` 🎉 Álbum completo! +${rAlbum.recompensa} ⭐`
       : rAlbum.novo ? ` 📖 Álbum: ${c.pedido.nome} (${Album.estado(save).coletados}/7)!` : '';
     const textoLua = luaCheia ? ' 🌕 Lua Cheia!' : '';
     const textoLapidado = eraLapidado ? ' 💎 Sonho Lapidado!' : '';
+    const textoEspecial = eraEspecial ? ` 💗 ${morador.nome} agradece! (inclui +${ESPECIAIS.bonus} ⭐ de bônus!)` : '';
     msg((eraDourado ? `✦ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)`
       : eraRelampago ? `⚡ ENTREGA RELÂMPAGO! +${ganho} ⭐ (inclui +${RELAMPAGO.bonus} de bônus!)`
-      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoLua + textoLapidado);
+      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoLua + textoLapidado + textoEspecial);
     if (rAlbum.recompensa > 0) Audio3.vitoria();
     atualizarHUD();
     // Desafio Diário: a entrega conta para o desafio do dia (entregas,
@@ -3246,6 +3405,7 @@
     esconderAneis(); // os anéis não ficam no céu do menu
     esconderVagalume(); // o Pirilampo não fica no céu do menu
     limparRelampago(); // o relâmpago não fica no menu
+    limparEspeciais(); // os pedidos especiais não ficam no menu
     luaCheia = false; aplicarLuaCheia(); // a lua volta ao normal no menu
     configurarChuva(0); Audio3.chuva(0);
     ventoAtual = { x: 0, z: 0 };
@@ -3272,6 +3432,7 @@
     esconderAneis(); // a noite acabou: os anéis saem do céu
     esconderVagalume(); // a noite acabou: o Pirilampo volta para a Agência
     limparRelampago(); // a noite acabou: o relâmpago expira junto
+    limparEspeciais(); // a noite acabou: os pedidos especiais expiram junto
     Audio3.vento(0);
     Audio3.chuva(0);
     $('controles').style.display = 'none';
@@ -3314,12 +3475,14 @@
       const textoNuvem = nuvensNoite > 0 ? ` · ☁️ ${nuvensNoite} fuga${nuvensNoite > 1 ? 's' : ''} na névoa` : '';
       // anéis de sonho atravessados nesta noite entram no resumo
       const textoAnel = aneisNoite > 0 ? ` · 💍 ${aneisNoite} anel${aneisNoite > 1 ? 'is' : ''} de sonho` : '';
+      // pedidos especiais entregues nesta noite entram no resumo
+      const textoEspecial = especiaisNoite > 0 ? ` · 💗 ${especiaisNoite} pedido${especiaisNoite > 1 ? 's' : ''} especial${especiaisNoite > 1 ? 'is' : ''} (+${especiaisBonusNoite} ⭐)` : '';
       // noite de lua cheia entra no resumo
       const textoLua = luaCheia ? ' · 🌕 Lua Cheia' : '';
       Save.save(save);
       Audio3.vitoria();
       $('fim-titulo').textContent = `Noite ${noiteAtual} completa!`;
-      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoNuvem}${textoAnel}${textoLua}${textoDesbloqueio}${textoDesafio}`;
+      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoNuvem}${textoAnel}${textoEspecial}${textoLua}${textoDesbloqueio}${textoDesafio}`;
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
     } else {
       Save.save(save);
@@ -3350,6 +3513,7 @@
     esconderAneis(); // a corrida acabou: os anéis saem do céu
     esconderVagalume(); // a corrida acabou: o Pirilampo volta para a Agência
     limparRelampago(); // a corrida acabou: o relâmpago expira junto
+    limparEspeciais(); // a corrida acabou: os pedidos especiais expiram junto
     Audio3.vento(0);
     Audio3.chuva(0);
     $('controles').style.display = 'none';
@@ -3365,8 +3529,9 @@
     const textoCorrenteInf = correntesNoite > 0 ? ` · 🌬️ ${correntesNoite}` : '';
     const textoNuvemInf = nuvensNoite > 0 ? ` · ☁️ ${nuvensNoite}` : '';
     const textoAnelInf = aneisNoite > 0 ? ` · 💍 ${aneisNoite}` : '';
+    const textoEspecialInf = especiaisNoite > 0 ? ` · 💗 ${especiaisNoite} (+${especiaisBonusNoite} ⭐)` : '';
     const textoLuaInf = luaCheia ? ' · 🌕 Lua Cheia' : '';
-    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoNuvemInf}${textoAnelInf}${textoLuaInf}`
+    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoLuaInf}`
       + (recorde ? ' — NOVO RECORDE! 🌙' : ` · recorde: ${save.estatisticas.melhorInfinito} ⭐`);
     $('btn-fim-acao').textContent = '🌙 DE NOVO';
     $('btn-fim-menu').style.display = 'block';
@@ -3905,6 +4070,7 @@
       $('estat-aneis').textContent = e.aneis || 0;
       $('estat-nuvens').textContent = e.nuvens || 0;
       $('estat-luas').textContent = e.luasCheias || 0;
+      $('estat-especiais').textContent = e.especiais || 0;
       $('estat-roubos').textContent = e.roubos;
       $('estat-infinito').textContent = e.melhorInfinito + ' ⭐';
       mostrar('tela-estatisticas');
