@@ -51,16 +51,30 @@ const DOURADO = { chance: 0.5, multiplicador: 3, cor: '#ffd700' };
 // porNoite = quantos especiais por noite da campanha · infinito =
 // quantos por onda da Noite Infinita · cor = rosa do pedido especial.
 const MORADORES = [
-  { nome: 'Dona Lúcia', curto: 'LÚCIA' },
-  { nome: 'Seu Tonho', curto: 'TONHO' },
-  { nome: 'Vovó Nina', curto: 'NINA' },
-  { nome: 'Beto', curto: 'BETO' },
-  { nome: 'Dona Cida', curto: 'CIDA' },
-  { nome: 'Seu Zé', curto: 'ZÉ' },
-  { nome: 'Luna', curto: 'LUNA' },
-  { nome: 'Theo', curto: 'THEO' },
+  { nome: 'Dona Lúcia', curto: 'LÚCIA', pijama: '#b06a9e', cabelo: '#e8e8e8' },
+  { nome: 'Seu Tonho', curto: 'TONHO', pijama: '#4a7ab0', cabelo: '#3a2a1a' },
+  { nome: 'Vovó Nina', curto: 'NINA', pijama: '#c07a4a', cabelo: '#f0f0f0' },
+  { nome: 'Beto', curto: 'BETO', pijama: '#3aa06a', cabelo: '#2a1a0a' },
+  { nome: 'Dona Cida', curto: 'CIDA', pijama: '#a04a5a', cabelo: '#4a2a1a' },
+  { nome: 'Seu Zé', curto: 'ZÉ', pijama: '#6a8a3a', cabelo: '#d8d8d8' },
+  { nome: 'Luna', curto: 'LUNA', pijama: '#7a5ac0', cabelo: '#1a1a2a' },
+  { nome: 'Theo', curto: 'THEO', pijama: '#c09a3a', cabelo: '#6a3a1a' },
 ];
 const ESPECIAIS = { bonus: 8, porNoite: [1, 1, 2, 2], infinito: 1, cor: '#ff7ab8' };
+
+// 🪟 Morador na janela: ao entregar um sonho, o morador da casa aparece
+// na janela de cima, acena e agradece — o agradecimento vira um momento
+// e os moradores finalmente ficam visíveis (até aqui só existiam por
+// nome na placa do pedido especial). duracao = segundos na janela ·
+// subir = segundos do pulinho de entrada (escala com overshoot) ·
+// especialExtra = segundos a mais no pedido especial (o brilho fica rosa,
+// como o coração da placa) · corBrilho = luz quente da janela quando o
+// morador aparece. Sem luz nova e com 1 morador visível por vez: custo
+// desprezível no Redmi Note 8 Pro.
+const MORADOR_JANELA = {
+  duracao: 2.8, subir: 0.35, especialExtra: 1.2,
+  corBrilho: '#ffcf8a', corBrilhoEspecial: '#ff7ab8',
+};
 
 // Noite de Lua Cheia: a Noite 4 da campanha é sempre de lua cheia e, na
 // Noite Infinita, a lua cheia volta a cada 4 ondas. Ideia da pesquisa de
