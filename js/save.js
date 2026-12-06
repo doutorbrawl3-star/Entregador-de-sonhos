@@ -5,9 +5,10 @@ const Save = (() => {
     moedas: 0,
     niveis: { mochila: 1, asa: 1, po: 1, lanterna: 1 },
     noite: 1,          // próxima noite a jogar (1..4); 5 = jogo completo
+    infinitoDesbloqueado: false, // Noite Infinita libera ao completar as 4 noites
     estrelasTotal: 0,
     // estatísticas da tela de estatísticas do menu (zeram com "apagar save")
-    estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0 },
+    estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0 },
     config: { musica: true, sons: true, sombras: true },
   });
 
@@ -15,7 +16,9 @@ const Save = (() => {
     const out = Object.assign(base, salvo || {});
     out.niveis = Object.assign({ mochila: 1, asa: 1, po: 1, lanterna: 1 }, (salvo && salvo.niveis) || {});
     // saves antigos não têm estatísticas: completam com zeros
-    out.estatisticas = Object.assign({ entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0 }, (salvo && salvo.estatisticas) || {});
+    out.estatisticas = Object.assign({ entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0 }, (salvo && salvo.estatisticas) || {});
+    // saves antigos não têm o desbloqueio da Noite Infinita: começa bloqueada
+    if (typeof out.infinitoDesbloqueado !== 'boolean') out.infinitoDesbloqueado = false;
     out.config = Object.assign({ musica: true, sons: true, sombras: true }, (salvo && salvo.config) || {});
     return out;
   }
