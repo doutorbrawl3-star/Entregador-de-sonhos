@@ -27,6 +27,9 @@
     <div id="tempo-bar"><div id="tempo-fill"></div></div>
     <div id="hud-mochila">Mochila: vazia — vá à AGÊNCIA</div>
     <div id="turbo-wrap"><div id="turbo-fill"></div><span>⚡</span></div>
+    <!-- Minimapa: janela redonda com o bairro visto de cima (norte para
+         cima) — vive dentro do #hud, então some junto no modo foto e nos menus -->
+    <canvas id="minimapa" width="132" height="132" title="Minimapa do bairro"></canvas>
   </div>
   <div id="msg"></div>
   <div id="dica-entregar" style="display:none">ENTREGAR</div>
@@ -46,7 +49,7 @@
   <div id="tela-inicial" class="tela">
     <h1>🌙 Entregador de Sonhos <span class="tresd">3D</span></h1>
     <p class="sub">Voe pelo bairro 3D, carregue sonhos na <b>Agência</b> e entregue o sonho certo em cada casa antes do amanhecer. Fuja dos <b>Comedores de Pesadelos</b>! 🌠 Estrelas cadentes cruzam o céu de tempos em tempos — voe até elas e ganhe +10 ⭐!</p>
-    <p class="sub menor">📱 Celular: joystick voa · ▲▼ sobe/desce · ENTREGAR entrega<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!</p>
+    <p class="sub menor">📱 Celular: joystick voa · ▲▼ sobe/desce · ENTREGAR entrega<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>🗺️ Minimapa no canto superior direito mostra as casas com pedidos, a Agência e você!<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!</p>
     <button id="btn-jogar" class="btn-grande">▶ JOGAR</button>
     <button id="btn-continuar" class="btn-grande secundario" style="display:none">CONTINUAR</button>
     <button id="btn-infinito" class="btn-grande secundario" style="display:none">🌙 NOITE INFINITA</button>
@@ -79,6 +82,7 @@
     <div class="cfg-linha"><span>Música</span><button id="cfg-musica" class="btn-cfg">LIGADA</button></div>
     <div class="cfg-linha"><span>Sons</span><button id="cfg-sons" class="btn-cfg">LIGADOS</button></div>
     <div class="cfg-linha"><span>Sombras (qualidade)</span><button id="cfg-sombras" class="btn-cfg">LIGADAS</button></div>
+    <div class="cfg-linha"><span>Minimapa</span><button id="cfg-minimapa" class="btn-cfg">LIGADO</button></div>
     <button id="btn-config-voltar" class="btn-grande">VOLTAR</button>
   </div>
 
