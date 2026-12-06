@@ -339,9 +339,43 @@ const VOO = {
 // prática, sem pausar o jogo e sem bloquear nada. Cada passo some quando
 // o jogador cumpre o gesto (ou depois de alguns segundos, para nunca
 // travar a tela). passo = texto da dica · condicao = o que faz avançar.
+// O passo da Agência (2) ensina o coração do jogo — carregar sonhos
+// antes de entregar — e a seta-guia já aponta para lá quando a mochila
+// está vazia, então o jogador novo não precisa adivinhar para onde ir.
+// minSeg = tempo mínimo de leitura do passo: a mochila já nasce carregada
+// (o jogador começa ao lado da Agência), então sem ele o passo 2 piscaria
+// sem ser lido — com 3s o jogador lê, entende e só então avança.
 const TUTORIAL_VOO = [
   { texto: '🕹️ Empurre o joystick para voar', maxSeg: 9 },
   { texto: '▲ Segure ▲ para subir · ▼ para descer', maxSeg: 9 },
+  { texto: '🏢 Voe até a AGÊNCIA roxa e pouse nela para carregar sonhos', maxSeg: 20, minSeg: 3 },
   { texto: '➡️ Siga a seta dourada até a casa do pedido', maxSeg: 10 },
   { texto: '🟢 Perto da janela, toque em ENTREGAR', maxSeg: 999 },
 ];
+
+// Introdução e tutorial guiado: a abertura conta quem você é e o que
+// fazer, e as dicas de sistema aparecem na hora em que cada coisa surge
+// pela primeira vez — nunca antes (não adianta explicar o Pó antes de
+// existir Comedor no céu, e a Noite 1 nem tem Comedores).
+// INTRO.historia = os parágrafos da abertura · INTRO.passos = o resumo
+// do que fazer em cada noite · GUIAS[id] = a dica de primeira vez
+// daquele sistema (turbo = ao usar o turbo pela 1ª vez; comedor = ao
+// ser perseguido pela 1ª vez).
+const INTRO = {
+  titulo: '🌙 Você é o Entregador de Sonhos',
+  historia: [
+    'Enquanto a cidade dorme, a Agência Noturna confia a você a tarefa mais bonita da noite: levar o sonho certo para cada pessoa adormecida.',
+    'Voe de janela em janela com sua mochila cheia de sonhos — e cuidado: os Comedores de Pesadelo rondam o céu para roubar os sonhos que você carrega.',
+  ],
+  passos: [
+    '1 · Pouse na AGÊNCIA roxa para carregar sonhos na mochila',
+    '2 · Siga a seta dourada até a casa do pedido',
+    '3 · Perto da janela, toque em ENTREGAR — antes do amanhecer!',
+  ],
+  botao: '🌙 COMEÇAR A PRIMEIRA NOITE',
+};
+
+const GUIAS = {
+  turbo: { texto: '⚡ Turbo! Você voa mais rápido, mas gasta a barra amarela — ela recarrega sozinha!', duracaoMs: 7000 },
+  comedor: { texto: '😱 Um Comedor de Pesadelo te viu! Fuja — ou toque em PÓ para fazê-lo dormir!', duracaoMs: 7000 },
+};
