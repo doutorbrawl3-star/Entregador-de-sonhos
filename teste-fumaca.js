@@ -208,5 +208,41 @@ if (teste) {
   rodarFrames(3);
 }
 
+// ---------- Sonho dourado raro: brilha no bairro e vale o triplo ----------
+ok(!!DOURADO, 'config DOURADO existe em sonhos.js');
+ok(!!DOURADO && DOURADO.multiplicador === 3, `DOURADO: multiplicador=${DOURADO && DOURADO.multiplicador} (esperado 3)`);
+ok(!!DOURADO && DOURADO.cor === '#ffd700', `DOURADO: cor=${DOURADO && DOURADO.cor} (esperado #ffd700, ouro)`);
+if (teste) {
+  teste.novaNoite(2); // 5 entregas, tipos únicos
+  rodarFrames(5);
+  const d0 = teste.estadoNoite();
+  ok(!!d0 && d0.dourado <= 1, `no máximo 1 sonho dourado por noite (dourado=${d0 && d0.dourado})`);
+  const casaDourada = teste.forcarDourado();
+  rodarFrames(5);
+  const d1 = teste.estadoDourado();
+  ok(!!casaDourada, 'forcarDourado escolheu uma casa com pedido');
+  ok(!!d1 && d1.presente, `sonho dourado presente após forçar (presente=${d1 && d1.presente})`);
+  ok(!!d1 && d1.marcador, `marcador dourado criado (marcador=${d1 && d1.marcador})`);
+  ok(!!d1 && d1.orbeDourado, `orbe dourado: cor ouro + brilho forte (orbeDourado=${d1 && d1.orbeDourado})`);
+  ok(!!d1 && d1.faiscas, `faíscas douradas orbitando o marcador (faiscas=${d1 && d1.faiscas})`);
+  const n2 = teste.estadoNoite();
+  ok(!!n2 && n2.dourado === 1, `estadoNoite conta 1 marcador dourado (dourado=${n2 && n2.dourado})`);
+  // forçar de novo não cria um segundo dourado
+  teste.forcarDourado();
+  rodarFrames(3);
+  ok(teste.estadoNoite().dourado === 1, `forçar 2x não duplica o dourado (dourado=${teste.estadoNoite().dourado})`);
+  // entrega: o sonho dourado vale o triplo (15 na 1ª metade da noite x3 = 45)
+  const entrega = teste.entregarDourada();
+  ok(!!entrega && entrega.ganho === 45, `entrega dourada vale o triplo (ganho=${entrega && entrega.ganho}, esperado 45)`);
+  ok(!!entrega && entrega.douradoEntregue, `casa dourada marcada como entregue (douradoEntregue=${entrega && entrega.douradoEntregue})`);
+  ok(!!entrega && entrega.hudComDourado, `HUD da mochila mostra o ✦ do sonho dourado (hudComDourado=${entrega && entrega.hudComDourado})`);
+  rodarFrames(3);
+  const d2 = teste.estadoNoite();
+  ok(!!d2 && d2.dourado === 0, `marcador dourado some após a entrega (dourado=${d2 && d2.dourado})`);
+  ok(!teste.estadoDourado().presente, `sem dourado pendente após a entrega (presente=${teste.estadoDourado().presente})`);
+  teste.novaNoite(1);
+  rodarFrames(3);
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
