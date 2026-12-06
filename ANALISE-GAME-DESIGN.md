@@ -68,3 +68,36 @@ no minimapa, sino de agradecimento e linha nas estatísticas. Teste de
 fumaça com 794 verificações OK em 15/15 rodadas; GitHub main 31d576f.
 As ideias 2 (🔍 Segredos do Bairro) e 3 (🌠 Eventos Noturnos
 Imprevisíveis) continuam no backlog como próximas oportunidades.
+
+## Diagnóstico do ciclo — 2026-12-06 (passe de luz e céu, categoria A)
+
+- O que mudou desde a última análise: os Pedidos Especiais deram
+  identidade às casas e decisão de rota às noites — o elo mais fraco
+  (bairro como cenário) melhorou. O ponto fraco seguinte era o visual:
+  céu de cor sólida, lua de esfera chapada, estrelas paradas, todas as
+  janelas iguais e ruas sem calor — a noite parecia um fundo, não um lugar.
+- Três ideias avaliadas (7 critérios) neste ciclo:
+  1. **🌌 Passe de luz e céu (ESCOLHIDA)** — ACES, céu em gradiente,
+     lua com crateras e halo, estrelas que cintilam, janelas com variação
+     e poças de luz sob os postes. Diversão: média-alta (a atmosfera muda
+     a sensação de voar). Experiência: alta (é a primeira coisa que se vê).
+     Universo: perfeita. Novidade: média (polimento, não sistema novo).
+     Custo: médio. Desempenho: desprezível (sem bloom/composer, sem luz
+     nova). Risco: baixo-médio (iluminação global — mitigado com valores
+     conservadores e regressão completa no teste).
+  2. **🔍 Segredos do Bairro (ideia 2, no backlog)** — 3 pontos escondidos
+     por noite que recompensam explorar. Diversão: média-alta.
+     Experiência: alta (motivo para voar além da seta). Universo: boa.
+     Novidade: média. Custo: baixo. Desempenho: desprezível. Risco: baixo.
+     É a próxima oportunidade de variedade/exploração.
+  3. **🔧 Investigar o flake da corrente na Infinita (P1/I)** — 1 vez em
+     ~30 rodadas a corrente não soma +2 nos pontos; mecanismo ainda não
+     encontrado. Diversão: nula (é robustez). Experiência: baixa (raro e
+     invisível). Custo: incerto. Risco de mexer: médio (o código das
+     correntes é estável e o defeito não se reproduz sob demanda).
+     Fica como observação, não como ciclo: só vale um ciclo próprio se
+     o mecanismo for encontrado.
+- Decisão: a Ideia 1 — maior impacto perceptível, P2 (a segunda
+  prioridade do Isaac), categoria A (sem ciclo desde as Nuvens de Névoa),
+  e ataca o ponto fraco atual (a noite como fundo chapado). A Ideia 2
+  segue como próxima oportunidade; a Ideia 3 segue em observação.
