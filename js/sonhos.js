@@ -12,6 +12,10 @@ const NOITES = [
   { entregas: 3, tempo: 120, comedores: 0, velComedor: 0, chuva: 0 },
   { entregas: 5, tempo: 110, comedores: 1, velComedor: 55, chuva: 0.6 },
   { entregas: 6, tempo: 100, comedores: 2, velComedor: 75, chuva: 1 },
+  // Noite 4: bairro maior (8 casas), 8 entregas, 3 Comedores e vento que
+  // empurra o voo — vento é a aceleração lateral (u/s²) e ventoDir o ângulo
+  // da direção para onde o vento sopra (rad; PI/2 = para o leste, +x).
+  { entregas: 8, tempo: 140, comedores: 3, velComedor: 88, chuva: 0.5, vento: 6, ventoDir: Math.PI / 2 },
 ];
 
 // custos por nível: índice 0 = preço do Nv2, índice 1 = preço do Nv3
