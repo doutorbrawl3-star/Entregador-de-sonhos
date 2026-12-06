@@ -64,6 +64,8 @@
         chuvaGain.gain.setTargetAtTime(alvo, ctx.currentTime, 0.6);
       },
       entrega() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [523.3, 659.3, 784, 1046.5].forEach((f, i) => nota(f, t + i * 0.07, 0.5, 'sine', 0.11)); },
+      // sonho dourado: arpejo ascendente mais alto e brilhante que a entrega normal
+      dourado() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [1046.5, 1318.5, 1568, 2093].forEach((f, i) => nota(f, t + i * 0.08, 0.7, 'triangle', 0.12)); },
       roubo() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(320, t, 0.35, 'sawtooth', 0.07); nota(210, t + 0.12, 0.45, 'sawtooth', 0.07); },
       rugido() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(98, t, 0.5, 'sawtooth', 0.05); nota(110, t + 0.08, 0.5, 'sawtooth', 0.045); },
       compra() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(784, t, 0.25, 'square', 0.06); nota(1174.7, t + 0.09, 0.4, 'square', 0.06); },
@@ -78,6 +80,8 @@
   let jogando = false, tempoRestante = 0, inicioNoite = 0;
   let mochila = [], entregasFeitas = 0, pedidosRestantes = 0, moedasNoite = 0;
   let usosPo = 0, congeladoAte = 0, invulneravelAte = 0, animEntregaAte = 0;
+  // sonho dourado raro: id do tipo dourado da noite e a casa dele (null = sem dourado nesta noite)
+  let douradoId = null, douradoCasa = null;
   // Bairro maior na Noite 4 (8 casas até x=±45): limites do voo alargados.
   const LIM = { x: 68, z: 46, yMin: 1.6, yMax: 20 };
   // vento da noite atual (x/z em u/s²); zero nas noites sem vento
@@ -317,9 +321,68 @@
       // Lanterna Lunar: raio da luz do jogador e Comedores com sinal visível
       raioLuz: luzJogador ? luzJogador.distance : null,
       sinaisVisiveis: comedores3d.filter(c => c.sinal.visible).length,
+      // sonho dourado raro: quantos marcadores dourados há no bairro e o tipo dele
+      dourado: casas3d.filter(c => c.marcador && c.marcador.userData.dourado).length,
+      douradoTipo: douradoId,
     }),
     // Lanterna Lunar: muda o nível comprado e aplica (só para o teste)
     definirLanterna: nv => { save.niveis.lanterna = nv; aplicarLanterna(); },
+    // Sonho dourado raro: força um pedido dourado na noite atual (só para
+    // o teste). Limpa um dourado sorteado (pode estar numa casa fora do
+    // alcance da mochila Nv.1) e escolhe a primeira casa com tipo único,
+    // que é sempre uma das 3 primeiras com pedido — cabe na mochila ao
+    // recarregar. Forçar de novo não duplica: limpa e escolhe a mesma casa.
+    forcarDourado: () => {
+      if (douradoCasa) {
+        const antiga = douradoCasa;
+        if (antiga.marcador) scene.remove(antiga.marcador);
+        antiga.dourado = false;
+        antiga.marcador = criarMarcador(antiga); // volta o marcador normal dela
+        douradoCasa = null; douradoId = null;
+      }
+      const comPedido = casas3d.filter(c => c.pedido && !c.entregue);
+      if (!comPedido.length) return null;
+      const contagem = {};
+      comPedido.forEach(c => contagem[c.pedido.id] = (contagem[c.pedido.id] || 0) + 1);
+      const candidatas = comPedido.filter(c => contagem[c.pedido.id] === 1);
+      const alvo = (candidatas.length ? candidatas : comPedido)[0];
+      if (alvo.marcador) scene.remove(alvo.marcador);
+      alvo.dourado = true;
+      douradoCasa = alvo; douradoId = alvo.pedido.id;
+      alvo.marcador = criarMarcador(alvo);
+      atualizarHUD(); // a mochila pode já estar carregada: o ✦ tem que aparecer nela
+      return alvo;
+    },
+    estadoDourado: () => {
+      if (!douradoCasa) return { presente: false };
+      const m = douradoCasa.marcador;
+      return {
+        presente: true,
+        tipo: douradoId,
+        marcador: !!m,
+        // orbe dourado de verdade: cor ouro, brilho forte e faíscas orbitando
+        orbeDourado: !!m && m.userData.dourado === true
+          && m.userData.orbe.material.color.getHex() === 0xffd700
+          && m.userData.orbe.material.emissiveIntensity >= 2,
+        faiscas: !!m && !!m.userData.faiscas,
+      };
+    },
+    // Teletransporta o jogador para a Agência (recarrega a mochila),
+    // depois para a janela da casa dourada e entrega — devolve o ganho
+    // e se o HUD da mochila mostrava o ✦ do sonho dourado.
+    entregarDourada: () => {
+      if (!douradoCasa || !jogando) return null;
+      const antes = moedasNoite;
+      player.position.set(agenciaPos.x, 5, agenciaPos.z);
+      tentarRecarregar();
+      const hudComDourado = document.getElementById('hud-mochila').textContent.includes('✦');
+      if (!mochila.includes(douradoId)) return { ganho: null, motivo: 'sonho dourado não entrou na mochila', hudComDourado };
+      player.position.copy(douradoCasa.janelaPos);
+      casaPerto = douradoCasa;
+      const casaAlvo = douradoCasa; // tentarEntregar zera douradoCasa ao entregar o dourado
+      tentarEntregar();
+      return { ganho: moedasNoite - antes, douradoEntregue: casaAlvo.entregue, hudComDourado };
+    },
   };
 
   function criarPostesEArvores() {
@@ -481,7 +544,7 @@
       casas3d.push({
         grupo: g, x, z, frente, altura,
         janelaPos: new THREE.Vector3(x, altura - 1.2, z + frente * 4.6),
-        pedido: null, entregue: false, marcador: null,
+        pedido: null, entregue: false, marcador: null, dourado: false,
       });
     }
   }
@@ -702,20 +765,41 @@
   }
 
   // ================= MARCADORES DE PEDIDO =================
+  // Marcador de pedido sobre a casa. O pedido dourado raro usa ouro em
+  // tudo: orbe maior e mais brilhante, anel mais grosso, placa dourada
+  // com ✦, luz mais forte e faíscas douradas orbitando o marcador.
   function criarMarcador(casa) {
     const sonho = casa.pedido;
+    const dourado = !!casa.dourado;
+    const cor = dourado ? DOURADO.cor : sonho.cor;
     const g = new THREE.Group();
-    const orbe = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 16),
-      new THREE.MeshStandardMaterial({ color: sonho.cor, emissive: sonho.cor, emissiveIntensity: 1.5, transparent: true, opacity: 0.95 }));
+    const orbe = new THREE.Mesh(new THREE.SphereGeometry(dourado ? 0.85 : 0.62, 16, 16),
+      new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: dourado ? 2.6 : 1.5, transparent: true, opacity: 0.95 }));
     g.add(orbe);
-    const anel = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.09, 8, 24),
-      new THREE.MeshStandardMaterial({ color: sonho.cor, emissive: sonho.cor, emissiveIntensity: 1 }));
+    const anel = new THREE.Mesh(new THREE.TorusGeometry(dourado ? 1.3 : 1.0, dourado ? 0.14 : 0.09, 8, 24),
+      new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: dourado ? 1.8 : 1 }));
     anel.rotation.x = Math.PI / 2.4; g.add(anel);
-    const placa = textoSprite(sonho.nome.toUpperCase(), '#10162e', 52);
+    const placa = textoSprite(dourado ? `✦ ${sonho.nome.toUpperCase()} ✦` : sonho.nome.toUpperCase(),
+      dourado ? '#8a6d00' : '#10162e', dourado ? 44 : 52);
     placa.position.y = 1.7; placa.scale.set(6.4, 1.6, 1); g.add(placa);
-    const luz = new THREE.PointLight(sonho.cor, 0.8, 11); g.add(luz);
+    const luz = new THREE.PointLight(cor, dourado ? 1.5 : 0.8, dourado ? 16 : 11); g.add(luz);
+    // faíscas douradas: pontinhos que orbitam o orbe (só no dourado)
+    let faiscas = null;
+    if (dourado) {
+      const qtd = 16, pos = new Float32Array(qtd * 3);
+      for (let i = 0; i < qtd; i++) {
+        const a = (i / qtd) * Math.PI * 2;
+        pos[i * 3] = Math.cos(a) * 1.5;
+        pos[i * 3 + 1] = Math.sin(i * 1.7) * 0.7;
+        pos[i * 3 + 2] = Math.sin(a) * 1.5;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      faiscas = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffd700, size: 0.32, transparent: true, opacity: 0.95 }));
+      g.add(faiscas);
+    }
     g.position.set(casa.x, casa.altura + 4.6, casa.z);
-    g.userData = { orbe, anel, baseY: casa.altura + 4.6 };
+    g.userData = { orbe, anel, baseY: casa.altura + 4.6, dourado, faiscas };
     scene.add(g);
     return g;
   }
@@ -735,7 +819,8 @@
     $('hud-moedas').textContent = save.moedas + ' ⭐';
     $('hud-entregas').textContent = `🎁 ${entregasFeitas}/${cfg.entregas}`;
     $('hud-mochila').textContent = 'Mochila: ' + (mochila.length
-      ? mochila.map(id => SONHOS.find(s => s.id === id).nome).join(' · ')
+      // o sonho dourado carregado aparece com ✦ na mochila
+      ? mochila.map(id => (id === douradoId ? '✦ ' : '') + SONHOS.find(s => s.id === id).nome).join(' · ')
       : 'vazia — vá à AGÊNCIA');
     $('btn-po').style.display = usosPo > 0 ? 'flex' : 'none';
     $('btn-po').textContent = `PÓ (${usosPo})`;
@@ -766,8 +851,24 @@
       if (c.marcador) { scene.remove(c.marcador); c.marcador = null; }
       c.pedido = i < cfg.entregas ? tipos[i % tipos.length] : null;
       c.entregue = false;
-      if (c.pedido) c.marcador = criarMarcador(c);
+      c.dourado = false;
     });
+    // sonho dourado raro: com chance por noite, um pedido vira dourado
+    // (vale o triplo e brilha). Só vale um tipo que aparece uma só vez
+    // na noite, para o dourado não se confundir com o pedido repetido.
+    douradoId = null; douradoCasa = null;
+    const comPedido = casas3d.filter(c => c.pedido);
+    if (comPedido.length >= 2 && Math.random() < DOURADO.chance) {
+      const contagem = {};
+      comPedido.forEach(c => contagem[c.pedido.id] = (contagem[c.pedido.id] || 0) + 1);
+      const candidatas = comPedido.filter(c => contagem[c.pedido.id] === 1);
+      if (candidatas.length) {
+        douradoCasa = candidatas[Math.floor(Math.random() * candidatas.length)];
+        douradoCasa.dourado = true;
+        douradoId = douradoCasa.pedido.id;
+      }
+    }
+    casas3d.forEach(c => { if (c.pedido) c.marcador = criarMarcador(c); });
     pedidosRestantes = cfg.entregas;
 
     // comedores
@@ -798,11 +899,13 @@
       hv.style.display = forcaVento > 0 ? 'inline' : 'none';
       if (forcaVento > 0) hv.textContent = `💨 vento ${setaVento(cfg.ventoDir || 0)}`;
     }
-    msg(n === 1
+    let textoNoite = n === 1
       ? 'Noite 1: pouse na AGÊNCIA para carregar a mochila e entregue os sonhos!'
       : n === 4
         ? 'Noite 4: bairro maior, 8 entregas e vento forte empurrando o voo! Segure firme!'
-        : `Noite ${n}: ${cfg.entregas} entregas. Os Comedores estão no céu... fuja ou use o PÓ!`, 3800);
+        : `Noite ${n}: ${cfg.entregas} entregas. Os Comedores estão no céu... fuja ou use o PÓ!`;
+    if (douradoCasa) textoNoite += ` Um sonho dourado ✦ ${douradoCasa.pedido.nome} brilha no bairro — vale o triplo!`;
+    msg(textoNoite, 4200);
     jogando = true;
   }
 
@@ -832,15 +935,19 @@
     }
     mochila.splice(idx, 1);
     c.entregue = true; entregasFeitas++; pedidosRestantes--;
+    const eraDourado = !!c.dourado;
+    if (eraDourado) { douradoId = null; douradoCasa = null; }
     if (c.marcador) { scene.remove(c.marcador); c.marcador = null; }
     animEntregaAte = performance.now() + 850; // animação especial de entrega
-    if (navigator.vibrate) navigator.vibrate(30);
-    vooMagico(player.position.clone(), c.janelaPos.clone(), c.pedido.cor);
-    Audio3.entrega();
+    if (navigator.vibrate) navigator.vibrate(eraDourado ? [40, 40, 40, 40, 80] : 30);
+    vooMagico(player.position.clone(), c.janelaPos.clone(), eraDourado ? DOURADO.cor : c.pedido.cor);
+    if (eraDourado) { explosaoMagica(c.janelaPos.clone(), 0xffd700, 40, 6); Audio3.dourado(); }
+    else Audio3.entrega();
     const decorrido = (performance.now() - inicioNoite) / 1000;
-    const ganho = 10 + (decorrido < cfg.tempo * 0.5 ? 5 : 0);
+    // o sonho dourado vale o triplo da recompensa normal (10, ou 15 na primeira metade da noite)
+    const ganho = (10 + (decorrido < cfg.tempo * 0.5 ? 5 : 0)) * (eraDourado ? DOURADO.multiplicador : 1);
     moedasNoite += ganho; save.moedas += ganho;
-    msg(`Entrega certa! +${ganho} ⭐`);
+    msg(eraDourado ? `✦ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)` : `Entrega certa! +${ganho} ⭐`);
     atualizarHUD();
     if (pedidosRestantes <= 0) fimDaNoite(true);
   }
@@ -985,8 +1092,11 @@
       if (c.marcador) {
         c.marcador.position.y = c.marcador.userData.baseY + Math.sin(t * 2 + c.x) * 0.45;
         c.marcador.userData.anel.rotation.z += dt * 1.4;
-        const s = 1 + Math.sin(t * 3 + c.x) * 0.1;
+        // o dourado pulsa mais forte e as faíscas orbitam o orbe
+        const ehDourado = c.marcador.userData.dourado;
+        const s = (ehDourado ? 1.12 : 1) + Math.sin(t * 3 + c.x) * (ehDourado ? 0.18 : 0.1);
         c.marcador.userData.orbe.scale.set(s, s, s);
+        if (c.marcador.userData.faiscas) c.marcador.userData.faiscas.rotation.y += dt * 1.6;
       }
     }
     atualizarParticulas(dt);
@@ -1067,8 +1177,11 @@
         if (d < menor) { menor = d; casaPerto = c; }
       }
       $('dica-entregar').style.display = casaPerto ? 'block' : 'none';
-      $('btn-entregar').style.background = casaPerto
-        ? 'linear-gradient(180deg,#ffe27a,#ffb02e)' : 'linear-gradient(180deg,#5effa2,#28c76f)';
+      if (casaPerto) $('dica-entregar').textContent = casaPerto.dourado ? 'ENTREGAR ✦ DOURADO' : 'ENTREGAR';
+      // botão dourado quando a casa perto é a do sonho dourado
+      $('btn-entregar').style.background = !casaPerto ? 'linear-gradient(180deg,#5effa2,#28c76f)'
+        : casaPerto.dourado ? 'linear-gradient(180deg,#fff3a0,#ffd700)'
+        : 'linear-gradient(180deg,#ffe27a,#ffb02e)';
 
       atualizarComedores(dt, agora);
 
