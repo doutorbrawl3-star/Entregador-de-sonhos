@@ -396,6 +396,27 @@ const LUA_CHEIA = {
   escalaLua: 1.6, luzLua: 1.25, ceu: 0x141c48,
 };
 
+// 🌌 Passe de luz e céu (visual): tone mapping ACES, céu em gradiente,
+// lua com crateras e halo, estrelas que cintilam, janelas com variação
+// de luz e poças de luz sob os postes. Tudo barato para o Redmi Note 8
+// Pro: sem bloom/composer, sem luz nova — 1 domo, 1 camada extra de
+// estrelas, 16 círculos no chão e 3 materiais de janela a mais.
+// exposicao = toneMappingExposure do ACES · luzAmbiente = base da luz
+// hemisfério (compensa o ACES escurecer os meios-tons) · ceu = paradas
+// do gradiente (topo/meio/horizonte) por modo e na alvorada.
+const VISUAL = {
+  exposicao: 1.15,
+  luzAmbiente: 0.65,
+  ceu: {
+    normal: { topo: 0x0b1030, meio: 0x14264a, horizonte: 0x3a2a4a },
+    luaCheia: { topo: 0x141c48, meio: 0x1d3260, horizonte: 0x4a3550 },
+    alvorada: { topo: 0x7a4a5e, meio: 0xa86a58, horizonte: 0xcf7a52 },
+  },
+  lua: { raio: 6, halo: 30, opacidadeHalo: 0.5 },
+  estrelas: { camadaA: 300, camadaB: 120 },
+  pocaLuz: { raio: 3.0, opacidade: 0.10 },
+};
+
 // Estrela Cadente: evento-surpresa no céu — de tempos em tempos, uma
 // estrela cadente cruza o bairro; voar até a cabeça dela dá +10 ⭐.
 // Ideia da pesquisa de "surprise & delight": momentos inesperados no
@@ -1584,6 +1605,13 @@ document.addEventListener('DOMContentLoaded', () => {
   let luzLua, luzAmb, ceuCorNoite, ceuCorAlvorada;
   // lua e halo guardados: na lua cheia a lua cresce e brilha mais
   let luaMesh = null, luaHalo = null;
+  // 🌌 Passe de luz e céu: domo de céu em gradiente, estrelas em 2 camadas
+  // que cintilam, e contadores de janelas/poças de luz (para o teste).
+  let ceuDom = null, ceuUniformes = null, ceuCores = null;
+  let estrelasMatA = null, estrelasMatB = null;
+  let janelasContagem = { acesa: 0, morna: 0, apagada: 0 };
+  let pocasLuz = 0;
+  const tmpCorCeu = new THREE.Color(); // reutilizada no lerp do céu (sem alocar por frame)
   const LUZ_LUA_BASE = 0.85; // intensidade da luz da lua numa noite comum
   const LUZ_LUA_CHUVA = 0.6; // a chuva enfraquece a luz da lua (regra pré-existente)
   let player, asas = [], casas3d = [], comedores3d = [], nuvens = [], particulas = [], voosMagicos = [];
@@ -1729,6 +1757,62 @@ document.addEventListener('DOMContentLoaded', () => {
     return sp;
   }
 
+  // 🌌 Textura da lua: disco dourado com crateras suaves e escurecimento
+  // na borda (limb darkening) — desenhada num canvas, sem arquivo externo.
+  // As crateras são fixas (não sorteadas) para a lua ser sempre a mesma.
+  function criarTexturaLua() {
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#f7e8a0'; g.fillRect(0, 0, 256, 256);
+    const crateras = [[70, 80, 26], [150, 60, 18], [180, 140, 30], [90, 170, 20],
+      [130, 120, 12], [200, 90, 14], [60, 130, 14], [160, 190, 22], [110, 210, 15], [40, 60, 12]];
+    crateras.forEach(([cx, cy, r]) => {
+      const grad = g.createRadialGradient(cx, cy, r * 0.2, cx, cy, r);
+      grad.addColorStop(0, 'rgba(198,168,96,0.5)');
+      grad.addColorStop(1, 'rgba(198,168,96,0)');
+      g.fillStyle = grad;
+      g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+    });
+    // escurecimento na borda do disco
+    const borda = g.createRadialGradient(128, 128, 90, 128, 128, 128);
+    borda.addColorStop(0, 'rgba(190,160,90,0)');
+    borda.addColorStop(1, 'rgba(190,160,90,0.45)');
+    g.fillStyle = borda;
+    g.beginPath(); g.arc(128, 128, 128, 0, Math.PI * 2); g.fill();
+    return new THREE.CanvasTexture(cv);
+  }
+  // 🌌 Halo da lua: gradiente radial dourado que some devagar no céu.
+  function criarTexturaHalo() {
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+    const g = cv.getContext('2d');
+    const grad = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+    grad.addColorStop(0, 'rgba(247,232,160,0.9)');
+    grad.addColorStop(0.4, 'rgba(247,232,160,0.35)');
+    grad.addColorStop(1, 'rgba(247,232,160,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(cv);
+  }
+
+  // 🌌 Céu: aplica as cores do modo atual (noite comum ou lua cheia) ao
+  // domo; kAmanhecer 0 = noite, 1 = alvorada — interpola cada parada do
+  // gradiente e a cor da névoa (que segue o horizonte).
+  function aplicarCeuModo() {
+    if (!ceuCores) return;
+    const modo = luaCheia ? VISUAL.ceu.luaCheia : VISUAL.ceu.normal;
+    ceuCores.topo.setHex(modo.topo);
+    ceuCores.meio.setHex(modo.meio);
+    ceuCores.horizonte.setHex(modo.horizonte);
+  }
+  function atualizarCeu(kAmanhecer) {
+    if (!ceuUniformes || !ceuCores) return;
+    const alv = VISUAL.ceu.alvorada;
+    ceuUniformes.corTopo.value.copy(ceuCores.topo).lerp(tmpCorCeu.setHex(alv.topo), kAmanhecer);
+    ceuUniformes.corMeio.value.copy(ceuCores.meio).lerp(tmpCorCeu.setHex(alv.meio), kAmanhecer);
+    ceuUniformes.corHorizonte.value.copy(ceuCores.horizonte).lerp(tmpCorCeu.setHex(alv.horizonte), kAmanhecer);
+    scene.fog.color.copy(ceuUniformes.corHorizonte.value);
+  }
+
   function criarCena() {
     const cont = document.getElementById('gl');
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -1736,18 +1820,52 @@ document.addEventListener('DOMContentLoaded', () => {
     renderer.setSize(cont.clientWidth, cont.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // 🌌 Tone mapping cinematográfico: o ACES comprime os brilhos sem
+    // estourar o branco e dá contraste de filme à noite. Sem
+    // outputEncoding sRGB: no r128 não há ColorManagement e o sRGBEncoding
+    // lavaria todas as cores hex do jogo (escolhidas à mão no espaço sRGB).
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = VISUAL.exposicao;
     cont.appendChild(renderer.domElement);
 
     scene = new THREE.Scene();
-    ceuCorNoite = new THREE.Color(0x0b1030);
-    ceuCorAlvorada = new THREE.Color(0xcf7a52);
-    scene.background = ceuCorNoite.clone();
-    scene.fog = new THREE.Fog(0x0b1030, 55, 150);
+    ceuCorNoite = new THREE.Color(VISUAL.ceu.normal.topo);
+    ceuCorAlvorada = new THREE.Color(VISUAL.ceu.alvorada.horizonte);
+    // 🌌 Céu em gradiente: domo gigante com shader de 3 paradas (zênite
+    // índigo → azul-petróleo → brilho quente no horizonte), em vez de cor
+    // sólida. O ShaderMaterial não passa por tone mapping, então as cores
+    // saem exatamente como escritas — previsível no celular e no teste.
+    ceuCores = {
+      topo: new THREE.Color(VISUAL.ceu.normal.topo),
+      meio: new THREE.Color(VISUAL.ceu.normal.meio),
+      horizonte: new THREE.Color(VISUAL.ceu.normal.horizonte),
+    };
+    ceuUniformes = {
+      corTopo: { value: ceuCores.topo.clone() },
+      corMeio: { value: ceuCores.meio.clone() },
+      corHorizonte: { value: ceuCores.horizonte.clone() },
+    };
+    ceuDom = new THREE.Mesh(
+      new THREE.SphereGeometry(190, 24, 16),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide, depthWrite: false, fog: false,
+        uniforms: ceuUniformes,
+        vertexShader: 'varying vec3 vPos; void main() { vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'varying vec3 vPos; uniform vec3 corTopo; uniform vec3 corMeio; uniform vec3 corHorizonte;'
+          + ' void main() { float h = normalize(vPos).y;'
+          + ' vec3 c = h > 0.25 ? mix(corMeio, corTopo, smoothstep(0.25, 0.8, h))'
+          + ' : mix(corHorizonte, corMeio, smoothstep(-0.05, 0.25, h));'
+          + ' gl_FragColor = vec4(c, 1.0); }',
+      }));
+    ceuDom.userData.ceu = true;
+    scene.add(ceuDom);
+    scene.background = null; // o domo cobre toda a vista
+    scene.fog = new THREE.Fog(VISUAL.ceu.normal.horizonte, 55, 150);
 
     camera = new THREE.PerspectiveCamera(58, cont.clientWidth / cont.clientHeight, 0.1, 400);
     camera.position.set(-40, 14, 26);
 
-    luzAmb = new THREE.HemisphereLight(0x8fb7ff, 0x1a1430, 0.55);
+    luzAmb = new THREE.HemisphereLight(0x8fb7ff, 0x1a1430, VISUAL.luzAmbiente);
     scene.add(luzAmb);
     luzLua = new THREE.DirectionalLight(0xbdd7ff, LUZ_LUA_BASE);
     luzLua.position.set(40, 60, -30);
@@ -1759,24 +1877,38 @@ document.addEventListener('DOMContentLoaded', () => {
     const luzQuente = new THREE.PointLight(0xffb45c, 0.7, 60);
     luzQuente.position.set(0, 8, 0); scene.add(luzQuente);
 
-    // estrelas
-    {
-      const n = 420, pos = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) {
+    // 🌌 estrelas em 2 camadas que cintilam fora de fase — o céu parece
+    // vivo sem custar nada (2 draw calls, sem textura): as miúdas e as
+    // maiores. O loop anima a opacidade de cada camada (ver loop()).
+    function criarCamadaEstrelas(qtd, tamanho, opacidade) {
+      const pos = new Float32Array(qtd * 3);
+      for (let i = 0; i < qtd; i++) {
         pos[i * 3] = (Math.random() - 0.5) * 320;
         pos[i * 3 + 1] = 45 + Math.random() * 90;
         pos[i * 3 + 2] = (Math.random() - 0.5) * 320;
       }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.7, sizeAttenuation: true })));
+      const m = new THREE.PointsMaterial({ color: 0xffffff, size: tamanho, sizeAttenuation: true, transparent: true, opacity: opacidade });
+      const pts = new THREE.Points(geo, m);
+      pts.userData.estrela = true;
+      scene.add(pts);
+      return m;
     }
-    // lua (luaMesh/luaHalo ficam guardados: na lua cheia a lua cresce e brilha mais)
-    luaMesh = new THREE.Mesh(new THREE.SphereGeometry(6, 24, 24),
-      new THREE.MeshBasicMaterial({ color: 0xf7e8a0 }));
+    estrelasMatA = criarCamadaEstrelas(VISUAL.estrelas.camadaA, 0.6, 0.75);
+    estrelasMatB = criarCamadaEstrelas(VISUAL.estrelas.camadaB, 1.15, 0.9);
+    // 🌌 lua com crateras suaves (textura de canvas) e halo de verdade —
+    // um sprite com gradiente radial, não uma esfera sólida: o brilho some
+    // devagar no céu. (luaMesh/luaHalo ficam guardados: na lua cheia a lua
+    // cresce e brilha mais — aplicarLuaCheia escala os dois.)
+    luaMesh = new THREE.Mesh(new THREE.SphereGeometry(VISUAL.lua.raio, 24, 24),
+      new THREE.MeshBasicMaterial({ map: criarTexturaLua() }));
     luaMesh.position.set(95, 62, -110); scene.add(luaMesh);
-    luaHalo = new THREE.Mesh(new THREE.SphereGeometry(8.4, 24, 24),
-      new THREE.MeshBasicMaterial({ color: 0xf7e8a0, transparent: true, opacity: 0.16 }));
+    luaHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: criarTexturaHalo(), color: 0xf7e8a0, transparent: true,
+      opacity: VISUAL.lua.opacidadeHalo, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    luaHalo.scale.set(VISUAL.lua.halo, VISUAL.lua.halo, 1);
     luaHalo.position.copy(luaMesh.position); scene.add(luaHalo);
 
     // nuvens
@@ -1943,6 +2075,28 @@ document.addEventListener('DOMContentLoaded', () => {
       hud: document.getElementById('hud-lua').style.display,
       luasCheias: save.estatisticas.luasCheias || 0,
       msg: document.getElementById('msg').textContent,
+    }),
+    // 🌌 Passe de luz e céu: estado do céu, da lua, das estrelas, das
+    // janelas e das poças de luz (só para o teste).
+    estadoCeu: () => ({
+      toneMapping: renderer ? renderer.toneMapping : null,
+      exposicao: renderer ? renderer.toneMappingExposure : null,
+      fundoNulo: scene ? scene.background === null : null,
+      domo: !!ceuDom,
+      ceuTopo: ceuUniformes ? '#' + ceuUniformes.corTopo.value.getHexString() : null,
+      ceuMeio: ceuUniformes ? '#' + ceuUniformes.corMeio.value.getHexString() : null,
+      ceuHorizonte: ceuUniformes ? '#' + ceuUniformes.corHorizonte.value.getHexString() : null,
+      nevoaCor: scene && scene.fog ? '#' + scene.fog.color.getHexString() : null,
+      luaTextura: !!(luaMesh && luaMesh.material.map),
+      haloEhSprite: luaHalo ? !!luaHalo.isSprite : null,
+      haloAditivo: luaHalo ? luaHalo.material.blending === THREE.AdditiveBlending : null,
+      estrelasCamadas: [estrelasMatA, estrelasMatB].filter(Boolean).length,
+      estrelaTamanhos: [estrelasMatA, estrelasMatB].filter(Boolean).map(m => m.size),
+      opacidadeA: estrelasMatA ? estrelasMatA.opacity : null,
+      opacidadeB: estrelasMatB ? estrelasMatB.opacity : null,
+      janelas: { ...janelasContagem },
+      pocasLuz,
+      luzAmbiente: luzAmb ? luzAmb.intensity : null,
     }),
     // Lanterna Lunar: muda o nível comprado e aplica (só para o teste)
     definirLanterna: nv => { save.niveis.lanterna = nv; aplicarLanterna(); },
@@ -2651,6 +2805,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   function criarPostesEArvores() {
+    pocasLuz = 0; // recriação das árvores/postes zera o contador
     const troncoMat = mat(0x5a4230);
     const folhaMat = mat(0x2c5d33);
     const posteMat = mat(0x30364a);
@@ -2664,6 +2819,15 @@ document.addEventListener('DOMContentLoaded', () => {
           new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffb45c, emissiveIntensity: 1.6 }));
         lamp.position.y = 5.7; p.add(lamp);
         p.position.set(x, 0, z); scene.add(p);
+        // 🌌 poça de luz: círculo quente e suave no chão sob o poste — luz
+        // falsa, sem PointLight: o bairro ganha calor sem custar FPS.
+        const poca = new THREE.Mesh(new THREE.CircleGeometry(VISUAL.pocaLuz.raio, 20),
+          new THREE.MeshBasicMaterial({ color: 0xffb45c, transparent: true, opacity: VISUAL.pocaLuz.opacidade, depthWrite: false }));
+        poca.rotation.x = -Math.PI / 2;
+        poca.position.set(x, 0.06, z);
+        poca.userData.pocaLuz = true;
+        scene.add(poca);
+        pocasLuz++;
       });
     }
     for (let i = 0; i < 26; i++) {
@@ -2716,7 +2880,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const CORES_CASAS = [0x7a5a48, 0x4a6b8a, 0x8a4a5e, 0x5e7a4a, 0x746a9a, 0x9a7a3c, 0x6b4a8a, 0x4a8a7a];
   function criarCasas() {
     casas3d = [];
-    const janelaMat = new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffb45c, emissiveIntensity: 1.1 });
+    janelasContagem = { acesa: 0, morna: 0, apagada: 0 }; // recriação zera o contador
+    // 🌌 janelas com variação de vida: nem toda casa está acordada — 60%
+    // acesas (quente), 20% mornas (luz baixa) e 20% apagadas (vidro
+    // escuro). O sorteio é determinístico por casa, para o bairro ser
+    // sempre o mesmo (ver o padrão (i*7+k)%5 no laço das janelas).
+    const janelaAcesa = new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffb45c, emissiveIntensity: 1.1 });
+    const janelaMorna = new THREE.MeshStandardMaterial({ color: 0xd9b47a, emissive: 0xffb45c, emissiveIntensity: 0.45 });
+    const janelaApagada = new THREE.MeshStandardMaterial({ color: 0x2a3348, emissive: 0x1a2233, emissiveIntensity: 0.08 });
     const molduraMat = mat(0xf5ead0); // madeira clara do acabamento
     const telhadoMat = mat(0x4a3040);
     const beiralMat = mat(0x2e2233);
@@ -2755,13 +2926,18 @@ document.addEventListener('DOMContentLoaded', () => {
       bocaCham.position.set(chamX, altura + 3.15, chamZ); g.add(bocaCham);
       const tampaCham = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 1.5), mat(0x8a7a6a));
       tampaCham.position.set(chamX, altura + 3.35, chamZ); tampaCham.castShadow = true; g.add(tampaCham);
-      // janelas iluminadas com moldura, cruzeta e peitoril
+      // janelas iluminadas com moldura, cruzeta e peitoril — cada uma com
+      // seu estado de luz: (casa*7 + janela)%5 dá 0,1,2 acesa, 3 morna e 4
+      // apagada (20 acesas, 6 mornas e 6 apagadas no bairro de 8 casas).
       const wx = largura / 2 - 2.1;
-      [[-wx, altura - 1.6, true], [wx, altura - 1.6, true], [-wx, 1.9, false], [wx, 1.9, false]].forEach(([jx, wy, emCima]) => {
+      [[-wx, altura - 1.6, true], [wx, altura - 1.6, true], [-wx, 1.9, false], [wx, 1.9, false]].forEach(([jx, wy, emCima], k) => {
         const mold = new THREE.Mesh(new THREE.BoxGeometry(1.95, 2.15, 0.14), molduraMat);
         mold.position.set(jx, wy, faceZ + frente * 0.02);
         if (!norte) mold.rotation.y = Math.PI;
         g.add(mold);
+        const sorteio = (i * 7 + k) % 5;
+        const janelaMat = sorteio < 3 ? janelaAcesa : sorteio === 3 ? janelaMorna : janelaApagada;
+        janelasContagem[sorteio < 3 ? 'acesa' : sorteio === 3 ? 'morna' : 'apagada']++;
         const j = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.7), janelaMat);
         j.position.set(jx, wy, faceZ + frente * 0.1);
         if (!norte) j.rotation.y = Math.PI;
@@ -4411,6 +4587,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (luaHalo) luaHalo.scale.set(escala, escala, escala);
     if (luzLua) luzLua.intensity = (chuvaIntensidade > 0 ? LUZ_LUA_CHUVA : LUZ_LUA_BASE) * (luaCheia ? LUA_CHEIA.luzLua : 1);
     if (ceuCorNoite) ceuCorNoite.setHex(luaCheia ? LUA_CHEIA.ceu : 0x0b1030);
+    aplicarCeuModo(); // o domo segue o modo (lua cheia clareia o céu)
+    atualizarCeu(0); // noite começando: céu cheio, sem alvorada
   }
 
   // Núcleo comum de início de noite: recebe a configuração e o texto de
@@ -5059,6 +5237,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // nuvens sempre se movem (menu também vive); o vento da noite as empurra mais rápido
     const ventoNuvem = 1 + Math.hypot(ventoAtual.x, ventoAtual.z) * 0.15;
     for (const n of nuvens) { n.position.x += n.userData.vel * ventoNuvem * dt; if (n.position.x > 95) n.position.x = -95; }
+    // 🌌 estrelas cintilando: as duas camadas respiram fora de fase
+    if (estrelasMatA) estrelasMatA.opacity = 0.55 + 0.3 * Math.sin(t * 0.7);
+    if (estrelasMatB) estrelasMatB.opacity = 0.65 + 0.3 * Math.sin(t * 1.1 + 2);
     // marcadores pulsando
     for (const c of casas3d) {
       if (c.marcador) {
@@ -5260,11 +5441,10 @@ document.addEventListener('DOMContentLoaded', () => {
         } else setaGuia.visible = false;
       }
 
-      // --- céu clareando ---
+      // --- céu clareando (alvorada): o domo e a névoa esquentam juntos ---
       const frac = tempoRestante / cfg.tempo;
-      scene.background.copy(ceuCorNoite).lerp(ceuCorAlvorada, Math.pow(1 - frac, 2) * 0.85);
-      scene.fog.color.copy(scene.background);
-      luzAmb.intensity = 0.55 + (1 - frac) * 0.45;
+      atualizarCeu(Math.pow(1 - frac, 2) * 0.85);
+      luzAmb.intensity = VISUAL.luzAmbiente + (1 - frac) * 0.45;
       $('tempo-fill').style.width = (frac * 100) + '%';
       const seg = Math.max(0, Math.ceil(tempoRestante));
       $('hud-tempo').textContent = `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`;
