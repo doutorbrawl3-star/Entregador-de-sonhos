@@ -193,6 +193,26 @@ const ANEIS = {
   respawn: [8000, 12000],
 };
 
+// Segredos do Bairro: estrelas douradas escondidas no bairro — atrás
+// de casas, no alto do céu, nas bordas do mapa — que recompensam quem
+// explora em vez de só seguir a seta-guia. Ideia 2 da análise de game
+// design (2026-12-06): o bairro era cenário; o segredo cria um motivo
+// para voar além da rota e olhar o céu com atenção. Não há marca no
+// minimapa nem seta apontando: a estrela é pequena e dourada, e só
+// "acende" (pulso mais rápido e mais forte) quando o jogador chega
+// perto — a descoberta é o jogo. Não renascem na noite: são 3 por
+// noite, 1 por onda na Infinita, e acabou — um segredo encontrado é
+// uma conquista, não uma farm. quantidade = estrelas por noite ·
+// recompensa = ⭐ por segredo · raioColeta = distância para coletar ·
+// infinito = segredos por onda da Noite Infinita · altura = faixa de
+// altura (o jogador voa de y=1,6 a y=20, então sempre dá para chegar) ·
+// brilhoPerto = distância em que a estrela acende o brilho de perto.
+const SEGREDOS = {
+  quantidade: 3, recompensa: 5, raioColeta: 3.5,
+  infinito: 1, cor: '#ffe9a8', altura: [6, 19],
+  brilhoPerto: 15,
+};
+
 // Nuvens de Névoa: nuvens fofas no céu da noite onde o jogador pode se
 // esconder dos Comedores. Ideia da pesquisa de esconderijos e furtividade
 // (Ace Combat 8: a nuvem quebra a linha de visão e o perseguidor perde o
