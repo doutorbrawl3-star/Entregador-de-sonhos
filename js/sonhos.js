@@ -54,6 +54,21 @@ const ESTRELA_CADENTE = {
   velocidade: 24, altura: [20, 24],
 };
 
+// Minimapa: janela redonda no HUD com o bairro visto de cima (norte
+// para cima). Ideia da pesquisa de design de minimapa/HUD: mostrar só
+// o que ajuda a decidir para onde ir — onde você está, para onde olha
+// e onde estão os pedidos — num canto fixo, fora do meio da tela
+// (gamedeveloper: minimapa no canto superior direito, norte para cima;
+// cobomakesgames: ícones com tamanho fixo, jogador como seta).
+// tamanho = px do canvas (o CSS pode encolher em telas pequenas) ·
+// metadeX/metadeZ = metade do bairro mostrado (o bairro cabe inteiro:
+// o voo vai até x=±68, a Agência fica em x=-52; z=±46 de voo) ·
+// fundo/borda = cores do vidro do minimapa.
+const MINIMAPA = {
+  tamanho: 132, metadeX: 76, metadeZ: 54,
+  fundo: 'rgba(10, 16, 48, 0.72)', borda: '#8a7fd0',
+};
+
 // Noite Infinita: modo sem fim, desbloqueado ao completar as 4 noites.
 // Ondas de 8 entregas no bairro grande da Noite 4; a cada onda, +1
 // Comedor (até o máximo), +6 de velocidade e vento com direção sorteada.
@@ -83,8 +98,9 @@ const LOJA = {
     valor: nv => [0, 1, 2][nv - 1], // usos por noite
   },
   // Lanterna Lunar: aumenta o raio da luz do jogador e revela os Comedores
-  // com um sinal vermelho pulsante. Não há minimapa no jogo: a revelação é
-  // um sinal 3D sobre o Comedor, visível de longe (Nv.3 cobre o bairro todo).
+  // com um sinal vermelho pulsante sobre o Comedor (Nv.3 cobre o bairro
+  // todo) — e com um pontinho vermelho no minimapa. Sem lanterna, o
+  // Comedor não aparece no mapa: a lanterna continua valendo a pena.
   lanterna: {
     nome: 'Lanterna Lunar', max: 3, custos: [35, 75],
     desc: nv => ['Luz fraca ao redor de você', 'Luz maior (raio 20) · revela Comedores a até 26u', 'Luz grande (raio 28) · revela Comedores a até 80u'][nv - 1],
