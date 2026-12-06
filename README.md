@@ -16,6 +16,7 @@ Abra o `index.html` no navegador (celular ou PC).
 - **Loja entre as noites:** Mochila maior (3 → 5 → 8 sonhos), Asas mais rápidas (+25% / +50%) e Pó do Sono (congela os Comedores por 3s).
 - **Progresso salvo** no navegador (moedas de estrela, melhorias, noite atual e estrelas).
 - **Seta-guia** dourada sobre o personagem apontando para a próxima entrega (ou de volta à Agência).
+- **Minimapa** no HUD: janela redonda com o bairro visto de cima — casas com pedidos na cor do sonho (dourado com halo, relâmpago pulsante), a Agência, você (seta branca) e os Comedores revelados pela Lanterna Lunar. Pode ser desligado nas Configurações.
 
 ## Estrutura
 
