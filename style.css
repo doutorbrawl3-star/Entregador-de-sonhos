@@ -68,6 +68,7 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
 #hud-combo { color: #ffb02e; }
 #hud-bolha { color: #9fe8ff; }
 #hud-corrente { color: #ffd97a; }
+#hud-nuvem { color: #dfe9ff; }
 #hud-relampago { color: #ff8a5c; font-weight: 800; }
 #hud-vidas { color: #ff5a78; }
 /* Minimapa: janela redonda no canto superior direito, abaixo da linha
