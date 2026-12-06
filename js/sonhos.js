@@ -37,4 +37,13 @@ const LOJA = {
     desc: nv => ['Sem pó ainda', 'Congela Comedores 3s · 1 uso/noite', 'Congela Comedores 3s · 2 usos/noite'][nv - 1],
     valor: nv => [0, 1, 2][nv - 1], // usos por noite
   },
+  // Lanterna Lunar: aumenta o raio da luz do jogador e revela os Comedores
+  // com um sinal vermelho pulsante. Não há minimapa no jogo: a revelação é
+  // um sinal 3D sobre o Comedor, visível de longe (Nv.3 cobre o bairro todo).
+  lanterna: {
+    nome: 'Lanterna Lunar', max: 3, custos: [35, 75],
+    desc: nv => ['Luz fraca ao redor de você', 'Luz maior (raio 20) · revela Comedores a até 26u', 'Luz grande (raio 28) · revela Comedores a até 80u'][nv - 1],
+    valor: nv => [13, 20, 28][nv - 1], // raio da luz do jogador
+    revela: nv => [0, 26, 80][nv - 1], // distância em que o Comedor ganha sinal vermelho
+  },
 };
