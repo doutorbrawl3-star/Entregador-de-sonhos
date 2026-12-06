@@ -26,6 +26,23 @@ const NOITES = [
 // na noite, para não se confundir com o tipo repetido da Noite 4).
 const DOURADO = { chance: 0.5, multiplicador: 3, cor: '#ffd700' };
 
+// Estrela Cadente: evento-surpresa no céu — de tempos em tempos, uma
+// estrela cadente cruza o bairro; voar até a cabeça dela dá +10 ⭐.
+// Ideia da pesquisa de "surprise & delight": momentos inesperados no
+// meio da partida quebram a previsibilidade e dão motivo para olhar o
+// céu. recompensa = ⭐ ao coletar · raioColeta = distância da cabeça
+// da estrela para coletar · primeiraEspera/espera = intervalos (ms)
+// até a primeira estrela e entre uma estrela e a próxima · velocidade
+// = u/s do voo da estrela · altura = faixa de altura do cruzeiro
+// (20–24: o jogador voa no máximo a y=20 e o raio de coleta é 4.5,
+// então a estrela nasce sempre ao alcance — ela ainda desce enquanto
+// cruza o céu, mergulhando em direção ao horizonte).
+const ESTRELA_CADENTE = {
+  recompensa: 10, raioColeta: 4.5,
+  primeiraEspera: [18000, 35000], espera: [22000, 40000],
+  velocidade: 24, altura: [20, 24],
+};
+
 // Noite Infinita: modo sem fim, desbloqueado ao completar as 4 noites.
 // Ondas de 8 entregas no bairro grande da Noite 4; a cada onda, +1
 // Comedor (até o máximo), +6 de velocidade e vento com direção sorteada.
