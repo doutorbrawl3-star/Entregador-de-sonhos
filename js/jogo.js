@@ -76,6 +76,7 @@
   const joy = { ativo: false, dx: 0, dy: 0, id: null, cx: 0, cy: 0 };
   const botoesVoo = { cima: false, baixo: false, turbo: false };
   let stamina = 1;
+  let setaGuia = null;
   let casaPerto = null;
 
   const mat = (cor, opts = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: cor, roughness: 0.85, metalness: 0.05 }, opts));
@@ -661,6 +662,7 @@
       player.position.y += 0; // voo livre controla o Y
     }
 
+    if (setaGuia && !jogando) setaGuia.visible = false;
     if (jogando && player) {
       tempoRestante -= dt;
       if (tempoRestante <= 0) { tempoRestante = 0; fimDaNoite(false); }
@@ -729,6 +731,24 @@
         ? 'linear-gradient(180deg,#ffe27a,#ffb02e)' : 'linear-gradient(180deg,#5effa2,#28c76f)';
 
       atualizarComedores(dt, agora);
+
+      // seta-guia: aponta para a casa da próxima entrega (ou para a Agência)
+      if (setaGuia) {
+        let alvo = agenciaPos, melhorD = 1e9;
+        for (const c of casas3d) {
+          if (c.pedido && !c.entregue && mochila.includes(c.pedido.id)) {
+            const d = player.position.distanceTo(c.janelaPos);
+            if (d < melhorD) { melhorD = d; alvo = c.janelaPos; }
+          }
+        }
+        const dirA = alvo.clone().sub(player.position); dirA.y = 0;
+        if (dirA.length() > 3.5) {
+          dirA.normalize();
+          setaGuia.visible = true;
+          setaGuia.position.copy(player.position).add(new THREE.Vector3(0, 3.4, 0));
+          setaGuia.setDirection(dirA);
+        } else setaGuia.visible = false;
+      }
 
       // --- céu clareando ---
       const frac = tempoRestante / cfg.tempo;
@@ -808,6 +828,9 @@
     save = Save.load();
     criarCena();
     player = criarJogador();
+    setaGuia = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), player.position.clone(), 2.4, 0xffe27a, 0.9, 0.5);
+    setaGuia.visible = false;
+    scene.add(setaGuia);
     player.position.set(agenciaPos.x + 6, 6, agenciaPos.z + 8);
     rumo = rumoAlvo = Math.PI / 2;
     ligarControles();
