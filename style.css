@@ -14,6 +14,14 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
 #dica-entregar { position: absolute; bottom: 190px; left: 50%; transform: translateX(-50%); background: #28c76f; color: #04180c; font-weight: 900; padding: 7px 18px; border-radius: 18px; font-size: 14px; z-index: 5; pointer-events: none; animation: pula .6s infinite alternate; }
 @keyframes pula { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.09); } }
 
+/* Números flutuantes "+N ⭐": sobem e somem sobre a janela da entrega */
+.popup-pontos { position: absolute; transform: translate(-50%, -50%); font-weight: 900; font-size: 22px; color: #ffe27a; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 14px rgba(255,210,90,.5); pointer-events: none; z-index: 7; white-space: nowrap; animation: sobe-pontos 1.3s ease-out forwards; }
+.popup-pontos.dourado { font-size: 30px; color: #ffd700; text-shadow: 0 2px 8px rgba(0,0,0,.85), 0 0 20px rgba(255,215,0,.8); }
+.popup-pontos.relampago { color: #ff8a5c; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(255,94,58,.7); }
+.popup-pontos.combo { font-size: 26px; color: #ffb02e; }
+.popup-pontos.estrela { color: #fff3b0; }
+@keyframes sobe-pontos { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 12% { opacity: 1; transform: translate(-50%, -70%) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1); } }
+
 #controles { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
 #joy-base { position: absolute; left: 20px; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); width: 124px; height: 124px; border-radius: 50%; background: rgba(255,255,255,.10); border: 2px solid rgba(255,255,255,.35); pointer-events: auto; touch-action: none; }
 #joy-knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.45); transform: translate(-50%, -50%); }
