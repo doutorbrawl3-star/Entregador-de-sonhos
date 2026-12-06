@@ -109,6 +109,8 @@
   const botoesVoo = { cima: false, baixo: false, turbo: false };
   let stamina = 1;
   let pausado = false;
+  // modo foto: interface escondida e jogo congelado para tirar print
+  let modoFoto = false;
   let setaGuia = null;
   let casaPerto = null;
   // chuva: pingos em linhas, poças no asfalto e rua molhada (noites 2 e 3)
@@ -421,6 +423,17 @@
       tentarEntregar();
       return { ganho: moedasNoite - antes, douradoEntregue: casaAlvo.entregue, hudComDourado };
     },
+    // modo foto: entra/sai e o estado da interface (só para o teste)
+    estadoFoto: () => ({
+      ativo: modoFoto,
+      pausado,
+      hud: document.getElementById('hud').style.display,
+      controles: document.getElementById('controles').style.display,
+      msg: document.getElementById('msg').style.display,
+      dicaFoto: document.getElementById('dica-foto').style.display,
+      tempo: tempoRestante,
+    }),
+    alternarFoto: () => { modoFoto ? sairModoFoto() : entrarModoFoto(); return modoFoto; },
   };
 
   function criarPostesEArvores() {
@@ -871,6 +884,8 @@
   // ================= NOITE =================
   function novaNoite(n) {
     retomar();
+    modoFoto = false; // uma noite nova nunca começa no modo foto
+    $('dica-foto').style.display = 'none';
     noiteAtual = n; cfg = NOITES[n - 1];
     save.noite = n; Save.save(save);
     tempoRestante = cfg.tempo; moedasNoite = 0; entregasFeitas = 0;
@@ -969,7 +984,7 @@
   }
 
   function tentarEntregar() {
-    if (!jogando || !casaPerto) return;
+    if (!jogando || pausado || !casaPerto) return;
     const c = casaPerto;
     const idx = mochila.indexOf(c.pedido.id);
     if (idx === -1) {
@@ -1003,7 +1018,7 @@
   }
 
   function usarPo() {
-    if (!jogando || usosPo <= 0) return;
+    if (!jogando || pausado || usosPo <= 0) return;
     usosPo--;
     congeladoAte = performance.now() + 3000;
     comedores3d.forEach(c => explosaoMagica(c.grupo.position.clone(), 0xa8d8ff, 16, 3.5));
@@ -1013,6 +1028,34 @@
 
   function pausar() { if (!jogando || pausado) return; pausado = true; $('tela-pausa').style.display = 'flex'; tocarSom('clique'); }
   function retomar() { pausado = false; $('tela-pausa').style.display = 'none'; }
+
+  // ================= MODO FOTO =================
+  // Esconde toda a interface e congela o jogo para tirar print do bairro.
+  // Sai com um toque na tela, tecla C ou Esc; o jogo volta de onde parou.
+  function entrarModoFoto() {
+    if (!jogando || pausado) return;
+    modoFoto = true; pausado = true; // congela tempo, Comedores e voo
+    $('hud').style.display = 'none';
+    $('controles').style.display = 'none';
+    $('msg').style.display = 'none';
+    $('dica-entregar').style.display = 'none';
+    const dica = $('dica-foto');
+    dica.style.display = 'block'; dica.style.opacity = '1';
+    clearTimeout(entrarModoFoto._t);
+    // a dica some sozinha para não aparecer no print
+    entrarModoFoto._t = setTimeout(() => { dica.style.opacity = '0'; }, 3500);
+    tocarSom('clique');
+  }
+  function sairModoFoto() {
+    if (!modoFoto) return;
+    modoFoto = false; pausado = false;
+    clearTimeout(entrarModoFoto._t);
+    $('dica-foto').style.display = 'none';
+    $('msg').style.display = '';
+    $('hud').style.display = 'flex';
+    $('controles').style.display = 'block';
+    tocarSom('clique');
+  }
   function voltarMenu() {
     retomar(); jogando = false;
     configurarChuva(0); Audio3.chuva(0);
@@ -1280,6 +1323,9 @@
       teclas[e.code] = true;
       if (e.code === 'Space') { e.preventDefault(); tentarEntregar(); }
       if (e.code === 'KeyX') usarPo();
+      // modo foto: C entra/sai, Esc sai
+      if (e.code === 'KeyC') { modoFoto ? sairModoFoto() : entrarModoFoto(); }
+      if (e.code === 'Escape' && modoFoto) sairModoFoto();
     });
     addEventListener('keyup', e => teclas[e.code] = false);
 
@@ -1317,6 +1363,9 @@
     };
     segurar('btn-cima', 'cima'); segurar('btn-baixo', 'baixo'); segurar('btn-turbo', 'turbo');
     $('btn-pausa').onclick = () => pausar();
+    // modo foto: botão no HUD e toque na tela para sair
+    $('btn-foto').addEventListener('click', entrarModoFoto);
+    $('gl').addEventListener('click', () => { if (modoFoto) sairModoFoto(); });
     $('btn-pausa-continuar').onclick = () => { tocarSom('clique'); retomar(); };
     $('btn-reiniciar-noite').onclick = () => { tocarSom('clique'); novaNoite(save.noite); };
     $('btn-pausa-menu').onclick = () => { tocarSom('clique'); voltarMenu(); };
