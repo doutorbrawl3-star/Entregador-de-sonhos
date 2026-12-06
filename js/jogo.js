@@ -11,6 +11,8 @@
   const Audio3 = (() => {
     let ctx = null, musicaTimer = null, acordeIdx = 0, ventoGain = null, ventoSrc = null;
     let chuvaGain = null, chuvaSrc = null;
+    // último fator de tom da entrega (1 = tom base; sobe com o combo)
+    let ultimoFatorEntrega = 1;
     let cfg = { musica: true, sons: true };
     const ACORDES = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 196, 246.9]];
     function garantir() {
@@ -63,7 +65,13 @@
         const alvo = (cfg.sons && i > 0) ? 0.015 + i * 0.035 : 0;
         chuvaGain.gain.setTargetAtTime(alvo, ctx.currentTime, 0.6);
       },
-      entrega() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [523.3, 659.3, 784, 1046.5].forEach((f, i) => nota(f, t + i * 0.07, 0.5, 'sine', 0.11)); },
+      // entrega: o tom sobe um semitom a cada entrega seguida (passo =
+      // o combo antes desta entrega) e volta ao tom base quando o combo
+      // zera — o ouvido sente o combo crescer sem ler o HUD (game feel:
+      // "rising pitch for combos"). O fator fica guardado para o teste.
+      entrega(passo = 0) { if (!ctx || !cfg.sons) { ultimoFatorEntrega = Math.pow(2, Math.min(Math.max(passo, 0), 12) / 12); return; } const t = ctx.currentTime; const f = Math.pow(2, Math.min(Math.max(passo, 0), 12) / 12); ultimoFatorEntrega = f; [523.3, 659.3, 784, 1046.5].forEach((b, i) => nota(b * f, t + i * 0.07, 0.5, 'sine', 0.11)); },
+      // último fator de tom da entrega (1 = tom base; só para o teste)
+      fatorEntrega() { return ultimoFatorEntrega; },
       // sonho dourado: arpejo ascendente mais alto e brilhante que a entrega normal
       dourado() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [1046.5, 1318.5, 1568, 2093].forEach((f, i) => nota(f, t + i * 0.08, 0.7, 'triangle', 0.12)); },
       // estrela cadente surgindo: dois sinos agudos e suaves — chamam a atenção para o céu
@@ -415,6 +423,19 @@
       atualizarHUD(); // a mochila pode já estar carregada: o ✦ tem que aparecer nela
       return alvo;
     },
+    // Sonho dourado raro: limpa um dourado sorteado na noite atual (só
+    // para o teste ter entregas normais determinísticas — o ganho de uma
+    // entrega dourada é o triplo, e bagunçaria a conta do teste do popup)
+    limparDourado: () => {
+      if (!douradoCasa) return false;
+      const antiga = douradoCasa;
+      if (antiga.marcador) scene.remove(antiga.marcador);
+      antiga.dourado = false;
+      antiga.marcador = criarMarcador(antiga); // volta o marcador normal dela
+      douradoCasa = null; douradoId = null;
+      atualizarHUD();
+      return true;
+    },
     estadoDourado: () => {
       if (!douradoCasa) return { presente: false };
       const m = douradoCasa.marcador;
@@ -450,6 +471,19 @@
       alvo.marcador = criarMarcador(alvo);
       atualizarHUD();
       return alvo;
+    },
+    // Entrega Relâmpago: limpa um relâmpago sorteado na noite atual (só
+    // para o teste ter entregas normais determinísticas — o bônus de +5 ⭐
+    // bagunçaria a conta do teste do popup)
+    limparRelampago: () => {
+      if (!relampagoCasa) return false;
+      const antiga = relampagoCasa;
+      if (antiga.marcador) scene.remove(antiga.marcador);
+      antiga.relampago = false;
+      antiga.marcador = criarMarcador(antiga); // volta o marcador normal dela
+      limparRelampago();
+      atualizarHUD();
+      return true;
     },
     estadoRelampago: () => {
       if (!relampagoCasa) return { presente: false };
@@ -488,6 +522,13 @@
     // estatísticas: entregas, melhor combo, estrelas, noites, dourados e roubos
     estadoEstatisticas: () => Object.assign(
       { estrelas: save.estrelasTotal, comboAtual }, save.estatisticas),
+    // Números flutuantes: último popup criado, quantos estão ativos e o
+    // fator de tom do som da última entrega (1 = tom base; só para o teste)
+    estadoPopup: () => ({
+      ultimo: ultimoPopup,
+      ativos: popupsAtivos.length,
+      fatorSom: Audio3.fatorEntrega(),
+    }),
     // Noite Infinita: começa uma corrida (desbloqueia no save do teste) e o estado dela
     iniciarInfinito: () => { save.infinitoDesbloqueado = true; Save.save(save); iniciarInfinito(); return true; },
     estadoInfinito: () => ({
@@ -1202,6 +1243,8 @@
       if (modoInfinito) pontosInfinito += ganho;
       estrelasCadentes++;
       explosaoMagica(g.position.clone(), 0xffd700, 34, 6);
+      // o ganho da estrela também aparece flutuando, como nas entregas
+      mostrarPopupPontos(`+${ganho} ⭐`, g.position, 'estrela');
       Audio3.estrela();
       if (navigator.vibrate) navigator.vibrate(30);
       esconderEstrelaCadente();
@@ -1221,6 +1264,41 @@
   function msg(texto, ms = 2400) {
     const el = $('msg'); el.textContent = texto; el.style.opacity = '1';
     clearTimeout(msg._t); msg._t = setTimeout(() => el.style.opacity = '0', ms);
+  }
+  // Números flutuantes "+N ⭐": o ganho de cada entrega aparece flutuando
+  // sobre a janela da casa (ou sobre a estrela coletada) e some sozinho
+  // em ~1,3s — o jogador vê o valor na hora, sem ler o HUD (game feel:
+  // "floating numbers"). A posição 3D é projetada na tela e presa dentro
+  // dos limites, para o número nunca nascer fora da tela. Devolve o
+  // popup criado (texto, classe e posição em % da tela) para o teste.
+  let popupsAtivos = [], ultimoPopup = null;
+  function mostrarPopupPontos(texto, pos3d, classe = '') {
+    const el = document.createElement('div');
+    el.className = 'popup-pontos' + (classe ? ' ' + classe : '');
+    el.textContent = texto;
+    let x = 50, y = 40; // centro da tela, se não der para projetar
+    if (pos3d && camera && renderer) {
+      const v = pos3d.clone().project(camera);
+      if (v.z < 1) { // atrás da câmera o projeto inverte: cai no centro
+        x = (v.x * 0.5 + 0.5) * 100;
+        y = (-v.y * 0.5 + 0.5) * 100;
+      }
+    }
+    x = Math.min(95, Math.max(5, x));
+    y = Math.min(92, Math.max(8, y));
+    el.style.left = x + '%';
+    el.style.top = y + '%';
+    const wrap = $('wrap');
+    if (wrap && wrap.appendChild) wrap.appendChild(el);
+    const popup = { texto, classe, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
+    popupsAtivos.push(popup);
+    ultimoPopup = popup;
+    setTimeout(() => {
+      if (typeof el.remove === 'function') el.remove();
+      const i = popupsAtivos.indexOf(popup);
+      if (i >= 0) popupsAtivos.splice(i, 1);
+    }, 1300);
+    return popup;
   }
   function atualizarHUD() {
     // na Noite Infinita o HUD mostra a onda em vez da noite, e os ❤ de vida
@@ -1483,7 +1561,9 @@
     vooMagico(player.position.clone(), c.janelaPos.clone(), eraDourado ? DOURADO.cor : eraRelampago ? RELAMPAGO.cor : c.pedido.cor);
     if (eraDourado) { explosaoMagica(c.janelaPos.clone(), 0xffd700, 40, 6); Audio3.dourado(); }
     else if (eraRelampago) { explosaoMagica(c.janelaPos.clone(), 0xff5e3a, 30, 5); Audio3.relampago(); }
-    else Audio3.entrega();
+    // o som da entrega sobe um semitom por entrega seguida: comboAtual
+    // ainda é o combo antes desta entrega (o incremento vem abaixo)
+    else Audio3.entrega(comboAtual);
     const decorrido = (performance.now() - inicioNoite) / 1000;
     // o sonho dourado vale o triplo da recompensa normal (10, ou 15 na primeira metade da noite)
     let ganho = (10 + (decorrido < cfg.tempo * 0.5 ? 5 : 0)) * (eraDourado ? DOURADO.multiplicador : 1);
@@ -1502,6 +1582,11 @@
     // tipos paga +50 ⭐ uma única vez (a recompensa já vem somada)
     const rAlbum = Album.registrar(save, c.pedido.id);
     const textoCombo = comboAtual >= 2 ? ` 🔥 Combo x${comboAtual}!` : '';
+    // número flutuante "+N ⭐" sobre a janela da casa: o ganho aparece na
+    // hora, maior e dourado no dourado, laranja no relâmpago, com o 🔥
+    // do combo quando houver (o texto do popup é o ganho, sem o "!")
+    mostrarPopupPontos(`+${ganho} ⭐` + (comboAtual >= 2 ? ` 🔥 x${comboAtual}` : ''),
+      c.janelaPos, eraDourado ? 'dourado' : eraRelampago ? 'relampago' : (comboAtual >= 2 ? 'combo' : ''));
     const textoAlbum = rAlbum.recompensa > 0
       ? ` 🎉 Álbum completo! +${rAlbum.recompensa} ⭐`
       : rAlbum.novo ? ` 📖 Álbum: ${c.pedido.nome} (${Album.estado(save).coletados}/7)!` : '';
