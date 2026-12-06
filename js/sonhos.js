@@ -122,6 +122,31 @@ const CORRENTES = {
   cor: '#ffd97a', pontos: 12, dwell: 600,
 };
 
+// Anéis de Sonho: argolas douradas flutuando no céu da noite — voar
+// através de uma paga ⭐ e enche o turbo na hora, e atravessar vários
+// em cadeia (um logo após o outro) paga cada vez mais. Ideia da pesquisa
+// de anéis de velocidade e precisão no voo (PolyGuild Adventurers:
+// "Speed Rings: glide challenges and speed rings to grant temporary
+// boosts and reward precision flying"; Cloudpost Pilot: voar através de
+// anéis de lanterna no céu): o anel cria um alvo no céu — um motivo para
+// desviar a rota e voar com precisão — e a cadeia recompensa quem emenda
+// um anel no outro sem perder o ritmo.
+// quantidade = anéis por vez no céu · recompensa = ⭐ do primeiro anel
+// da cadeia · raio = distância 3D do centro para atravessar o anel (o
+// aro tem esse raio, então estar a menos que isso do centro é estar
+// dentro do buraco) · altura = faixa de altura do centro do anel (o
+// jogador voa de y=1,6 a y=20, então sempre dá para atravessar) ·
+// cadeiaJanela = ms entre um anel e o próximo para a cadeia continuar ·
+// bonusCadeia = ⭐ extras por nível de cadeia (cadeia x2 paga +1, x3
+// paga +2...) · maxCadeia = teto da cadeia · respawn = intervalo (ms)
+// até nascer outro anel no lugar do coletado.
+const ANEIS = {
+  quantidade: 4, recompensa: 2, raio: 3.2,
+  altura: [5, 18], cor: '#ffd700',
+  cadeiaJanela: 8000, bonusCadeia: 1, maxCadeia: 5,
+  respawn: [8000, 12000],
+};
+
 // Nuvens de Névoa: nuvens fofas no céu da noite onde o jogador pode se
 // esconder dos Comedores. Ideia da pesquisa de esconderijos e furtividade
 // (Ace Combat 8: a nuvem quebra a linha de visão e o perseguidor perde o
