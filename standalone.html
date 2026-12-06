@@ -156,6 +156,8 @@ const SONHOS = [
   { id: 'festa',   nome: 'Festa',   cor: '#ff6bd5' },
   { id: 'tesouro', nome: 'Tesouro', cor: '#ffb02e' },
   { id: 'jovem',   nome: 'Jovem',   cor: '#7dff8a' },
+  // Aventura: laranja vivo — distinto do âmbar do Tesouro (#ffb02e)
+  { id: 'aventura', nome: 'Aventura', cor: '#ff6a1a' },
 ];
 
 const NOITES = [
@@ -625,6 +627,8 @@ document.addEventListener('DOMContentLoaded', () => {
       marcadores: casas3d.filter(c => c.marcador).length,
       casas: casas3d.length,
       jogadorX: player ? player.position.x : null,
+      // ids dos sonhos pedidos nas casas (para o teste verificar o tipo novo)
+      pedidos: casas3d.filter(c => c.pedido).map(c => c.pedido.id),
     }),
   };
 
@@ -1044,8 +1048,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const forcaVento = cfg.vento || 0;
     ventoAtual = { x: Math.sin(cfg.ventoDir || 0) * forcaVento, z: Math.cos(cfg.ventoDir || 0) * forcaVento };
 
-    // pedidos embaralhados nas casas (são 6 tipos de sonho; na Noite 4,
-    // com 8 entregas, 2 tipos se repetem e o jogador precisa recarregar)
+    // pedidos embaralhados nas casas (são 7 tipos de sonho; na Noite 4,
+    // com 8 entregas, todos os 7 tipos aparecem e 1 se repete — o jogador
+    // precisa recarregar na Agência)
     const tipos = [...SONHOS].sort(() => Math.random() - 0.5);
     casas3d.forEach((c, i) => {
       if (c.marcador) { scene.remove(c.marcador); c.marcador = null; }
