@@ -344,5 +344,82 @@ if (teste) {
   ok(!teste.estadoFoto().ativo, 'Esc sai do modo foto');
 }
 
+// ---------- Noite Infinita: desbloqueio, ondas, vidas e recorde ----------
+ok(!!INFINITO, 'config INFINITO existe em sonhos.js');
+ok(!!INFINITO && INFINITO.vidas === 3, `INFINITO: vidas=${INFINITO && INFINITO.vidas} (esperado 3)`);
+ok(!!INFINITO && INFINITO.comedoresBase === 3 && INFINITO.comedoresMax === 5,
+  `INFINITO: Comedores ${INFINITO && INFINITO.comedoresBase} -> ${INFINITO && INFINITO.comedoresMax} por onda`);
+ok(!!INFINITO && INFINITO.velBase === 88 && INFINITO.velPorOnda === 6,
+  `INFINITO: velocidade 88 + 6/onda (velBase=${INFINITO && INFINITO.velBase}, velPorOnda=${INFINITO && INFINITO.velPorOnda})`);
+ok(Save.padrao().infinitoDesbloqueado === false, `save padrão: Noite Infinita bloqueada (infinitoDesbloqueado=${Save.padrao().infinitoDesbloqueado})`);
+ok(Save.padrao().estatisticas.melhorInfinito === 0, `save padrão: melhor infinita = 0 (melhorInfinito=${Save.padrao().estatisticas.melhorInfinito})`);
+if (teste) {
+  // desbloqueio: completar a Noite 4 libera a Noite Infinita
+  teste.novaNoite(4);
+  rodarFrames(5);
+  ok(teste.estadoInfinito().desbloqueado === false, `antes da Noite 4: Infinita bloqueada (desbloqueado=${teste.estadoInfinito().desbloqueado})`);
+  for (let k = 0; k < 8; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  rodarFrames(3);
+  ok(teste.estadoInfinito().desbloqueado === true, 'completar a Noite 4 desbloqueia a Noite Infinita');
+  ok(String(elementos['fim-detalhe'].textContent).includes('Noite Infinita'),
+    `tela de fim avisa o desbloqueio (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
+  // começa a corrida: onda 1, 3 vidas, 0 pontos, HUD com onda e corações
+  teste.iniciarInfinito();
+  rodarFrames(5);
+  const i0 = teste.estadoInfinito();
+  ok(!!i0 && i0.ativo && i0.onda === 1 && i0.vidas === 3 && i0.pontos === 0 && i0.entregas === 0 && i0.jogando,
+    `corrida começa: onda=${i0 && i0.onda}, vidas=${i0 && i0.vidas}, pontos=${i0 && i0.pontos}, jogando=${i0 && i0.jogando}`);
+  const nI = teste.estadoNoite();
+  ok(!!nI && nI.infinito && nI.entregas === 8 && nI.comedores === 3 && nI.vento > 0,
+    `onda 1: 8 entregas, 3 Comedores, vento (entregas=${nI && nI.entregas}, comedores=${nI && nI.comedores}, vento=${nI && nI.vento})`);
+  ok(String(elementos['hud-noite'].textContent) === '∞ Onda 1', `HUD mostra a onda (hud-noite=${elementos['hud-noite'].textContent})`);
+  ok(elementos['hud-vidas'].style.display === 'inline' && String(elementos['hud-vidas'].textContent) === '❤❤❤',
+    `HUD mostra 3 corações (display=${elementos['hud-vidas'].style.display}, texto=${elementos['hud-vidas'].textContent})`);
+  // completa a onda 1 (8 entregas de 15 na 1ª metade + bônus 10 = 130 pontos)
+  for (let k = 0; k < 8; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  rodarFrames(3);
+  const i1 = teste.estadoInfinito();
+  ok(!!i1 && i1.onda === 2 && i1.jogando && i1.entregas === 8,
+    `onda 2 começa após fechar a onda 1 (onda=${i1 && i1.onda}, entregas=${i1 && i1.entregas})`);
+  ok(!!i1 && i1.pontos >= 130, `pontos acumulam na corrida (pontos=${i1 && i1.pontos}, esperado >= 130)`);
+  const nI2 = teste.estadoNoite();
+  ok(!!nI2 && nI2.comedores === 4, `onda 2: 4 Comedores (comedores=${nI2 && nI2.comedores}, esperado 4)`);
+  ok(String(elementos['hud-noite'].textContent) === '∞ Onda 2', `HUD mostra a onda 2 (hud-noite=${elementos['hud-noite'].textContent})`);
+  // 1 roubo tira 1 ❤; 3 roubos encerram a corrida e salvam o recorde
+  teste.simularRoubo(); rodarFrames(2);
+  const i2 = teste.estadoInfinito();
+  ok(!!i2 && i2.vidas === 2 && i2.jogando, `1 roubo: 2 vidas e a corrida continua (vidas=${i2 && i2.vidas})`);
+  ok(String(elementos['hud-vidas'].textContent) === '❤❤🖤', `HUD mostra 2 corações (hud-vidas=${elementos['hud-vidas'].textContent})`);
+  teste.simularRoubo(); rodarFrames(2);
+  teste.simularRoubo(); rodarFrames(3);
+  const i3 = teste.estadoInfinito();
+  ok(!!i3 && i3.vidas === 0 && !i3.jogando, `3 roubos encerram a corrida (vidas=${i3 && i3.vidas}, jogando=${i3 && i3.jogando})`);
+  ok(!!i3 && i3.melhor === i1.pontos, `recorde salvo (melhor=${i3 && i3.melhor}, pontos da corrida=${i1 && i1.pontos})`);
+  ok(elementos['tela-fim-noite'].style.display === 'flex', `tela de fim da corrida aparece (display=${elementos['tela-fim-noite'].style.display})`);
+  ok(String(elementos['fim-titulo'].textContent).includes('3 vezes'), `título do fim por roubos (fim-titulo=${elementos['fim-titulo'].textContent})`);
+  ok(String(elementos['fim-detalhe'].textContent).includes('NOVO RECORDE'), `detalhe anuncia o recorde (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
+  ok(elementos['btn-fim-menu'].style.display === 'block', `botão MENU aparece no fim da corrida (display=${elementos['btn-fim-menu'].style.display})`);
+  // estatísticas mostram o recorde da Noite Infinita
+  elementos['btn-estatisticas'].click();
+  ok(String(elementos['estat-infinito'].textContent) === `${i3.melhor} ⭐`,
+    `estat-infinito: ${elementos['estat-infinito'].textContent} (esperado ${i3.melhor} ⭐)`);
+  elementos['btn-estatisticas-voltar'].click();
+  // "DE NOVO" recomeça a corrida na onda 1, com 3 vidas e 0 pontos
+  elementos['btn-fim-acao'].click();
+  rodarFrames(3);
+  const i4 = teste.estadoInfinito();
+  ok(!!i4 && i4.ativo && i4.onda === 1 && i4.vidas === 3 && i4.pontos === 0 && i4.jogando,
+    `DE NOVO recomeça a corrida (onda=${i4 && i4.onda}, vidas=${i4 && i4.vidas}, pontos=${i4 && i4.pontos})`);
+  // o sol nascer no meio de uma onda também encerra a corrida
+  teste.forcarTempo(0.05);
+  rodarFrames(5);
+  const i5 = teste.estadoInfinito();
+  ok(!!i5 && !i5.jogando, `amanhecer encerra a corrida (jogando=${i5 && i5.jogando})`);
+  ok(String(elementos['fim-titulo'].textContent).includes('sol nasceu'), `título do fim por tempo (fim-titulo=${elementos['fim-titulo'].textContent})`);
+  ok(elementos['tela-fim-noite'].style.display === 'flex', `tela de fim por tempo aparece (display=${elementos['tela-fim-noite'].style.display})`);
+  // o recorde menor não apaga o recorde maior
+  ok(!!i5 && i5.melhor === i1.pontos, `recorde mantido após corrida curta (melhor=${i5 && i5.melhor}, esperado ${i1.pontos})`);
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
