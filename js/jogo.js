@@ -97,6 +97,9 @@
       relampago() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [2093, 1568, 2093, 2637].forEach((f, i) => nota(f, t + i * 0.05, 0.4, 'square', 0.07)); },
       // tique do cronômetro do relâmpago nos últimos 5 segundos
       tique() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(1568, t, 0.08, 'square', 0.05); },
+      // lua cheia: duas notas suaves e ascendentes — a noite especial
+      // começa e o céu clareia (tom calmo, como a névoa e o aviso)
+      lua() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(392, t, 0.5, 'sine', 0.08); nota(523.3, t + 0.18, 0.7, 'sine', 0.08); },
       // aviso do Pirilampo: duas notas suaves e descendentes — um Comedor
       // está perto, mas o tom continua calmo (o jogo é de sonhos, não de susto)
       aviso() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(880, t, 0.25, 'sine', 0.08); nota(659.3, t + 0.14, 0.35, 'sine', 0.08); },
@@ -130,6 +133,13 @@
   let bolhasRestantes = 0;
   // sonho dourado raro: id do tipo dourado da noite e a casa dele (null = sem dourado nesta noite)
   let douradoId = null, douradoCasa = null;
+  // Noite de Lua Cheia: a noite atual é de lua cheia (Noite 4, ou onda
+  // múltipla de 4 na Infinita) — entregas valem 50% a mais e os Comedores
+  // voam 10% mais rápido. velPerseguicao/velPatrulha são as velocidades
+  // reais do voo do Comedor (perseguição e patrulha); o velComedor da
+  // configuração da noite é só um número de referência e não move o Comedor.
+  let luaCheia = false;
+  let velPerseguicao = 10.6, velPatrulha = 5.5;
   // Entrega Relâmpago: a casa do pedido relâmpago da noite (null = sem
   // relâmpago nesta noite), os segundos restantes do cronômetro e o
   // último segundo em que o tique tocou (para ticar 1x por segundo).
@@ -176,6 +186,10 @@
   // ================= CENA =================
   let renderer, scene, camera, relogio;
   let luzLua, luzAmb, ceuCorNoite, ceuCorAlvorada;
+  // lua e halo guardados: na lua cheia a lua cresce e brilha mais
+  let luaMesh = null, luaHalo = null;
+  const LUZ_LUA_BASE = 0.85; // intensidade da luz da lua numa noite comum
+  const LUZ_LUA_CHUVA = 0.6; // a chuva enfraquece a luz da lua (regra pré-existente)
   let player, asas = [], casas3d = [], comedores3d = [], nuvens = [], particulas = [], voosMagicos = [];
   // luz da lanterninha do jogador (o raio cresce com a Lanterna Lunar)
   let luzJogador = null;
@@ -249,7 +263,7 @@
 
     luzAmb = new THREE.HemisphereLight(0x8fb7ff, 0x1a1430, 0.55);
     scene.add(luzAmb);
-    luzLua = new THREE.DirectionalLight(0xbdd7ff, 0.85);
+    luzLua = new THREE.DirectionalLight(0xbdd7ff, LUZ_LUA_BASE);
     luzLua.position.set(40, 60, -30);
     luzLua.castShadow = !!(save && save.config.sombras);
     luzLua.shadow.mapSize.set(1024, 1024);
@@ -271,13 +285,13 @@
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.7, sizeAttenuation: true })));
     }
-    // lua
-    const lua = new THREE.Mesh(new THREE.SphereGeometry(6, 24, 24),
+    // lua (luaMesh/luaHalo ficam guardados: na lua cheia a lua cresce e brilha mais)
+    luaMesh = new THREE.Mesh(new THREE.SphereGeometry(6, 24, 24),
       new THREE.MeshBasicMaterial({ color: 0xf7e8a0 }));
-    lua.position.set(95, 62, -110); scene.add(lua);
-    const halo = new THREE.Mesh(new THREE.SphereGeometry(8.4, 24, 24),
+    luaMesh.position.set(95, 62, -110); scene.add(luaMesh);
+    luaHalo = new THREE.Mesh(new THREE.SphereGeometry(8.4, 24, 24),
       new THREE.MeshBasicMaterial({ color: 0xf7e8a0, transparent: true, opacity: 0.16 }));
-    halo.position.copy(lua.position); scene.add(halo);
+    luaHalo.position.copy(luaMesh.position); scene.add(luaHalo);
 
     // nuvens
     const matNuvem = new THREE.MeshLambertMaterial({ color: 0xdfe8ff, transparent: true, opacity: 0.55 });
@@ -374,11 +388,10 @@
     }
     if (chuvaIntensidade > 0) {
       scene.fog.near = 40; scene.fog.far = 115;
-      luzLua.intensity = 0.6;
     } else {
       scene.fog.near = 55; scene.fog.far = 150;
-      luzLua.intensity = 0.85;
     }
+    aplicarLuaCheia(); // a luz da lua respeita a chuva E a lua cheia
   }
   // Cai os pingos e recentra a caixa de chuva no jogador.
   function atualizarChuva(dt) {
@@ -427,6 +440,20 @@
       douradoTipo: douradoId,
       // Entrega Relâmpago: quantos marcadores relâmpago há no bairro (no máximo 1)
       relampago: casas3d.filter(c => c.marcador && c.marcador.userData.relampago).length,
+      // Noite de Lua Cheia: a noite atual é de lua cheia (Noite 4, ou onda múltipla de 4)
+      luaCheia,
+    }),
+    // Noite de Lua Cheia: estado da lua no céu, da luz e do chip no HUD
+    // (só para o teste). escalaLua 1 = lua normal, 1.6 = lua cheia.
+    estadoLuaCheia: () => ({
+      ativa: luaCheia,
+      escalaLua: luaMesh ? luaMesh.scale.x : null,
+      luzLua: luzLua ? luzLua.intensity : null,
+      ceu: ceuCorNoite ? '#' + ceuCorNoite.getHexString() : null,
+      velPerseguicao, velPatrulha,
+      hud: document.getElementById('hud-lua').style.display,
+      luasCheias: save.estatisticas.luasCheias || 0,
+      msg: document.getElementById('msg').textContent,
     }),
     // Lanterna Lunar: muda o nível comprado e aplica (só para o teste)
     definirLanterna: nv => { save.niveis.lanterna = nv; aplicarLanterna(); },
@@ -579,6 +606,10 @@
     }),
     // Noite Infinita: começa uma corrida (desbloqueia no save do teste) e o estado dela
     iniciarInfinito: () => { save.infinitoDesbloqueado = true; Save.save(save); iniciarInfinito(); return true; },
+    // Noite de Lua Cheia: pula direto para a onda N da corrida (só para
+    // o teste verificar a lua cheia das ondas múltiplas de 4 sem jogar
+    // as ondas anteriores)
+    irParaOndaInfinita: n => { if (!modoInfinito) return false; novaOndaInfinita(n); return true; },
     estadoInfinito: () => ({
       ativo: modoInfinito, onda: ondaInfinita, vidas: vidasInfinito,
       pontos: pontosInfinito, entregas: entregasInfinito,
@@ -2077,6 +2108,9 @@
     // nela — o chip "☁️ Escondido" confirma que os Comedores não te veem
     const hnuv = $('hud-nuvem');
     if (hnuv) hnuv.style.display = nuvemSobJogador() ? 'inline' : 'none';
+    // a Lua Cheia aparece no HUD durante a noite de lua cheia
+    const hl = $('hud-lua');
+    if (hl) hl.style.display = luaCheia ? 'inline' : 'none';
     $('hud-mochila').textContent = 'Mochila: ' + (mochila.length
       // o sonho dourado carregado aparece com ✦ na mochila
       ? mochila.map(id => (id === douradoId ? '✦ ' : '') + SONHOS.find(s => s.id === id).nome).join(' · ')
@@ -2274,6 +2308,22 @@
     comecarNoite(cfgOnda, texto);
   }
 
+  // Noite de Lua Cheia: a Noite 4 da campanha é sempre de lua cheia e,
+  // na Noite Infinita, a lua cheia volta a cada 4 ondas. aplicarLuaCheia
+  // pinta o céu da noite: a lua (e o halo dela) cresce, a luz da lua
+  // fica mais forte e o céu clareia um pouco — o loop usa ceuCorNoite
+  // todo frame, então a mudança vale na hora e volta ao normal no menu.
+  function ehLuaCheia() {
+    return modoInfinito ? ondaInfinita % LUA_CHEIA.aCadaOnda === 0 : noiteAtual === 4;
+  }
+  function aplicarLuaCheia() {
+    const escala = luaCheia ? LUA_CHEIA.escalaLua : 1;
+    if (luaMesh) luaMesh.scale.set(escala, escala, escala);
+    if (luaHalo) luaHalo.scale.set(escala, escala, escala);
+    if (luzLua) luzLua.intensity = (chuvaIntensidade > 0 ? LUZ_LUA_CHUVA : LUZ_LUA_BASE) * (luaCheia ? LUA_CHEIA.luzLua : 1);
+    if (ceuCorNoite) ceuCorNoite.setHex(luaCheia ? LUA_CHEIA.ceu : 0x0b1030);
+  }
+
   // Núcleo comum de início de noite: recebe a configuração e o texto de
   // abertura; sorteia pedidos e o sonho dourado, cria os Comedores e liga
   // HUD, chuva e vento. Usado pela noite normal e pelas ondas infinitas.
@@ -2282,6 +2332,14 @@
     modoFoto = false; // uma noite nova nunca começa no modo foto
     $('dica-foto').style.display = 'none';
     cfg = cfgNoite;
+    // Noite de Lua Cheia: a Noite 4 e as ondas múltiplas de 4 da Infinita
+    // têm lua cheia — o céu clareia, a lua cresce e os Comedores voam
+    // 10% mais rápido (a velocidade real deles é velPerseguicao/velPatrulha)
+    luaCheia = ehLuaCheia();
+    aplicarLuaCheia();
+    const fatorVelLua = luaCheia ? LUA_CHEIA.velComedor : 1;
+    velPerseguicao = 10.6 * fatorVelLua;
+    velPatrulha = 5.5 * fatorVelLua;
     tempoRestante = cfg.tempo; moedasNoite = 0; entregasFeitas = 0;
     comboAtual = 0; // o combo recomeça a cada noite (e a cada onda infinita)
     roubosNaNoite = 0; // o desafio "noite sem roubos" conta os roubos desta noite
@@ -2387,6 +2445,10 @@
     let textoNoite = textoAbertura;
     if (douradoCasa) textoNoite += ` Um sonho dourado ✦ ${douradoCasa.pedido.nome} brilha no bairro — vale o triplo!`;
     if (relampagoCasa) textoNoite += ` ⚡ Pedido relâmpago: entregue ${relampagoCasa.pedido.nome} em ${RELAMPAGO.tempo}s e ganhe +${RELAMPAGO.bonus} ⭐!`;
+    if (luaCheia) {
+      textoNoite += ` 🌕 Lua Cheia! A lua está enorme — entregas valem 50% a mais, mas os Comedores voam mais rápido!`;
+      Audio3.lua();
+    }
     msg(textoNoite, 4200);
     jogando = true;
   }
@@ -2449,6 +2511,9 @@
     const decorrido = (performance.now() - inicioNoite) / 1000;
     // o sonho dourado vale o triplo da recompensa normal (10, ou 15 na primeira metade da noite)
     let ganho = (10 + (decorrido < cfg.tempo * 0.5 ? 5 : 0)) * (eraDourado ? DOURADO.multiplicador : 1);
+    // Lua Cheia: as entregas da noite valem 50% a mais (o bônus do
+    // relâmpago, +5 ⭐ fixos, entra depois e não é multiplicado)
+    if (luaCheia) ganho = Math.round(ganho * LUA_CHEIA.bonus);
     if (eraRelampago) ganho += RELAMPAGO.bonus; // bônus do relâmpago: +5 ⭐ fixos
     moedasNoite += ganho; save.moedas += ganho;
     // na Noite Infinita a entrega também soma nos pontos da corrida
@@ -2472,9 +2537,10 @@
     const textoAlbum = rAlbum.recompensa > 0
       ? ` 🎉 Álbum completo! +${rAlbum.recompensa} ⭐`
       : rAlbum.novo ? ` 📖 Álbum: ${c.pedido.nome} (${Album.estado(save).coletados}/7)!` : '';
+    const textoLua = luaCheia ? ' 🌕 Lua Cheia!' : '';
     msg((eraDourado ? `✦ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)`
       : eraRelampago ? `⚡ ENTREGA RELÂMPAGO! +${ganho} ⭐ (inclui +${RELAMPAGO.bonus} de bônus!)`
-      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum);
+      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoLua);
     if (rAlbum.recompensa > 0) Audio3.vitoria();
     atualizarHUD();
     // Desafio Diário: a entrega conta para o desafio do dia (entregas,
@@ -2488,6 +2554,8 @@
         // onda completa: bônus em moedas e nos pontos, e a próxima onda
         // vem mais difícil — a corrida só acaba com 0 vidas ou ao amanhecer
         const bonus = INFINITO.bonusOnda;
+        // a onda que acabou era de lua cheia: conta nas estatísticas
+        if (luaCheia) save.estatisticas.luasCheias++;
         moedasNoite += bonus; pontosInfinito += bonus; save.moedas += bonus; Save.save(save);
         rDesafio = Desafio.registrar(save, 'onda', 1) || rDesafio;
         novaOndaInfinita(ondaInfinita + 1, bonus);
@@ -2547,6 +2615,7 @@
     esconderNevoas(); // as nuvens não ficam no céu do menu
     esconderVagalume(); // o Pirilampo não fica no céu do menu
     limparRelampago(); // o relâmpago não fica no menu
+    luaCheia = false; aplicarLuaCheia(); // a lua volta ao normal no menu
     configurarChuva(0); Audio3.chuva(0);
     ventoAtual = { x: 0, z: 0 };
     comedores3d.forEach(c => scene.remove(c.grupo));
@@ -2577,6 +2646,7 @@
       const est = frac > 0.4 ? 3 : frac > 0.2 ? 2 : 1;
       save.estrelasTotal += est;
       save.estatisticas.noites++; // noite completa conta nas estatísticas
+      if (luaCheia) save.estatisticas.luasCheias++; // noite de lua cheia completa conta também
       save.noite = noiteAtual + 1;
       // completar a Noite 4 desbloqueia a Noite Infinita (modo sem fim)
       let textoDesbloqueio = '';
@@ -2605,10 +2675,12 @@
       const textoCorrente = correntesNoite > 0 ? ` · 🌬️ ${correntesNoite} corrente${correntesNoite > 1 ? 's' : ''} de sonho` : '';
       // fugas na névoa nesta noite entram no resumo
       const textoNuvem = nuvensNoite > 0 ? ` · ☁️ ${nuvensNoite} fuga${nuvensNoite > 1 ? 's' : ''} na névoa` : '';
+      // noite de lua cheia entra no resumo
+      const textoLua = luaCheia ? ' · 🌕 Lua Cheia' : '';
       Save.save(save);
       Audio3.vitoria();
       $('fim-titulo').textContent = `Noite ${noiteAtual} completa!`;
-      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoNuvem}${textoDesbloqueio}${textoDesafio}`;
+      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoNuvem}${textoLua}${textoDesbloqueio}${textoDesafio}`;
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
     } else {
       Save.save(save);
@@ -2647,7 +2719,8 @@
     const textoFragmentoInf = fragmentosNoite > 0 ? ` · ✨ ${fragmentosNoite}` : '';
     const textoCorrenteInf = correntesNoite > 0 ? ` · 🌬️ ${correntesNoite}` : '';
     const textoNuvemInf = nuvensNoite > 0 ? ` · ☁️ ${nuvensNoite}` : '';
-    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoNuvemInf}`
+    const textoLuaInf = luaCheia ? ' · 🌕 Lua Cheia' : '';
+    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoNuvemInf}${textoLuaInf}`
       + (recorde ? ' — NOVO RECORDE! 🌙' : ` · recorde: ${save.estatisticas.melhorInfinito} ⭐`);
     $('btn-fim-acao').textContent = '🌙 DE NOVO';
     $('btn-fim-menu').style.display = 'block';
@@ -2703,11 +2776,11 @@
         // vez e voa até lá em velocidade de patrulha — sem o "cheiro"
         // fresco, ele não corre mais atrás do jogador
         if (!c.ultimoVisto) { c.ultimoVisto = player.position.clone(); c.perdeuDesde = agora; }
-        destino = c.ultimoVisto; velocidade = 5.5;
+        destino = c.ultimoVisto; velocidade = velPatrulha;
       } else if (escondido) {
         // em patrulha e sem enxergar o jogador escondido: continua a
         // ronda sem começar perseguição
-        destino = c.alvo; velocidade = 5.5;
+        destino = c.alvo; velocidade = velPatrulha;
         if (pos.distanceTo(c.alvo) < 3) {
           c.alvo.set((Math.random() - 0.5) * 120, 6 + Math.random() * 7, (Math.random() - 0.5) * 76);
         }
@@ -2717,9 +2790,9 @@
         const perseguindo = distJogador < 20;
         if (perseguindo && !c.perseguindo && agora - c.rugiuEm > 5000) { Audio3.rugido(); c.rugiuEm = agora; }
         c.perseguindo = perseguindo;
-        if (perseguindo) { destino = player.position; velocidade = 10.6; }
+        if (perseguindo) { destino = player.position; velocidade = velPerseguicao; }
         else {
-          destino = c.alvo; velocidade = 5.5;
+          destino = c.alvo; velocidade = velPatrulha;
           if (pos.distanceTo(c.alvo) < 3) {
             c.alvo.set((Math.random() - 0.5) * 120, 6 + Math.random() * 7, (Math.random() - 0.5) * 76);
           }
@@ -3116,6 +3189,7 @@
       $('estat-fragmentos').textContent = e.fragmentos || 0;
       $('estat-correntes').textContent = e.correntes || 0;
       $('estat-nuvens').textContent = e.nuvens || 0;
+      $('estat-luas').textContent = e.luasCheias || 0;
       $('estat-roubos').textContent = e.roubos;
       $('estat-infinito').textContent = e.melhorInfinito + ' ⭐';
       mostrar('tela-estatisticas');
