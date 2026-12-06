@@ -1,0 +1,112 @@
+// teste-fumaca.js — teste de fumaça do jogo no Node, sem navegador.
+// Carrega o Three.js r128 real e os 4 arquivos JS do jogo com stubs de
+// DOM/WebGL, dispara o boot, começa a Noite 1 e roda alguns frames,
+// verificando se a cena foi construída sem erros (casas detalhadas,
+// jogador com asas de penas, marcadores) e sem posições NaN.
+// Uso: node teste-fumaca.js   (sai com código 0 se tudo passar)
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const BASE = __dirname;
+const THREE = require('./vendor/three-r128.min.js');
+global.THREE = THREE;
+
+// ---------- stubs de navegador ----------
+const ouvintes = {}; // id -> { evento: [fn] }
+function elemStub(id) {
+  const el = {
+    id, style: {}, textContent: '', innerHTML: '',
+    clientWidth: 800, clientHeight: 600,
+    appendChild() {}, removeChild() {}, setAttribute() {},
+    getContext: () => ctx2dStub(),
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
+    addEventListener(ev, fn) { (ouvintes[id] = ouvintes[id] || {})[ev] = ((ouvintes[id] || {})[ev] || []).concat(fn); },
+    removeEventListener() {},
+    click() { ((ouvintes[id] || {}).click || []).forEach(fn => fn({ preventDefault() {} })); },
+  };
+  return el;
+}
+function ctx2dStub() {
+  // qualquer método vira noop; qualquer propriedade pode ser escrita
+  return new Proxy({}, {
+    get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : (...a) => {}),
+    set: () => true,
+  });
+}
+const elementos = {};
+const docOuvintes = {};
+global.document = {
+  getElementById: id => (elementos[id] = elementos[id] || elemStub(id)),
+  createElement: tag => elemStub(tag),
+  addEventListener: (ev, fn) => { (docOuvintes[ev] = docOuvintes[ev] || []).push(fn); },
+};
+global.window = global;
+global.navigator = { vibrate() {} };
+global.devicePixelRatio = 1;
+global.localStorage = { _m: new Map(), getItem(k) { return this._m.get(k) || null; }, setItem(k, v) { this._m.set(k, v); }, removeItem(k) { this._m.delete(k); } };
+global.addEventListener = (ev, fn) => { (docOuvintes[ev] = docOuvintes[ev] || []).push(fn); };
+
+// ---------- WebGLRenderer falso: só captura a cena do render() ----------
+let ultimaCena = null, ultimaCamera = null, framesRenderizados = 0;
+class RendererFalso {
+  constructor() { this.domElement = elemStub('canvas'); this.shadowMap = {}; }
+  setPixelRatio() {} setSize() {} render(cena, camera) { ultimaCena = cena; ultimaCamera = camera; framesRenderizados++; }
+}
+THREE.WebGLRenderer = RendererFalso;
+
+// ---------- requestAnimationFrame: roda N frames sob demanda ----------
+let filaRAF = [];
+global.requestAnimationFrame = fn => { filaRAF.push(fn); return filaRAF.length; };
+function rodarFrames(n) {
+  for (let i = 0; i < n; i++) {
+    const fns = filaRAF; filaRAF = [];
+    fns.forEach(fn => fn());
+  }
+}
+
+// ---------- carrega os arquivos do jogo na ordem ----------
+for (const nome of ['sonhos', 'save', 'loja', 'jogo']) {
+  vm.runInThisContext(fs.readFileSync(path.join(BASE, 'js', `${nome}.js`), 'utf-8'), { filename: `${nome}.js` });
+}
+
+// ---------- boot: dispara DOMContentLoaded ----------
+(docOuvintes.DOMContentLoaded || []).forEach(fn => fn());
+rodarFrames(3);
+
+// ---------- começa a Noite 1 (botão JOGAR) ----------
+elementos['btn-jogar'].click();
+rodarFrames(8);
+
+// ---------- verificações ----------
+const falhas = [];
+function ok(cond, descricao) { console.log(`${cond ? 'PASS' : 'FAIL'}  ${descricao}`); if (!cond) falhas.push(descricao); }
+
+ok(framesRenderizados >= 10, `frames renderizados (${framesRenderizados} >= 10)`);
+ok(!!ultimaCena, 'cena capturada no render()');
+
+let totalMeshes = 0, totalLuzes = 0, asasPena = 0, grupos = 0, semNaN = true, casas = [];
+ultimaCena.traverse(o => {
+  if (o.isMesh) {
+    totalMeshes++;
+    if (o.geometry && o.geometry.type === 'ShapeGeometry') asasPena++;
+    const p = o.geometry && o.geometry.attributes && o.geometry.attributes.position;
+    if (p) for (let i = 0; i < p.array.length; i++) if (!Number.isFinite(p.array[i])) semNaN = false;
+  }
+  if (o.isLight) totalLuzes++;
+  if (o.isGroup) grupos++;
+  if (!Number.isFinite(o.position.x) || !Number.isFinite(o.position.y) || !Number.isFinite(o.position.z)) semNaN = false;
+});
+// casas: grupos com muitos filhos (base + beiral + telhado + varanda + janelas...)
+ultimaCena.children.forEach(c => { if (c.isGroup && c.children.length >= 30) casas.push(c); });
+
+ok(totalMeshes > 350, `meshes na cena: ${totalMeshes} (> 350, casas detalhadas)`);
+ok(casas.length === 6, `casas detalhadas encontradas: ${casas.length} (esperado 6)`);
+ok(casas.every(c => c.children.length >= 40), `filhos por casa: ${casas.map(c => c.children.length).join(', ')} (>= 40 cada)`);
+ok(asasPena === 2, `asas com penas (ShapeGeometry): ${asasPena} (esperado 2)`);
+ok(totalLuzes >= 5, `luzes na cena: ${totalLuzes} (lua + ambiente + lanterninha + marcadores >= 5)`);
+ok(semNaN, 'nenhuma posição ou vértice com NaN/Infinity');
+ok(!!ultimaCamera && ultimaCamera.position.length() > 0, 'câmera posicionada');
+
+console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
+process.exit(falhas.length === 0 ? 0 : 1);
