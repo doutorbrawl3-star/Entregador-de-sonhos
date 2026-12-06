@@ -38,6 +38,7 @@
   <div id="msg"></div>
   <div id="dica-entregar" style="display:none">ENTREGAR</div>
   <div id="dica-voo" style="display:none"></div>
+  <div id="dica-guia" style="display:none"></div>
   <div id="dica-foto" style="display:none">📷 Modo foto — toque na tela para sair</div>
 
   <div id="controles" style="display:none">
@@ -54,7 +55,7 @@
   <div id="tela-inicial" class="tela">
     <h1>🌙 Entregador de Sonhos <span class="tresd">3D</span></h1>
     <p class="sub">Voe pelo bairro 3D, carregue sonhos na <b>Agência</b> e entregue o sonho certo em cada casa antes do amanhecer. Fuja dos <b>Comedores de Pesadelos</b>! 🌠 Estrelas cadentes cruzam o céu de tempos em tempos — voe até elas e ganhe +10 ⭐!</p>
-    <p class="sub menor">📱 Celular: joystick voa · ▲▼ sobe/desce · ENTREGAR entrega<br>🛫 Primeira vez? A Noite 1 ensina a pilotar com dicas na tela!<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>🗺️ Minimapa no canto superior direito mostra as casas com pedidos, a Agência e você!<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!<br>✨ Fragmentos de sonho brilham no céu — voe até eles para ganhar +1 ⭐ cada! O 🧲 Ímã de Sonhos na loja atrai os fragmentos de longe!<br>🌬️ Correntes de sonho douradas sobem no céu — voe dentro delas para subir rápido, recarregar o turbo e ganhar +2 ⭐!<br>💍 Anéis de sonho dourados flutuam no céu — atravesse um para ganhar +2 ⭐ e encher o turbo! Em cadeia, valem mais!<br>🔥 Pirilampo, seu vaga-lume, voa com você e avisa quando um Comedor se aproxima!<br>☁️ Nuvens de névoa escondem você — entre numa nuvem e os Comedores perdem seu rastro!<br>🌕 A Noite 4 é noite de Lua Cheia: entregas valem 50% a mais — mas os Comedores voam mais rápido! Na Noite Infinita, a Lua Cheia volta a cada 4 ondas!</p>
+    <p class="sub menor">📱 Celular: joystick voa · ▲▼ sobe/desce · ENTREGAR entrega<br>🛫 Primeira vez? A história te apresenta e a Noite 1 ensina tudo passo a passo!<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>🗺️ Minimapa no canto superior direito mostra as casas com pedidos, a Agência e você!<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!<br>✨ Fragmentos de sonho brilham no céu — voe até eles para ganhar +1 ⭐ cada! O 🧲 Ímã de Sonhos na loja atrai os fragmentos de longe!<br>🌬️ Correntes de sonho douradas sobem no céu — voe dentro delas para subir rápido, recarregar o turbo e ganhar +2 ⭐!<br>💍 Anéis de sonho dourados flutuam no céu — atravesse um para ganhar +2 ⭐ e encher o turbo! Em cadeia, valem mais!<br>🔥 Pirilampo, seu vaga-lume, voa com você e avisa quando um Comedor se aproxima!<br>☁️ Nuvens de névoa escondem você — entre numa nuvem e os Comedores perdem seu rastro!<br>🌕 A Noite 4 é noite de Lua Cheia: entregas valem 50% a mais — mas os Comedores voam mais rápido! Na Noite Infinita, a Lua Cheia volta a cada 4 ondas!</p>
     <button id="btn-jogar" class="btn-grande">▶ JOGAR</button>
     <button id="btn-continuar" class="btn-grande secundario" style="display:none">CONTINUAR</button>
     <button id="btn-infinito" class="btn-grande secundario" style="display:none">🌙 NOITE INFINITA</button>
@@ -63,7 +64,19 @@
     <div id="menu-status" class="sub menor"></div>
     <div id="desafio-dia" class="desafio-card" style="display:none"></div>
     <div id="album-menu" class="album-card" style="display:none"></div>
+    <button id="btn-historia" class="btn-link">📖 A história</button>
     <button id="btn-apagar" class="btn-link">apagar save</button>
+  </div>
+
+  <!-- Introdução: abertura narrativa para o jogador novo — conta que
+       você é um entregador de sonhos da Agência e resume o que fazer em
+       cada noite; o texto vem de INTRO (js/sonhos.js) -->
+  <div id="tela-intro" class="tela" style="display:none">
+    <h1 id="intro-titulo">🌙 Você é o Entregador de Sonhos</h1>
+    <div id="intro-historia" class="sub"></div>
+    <div id="intro-passos"></div>
+    <button id="btn-intro-comecar" class="btn-grande">🌙 COMEÇAR A PRIMEIRA NOITE</button>
+    <button id="btn-intro-voltar" class="btn-grande secundario" style="display:none">VOLTAR AO MENU</button>
   </div>
 
   <div id="tela-estatisticas" class="tela" style="display:none">
