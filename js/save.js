@@ -11,6 +11,8 @@ const Save = (() => {
     estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0 },
     // desafio diário: null até o primeiro acesso sortear o de hoje
     desafio: null,
+    // Asas de Sonho: asas compradas na loja e a equipada no voo
+    asas: { compradas: ['padrao'], equipada: 'padrao' },
     config: { musica: true, sons: true, sombras: true },
   });
 
@@ -23,6 +25,13 @@ const Save = (() => {
     if (typeof out.infinitoDesbloqueado !== 'boolean') out.infinitoDesbloqueado = false;
     // saves antigos não têm o desafio diário: começa sem desafio (o primeiro acesso sorteia o de hoje)
     if (!out.desafio || typeof out.desafio !== 'object') out.desafio = null;
+    // saves antigos não têm as Asas de Sonho: começam com a padrão comprada e equipada
+    if (!out.asas || typeof out.asas !== 'object' || !Array.isArray(out.asas.compradas)) {
+      out.asas = { compradas: ['padrao'], equipada: 'padrao' };
+    } else {
+      if (!out.asas.compradas.includes('padrao')) out.asas.compradas.unshift('padrao');
+      if (!ASAS.some(a => a.id === out.asas.equipada)) out.asas.equipada = 'padrao';
+    }
     out.config = Object.assign({ musica: true, sons: true, sombras: true }, (salvo && salvo.config) || {});
     return out;
   }
