@@ -136,6 +136,9 @@
   let comboAtual = 0;
   // roubos desta noite: o Desafio Diário "noite sem roubos" precisa deles
   let roubosNaNoite = 0;
+  // Oficina de Sonhos: entregas por tipo nesta noite — no fim da noite
+  // viram save.oficina.ultimaNoite (a base para lapidar um sonho)
+  let entregasTipoNoite = {};
   let usosPo = 0, congeladoAte = 0, invulneravelAte = 0, animEntregaAte = 0;
   // Bolha de Sonho: cargas restantes nesta noite (recarregam a cada noite)
   let bolhasRestantes = 0;
@@ -1120,6 +1123,69 @@
     registrarAlbum: id => Album.registrar(save, id),
     zerarAlbum: () => { save.album = { tipos: [], recompensa: false }; Save.save(save); },
     mostrarAlbumMenu: () => { mostrarAlbumMenu(); return true; },
+    // Oficina de Sonhos: estado, melhorar, lapidar, abrir a tela,
+    // forçar um pedido de um tipo e entregar um tipo (só para o teste)
+    estadoOficina: () => Oficina.estado(save),
+    melhorarSonho: id => Oficina.melhorar(save, id),
+    lapidarSonho: id => Oficina.lapidar(save, id),
+    mostrarOficina: origem => { mostrarOficina(origem || 'menu'); return document.getElementById('tela-oficina').style.display; },
+    definirUltimaNoite: mapa => { Oficina.garantir(save).ultimaNoite = Object.assign({}, mapa); Save.save(save); return true; },
+    // Força um pedido de um tipo na primeira casa pendente (só para o
+    // teste): troca o pedido, limpa dourado/relâmpago se era aquela casa
+    // e reconstrói o marcador — como forcarDourado faz para o dourado
+    forcarPedido: tipoId => {
+      if (!SONHOS.some(s => s.id === tipoId)) return null;
+      const alvo = casas3d.find(c => c.pedido && !c.entregue);
+      if (!alvo) return null;
+      if (alvo.dourado) { alvo.dourado = false; douradoCasa = null; douradoId = null; }
+      if (alvo.relampago) { alvo.relampago = false; limparRelampago(); }
+      if (alvo.marcador) scene.remove(alvo.marcador);
+      // a mochila já nasce carregada (o jogador começa ao lado da
+      // Agência e o loop recarrega sozinho): se o tipo antigo estava
+      // nela, troca pelo tipo forçado — senão o pedido forçado nunca
+      // entraria na mochila, que já está cheia
+      const idxMochila = mochila.indexOf(alvo.pedido.id);
+      alvo.pedido = SONHOS.find(s => s.id === tipoId);
+      if (idxMochila !== -1) mochila[idxMochila] = tipoId;
+      alvo.marcador = criarMarcador(alvo);
+      atualizarHUD();
+      return alvo;
+    },
+    // Entrega o pedido de um tipo: recarrega na Agência, voa até a
+    // janela e entrega — usa o mesmo caminho de tentarEntregar() do jogo
+    entregarTipo: tipoId => {
+      if (!jogando) return null;
+      const alvo = casas3d.find(c => c.pedido && c.pedido.id === tipoId && !c.entregue);
+      if (!alvo) return null;
+      const antes = moedasNoite;
+      player.position.set(agenciaPos.x, 5, agenciaPos.z);
+      tentarRecarregar();
+      if (!mochila.includes(tipoId)) return { ganho: null, motivo: 'sonho não entrou na mochila' };
+      player.position.copy(alvo.janelaPos);
+      casaPerto = alvo;
+      tentarEntregar();
+      return { ganho: moedasNoite - antes, entregue: alvo.entregue };
+    },
+    // Recarrega a mochila na Agência e devolve o que entrou nela (só
+    // para o teste verificar o HUD da mochila)
+    recarregar: () => {
+      if (!jogando) return null;
+      player.position.set(agenciaPos.x, 5, agenciaPos.z);
+      tentarRecarregar();
+      atualizarHUD();
+      return mochila.slice();
+    },
+    // Estado do marcador de um tipo: nível, lapidado e tamanho do orbe
+    // (só para o teste verificar o visual da Oficina no céu)
+    estadoMarcador: tipoId => {
+      const c = casas3d.find(x => x.pedido && x.pedido.id === tipoId && !x.entregue);
+      if (!c || !c.marcador) return null;
+      const m = c.marcador;
+      return {
+        nivel: m.userData.nivel, lapidado: !!m.userData.lapidado,
+        raioOrbe: m.userData.orbe.geometry.parameters.radius,
+      };
+    },
   };
 
   function criarPostesEArvores() {
@@ -1593,15 +1659,21 @@
     const sonho = casa.pedido;
     const dourado = !!casa.dourado;
     const relampago = !!casa.relampago;
+    // Oficina de Sonhos: o nível do tipo deixa o orbe maior e mais
+    // brilhante (o jogador vê de longe o sonho que vale mais), e o
+    // sonho lapidado ganha a placa 💎 e um orbe ainda maior
+    const nv = Oficina.nivel(save, sonho.id);
+    const lapidado = !!(save.oficina && save.oficina.lapidado === sonho.id);
+    const esc = (1 + 0.14 * (nv - 1)) * (lapidado ? 1.2 : 1);
     const cor = dourado ? DOURADO.cor : relampago ? RELAMPAGO.cor : sonho.cor;
     const g = new THREE.Group();
-    const orbe = new THREE.Mesh(new THREE.SphereGeometry(dourado ? 0.85 : relampago ? 0.75 : 0.62, 16, 16),
-      new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: dourado ? 2.6 : relampago ? 2.2 : 1.5, transparent: true, opacity: 0.95 }));
+    const orbe = new THREE.Mesh(new THREE.SphereGeometry((dourado ? 0.85 : relampago ? 0.75 : 0.62) * esc, 16, 16),
+      new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: (dourado ? 2.6 : relampago ? 2.2 : 1.5) + 0.4 * (nv - 1) + (lapidado ? 0.5 : 0), transparent: true, opacity: 0.95 }));
     g.add(orbe);
-    const anel = new THREE.Mesh(new THREE.TorusGeometry(dourado ? 1.3 : relampago ? 1.15 : 1.0, dourado ? 0.14 : relampago ? 0.12 : 0.09, 8, 24),
+    const anel = new THREE.Mesh(new THREE.TorusGeometry((dourado ? 1.3 : relampago ? 1.15 : 1.0) * esc, dourado ? 0.14 : relampago ? 0.12 : 0.09, 8, 24),
       new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: dourado ? 1.8 : relampago ? 1.5 : 1 }));
     anel.rotation.x = Math.PI / 2.4; g.add(anel);
-    const placa = textoSprite(dourado ? `✦ ${sonho.nome.toUpperCase()} ✦` : relampago ? `⚡ ${sonho.nome.toUpperCase()} ⚡` : sonho.nome.toUpperCase(),
+    const placa = textoSprite(dourado ? `✦ ${sonho.nome.toUpperCase()} ✦` : relampago ? `⚡ ${sonho.nome.toUpperCase()} ⚡` : lapidado ? `💎 ${sonho.nome.toUpperCase()} 💎` : sonho.nome.toUpperCase() + (nv > 1 ? ' ' + '★'.repeat(nv - 1) : ''),
       dourado ? '#8a6d00' : relampago ? '#3d0a00' : '#10162e', dourado ? 44 : relampago ? 48 : 52);
     placa.position.y = 1.7; placa.scale.set(6.4, 1.6, 1); g.add(placa);
     const luz = new THREE.PointLight(cor, dourado ? 1.5 : relampago ? 1.2 : 0.8, dourado ? 16 : relampago ? 14 : 11); g.add(luz);
@@ -1621,7 +1693,7 @@
       g.add(faiscas);
     }
     g.position.set(casa.x, casa.altura + 4.6, casa.z);
-    g.userData = { orbe, anel, baseY: casa.altura + 4.6, dourado, relampago, faiscas };
+    g.userData = { orbe, anel, baseY: casa.altura + 4.6, dourado, relampago, faiscas, nivel: nv, lapidado };
     scene.add(g);
     return g;
   }
@@ -2436,7 +2508,7 @@
   // ================= TELAS / HUD =================
   const $ = id => document.getElementById(id);
   function mostrar(id) {
-    ['tela-inicial', 'tela-intro', 'tela-config', 'tela-estatisticas', 'tela-fim-noite', 'tela-fim-jogo', 'tela-loja', 'tela-pausa'].forEach(t =>
+    ['tela-inicial', 'tela-intro', 'tela-config', 'tela-estatisticas', 'tela-fim-noite', 'tela-fim-jogo', 'tela-loja', 'tela-oficina', 'tela-pausa'].forEach(t =>
       $(t).style.display = t === id ? 'flex' : 'none');
   }
   function msg(texto, ms = 2400) {
@@ -2540,8 +2612,14 @@
     const hl = $('hud-lua');
     if (hl) hl.style.display = luaCheia ? 'inline' : 'none';
     $('hud-mochila').textContent = 'Mochila: ' + (mochila.length
-      // o sonho dourado carregado aparece com ✦ na mochila
-      ? mochila.map(id => (id === douradoId ? '✦ ' : '') + SONHOS.find(s => s.id === id).nome).join(' · ')
+      // o sonho dourado carregado aparece com ✦ na mochila, o lapidado
+      // com 💎 e o nível do tipo com ★ (Nv.2 = ★, Nv.3 = ★★)
+      ? mochila.map(id => {
+        const s = SONHOS.find(x => x.id === id);
+        const nv = Oficina.nivel(save, id);
+        const pre = (id === douradoId ? '✦ ' : '') + (save.oficina && save.oficina.lapidado === id ? '💎 ' : '');
+        return pre + s.nome + (nv > 1 ? ' ' + '★'.repeat(nv - 1) : '');
+      }).join(' · ')
       : 'vazia — vá à AGÊNCIA');
     $('btn-po').style.display = usosPo > 0 ? 'flex' : 'none';
     $('btn-po').textContent = `PÓ (${usosPo})`;
@@ -2701,6 +2779,87 @@
       : `<div class="album-titulo">📖 ÁLBUM DE SONHOS</div><div class="album-linha">${chips}</div><div class="album-recompensa">${a.coletados}/${a.total} tipos entregues — complete os 7 e ganhe +${a.recompensa} ⭐</div>`;
   }
 
+  // Oficina de Sonhos: a tela da Agência onde os sonhos são melhorados
+  // e lapidados. origem = 'menu' (botão do menu) ou 'loja' (botão da
+  // loja, depois de uma noite) — o voltar devolve para onde o jogador
+  // estava. Cada compra re-renderiza a tela (moedas e botões mudam).
+  let oficinaOrigem = 'menu';
+  function mostrarOficina(origem) {
+    oficinaOrigem = origem || 'menu';
+    const est = Oficina.estado(save);
+    $('oficina-moedas').textContent = save.moedas;
+    // Melhorar sonhos: um cartão por tipo, com o nível, o multiplicador
+    // e o preço do próximo nível (ou NÍVEL MÁXIMO no Nv.3). Os cartões
+    // são montados como HTML (como o Álbum) para o teste conseguir ler.
+    const listaNv = $('oficina-niveis');
+    let htmlNv = '';
+    est.tipos.forEach(t => {
+      const estrelas = '★'.repeat(t.nivel - 1);
+      let botao;
+      if (t.nivel >= 3) {
+        botao = '<button class="btn-loja" disabled>NÍVEL MÁXIMO</button>';
+      } else {
+        const pode = save.moedas >= t.custoProximo;
+        botao = `<button class="btn-loja" data-melhorar="${t.id}" ${pode ? '' : 'disabled'}>MELHORAR · ${t.custoProximo} ⭐</button>`;
+      }
+      htmlNv += `
+        <div class="loja-card">
+          <div class="loja-nome"><span style="color:${t.cor}">●</span> ${t.nome} <span class="loja-nv">Nv.${t.nivel}${estrelas ? ' ' + estrelas : ''}</span></div>
+          <div class="loja-desc">Entregas de ${t.nome} valem ×${String(t.mult).replace('.', ',')}</div>
+          <div class="loja-prox">${t.nivel < 3 ? 'Próximo nível: ×' + String(OFICINA.multNivel[t.nivel]).replace('.', ',') : 'Melhoria completa!'}</div>
+          ${botao}
+        </div>`;
+    });
+    listaNv.innerHTML = htmlNv;
+    listaNv.querySelectorAll('[data-melhorar]').forEach(b =>
+      b.addEventListener('click', () => {
+        const r = Oficina.melhorar(save, b.getAttribute('data-melhorar'));
+        if (r.ok) { tocarSom('clique'); mostrarOficina(oficinaOrigem); }
+      }));
+    // Lapidar sonho: o sonho lapidado esperando entrega, os tipos com
+    // 2+ entregas na última noite — ou o aviso de que ainda não há
+    // nada para lapidar
+    const listaLap = $('oficina-lapidar');
+    let htmlLap = '';
+    if (est.lapidado) {
+      const s = SONHOS.find(x => x.id === est.lapidado);
+      htmlLap += `
+        <div class="loja-card">
+          <div class="loja-nome">💎 ${s.nome} lapidado!</div>
+          <div class="loja-desc">A próxima entrega de ${s.nome} vale o dobro.</div>
+          <div class="loja-prox">O lapidado some ao ser entregue — dá para lapidar outro depois.</div>
+          <button class="btn-loja equipado" disabled>AGUARDANDO ENTREGA ✓</button>
+        </div>`;
+    }
+    const elegiveis = est.tipos.filter(t => t.entregasUltimaNoite >= 2 && t.id !== est.lapidado);
+    elegiveis.forEach(t => {
+      const pode = est.lapidado === null && save.moedas >= OFICINA.custoLapidar;
+      htmlLap += `
+        <div class="loja-card">
+          <div class="loja-nome">💎 ${t.nome}</div>
+          <div class="loja-desc">${t.entregasUltimaNoite} entregas de ${t.nome} na última noite — dá para lapidar!</div>
+          <div class="loja-prox">A próxima entrega de ${t.nome} vale o dobro.</div>
+          <button class="btn-loja" data-lapidar="${t.id}" ${pode ? '' : 'disabled'}>LAPIDAR · ${OFICINA.custoLapidar} ⭐</button>
+        </div>`;
+    });
+    if (!est.lapidado && !elegiveis.length) {
+      htmlLap += `
+        <div class="loja-card">
+          <div class="loja-nome">💎 Nada para lapidar</div>
+          <div class="loja-desc">Entregue o mesmo sonho 2 vezes numa noite para poder lapidá-lo.</div>
+          <div class="loja-prox">O sonho lapidado vale o dobro na próxima entrega dele.</div>
+        </div>`;
+    }
+    listaLap.innerHTML = htmlLap;
+    listaLap.querySelectorAll('[data-lapidar]').forEach(b =>
+      b.addEventListener('click', () => {
+        const r = Oficina.lapidar(save, b.getAttribute('data-lapidar'));
+        if (r.ok) { tocarSom('clique'); mostrarOficina(oficinaOrigem); }
+      }));
+    $('btn-oficina-voltar').textContent = oficinaOrigem === 'loja' ? 'VOLTAR À LOJA' : 'VOLTAR AO MENU';
+    mostrar('tela-oficina');
+  }
+
   // ================= NOITE =================
   // Noite normal (1..4): grava o progresso e começa com a configuração da noite.
   function novaNoite(n) {
@@ -2781,6 +2940,7 @@
     tempoRestante = cfg.tempo; moedasNoite = 0; entregasFeitas = 0;
     comboAtual = 0; // o combo recomeça a cada noite (e a cada onda infinita)
     roubosNaNoite = 0; // o desafio "noite sem roubos" conta os roubos desta noite
+    entregasTipoNoite = {}; // a contagem por tipo é por noite (para a Oficina)
     Desafio.garantirHoje(save); // o desafio do dia existe a partir da primeira noite
     usosPo = LOJA.po.valor(save.niveis.po);
     aplicarLanterna(); // a Lanterna Lunar comprada vale já nesta noite
@@ -2966,6 +3126,12 @@
     // Lua Cheia: as entregas da noite valem 50% a mais (o bônus do
     // relâmpago, +5 ⭐ fixos, entra depois e não é multiplicado)
     if (luaCheia) ganho = Math.round(ganho * LUA_CHEIA.bonus);
+    // Oficina de Sonhos: o nível do tipo multiplica o ganho, e um sonho
+    // lapidado vale o dobro na próxima entrega daquele tipo — depois da
+    // entrega o lapidado some (é um sonho só, não um upgrade permanente)
+    const eraLapidado = !!(save.oficina && save.oficina.lapidado === c.pedido.id);
+    ganho = Math.round(ganho * Oficina.multNivel(Oficina.nivel(save, c.pedido.id)) * (eraLapidado ? OFICINA.multLapidado : 1));
+    if (eraLapidado) save.oficina.lapidado = null;
     if (eraRelampago) ganho += RELAMPAGO.bonus; // bônus do relâmpago: +5 ⭐ fixos
     moedasNoite += ganho; save.moedas += ganho;
     // na Noite Infinita a entrega também soma nos pontos da corrida
@@ -2973,6 +3139,8 @@
     // estatísticas: cada entrega conta; o combo sobe e o melhor fica salvo
     comboAtual++;
     save.estatisticas.entregas++;
+    // Oficina de Sonhos: a entrega conta para o tipo desta noite
+    entregasTipoNoite[c.pedido.id] = (entregasTipoNoite[c.pedido.id] || 0) + 1;
     if (comboAtual > save.estatisticas.melhorCombo) save.estatisticas.melhorCombo = comboAtual;
     if (eraDourado) save.estatisticas.dourados++;
     if (eraRelampago) save.estatisticas.relampagos++;
@@ -2982,17 +3150,19 @@
     const rAlbum = Album.registrar(save, c.pedido.id);
     const textoCombo = comboAtual >= 2 ? ` 🔥 Combo x${comboAtual}!` : '';
     // número flutuante "+N ⭐" sobre a janela da casa: o ganho aparece na
-    // hora, maior e dourado no dourado, laranja no relâmpago, com o 🔥
-    // do combo quando houver (o texto do popup é o ganho, sem o "!")
+    // hora, maior e dourado no dourado, laranja no relâmpago, azul-claro
+    // no lapidado, com o 🔥 do combo quando houver (o texto do popup é
+    // o ganho, sem o "!")
     mostrarPopupPontos(`+${ganho} ⭐` + (comboAtual >= 2 ? ` 🔥 x${comboAtual}` : ''),
-      c.janelaPos, eraDourado ? 'dourado' : eraRelampago ? 'relampago' : (comboAtual >= 2 ? 'combo' : ''));
+      c.janelaPos, eraDourado ? 'dourado' : eraRelampago ? 'relampago' : eraLapidado ? 'lapidado' : (comboAtual >= 2 ? 'combo' : ''));
     const textoAlbum = rAlbum.recompensa > 0
       ? ` 🎉 Álbum completo! +${rAlbum.recompensa} ⭐`
       : rAlbum.novo ? ` 📖 Álbum: ${c.pedido.nome} (${Album.estado(save).coletados}/7)!` : '';
     const textoLua = luaCheia ? ' 🌕 Lua Cheia!' : '';
+    const textoLapidado = eraLapidado ? ' 💎 Sonho Lapidado!' : '';
     msg((eraDourado ? `✦ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)`
       : eraRelampago ? `⚡ ENTREGA RELÂMPAGO! +${ganho} ⭐ (inclui +${RELAMPAGO.bonus} de bônus!)`
-      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoLua);
+      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoLua + textoLapidado);
     if (rAlbum.recompensa > 0) Audio3.vitoria();
     atualizarHUD();
     // Desafio Diário: a entrega conta para o desafio do dia (entregas,
@@ -3090,6 +3260,9 @@
   function fimDaNoite(venceu, rDesafio) {
     if (!jogando) return;
     jogando = false;
+    // Oficina de Sonhos: as entregas por tipo desta noite viram a base
+    // para lapidar — só dá para lapidar um tipo entregue 2+ vezes
+    Oficina.garantir(save).ultimaNoite = Object.assign({}, entregasTipoNoite);
     esconderTutorial(); // a noite acabou: a dica de voo some junto
     esconderGuia(); // a noite acabou: a guia de sistema some junto
     esconderEstrelaCadente(); // a noite acabou: a estrela sai do céu
@@ -3165,6 +3338,9 @@
     if (!jogando) return;
     jogando = false;
     fimInfinito = true;
+    // Oficina de Sonhos: as entregas por tipo da última onda viram a
+    // base para lapidar, como no fim de uma noite normal
+    Oficina.garantir(save).ultimaNoite = Object.assign({}, entregasTipoNoite);
     esconderTutorial(); // a corrida acabou: a dica de voo some junto
     esconderGuia(); // a corrida acabou: a guia de sistema some junto
     esconderEstrelaCadente(); // a corrida acabou: a estrela sai do céu
@@ -3691,6 +3867,15 @@
     });
     // "📖 A história" no menu reabre a abertura só para ler
     $('btn-historia').addEventListener('click', () => { tocarSom('clique'); mostrarIntro('ler'); });
+    // Oficina de Sonhos: abre do menu ou da loja (depois de uma noite);
+    // o voltar devolve para onde o jogador estava
+    $('btn-oficina').addEventListener('click', () => { tocarSom('clique'); mostrarOficina('menu'); });
+    $('btn-oficina-loja').addEventListener('click', () => { tocarSom('clique'); mostrarOficina('loja'); });
+    $('btn-oficina-voltar').addEventListener('click', () => {
+      tocarSom('clique');
+      if (oficinaOrigem === 'loja') mostrar('tela-loja');
+      else { mostrar('tela-inicial'); atualizarMenu(); }
+    });
     // Começar a primeira noite marca a intro como vista (não repete)
     $('btn-intro-comecar').addEventListener('click', () => {
       tocarSom('clique');
