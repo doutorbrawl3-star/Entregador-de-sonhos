@@ -17,6 +17,7 @@
       <span id="hud-moedas">0 ⭐</span>
       <span id="hud-entregas">🎁 0/3</span>
       <span id="hud-combo" style="display:none">🔥 x2</span>
+      <span id="hud-vidas" style="display:none">❤❤❤</span>
       <span id="hud-vento" style="display:none">💨</span>
       <button id="btn-foto" title="Modo foto (C)">📷</button>
       <button id="btn-pausa" title="Pausar (P)">⏸</button>
@@ -46,6 +47,7 @@
     <p class="sub menor">📱 Celular: joystick voa · ▲▼ sobe/desce · ENTREGAR entrega<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto</p>
     <button id="btn-jogar" class="btn-grande">▶ JOGAR</button>
     <button id="btn-continuar" class="btn-grande secundario" style="display:none">CONTINUAR</button>
+    <button id="btn-infinito" class="btn-grande secundario" style="display:none">🌙 NOITE INFINITA</button>
     <button id="btn-estatisticas" class="btn-grande secundario">📊 ESTATÍSTICAS</button>
     <button id="btn-config" class="btn-grande secundario">⚙ CONFIGURAÇÕES</button>
     <div id="menu-status" class="sub menor"></div>
@@ -61,6 +63,7 @@
       <div class="estat-linha"><span>🌙 Noites completas</span><b id="estat-noites">0</b></div>
       <div class="estat-linha"><span>✦ Sonhos dourados</span><b id="estat-dourados">0</b></div>
       <div class="estat-linha"><span>😱 Roubos de Comedor</span><b id="estat-roubos">0</b></div>
+      <div class="estat-linha"><span>🌙 Melhor Noite Infinita</span><b id="estat-infinito">0 ⭐</b></div>
     </div>
     <p class="sub menor">Combo: entregas seguidas sem ser pego por um Comedor. Um roubo zera o combo da noite.</p>
     <button id="btn-estatisticas-voltar" class="btn-grande">VOLTAR</button>
@@ -87,11 +90,13 @@
     <h1 id="fim-titulo">Noite completa!</h1>
     <p class="sub" id="fim-detalhe"></p>
     <button id="btn-fim-acao" class="btn-grande">IR PARA A LOJA</button>
+    <button id="btn-fim-menu" class="btn-grande secundario" style="display:none">🏠 MENU</button>
   </div>
 
   <div id="tela-fim-jogo" class="tela" style="display:none">
     <h1>☀️ A cidade acordou feliz!</h1>
     <p class="sub" id="fim-jogo-detalhe"></p>
+    <button id="btn-fim-jogo-infinito" class="btn-grande secundario" style="display:none">🌙 NOITE INFINITA</button>
     <button id="btn-de-novo" class="btn-grande">JOGAR DE NOVO</button>
   </div>
 
