@@ -13,6 +13,8 @@ const Save = (() => {
     desafio: null,
     // Asas de Sonho: asas compradas na loja e a equipada no voo
     asas: { compradas: ['padrao'], equipada: 'padrao' },
+    // Rastros de Sonho: rastros comprados na loja e o equipado no voo
+    rastros: { comprados: ['padrao'], equipado: 'padrao' },
     // Álbum de Sonhos: tipos de sonho já entregues (coleção) e se a
     // recompensa de completar os 7 já foi paga (uma só vez)
     album: { tipos: [], recompensa: false },
@@ -34,6 +36,13 @@ const Save = (() => {
     } else {
       if (!out.asas.compradas.includes('padrao')) out.asas.compradas.unshift('padrao');
       if (!ASAS.some(a => a.id === out.asas.equipada)) out.asas.equipada = 'padrao';
+    }
+    // saves antigos não têm os Rastros de Sonho: começam com o padrão comprado e equipado
+    if (!out.rastros || typeof out.rastros !== 'object' || !Array.isArray(out.rastros.comprados)) {
+      out.rastros = { comprados: ['padrao'], equipado: 'padrao' };
+    } else {
+      if (!out.rastros.comprados.includes('padrao')) out.rastros.comprados.unshift('padrao');
+      if (!RASTROS.some(r => r.id === out.rastros.equipado)) out.rastros.equipado = 'padrao';
     }
     // saves antigos não têm o Álbum de Sonhos: começa vazio, sem
     // recompensa; tipos que não existem mais são descartados
