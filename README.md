@@ -11,7 +11,7 @@ Abra o `index.html` no navegador (celular ou PC).
 
 ## O jogo
 
-- **7 tipos de sonho:** Voar, Mar, Praia, Juventude, Festa, Tesouro e Aventura (laranja) — cada um com sua cor.
+- **7 tipos de sonho:** Voar, Mar, Praia, Jovem, Festa, Tesouro e Aventura (laranja) — cada um com sua cor.
 - **3 noites:** Noite 1 (tutorial, 3 entregas, 120s) · Noite 2 (5 entregas, 1 Comedor, 110s) · Noite 3 (6 entregas, 2 Comedores, 100s). O céu clareia conforme o tempo acaba.
 - **Loja entre as noites:** Mochila maior (3 → 5 → 8 sonhos), Asas mais rápidas (+25% / +50%) e Pó do Sono (congela os Comedores por 3s).
 - **Progresso salvo** no navegador (moedas de estrela, melhorias, noite atual e estrelas).
