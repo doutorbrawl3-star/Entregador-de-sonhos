@@ -91,3 +91,28 @@ const LOJA = {
     valor: nv => [0, 1, 2][nv - 1], // cargas por noite
   },
 };
+
+// Asas de Sonho: asas colecionáveis na loja — visuais que mudam as asas 3D
+// do jogador durante o voo. Ideia da pesquisa de coleção/retenção: itens
+// colecionáveis visíveis na loja (mesmo bloqueados, com o preço à mostra)
+// dão às ⭐ um destino depois que os upgrades chegam ao máximo e criam
+// "negócio inacabado" para voltar a jogar. preco = ⭐ para comprar
+// (0 = já vem com o jogo) · cor/emissiva = cores da asa 3D · arcoiris =
+// a cor gira pelo arco-íris enquanto o jogador voa.
+const ASAS = [
+  { id: 'padrao', nome: 'Asas de Sonho', emoji: '🤍', preco: 0,
+    cor: '#ffffff', emissiva: '#bfd9ff',
+    desc: 'As asas brancas de sempre, com brilho azul de sonho.' },
+  { id: 'dourada', nome: 'Asas Douradas', emoji: '✨', preco: 60,
+    cor: '#ffd700', emissiva: '#ff9d00',
+    desc: 'Asas de ouro puro — brilham no céu da noite.' },
+  { id: 'fogo', nome: 'Asas de Fogo', emoji: '🔥', preco: 100,
+    cor: '#ff6a1a', emissiva: '#ff2200',
+    desc: 'Asas de brasa viva, como o pôr do sol.' },
+  { id: 'arcoiris', nome: 'Asas Arco-íris', emoji: '🌈', preco: 150,
+    cor: '#ff6bd5', emissiva: '#ff6bd5', arcoiris: true,
+    desc: 'Mudam de cor sem parar enquanto você voa.' },
+  { id: 'lua', nome: 'Asas da Lua', emoji: '🌙', preco: 220,
+    cor: '#c9b8ff', emissiva: '#8a7fd0',
+    desc: 'Prata lilás da lua cheia — o visual mais raro do bairro.' },
+];
