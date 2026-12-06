@@ -22,12 +22,7 @@ jogador novo precisa conseguir voar bem de primeira. O que foi feito:
   quando ele testar e conseguir pilotar bem de primeira — pedir o veredito
   dele no próximo contato (ainda não houve teste real no celular dele).
 
-Próximos na fila (ordem do backlog): 🎓 Introdução e tutorial guiado
-(abertura narrativa + explicar cada sistema na hora em que aparece) e
-🧪 Oficina de Sonhos (níveis por tipo + Sonho Lapidado) — os dois pedidos
-novos do Isaac em 2026-12-06. Também: gráficos e visual continuam no P2 —
-o Isaac quer que eu capriche nisso também (iluminação, céu, modelos,
-efeitos).
+Próximos na fila (ordem do backlog): 🧪 Oficina de Sonhos (níveis por tipo + Sonho Lapidado) — o outro pedido novo do Isaac em 2026-12-06. Também: gráficos e visual continuam no P2 — o Isaac quer que eu capriche nisso também (iluminação, céu, modelos, efeitos). A 🎓 Introdução e tutorial guiado foi concluída em 2026-12-06 (abertura narrativa + passo da Agência no tutorial + guias de primeira vez do turbo e do Comedor).
 
 ## Inventário do que já existe (verificado no código)
 
@@ -79,6 +74,11 @@ efeitos).
 ### P4 — Menus e interface
 - Menus funcionais e reformados, mas a identidade visual ainda é genérica
   (cores e fontes, sem ilustração própria nem animações de transição).
+- ✅ RESOLVIDO em 2026-12-06 (ciclo da introdução): o jogador novo não
+  fica mais perdido — abertura narrativa no primeiro JOGAR, Noite 1 guiada
+  passo a passo (com o passo da Agência, que faltava) e guias de primeira
+  vez do turbo e do Comedor na hora em que aparecem. Falta só o veredito
+  do Isaac jogando.
 
 ### P5 — Diversão e progressão
 - Muita quantidade (sistemas demais), mas a progressão de longo prazo é rasa:
@@ -95,16 +95,11 @@ efeitos).
 
 ## Top 3 para os próximos ciclos (ordem de prioridade)
 
-1. **🎓 Introdução e tutorial guiado (Isaac):** abertura curta contando
-   que você é um entregador de sonhos da Agência; primeira noite guiada
-   passo a passo; cada sistema novo explicado na hora em que aparece.
-   (O tutorial de pilotar da Noite 1 já existe — este item é a camada
-   narrativa e de explicação dos sistemas.)
-2. **🧪 Oficina de Sonhos (Isaac):** níveis por tipo de sonho (pagam mais)
+1. **🧪 Oficina de Sonhos (Isaac):** níveis por tipo de sonho (pagam mais)
    + Sonho Lapidado valendo o dobro — design já escolhido, falta construir.
-3. **P2 — Visual:** passe de luz e céu — tone mapping, brilho da lua,
+2. **P2 — Visual:** passe de luz e céu — tone mapping, brilho da lua,
    janelas com variação, reflexo nas poças, profundidade do céu.
-4. **P1 — Robustez:** unificar o id do tipo Jovem nas duas versões
+3. **P1 — Robustez:** unificar o id do tipo Jovem nas duas versões
    ('juventude' na hospedada × 'jovem' nos arquivos — o nome visível já
    está unificado; trocar o id órfão o Álbum salvo, por isso ficou para
    quando as versões forem unificadas). Flake raro a observar: 1 vez em
