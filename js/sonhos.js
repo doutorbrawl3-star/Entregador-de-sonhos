@@ -166,3 +166,35 @@ const ASAS = [
     cor: '#c9b8ff', emissiva: '#8a7fd0',
     desc: 'Prata lilás da lua cheia — o visual mais raro do bairro.' },
 ];
+
+// Rastros de Sonho: poeira brilhante que o jogador deixa para trás
+// enquanto voa — cosmético colecionável da loja, como as Asas de Sonho.
+// Ideia da pesquisa de cosméticos/retention: rastros de partícula atrás
+// de quem voa (Elytra Trails: 21 rastros; Fortnite: cosméticos puros
+// que não mudam o jogo mas dão destino à moeda e motivo para voltar) —
+// o rastro não muda nenhuma regra, só deixa o voo mais bonito e dá às
+// ⭐ um destino depois que os upgrades chegam ao máximo.
+// intervalo = segundos entre uma nuvenzinha e a próxima · pontos =
+// partículas por nuvenzinha · tamanho = tamanho do ponto no 3D ·
+// maxPuffs = teto de nuvenzinhas vivas (para não pesar no celular).
+const RASTRO = { intervalo: 0.06, pontos: 4, tamanho: 0.5, maxPuffs: 24 };
+
+// preco = ⭐ para comprar (0 = já vem com o jogo) · cor = cor das
+// partículas do rastro · arcoiris = a cor gira pelo arco-íris no voo.
+const RASTROS = [
+  { id: 'padrao', nome: 'Poeira de Sonho', emoji: '✨', preco: 0,
+    cor: '#ffffff',
+    desc: 'Poeirinha branca de sonho atrás de você.' },
+  { id: 'dourado', nome: 'Poeira Dourada', emoji: '🌟', preco: 50,
+    cor: '#ffd700',
+    desc: 'Faíscas douradas que caem como estrelas.' },
+  { id: 'ciano', nome: 'Brisa Ciano', emoji: '🩵', preco: 90,
+    cor: '#7fe7ff',
+    desc: 'Poeira azul-clara, fria como a noite.' },
+  { id: 'arcoiris', nome: 'Arco-íris', emoji: '🌈', preco: 140,
+    cor: '#ff6bd5', arcoiris: true,
+    desc: 'Muda de cor sem parar enquanto você voa.' },
+  { id: 'fogofatuo', nome: 'Fogo-fátuo', emoji: '👻', preco: 200,
+    cor: '#6fffd8',
+    desc: 'Chamas fantasmas verde-água flutuando atrás de você.' },
+];
