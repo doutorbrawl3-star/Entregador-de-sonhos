@@ -304,3 +304,44 @@ const RASTROS = [
     cor: '#6fffd8',
     desc: 'Chamas fantasmas verde-água flutuando atrás de você.' },
 ];
+
+// Voo e pilotagem: o ajuste fino de como o entregador responde — o Isaac
+// não conseguia pilotar direito nem ele, e um jogador novo tem que voar
+// bem de primeira. Ideia de "game feel" de voo (juice em vez de sistema
+// novo): resposta imediata ao comando, freio ao soltar, inclinação nas
+// curvas, câmera que olha para onde o jogador vai e FOV que abre com a
+// velocidade — voar tem que parecer voar, não deslizar.
+// aceleracao = u/s² com entrada (era 30 — o voo respondia devagar) ·
+// arrasto = arrasto com entrada (era 2.4) · arrastoFreio = arrasto sem
+// nenhuma entrada — soltar o joystick freia rápido, para parar com
+// precisão perto da janela · vertical = fração da aceleração para
+// subir/descer (era 0.8 — subir era mais fraco que voar) ·
+// zonaMortaJoy = o joystick ignora tremor do dedo parado ·
+// bancoMax = inclinação máxima do corpo nas curvas (rad) ·
+// fovRetrato/fovPaisagem = campo de visão por orientação — em retrato
+// o FOV era 58° fixo e o campo horizontal ficava um túnel de ~35°,
+// por isso era tão difícil enxergar para onde voar ·
+// fovVelocidade = abertura extra do FOV em velocidade máxima ·
+// fovTurbo = abertura extra com o turbo ligado · olharFrente =
+// distância base do ponto que a câmera olha à frente do jogador ·
+// olharPorVelocidade = quanto o olhar avança por u/s de velocidade ·
+// olharMax = teto dessa distância.
+const VOO = {
+  aceleracao: 40, arrasto: 2.6, arrastoFreio: 5.5, vertical: 1.0,
+  zonaMortaJoy: 0.12, bancoMax: 0.55,
+  fovRetrato: 76, fovPaisagem: 58,
+  fovVelocidade: 8, fovTurbo: 4,
+  olharFrente: 5, olharPorVelocidade: 0.35, olharMax: 11,
+};
+
+// Tutorial de voo: dicas vivas na tela nos primeiros segundos da Noite 1,
+// só para quem ainda não completou nenhuma noite — ensina a pilotar na
+// prática, sem pausar o jogo e sem bloquear nada. Cada passo some quando
+// o jogador cumpre o gesto (ou depois de alguns segundos, para nunca
+// travar a tela). passo = texto da dica · condicao = o que faz avançar.
+const TUTORIAL_VOO = [
+  { texto: '🕹️ Empurre o joystick para voar', maxSeg: 9 },
+  { texto: '▲ Segure ▲ para subir · ▼ para descer', maxSeg: 9 },
+  { texto: '➡️ Siga a seta dourada até a casa do pedido', maxSeg: 10 },
+  { texto: '🟢 Perto da janela, toque em ENTREGAR', maxSeg: 999 },
+];
