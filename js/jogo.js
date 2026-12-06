@@ -220,6 +220,14 @@
   let rastroAte = 0, rastroCorUltima = null;
   let agenciaPos;
   const vel = new THREE.Vector3();
+  // Câmera: o ponto que ela olha é suavizado (não pula com o rumo) e
+  // avança com a velocidade — olhar para onde o jogador vai, sem balanço.
+  const olharSuave = new THREE.Vector3(0, 7, 0);
+  // Tutorial de voo: dicas vivas na tela na Noite 1 (só para quem ainda
+  // não completou nenhuma noite). ativo = mostrando agora · passo = qual
+  // dica (0..3) · tPasso = segundos neste passo · x0/y0/z0 = posição do
+  // jogador quando o passo começou (para medir se ele se moveu/subiu).
+  let tutorial = { ativo: false, passo: 0, tPasso: 0, x0: 0, y0: 0, z0: 0 };
   let rumo = 0, rumoAlvo = 0; // direção do personagem (rad)
   const teclas = {};
   const joy = { ativo: false, dx: 0, dy: 0, id: null, cx: 0, cy: 0 };
@@ -244,6 +252,57 @@
     const dx = Math.sin(dir), dz = Math.cos(dir);
     if (Math.abs(dx) > Math.abs(dz)) return dx > 0 ? '→' : '←';
     return dz > 0 ? '↓' : '↑';
+  }
+
+  // FOV base da câmera pela orientação: em retrato o FOV é mais aberto
+  // (76°) porque a tela é estreita — com 58° fixo o campo horizontal
+  // ficava um túnel de ~35° e era difícil enxergar para onde voar.
+  function fovBase() { return camera.aspect < 1 ? VOO.fovRetrato : VOO.fovPaisagem; }
+
+  // Zona morta do joystick: o dedo treme um pouco parado — sem ela o
+  // jogador deriva sem querer. O resto do curso é reescalado para 0..1,
+  // para não perder alcance: empurrar até o fim continua sendo 100%.
+  function aplicarZonaMorta(dx, dy) {
+    const m = Math.hypot(dx, dy);
+    if (m <= VOO.zonaMortaJoy) return [0, 0];
+    const s = Math.min(1, (m - VOO.zonaMortaJoy) / (1 - VOO.zonaMortaJoy)) / m;
+    return [dx * s, dy * s];
+  }
+
+  // ================= TUTORIAL DE VOO =================
+  // Dicas vivas na tela na Noite 1, só para quem ainda não completou
+  // nenhuma noite: ensina a pilotar na prática, sem pausar o jogo e sem
+  // bloquear nada. Cada passo some quando o jogador cumpre o gesto (ou
+  // depois de alguns segundos, para a dica nunca travar a tela).
+  function iniciarTutorial() {
+    if (!player) return;
+    tutorial = { ativo: true, passo: 0, tPasso: 0, x0: player.position.x, y0: player.position.y, z0: player.position.z };
+    const el = $('dica-voo');
+    el.textContent = TUTORIAL_VOO[0].texto;
+    el.style.display = 'block';
+  }
+  function esconderTutorial() {
+    tutorial.ativo = false;
+    $('dica-voo').style.display = 'none';
+  }
+  function avancarTutorial() {
+    tutorial.passo++;
+    tutorial.tPasso = 0;
+    if (player) { tutorial.x0 = player.position.x; tutorial.y0 = player.position.y; tutorial.z0 = player.position.z; }
+    if (tutorial.passo >= TUTORIAL_VOO.length) { esconderTutorial(); return; }
+    $('dica-voo').textContent = TUTORIAL_VOO[tutorial.passo].texto;
+  }
+  function atualizarTutorial(dt) {
+    if (!tutorial.ativo || !player) return;
+    tutorial.tPasso += dt;
+    const passo = tutorial.passo;
+    const perto = (x, y, z, d) => player.position.distanceTo(new THREE.Vector3(x, y, z)) < d;
+    let cumpriu = false;
+    if (passo === 0) cumpriu = Math.hypot(player.position.x - tutorial.x0, player.position.z - tutorial.z0) > 6;
+    else if (passo === 1) cumpriu = Math.abs(player.position.y - tutorial.y0) > 2;
+    else if (passo === 2) cumpriu = casas3d.some(c => c.pedido && !c.entregue && perto(c.janelaPos.x, c.janelaPos.y, c.janelaPos.z, 20));
+    else if (passo === 3) cumpriu = entregasFeitas > 0;
+    if (cumpriu || tutorial.tPasso > TUTORIAL_VOO[passo].maxSeg) avancarTutorial();
   }
 
   function textoSprite(texto, corFundo = '#6a4fd0', tamanho = 44) {
@@ -353,6 +412,9 @@
     addEventListener('resize', () => {
       const c2 = document.getElementById('gl');
       camera.aspect = c2.clientWidth / c2.clientHeight;
+      // o FOV base depende da orientação — em retrato é mais aberto;
+      // durante o voo o loop ajusta o FOV fino por velocidade
+      camera.fov = fovBase();
       camera.updateProjectionMatrix();
       renderer.setSize(c2.clientWidth, c2.clientHeight);
     });
@@ -904,6 +966,35 @@
     },
     // teletransporta o jogador (só para o teste do Pirilampo seguir ele)
     moverJogador: (x, y, z) => { if (!player) return false; player.position.set(x, y, z); vel.set(0, 0, 0); return true; },
+    // Voo e pilotagem: estado do voo (velocidade, FOV, inclinação, arfagem,
+    // rumo e joystick) e do tutorial (passo e texto na tela), zona morta
+    // pura (sem tocar no joystick) e controle do joystick/teclas — só
+    // para o teste verificar a física nova sem navegador.
+    estadoVoo: () => ({
+      vel: vel.length(), velX: vel.x, velY: vel.y, velZ: vel.z,
+      fov: camera ? camera.fov : null,
+      fovBase: camera ? fovBase() : null,
+      aspecto: camera ? camera.aspect : null,
+      rumo, pitch: player ? player.rotation.x : null,
+      banco: player ? player.rotation.z : null,
+      joyDx: joy.dx, joyDy: joy.dy,
+      jogador: player ? { x: player.position.x, y: player.position.y, z: player.position.z } : null,
+      olhar: { x: olharSuave.x, y: olharSuave.y, z: olharSuave.z },
+      stamina,
+    }),
+    estadoTutorial: () => ({
+      ativo: tutorial.ativo, passo: tutorial.passo,
+      texto: document.getElementById('dica-voo').textContent,
+      visivel: document.getElementById('dica-voo').style.display,
+      noitesCompletas: save.estatisticas.noites,
+    }),
+    forcarTutorial: () => { iniciarTutorial(); return tutorial.ativo; },
+    zonaMorta: (dx, dy) => aplicarZonaMorta(dx, dy),
+    definirJoy: (dx, dy) => { joy.dx = dx; joy.dy = dy; return true; },
+    segurarTecla: code => { teclas[code] = true; return true; },
+    soltarTecla: code => { teclas[code] = false; return true; },
+    segurarBotaoVoo: chave => { botoesVoo[chave] = true; return true; },
+    soltarBotaoVoo: chave => { botoesVoo[chave] = false; return true; },
     // volta ao menu (só para o teste verificar que o Pirilampo some)
     voltarMenu: () => { voltarMenu(); return true; },
     definirVagalume: on => { save.config.vagalume = !!on; Save.save(save); if (vagalume) vagalume.grupo.visible = !!on && jogando; return save.config.vagalume; },
@@ -1654,7 +1745,11 @@
   function nascerFragmento() {
     if (fragmentos3d.length >= FRAGMENTOS.quantidade) return null;
     let x = 0, y = 0, z = 0;
-    for (let t = 0; t < 8; t++) {
+    // 40 tentativas (eram 8): com o céu cheio de alvos, 8 tentativas nem
+    // sempre achavam um ponto longe de tudo — a última sorteada era aceita
+    // mesmo colada numa corrente, e o teste de fumaça falhava 1 vez em
+    // ~6 rodadas por causa disso; sortear é barato, então tenta bastante
+    for (let t = 0; t < 40; t++) {
       x = (Math.random() * 2 - 1) * 60;
       z = (Math.random() * 2 - 1) * 40;
       y = FRAGMENTOS.altura[0] + Math.random() * (FRAGMENTOS.altura[1] - FRAGMENTOS.altura[0]);
@@ -1799,7 +1894,10 @@
   function nascerCorrente() {
     if (correntes3d.length >= CORRENTES.quantidade) return null;
     let x = 0, z = 0;
-    for (let t = 0; t < 8; t++) {
+    // 40 tentativas (eram 8): ver nascerFragmento — com o céu cheio, 8
+    // tentativas nem sempre achavam um ponto longe dos fragmentos e a
+    // última sorteada era aceita mesmo colada num deles
+    for (let t = 0; t < 40; t++) {
       x = (Math.random() * 2 - 1) * 55;
       z = (Math.random() * 2 - 1) * 38;
       const longeDoJogador = !player || Math.hypot(player.position.x - x, player.position.z - z) > 12;
@@ -2107,7 +2205,9 @@
   function nascerNevoa() {
     if (nevoas3d.length >= NUVENS.quantidade) return null;
     let x = 0, z = 0, y = 12;
-    for (let t = 0; t < 8; t++) {
+    // 40 tentativas (eram 8): ver nascerFragmento — com o céu cheio, 8
+    // tentativas nem sempre achavam um ponto longe de tudo
+    for (let t = 0; t < 40; t++) {
       x = (Math.random() * 2 - 1) * 55;
       z = (Math.random() * 2 - 1) * 38;
       y = NUVENS.altura[0] + Math.random() * (NUVENS.altura[1] - NUVENS.altura[0]);
@@ -2696,6 +2796,15 @@
     player.position.set(agenciaPos.x + 4, 6, agenciaPos.z + 4);
     rumo = rumoAlvo = Math.PI / 2;
     camera.position.set(player.position.x - 10, player.position.y + 6, player.position.z + 12);
+    // a câmera olha para onde o jogador vai — o ponto de olhar começa
+    // à frente dele, para não haver um pulo no primeiro frame da noite
+    olharSuave.set(player.position.x + Math.sin(rumo) * 5, player.position.y + 1, player.position.z + Math.cos(rumo) * 5);
+    camera.fov = fovBase();
+    camera.updateProjectionMatrix();
+    // Tutorial de voo: só na Noite 1 e só para quem ainda não completou
+    // nenhuma noite — jogador novo aprende a pilotar na prática
+    if (!modoInfinito && noiteAtual === 1 && save.estatisticas.noites === 0) iniciarTutorial();
+    else esconderTutorial();
 
     $('hud').style.display = 'flex';
     $('controles').style.display = 'block';
@@ -2859,6 +2968,7 @@
     $('controles').style.display = 'none';
     $('msg').style.display = 'none';
     $('dica-entregar').style.display = 'none';
+    $('dica-voo').style.display = 'none'; // a dica de voo não aparece no print
     const dica = $('dica-foto');
     dica.style.display = 'block'; dica.style.opacity = '1';
     clearTimeout(entrarModoFoto._t);
@@ -2874,11 +2984,14 @@
     $('msg').style.display = '';
     $('hud').style.display = 'flex';
     $('controles').style.display = 'block';
+    // a dica de voo volta com o jogo, se o tutorial ainda estiver ativo
+    if (tutorial.ativo) $('dica-voo').style.display = 'block';
     tocarSom('clique');
   }
   function voltarMenu() {
     retomar(); jogando = false;
     modoInfinito = false; fimInfinito = false; // sair limpa o modo infinito
+    esconderTutorial(); // a dica de voo não fica no menu
     esconderEstrelaCadente(); // a estrela não fica no céu do menu
     esconderFragmentos(); // os fragmentos não ficam no céu do menu
     esconderCorrentes(); // as correntes não ficam no céu do menu
@@ -2900,6 +3013,7 @@
   function fimDaNoite(venceu, rDesafio) {
     if (!jogando) return;
     jogando = false;
+    esconderTutorial(); // a noite acabou: a dica de voo some junto
     esconderEstrelaCadente(); // a noite acabou: a estrela sai do céu
     esconderFragmentos(); // a noite acabou: os fragmentos saem do céu
     esconderCorrentes(); // a noite acabou: as correntes saem do céu
@@ -2973,6 +3087,7 @@
     if (!jogando) return;
     jogando = false;
     fimInfinito = true;
+    esconderTutorial(); // a corrida acabou: a dica de voo some junto
     esconderEstrelaCadente(); // a corrida acabou: a estrela sai do céu
     esconderFragmentos(); // a corrida acabou: os fragmentos saem do céu
     esconderCorrentes(); // a corrida acabou: as correntes saem do céu
@@ -3217,10 +3332,14 @@
       if (querTurbo && stamina > 0.02) { velMax *= 1.7; stamina = Math.max(0, stamina - dt / 1.8); }
       else stamina = Math.min(1, stamina + dt / (correnteAtual ? CORRENTES.recargaTurbo : 4));
       const tf = document.getElementById('turbo-fill'); if (tf) tf.style.width = (stamina * 100) + '%';
-      const aceleracao = 30;
-      vel.x += desejo.x * aceleracao * dt;
-      vel.z += desejo.z * aceleracao * dt;
-      vel.y += iy * aceleracao * 0.8 * dt;
+      // Física do voo: aceleração maior (resposta imediata ao joystick)
+      // e freio ao soltar — sem entrada o arrasto quase dobra, então o
+      // jogador para rápido em vez de deslizar; subir/descer tem a mesma
+      // força do voo horizontal (antes era 0.8x e subir parecia pesado)
+      const temEntrada = desejo.length() > 0.01 || iy !== 0;
+      vel.x += desejo.x * VOO.aceleracao * dt;
+      vel.z += desejo.z * VOO.aceleracao * dt;
+      vel.y += iy * VOO.aceleracao * VOO.vertical * dt;
       // a Corrente de Sonho empurra o jogador para cima enquanto ele
       // estiver dentro do tubo — o arrasto abaixo limita a subida, e o
       // teto do voo (y=20) segura o resto
@@ -3228,8 +3347,9 @@
       // vento da noite empurra o voo de lado (o arrasto abaixo limita a deriva)
       vel.x += ventoAtual.x * dt;
       vel.z += ventoAtual.z * dt;
-      // arrasto (sensação de peso)
-      const arrasto = Math.exp(-dt * 2.4);
+      // arrasto (sensação de peso): com entrada, voo solto; sem entrada,
+      // freio aerodinâmico — soltar o joystick é frear
+      const arrasto = Math.exp(-dt * (temEntrada ? VOO.arrasto : VOO.arrastoFreio));
       vel.multiplyScalar(arrasto);
       const rapidez = vel.length();
       if (rapidez > velMax) vel.multiplyScalar(velMax / rapidez);
@@ -3247,15 +3367,40 @@
       player.rotation.y = rumo;
       const entregando = agora < animEntregaAte;
       if (entregando) player.rotation.y += dt * 10; // giro especial da entrega
-      player.rotation.z = THREE.MathUtils.lerp(player.rotation.z, -dif * 1.4, dt * 6);
-      player.rotation.x = THREE.MathUtils.lerp(player.rotation.x, THREE.MathUtils.clamp(vel.length() * 0.012, 0, 0.25), dt * 4);
+      // Inclinação (banking) nas curvas: o corpo inclina para dentro da
+      // curva conforme o erro de rumo, com teto — voar tem que parecer voar.
+      const bancoAlvo = THREE.MathUtils.clamp(-dif * 2.0, -VOO.bancoMax, VOO.bancoMax);
+      player.rotation.z = THREE.MathUtils.lerp(player.rotation.z, bancoAlvo, dt * 6);
+      // Arfagem: o nariz desce com a velocidade e sobe ao subir (vel.y > 0
+      // empurra o nariz para cima), desce mais ao mergulhar — rotation.x
+      // positivo é nariz para baixo no modelo, por isso o sinal negativo.
+      const pitchAlvo = THREE.MathUtils.clamp(rapidez * 0.012, 0, 0.25)
+        - THREE.MathUtils.clamp(vel.y * 0.03, -0.3, 0.3);
+      player.rotation.x = THREE.MathUtils.lerp(player.rotation.x, pitchAlvo, dt * 4);
 
       // --- câmera suave atrás do personagem ---
       const tras = new THREE.Vector3(-Math.sin(rumo), 0, -Math.cos(rumo));
       camAlvo.copy(player.position).addScaledVector(tras, 11.5).add(new THREE.Vector3(0, 5.5, 0));
       camera.position.lerp(camAlvo, 1 - Math.exp(-dt * 3.2));
-      const olhar = player.position.clone().addScaledVector(tras, -5); // tras é negativo da frente: olhar = jogador + frente*5
-      camera.lookAt(olhar.x, player.position.y + 1, olhar.z);
+      // Olhar à frente: quanto mais rápido, mais longe a câmera olha; o
+      // ponto de olhar é suavizado para não balançar quando o rumo muda.
+      const olharDist = Math.min(VOO.olharFrente + rapidez * VOO.olharPorVelocidade, VOO.olharMax);
+      olharSuave.lerp(
+        new THREE.Vector3(player.position.x - tras.x * olharDist, player.position.y + 1, player.position.z - tras.z * olharDist),
+        1 - Math.exp(-dt * 4));
+      camera.lookAt(olharSuave);
+      // FOV por velocidade: abre com a velocidade (e mais com o turbo),
+      // devagar para não enjoar — a base depende da orientação (retrato
+      // 76°, paisagem 58°), para enxergar para onde se voa nas duas.
+      const fovAlvo = fovBase() + Math.min(rapidez / velMax, 1) * VOO.fovVelocidade
+        + (querTurbo && stamina > 0.02 ? VOO.fovTurbo : 0);
+      if (Math.abs(camera.fov - fovAlvo) > 0.05) {
+        camera.fov += (fovAlvo - camera.fov) * Math.min(1, dt * 3);
+        camera.updateProjectionMatrix();
+      }
+
+      // --- tutorial de voo: dicas vivas na Noite 1 (só para estreantes) ---
+      atualizarTutorial(dt);
 
       // --- agência e entregas ---
       tentarRecarregar();
@@ -3356,14 +3501,16 @@
       const t = [...e.changedTouches].find(x => x.identifier === joy.id); if (!t) return;
       let dx = (t.clientX - joy.cx) / 44, dy = (t.clientY - joy.cy) / 44;
       const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
-      joy.dx = dx; joy.dy = dy; setKnob(dx, dy);
+      [joy.dx, joy.dy] = aplicarZonaMorta(dx, dy);
+      setKnob(joy.dx, joy.dy);
       if (e.cancelable) e.preventDefault();
     }, { passive: false });
     addEventListener('mousemove', e => {
       if (!joy.ativo || joy.id !== 'mouse') return;
       let dx = (e.clientX - joy.cx) / 44, dy = (e.clientY - joy.cy) / 44;
       const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
-      joy.dx = dx; joy.dy = dy; setKnob(dx, dy);
+      [joy.dx, joy.dy] = aplicarZonaMorta(dx, dy);
+      setKnob(joy.dx, joy.dy);
     });
     const fimJoy = () => { joy.ativo = false; joy.dx = 0; joy.dy = 0; setKnob(0, 0); };
     addEventListener('touchend', fimJoy); addEventListener('mouseup', fimJoy);
