@@ -10,6 +10,7 @@
   // ================= ÁUDIO (sintetizado, sem arquivos) =================
   const Audio3 = (() => {
     let ctx = null, musicaTimer = null, acordeIdx = 0, ventoGain = null, ventoSrc = null;
+    let chuvaGain = null, chuvaSrc = null;
     let cfg = { musica: true, sons: true };
     const ACORDES = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 196, 246.9]];
     function garantir() {
@@ -25,6 +26,14 @@
         ventoGain = ctx.createGain(); ventoGain.gain.value = 0;
         ventoSrc.connect(filtro); filtro.connect(ventoGain); ventoGain.connect(ctx.destination);
         ventoSrc.start();
+        // chuva: o mesmo ruído branco, filtrado para soar como pingos (banda média)
+        chuvaSrc = ctx.createBufferSource(); chuvaSrc.buffer = buf; chuvaSrc.loop = true;
+        chuvaSrc.playbackRate.value = 0.9;
+        const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 0.5;
+        const lp2 = ctx.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 3200;
+        chuvaGain = ctx.createGain(); chuvaGain.gain.value = 0;
+        chuvaSrc.connect(bp); bp.connect(lp2); lp2.connect(chuvaGain); chuvaGain.connect(ctx.destination);
+        chuvaSrc.start();
       }
       if (ctx.state === 'suspended') ctx.resume();
       return true;
@@ -48,6 +57,12 @@
       iniciar(c) { cfg = c; if (!garantir()) return; if (cfg.musica && !musicaTimer) { tocarAcorde(); musicaTimer = setInterval(tocarAcorde, 4000); } },
       setConfig(c) { cfg = c; if (!c.musica && musicaTimer) { clearInterval(musicaTimer); musicaTimer = null; } if (c.musica && ctx && !musicaTimer) { tocarAcorde(); musicaTimer = setInterval(tocarAcorde, 4000); } },
       vento(v) { if (ventoGain && ctx) ventoGain.gain.setTargetAtTime(Math.min(0.06, v * 0.004), ctx.currentTime, 0.2); },
+      // chuva: intensidade 0 = sem chuva; 0.6 leve, 1 mais presente. Sem AudioContext, não faz nada.
+      chuva(i) {
+        if (!chuvaGain || !ctx) return;
+        const alvo = (cfg.sons && i > 0) ? 0.015 + i * 0.035 : 0;
+        chuvaGain.gain.setTargetAtTime(alvo, ctx.currentTime, 0.6);
+      },
       entrega() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [523.3, 659.3, 784, 1046.5].forEach((f, i) => nota(f, t + i * 0.07, 0.5, 'sine', 0.11)); },
       roubo() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(320, t, 0.35, 'sawtooth', 0.07); nota(210, t + 0.12, 0.45, 'sawtooth', 0.07); },
       rugido() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(98, t, 0.5, 'sawtooth', 0.05); nota(110, t + 0.08, 0.5, 'sawtooth', 0.045); },
@@ -79,6 +94,9 @@
   let pausado = false;
   let setaGuia = null;
   let casaPerto = null;
+  // chuva: pingos em linhas, poças no asfalto e rua molhada (noites 2 e 3)
+  let chuvaPts = null, chuvaGotas = [], chuvaIntensidade = 0;
+  let pocas = [], ruaMat = null;
 
   const mat = (cor, opts = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: cor, roughness: 0.85, metalness: 0.05 }, opts));
 
@@ -161,10 +179,10 @@
       nuvens.push(grp); scene.add(grp);
     }
 
-    // chão e ruas
+    // chão e ruas (ruaMat fica guardada: na chuva o asfalto fica molhado e brilhante)
     const chao = new THREE.Mesh(new THREE.PlaneGeometry(150, 110), mat(0x1d3320, { roughness: 1 }));
     chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; scene.add(chao);
-    const ruaMat = mat(0x232733, { roughness: 1 });
+    ruaMat = mat(0x232733, { roughness: 1 });
     const rua = new THREE.Mesh(new THREE.PlaneGeometry(150, 13), ruaMat);
     rua.rotation.x = -Math.PI / 2; rua.position.y = 0.02; rua.receiveShadow = true; scene.add(rua);
     const rua2 = new THREE.Mesh(new THREE.PlaneGeometry(11, 110), ruaMat);
@@ -184,6 +202,7 @@
     criarPostesEArvores();
     criarAgencia();
     criarCasas();
+    criarChuva();
     relogio = new THREE.Clock();
     addEventListener('resize', () => {
       const c2 = document.getElementById('gl');
@@ -192,6 +211,86 @@
       renderer.setSize(c2.clientWidth, c2.clientHeight);
     });
   }
+
+  // ================= CHUVA =================
+  // Pingos como traços (LineSegments) que caem numa caixa ao redor do jogador
+  // e poças brilhantes no asfalto. Começa escondida; novaNoite() liga por noite.
+  function criarChuva() {
+    const QTD = 520;
+    const pos = new Float32Array(QTD * 2 * 3);
+    chuvaGotas = [];
+    for (let i = 0; i < QTD; i++) {
+      chuvaGotas.push({
+        x: (Math.random() - 0.5) * 70,
+        y: Math.random() * 26,
+        z: (Math.random() - 0.5) * 50,
+        v: 18 + Math.random() * 9, // velocidade de queda
+      });
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    chuvaPts = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
+      color: 0xaac4e8, transparent: true, opacity: 0.5,
+    }));
+    chuvaPts.visible = false;
+    chuvaPts.frustumCulled = false; // os pingos se movem com o jogador
+    scene.add(chuvaPts);
+    // poças: discos achatados e bem lisos, que refletem a luz da lua e dos postes
+    const pocaMat = new THREE.MeshStandardMaterial({ color: 0x16283f, roughness: 0.08, metalness: 0.85 });
+    [[-45, 0], [-20, 0], [10, 0], [38, 0], [58, 0], [0, -28], [0, 20]].forEach(([px, pz]) => {
+      const p = new THREE.Mesh(new THREE.CircleGeometry(1, 20), pocaMat);
+      p.rotation.x = -Math.PI / 2;
+      p.position.set(px, 0.05, pz);
+      p.scale.set(2.4 + Math.random() * 1.2, 1.3 + Math.random() * 0.6, 1);
+      p.visible = false;
+      scene.add(p); pocas.push(p);
+    });
+  }
+  // Liga/desliga a chuva: pingos, poças, asfalto molhado, névoa mais perto e lua mais fraca.
+  function configurarChuva(intensidade) {
+    chuvaIntensidade = intensidade || 0;
+    if (!chuvaPts) return;
+    chuvaPts.visible = chuvaIntensidade > 0;
+    pocas.forEach(p => p.visible = chuvaIntensidade > 0);
+    if (ruaMat) {
+      ruaMat.roughness = chuvaIntensidade > 0 ? 0.25 : 1;
+      ruaMat.metalness = chuvaIntensidade > 0 ? 0.45 : 0.05;
+      ruaMat.needsUpdate = true;
+    }
+    if (chuvaIntensidade > 0) {
+      scene.fog.near = 40; scene.fog.far = 115;
+      luzLua.intensity = 0.6;
+    } else {
+      scene.fog.near = 55; scene.fog.far = 150;
+      luzLua.intensity = 0.85;
+    }
+  }
+  // Cai os pingos e recentra a caixa de chuva no jogador.
+  function atualizarChuva(dt) {
+    if (!chuvaPts || !chuvaPts.visible || !player) return;
+    chuvaPts.position.set(player.position.x, 0, player.position.z);
+    const arr = chuvaPts.geometry.attributes.position.array;
+    for (let i = 0; i < chuvaGotas.length; i++) {
+      const g = chuvaGotas[i];
+      g.y -= g.v * dt;
+      g.x -= 2 * dt; // vento empurra os pingos de lado, deixando o traço inclinado
+      if (g.y < 0.2) { g.y = 24 + Math.random() * 3; g.x = (Math.random() - 0.5) * 70; g.z = (Math.random() - 0.5) * 50; }
+      arr[i * 6] = g.x; arr[i * 6 + 1] = g.y; arr[i * 6 + 2] = g.z;
+      arr[i * 6 + 3] = g.x - 0.18; arr[i * 6 + 4] = g.y + 0.85; arr[i * 6 + 5] = g.z;
+    }
+    chuvaPts.geometry.attributes.position.needsUpdate = true;
+  }
+  // Gancho para o teste de fumaça (node teste-fumaca.js) verificar a chuva sem navegador.
+  window.__jogoTeste = {
+    configurarChuva,
+    novaNoite,
+    estadoChuva: () => chuvaPts ? {
+      ativa: chuvaPts.visible,
+      gotas: chuvaGotas.length,
+      pocas: pocas.filter(p => p.visible).length,
+      ruaRugosidade: ruaMat ? ruaMat.roughness : null,
+    } : null,
+  };
 
   function criarPostesEArvores() {
     const troncoMat = mat(0x5a4230);
@@ -634,6 +733,9 @@
     mostrar(null);
     atualizarHUD();
     Audio3.iniciar(save.config);
+    // chuva da noite (0 = céu limpo; noites 2 e 3 têm chuva leve)
+    configurarChuva(cfg.chuva || 0);
+    Audio3.chuva(cfg.chuva || 0);
     msg(n === 1
       ? 'Noite 1: pouse na AGÊNCIA para carregar a mochila e entregue os sonhos!'
       : `Noite ${n}: ${cfg.entregas} entregas. Os Comedores estão no céu... fuja ou use o PÓ!`, 3800);
@@ -692,6 +794,7 @@
   function retomar() { pausado = false; $('tela-pausa').style.display = 'none'; }
   function voltarMenu() {
     retomar(); jogando = false;
+    configurarChuva(0); Audio3.chuva(0);
     for (const c of comedores) scene.remove(c.grupo);
     comedores = []; pedidos = [];
     $('hud').style.display = 'none';
@@ -704,6 +807,7 @@
     if (!jogando) return;
     jogando = false;
     Audio3.vento(0);
+    Audio3.chuva(0);
     $('controles').style.display = 'none';
     $('dica-entregar').style.display = 'none';
     if (venceu) {
@@ -810,6 +914,7 @@
       }
     }
     atualizarParticulas(dt);
+    atualizarChuva(dt); // a chuva cai mesmo com o jogo pausado (é ambiente)
 
     if (player) {
       // batida das asas e flutuação
