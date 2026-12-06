@@ -1,0 +1,45 @@
+# Histórico de desenvolvimento — Entregador de Sonhos 3D
+
+Cada atualização com sua categoria (A visual, B gameplay, C conteúdo,
+D IA, E interface/experiência, F progressão, G áudio/imersão,
+H design/criatividade, I qualidade técnica). O diretor evita repetir a
+mesma categoria em ciclos consecutivos quando houver outra oportunidade
+igualmente importante.
+
+## 2026-12-06 (ordem cronológica)
+- Modelos 3D refeitos (casas e personagem) — A
+- Chuva nas noites 2–3 — A/G
+- Noite 4 (bairro maior, vento) — C
+- Sonho Aventura — C/F
+- Lanterna Lunar — F
+- Sonhos dourados — F
+- Estatísticas + combo — E/F
+- Modo foto — E
+- Noite Infinita — C
+- Desafio Diário — C/F
+- Bolha de Sonho — F
+- Estrela Cadente — C
+- Asas de Sonho (coleção) — F
+- Álbum de Sonhos — F
+- Entrega Relâmpago — C
+- Números flutuantes + som do combo — G
+- Nome "Jovem" unificado — I
+- Minimapa — E
+- Fragmentos de Sonho — C/F
+- Rastros de Sonho — F
+- Correntes de Sonho — C
+- Pirilampo (vaga-lume) — D
+- Nuvens de Névoa — A
+- Lua Cheia — C
+- Anéis de Sonho — C
+- Voo refeito (física, banking, câmera, tutorial básico) — B
+- 🎓 Introdução e tutorial guiado (abertura narrativa + passo da Agência + guias de primeira vez) — E
+- 🧪 Oficina de Sonhos (níveis por tipo + Sonho Lapidado) — F/H
+- 💗 Pedidos Especiais dos Moradores (moradores com nome, decisão de rota, +8 ⭐ e agradecimento) — C/H
+
+## Observação do diretor
+- Muitos ciclos seguidos em F (progressão/colecionáveis) e C (conteúdo).
+  As áreas mais carentes agora: E (experiência do jogador novo — tutorial
+  guiado), A (visual — luz e céu) e B (sensação de voo, em andamento).
+- Próximas prioridades do diretor: 🎓 tutorial guiado com abertura
+  narrativa (E), 🧪 Oficina de Sonhos (F/H), passe visual de luz e céu (A).
