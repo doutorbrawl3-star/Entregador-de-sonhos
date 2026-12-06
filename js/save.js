@@ -3,7 +3,7 @@ const Save = (() => {
   const KEY = 'entregadorSonhosSaveV2';
   const padrao = () => ({
     moedas: 0,
-    niveis: { mochila: 1, asa: 1, po: 1, lanterna: 1 },
+    niveis: { mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1 },
     noite: 1,          // próxima noite a jogar (1..4); 5 = jogo completo
     infinitoDesbloqueado: false, // Noite Infinita libera ao completar as 4 noites
     estrelasTotal: 0,
@@ -16,7 +16,7 @@ const Save = (() => {
 
   function mesclar(base, salvo) {
     const out = Object.assign(base, salvo || {});
-    out.niveis = Object.assign({ mochila: 1, asa: 1, po: 1, lanterna: 1 }, (salvo && salvo.niveis) || {});
+    out.niveis = Object.assign({ mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1 }, (salvo && salvo.niveis) || {});
     // saves antigos não têm estatísticas: completam com zeros
     out.estatisticas = Object.assign({ entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0 }, (salvo && salvo.estatisticas) || {});
     // saves antigos não têm o desbloqueio da Noite Infinita: começa bloqueada
