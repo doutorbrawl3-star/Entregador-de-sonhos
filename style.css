@@ -67,6 +67,11 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
 #hud-bolha { color: #9fe8ff; }
 #hud-relampago { color: #ff8a5c; font-weight: 800; }
 #hud-vidas { color: #ff5a78; }
+/* Minimapa: janela redonda no canto superior direito, abaixo da linha
+   do HUD — o canvas vive dentro do #hud e some junto no modo foto e
+   nos menus; em telas estreitas ele encolhe para não cobrir a cena */
+#minimapa { position: absolute; top: 118px; right: 12px; width: 132px; height: 132px; border-radius: 50%; border: 2px solid rgba(138,127,208,.85); box-shadow: 0 2px 12px rgba(0,0,0,.5); pointer-events: none; }
+@media (max-width: 480px) { #minimapa { width: 104px; height: 104px; top: 112px; } }
 /* dica do modo foto: discreta, some sozinha, não atrapalha o print */
 #dica-foto { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); left: 50%; transform: translateX(-50%); background: rgba(5,10,25,.65); color: #dce6f0; padding: 7px 14px; border-radius: 16px; font-size: 13px; font-weight: 700; pointer-events: none; text-align: center; max-width: 90%; z-index: 5; transition: opacity .6s; white-space: nowrap; }
 
