@@ -18,7 +18,7 @@ const Save = (() => {
     // Álbum de Sonhos: tipos de sonho já entregues (coleção) e se a
     // recompensa de completar os 7 já foi paga (uma só vez)
     album: { tipos: [], recompensa: false },
-    config: { musica: true, sons: true, sombras: true, minimapa: true },
+    config: { musica: true, sons: true, sombras: true, minimapa: true, vagalume: true },
   });
 
   function mesclar(base, salvo) {
@@ -53,8 +53,10 @@ const Save = (() => {
       if (typeof out.album.recompensa !== 'boolean') out.album.recompensa = false;
     }
     // saves antigos não têm a opção do minimapa: começa ligado
-    out.config = Object.assign({ musica: true, sons: true, sombras: true, minimapa: true }, (salvo && salvo.config) || {});
+    out.config = Object.assign({ musica: true, sons: true, sombras: true, minimapa: true, vagalume: true }, (salvo && salvo.config) || {});
     if (typeof out.config.minimapa !== 'boolean') out.config.minimapa = true;
+    // saves antigos não têm a opção do vaga-lume: começa ligado
+    if (typeof out.config.vagalume !== 'boolean') out.config.vagalume = true;
     return out;
   }
 
