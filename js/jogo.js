@@ -15,6 +15,8 @@
     let ultimoFatorEntrega = 1;
     // último fator de tom do fragmento (1 = tom base; sobe com coletas rápidas)
     let ultimoFatorFragmento = 1;
+    // último fator de tom do anel (1 = tom base; sobe com a cadeia)
+    let ultimoFatorAnel = 1;
     let cfg = { musica: true, sons: true };
     const ACORDES = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 196, 246.9]];
     function garantir() {
@@ -81,6 +83,12 @@
       fragmento(passo = 0) { if (!ctx || !cfg.sons) { ultimoFatorFragmento = Math.pow(2, Math.min(Math.max(passo, 0), 12) / 12); return; } const t = ctx.currentTime; const f = Math.pow(2, Math.min(Math.max(passo, 0), 12) / 12); ultimoFatorFragmento = f; nota(1046.5 * f, t, 0.35, 'sine', 0.09); nota(1568 * f, t + 0.04, 0.3, 'sine', 0.06); },
       // último fator de tom do fragmento (1 = tom base; só para o teste)
       fatorFragmento() { return ultimoFatorFragmento; },
+      // anel de sonho: arpejo cintilante que sobe de tom com a cadeia —
+      // cada anel emendado soa um semitom acima do anterior, como o
+      // fragmento, e a cadeia vira uma melodia ascendente
+      anel(cadeia = 1) { if (!ctx || !cfg.sons) { ultimoFatorAnel = Math.pow(2, Math.min(Math.max(cadeia - 1, 0), 12) / 12); return; } const t = ctx.currentTime; const f = Math.pow(2, Math.min(Math.max(cadeia - 1, 0), 12) / 12); ultimoFatorAnel = f; [1046.5, 1318.5, 1568].forEach((b, i) => nota(b * f, t + i * 0.06, 0.45, 'triangle', 0.1)); },
+      // último fator de tom do anel (1 = tom base; só para o teste)
+      fatorAnel() { return ultimoFatorAnel; },
       // corrente de sonho aproveitada: sino quente e ascendente — o ar
       // te levanta e o jogo te paga por ter lido o céu
       corrente() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [523.3, 784, 1046.5].forEach((f, i) => nota(f, t + i * 0.09, 0.55, 'triangle', 0.1)); },
@@ -165,6 +173,15 @@
   // correntesNoite = quantas foram aproveitadas nesta noite (para o
   // chip do HUD e o resumo do fim de noite).
   let correntes3d = [], correntesNoite = 0;
+  // Anéis de Sonho: argolas douradas no céu — atravessar uma paga ⭐ e
+  // enche o turbo. aneis3d = os ativos na cena (com baseY para o balanço
+  // e fase para o giro das faíscas); aneisNoite = coletados nesta noite
+  // (para o chip do HUD e o resumo do fim de noite); proximoAnelEm =
+  // quando nasce o próximo no lugar de um coletado; cadeiaAneis /
+  // ultimoAnelEm = a cadeia de anéis emendados (janela de 8s entre um
+  // anel e o próximo).
+  let aneis3d = [], aneisNoite = 0, proximoAnelEm = 0;
+  let cadeiaAneis = 0, ultimoAnelEm = 0;
   // Nuvens de Névoa: nuvens fofas no céu onde o jogador se esconde dos
   // Comedores. nevoas3d = as ativas na cena (com os puffs que formam a
   // nuvem); nuvensNoite = fugas nesta noite (para o resumo do fim de
@@ -686,6 +703,7 @@
       fragmentos: minimapaUltimo ? minimapaUltimo.fragmentos : 0,
       correntes: minimapaUltimo ? minimapaUltimo.correntes : 0,
       nuvens: minimapaUltimo ? minimapaUltimo.nuvens : 0,
+      aneis: minimapaUltimo ? minimapaUltimo.aneis : 0,
       dourado: minimapaUltimo ? minimapaUltimo.dourado : false,
       relampago: minimapaUltimo ? minimapaUltimo.relampago : false,
       rumo,
@@ -783,6 +801,43 @@
     },
     limparCorrentes: () => { esconderCorrentes(); return true; },
     definirStamina: v => { stamina = v; return stamina; },
+    // Anéis de Sonho: estado, voar até o primeiro e forçar um anel no
+    // jogador (só para o teste). definirStamina zera o turbo para o
+    // teste medir o enchimento instantâneo ao atravessar o anel.
+    estadoAneis: () => ({
+      ativos: aneis3d.length,
+      coletados: aneisNoite,
+      cadeia: cadeiaAneis,
+      totalEstatisticas: save.estatisticas.aneis,
+      moedas: save.moedas,
+      moedasNoite,
+      stamina,
+      proximoEm: Math.max(0, proximoAnelEm - performance.now()),
+      primeiro: aneis3d.length
+        ? { x: aneis3d[0].grupo.position.x, y: aneis3d[0].grupo.position.y, z: aneis3d[0].grupo.position.z }
+        : null,
+      posicoes: aneis3d.map(a => ({ x: a.grupo.position.x, y: a.grupo.position.y, z: a.grupo.position.z })),
+      jogador: player ? { x: player.position.x, y: player.position.y, z: player.position.z } : null,
+      hud: document.getElementById('hud-anel').style.display,
+      hudTexto: document.getElementById('hud-anel').textContent,
+      fatorSom: Audio3.fatorAnel(),
+    }),
+    voarAteAnel: () => {
+      if (!aneis3d.length) return false;
+      player.position.copy(aneis3d[0].grupo.position);
+      vel.set(0, 0, 0);
+      return true;
+    },
+    forcarAnel: () => {
+      esconderAneis();
+      const a = nascerAnel();
+      if (!a) return false;
+      a.grupo.position.copy(player.position);
+      a.baseY = player.position.y;
+      vel.set(0, 0, 0);
+      return true;
+    },
+    limparAneis: () => { esconderAneis(); return true; },
     // Nuvens de Névoa: estado, voar até a primeira e forçar uma nuvem
     // no jogador (só para o teste). comedores traz o estado de cada
     // Comedor (perseguindo ou patrulhando) para o teste confirmar que
@@ -1607,7 +1662,17 @@
       const longeDoJogador = !player || player.position.distanceTo(pos) > 8;
       const longeDosOutros = fragmentos3d.every(f => f.grupo.position.distanceTo(pos) > 6);
       const longeDaAgencia = !agenciaPos || Math.hypot(agenciaPos.x - x, agenciaPos.z - z) > 10;
-      if (longeDoJogador && longeDosOutros && longeDaAgencia) break;
+      // um fragmento não nasce dentro da coluna de uma corrente nem
+      // colado num anel: quem cavalga a corrente (ou atravessa o anel)
+      // coletaria o fragmento sem querer, e a recompensa exata da
+      // corrente (+2 ⭐) e do anel (+2 ⭐) ficaria poluída — cada alvo
+      // do céu é uma decisão de rota separada (a coluna tem raio 5 e
+      // o fragmento se coleta a 3u, então 8u deixam folga; o anel se
+      // atravessa a 3,2u, então 6u em 3D deixam folga)
+      const longeDasCorrentes = correntes3d.every(c =>
+        Math.hypot(c.grupo.position.x - x, c.grupo.position.z - z) > 8);
+      const longeDosAneis = aneis3d.every(a => a.grupo.position.distanceTo(pos) > 6);
+      if (longeDoJogador && longeDosOutros && longeDaAgencia && longeDasCorrentes && longeDosAneis) break;
     }
     const visual = criarFragmento();
     visual.grupo.position.set(x, y, z);
@@ -1743,7 +1808,20 @@
       const longeDaAgencia = !agenciaPos || Math.hypot(agenciaPos.x - x, agenciaPos.z - z) > 12;
       const longeDasJanelas = casas3d.every(c =>
         !c.janelaPos || Math.hypot(c.janelaPos.x - x, c.janelaPos.z - z) > 9);
-      if (longeDoJogador && longeDasOutras && longeDaAgencia && longeDasJanelas) break;
+      // a corrente não nasce em cima de uma nuvem: a coluna empurraria
+      // o jogador para fora do esconderijo (mesma regra da névoa, no
+      // outro sentido — hoje as nuvens nascem depois, então esta regra
+      // é defensiva, para a ordem de nascimento nunca importar)
+      const longeDasNuvens = nevoas3d.every(n =>
+        Math.hypot(n.grupo.position.x - x, n.grupo.position.z - z) > 12);
+      // a corrente não nasce em cima de um fragmento: quem cavalga a
+      // corrente coletaria o fragmento sem querer e a recompensa exata
+      // da corrente (+2 ⭐) ficaria poluída — cada alvo do céu é uma
+      // decisão de rota separada (a coluna tem raio 5 e o fragmento se
+      // coleta a 3u, então 8u deixam folga)
+      const longeDosFragmentos = fragmentos3d.every(f =>
+        Math.hypot(f.grupo.position.x - x, f.grupo.position.z - z) > 8);
+      if (longeDoJogador && longeDasOutras && longeDaAgencia && longeDasJanelas && longeDasNuvens && longeDosFragmentos) break;
     }
     const visual = criarCorrente();
     visual.grupo.position.set(x, 0, z);
@@ -1826,6 +1904,169 @@
     if (!c.usada && agora - c.dentroDesde >= CORRENTES.dwell) aproveitarCorrente(c, agora);
   }
 
+  // ================= ANÉIS DE SONHO =================
+  // Cria o visual de um anel: um aro dourado (toro) com brilho suave e
+  // 8 faíscas que orbitam ao redor dele — dá para ver de longe no céu
+  // escuro, como um portal de luz. O aro fica de pé, virado para uma
+  // direção sorteada, para o jogador atravessar o buraco voando.
+  function criarAnel() {
+    const g = new THREE.Group();
+    const aro = new THREE.Mesh(
+      new THREE.TorusGeometry(ANEIS.raio, 0.22, 10, 40),
+      new THREE.MeshBasicMaterial({ color: 0xffd700 }));
+    g.add(aro);
+    const brilho = new THREE.Mesh(
+      new THREE.TorusGeometry(ANEIS.raio, 0.5, 8, 40),
+      new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.18, depthWrite: false }));
+    g.add(brilho);
+    const faiscas = [];
+    for (let i = 0; i < 8; i++) {
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 6),
+        new THREE.MeshBasicMaterial({ color: 0xfff3b0 }));
+      const ang = (i / 8) * Math.PI * 2;
+      p.position.set(Math.cos(ang) * ANEIS.raio, Math.sin(ang) * ANEIS.raio, 0);
+      p.userData.ang = ang;
+      g.add(p);
+      faiscas.push(p);
+    }
+    scene.add(g);
+    return { grupo: g, aro, brilho, faiscas, fase: Math.random() * Math.PI * 2 };
+  }
+
+  // Faz um anel nascer num ponto aleatório do céu, dentro dos limites
+  // do voo e sempre ao alcance (y 5–18). Não nasce colado no jogador —
+  // um anel em cima dele seria uma coleta grátis sem voar — nem colado
+  // noutro anel, para os 4 ficarem espalhados pelo céu. Também não
+  // nasce colado na Agência nem numa janela de entrega: esses são os
+  // pontos onde o jogador para para recarregar e entregar — um anel ali
+  // pagaria ⭐ sem o jogador ter voado até ele. E não nasce colado
+  // noutro elemento do céu (fragmento, corrente ou nuvem): cada alvo
+  // do céu é uma decisão de rota separada — um anel em cima de um
+  // fragmento pagaria os dois de uma vez sem o jogador ter escolhido,
+  // e um anel dentro da coluna de uma corrente (ou de uma nuvem)
+  // seria coletado sem querer por quem só estava cavalgando o ar (ou
+  // se escondendo). As distâncias entre anéis, Agência, janelas,
+  // correntes e nuvens são horizontais (o que separa dois alvos no céu
+  // é o chão que os divide); a do jogador e a dos fragmentos são 3D
+  // (atravessar o anel e pegar o fragmento são encontros em 3D). São
+  // 10 tentativas e fica o melhor ponto visto — não o último sorteado
+  // — para os anéis nunca nascerem colados mesmo quando o céu está cheio.
+  function nascerAnel() {
+    if (aneis3d.length >= ANEIS.quantidade) return null;
+    let melhor = null, melhorNota = -Infinity;
+    for (let t = 0; t < 10; t++) {
+      const x = (Math.random() * 2 - 1) * 55;
+      const z = (Math.random() * 2 - 1) * 38;
+      const y = ANEIS.altura[0] + Math.random() * (ANEIS.altura[1] - ANEIS.altura[0]);
+      const pos = new THREE.Vector3(x, y, z);
+      const dJogador = !player ? 1e9 : player.position.distanceTo(pos);
+      const dOutros = aneis3d.length
+        ? Math.min(...aneis3d.map(a => Math.hypot(a.grupo.position.x - x, a.grupo.position.z - z))) : 1e9;
+      const dAgencia = !agenciaPos ? 1e9 : Math.hypot(agenciaPos.x - x, agenciaPos.z - z);
+      const dJanelas = casas3d.length
+        ? Math.min(...casas3d.map(c => !c.janelaPos ? 1e9 : Math.hypot(c.janelaPos.x - x, c.janelaPos.z - z))) : 1e9;
+      const dFragmentos = fragmentos3d.length
+        ? Math.min(...fragmentos3d.map(f => f.grupo.position.distanceTo(pos))) : 1e9;
+      const dCorrentes = correntes3d.length
+        ? Math.min(...correntes3d.map(c => Math.hypot(c.grupo.position.x - x, c.grupo.position.z - z))) : 1e9;
+      const dNuvens = nevoas3d.length
+        ? Math.min(...nevoas3d.map(n => Math.hypot(n.grupo.position.x - x, n.grupo.position.z - z))) : 1e9;
+      // nota = a menor folga entre as regras (quanto maior, melhor o ponto)
+      const nota = Math.min(dJogador - 8, dOutros - 12, dAgencia - 10, dJanelas - 9,
+        dFragmentos - 6, dCorrentes - 8, dNuvens - 9);
+      if (nota > melhorNota) { melhorNota = nota; melhor = { x, y, z }; }
+      if (nota >= 0) break; // ponto bom: todas as regras cumpridas
+    }
+    const { x, y, z } = melhor;
+    const visual = criarAnel();
+    visual.grupo.position.set(x, y, z);
+    // o aro fica de pé virado para uma direção sorteada — cada anel
+    // pede uma aproximação diferente
+    visual.grupo.rotation.y = Math.random() * Math.PI;
+    const a = { grupo: visual.grupo, aro: visual.aro, brilho: visual.brilho, faiscas: visual.faiscas, fase: visual.fase, baseY: y };
+    aneis3d.push(a);
+    return a;
+  }
+
+  // Esconde todos os anéis (fim de noite, menu, nova noite). Sem
+  // anéis ativos, não faz nada.
+  function esconderAneis() {
+    aneis3d.forEach(a => scene.remove(a.grupo));
+    aneis3d = [];
+    proximoAnelEm = 0;
+  }
+
+  // Agenda o nascimento do próximo anel no lugar de um coletado.
+  function agendarAnel(agora) {
+    const faixa = ANEIS.respawn;
+    proximoAnelEm = agora + faixa[0] + Math.random() * (faixa[1] - faixa[0]);
+  }
+
+  // Atravessa um anel: +2 ⭐ (na Noite Infinita também soma nos pontos
+  // da corrida) e o turbo enche na hora — o anel é o "posto" do céu que
+  // recompensa o voo preciso. Atravessar outro anel até 8s depois
+  // emenda a cadeia: cada nível soma +1 ⭐ (cadeia x2 paga +3, x5 paga
+  // +6, o teto), e o som sobe um semitom por nível. Depois da coleta,
+  // outro anel nasce em outro lugar do céu após alguns segundos.
+  function coletarAnel(a, agora) {
+    cadeiaAneis = (agora - ultimoAnelEm < ANEIS.cadeiaJanela)
+      ? Math.min(cadeiaAneis + 1, ANEIS.maxCadeia) : 1;
+    ultimoAnelEm = agora;
+    const ganho = ANEIS.recompensa + (cadeiaAneis - 1) * ANEIS.bonusCadeia;
+    moedasNoite += ganho; save.moedas += ganho;
+    if (modoInfinito) pontosInfinito += ganho;
+    aneisNoite++;
+    save.estatisticas.aneis++;
+    stamina = 1; // atravessar o anel enche o turbo na hora
+    explosaoMagica(a.grupo.position.clone(), 0xffd700, 16, 5);
+    mostrarPopupPontos(`+${ganho} ⭐`, a.grupo.position, 'anel');
+    Audio3.anel(cadeiaAneis);
+    if (navigator.vibrate) navigator.vibrate(20);
+    scene.remove(a.grupo);
+    aneis3d.splice(aneis3d.indexOf(a), 1);
+    agendarAnel(agora);
+    Save.save(save);
+    atualizarHUD();
+    msg(cadeiaAneis > 1
+      ? `💍 Anel de sonho! +${ganho} ⭐ · 🔗 cadeia x${cadeiaAneis}`
+      : `💍 Anel de sonho! +${ganho} ⭐ · turbo cheio!`);
+  }
+
+  // Anima os anéis (balanço suave no lugar, faíscas orbitando o aro e
+  // brilho pulsando) e coleta ao atravessar o buraco: a distância 3D do
+  // centro menor que o raio é estar dentro do aro. Só roda com o jogo
+  // em andamento — na pausa e no modo foto os anéis congelam junto com
+  // o resto (o guarda !jogando cobre o fim de noite que acontece no
+  // meio do mesmo frame do loop).
+  function atualizarAneis(dt, agora) {
+    if (!jogando) return;
+    // renascimento espaçado: um anel por vez, 8–12s depois do anterior
+    // — o céu nunca fica vazio de uma vez, nem enche de repente
+    if (aneis3d.length < ANEIS.quantidade && agora >= proximoAnelEm) {
+      nascerAnel();
+      if (aneis3d.length < ANEIS.quantidade) agendarAnel(agora);
+    }
+    // a cadeia esfria: 8s sem atravessar nenhum anel e o próximo
+    // atravessado começa uma cadeia nova — o HUD atualiza junto para o
+    // chip não mostrar uma cadeia que já acabou
+    if (cadeiaAneis > 0 && agora - ultimoAnelEm >= ANEIS.cadeiaJanela) {
+      cadeiaAneis = 0;
+      atualizarHUD();
+    }
+    // itera de trás para frente: a coleta remove o anel da lista
+    for (let i = aneis3d.length - 1; i >= 0; i--) {
+      const a = aneis3d[i];
+      const g = a.grupo;
+      g.position.y = a.baseY + Math.sin(agora / 1000 * 1.5 + a.fase) * 0.6;
+      a.brilho.material.opacity = 0.14 + Math.sin(agora / 1000 * 3 + a.fase) * 0.06;
+      for (const p of a.faiscas) {
+        p.userData.ang += dt * 1.2;
+        p.position.set(Math.cos(p.userData.ang) * ANEIS.raio, Math.sin(p.userData.ang) * ANEIS.raio, 0);
+      }
+      if (player.position.distanceTo(g.position) < ANEIS.raio) coletarAnel(a, agora);
+    }
+  }
+
   // ================= NUVENS DE NÉVOA =================
   // Nuvens fofas no céu onde o jogador se esconde dos Comedores: dentro
   // de uma nuvem ele fica invisível — um Comedor em patrulha não começa
@@ -1876,7 +2117,14 @@
       const longeDaAgencia = !agenciaPos || Math.hypot(agenciaPos.x - x, agenciaPos.z - z) > 12;
       const longeDasJanelas = casas3d.every(c =>
         !c.janelaPos || Math.hypot(c.janelaPos.x - x, c.janelaPos.z - z) > 9);
-      if (longeDoJogador && longeDasOutras && longeDaAgencia && longeDasJanelas) break;
+      // a nuvem não nasce em cima da coluna de uma corrente: a corrente
+      // empurraria o jogador para cima, para fora da nuvem (raio 6), e
+      // o esconderijo não funcionaria — a coluna tem raio 5, então 12u
+      // deixam 1u de folga além do toque (regressão encontrada pelo
+      // teste no ciclo dos Anéis de Sonho)
+      const longeDasCorrentes = correntes3d.every(c =>
+        Math.hypot(c.grupo.position.x - x, c.grupo.position.z - z) > 12);
+      if (longeDoJogador && longeDasOutras && longeDaAgencia && longeDasJanelas && longeDasCorrentes) break;
     }
     const visual = criarNevoa();
     visual.grupo.position.set(x, y, z);
@@ -2104,6 +2352,13 @@
       hcorr.style.display = correntes3d.length ? 'inline' : 'none';
       if (correntes3d.length) hcorr.textContent = `🌬️ ${correntesNoite}/${CORRENTES.quantidade}`;
     }
+    // os Anéis de Sonho aparecem no HUD com quantos já foram
+    // atravessados nesta noite — e a cadeia ativa, quando há uma
+    const hanel = $('hud-anel');
+    if (hanel) {
+      hanel.style.display = aneis3d.length ? 'inline' : 'none';
+      if (aneis3d.length) hanel.textContent = cadeiaAneis > 1 ? `💍 ${aneisNoite} · 🔗x${cadeiaAneis}` : `💍 ${aneisNoite}`;
+    }
     // a Nuvem de Névoa aparece no HUD enquanto o jogador está escondido
     // nela — o chip "☁️ Escondido" confirma que os Comedores não te veem
     const hnuv = $('hud-nuvem');
@@ -2207,6 +2462,16 @@
       g.fillStyle = NUVENS.cor;
       g.beginPath(); g.arc(px(n.grupo.position.x), py(n.grupo.position.z), 3, 0, Math.PI * 2); g.fill();
     }
+    // anéis de sonho: argolinhas douradas no céu do mapa (só o contorno,
+    // para não confundir com os pontinhos cheios das correntes) — mostram
+    // onde está o próximo alvo de voo preciso
+    let aneis = 0;
+    for (const a of aneis3d) {
+      aneis++;
+      g.strokeStyle = ANEIS.cor;
+      g.lineWidth = 1.5;
+      g.beginPath(); g.arc(px(a.grupo.position.x), py(a.grupo.position.z), 3.5, 0, Math.PI * 2); g.stroke();
+    }
     // jogador: seta branca que gira com o rumo (PI - rumo leva o
     // triângulo, desenhado para cima, para a direção do voo no mapa)
     const jx = px(player.position.x), jy = py(player.position.z);
@@ -2223,7 +2488,7 @@
     g.beginPath(); g.arc(c, c, c - 1, 0, Math.PI * 2); g.stroke();
     g.fillStyle = '#ffffff'; g.font = 'bold 11px system-ui, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('N', c, 11);
-    minimapaUltimo = { jogador: { x: Math.round(jx), y: Math.round(jy) }, casas: casas3d.length, pedidos, comedores, estrela, dourado, relampago, fragmentos, correntes, nuvens };
+    minimapaUltimo = { jogador: { x: Math.round(jx), y: Math.round(jy) }, casas: casas3d.length, pedidos, comedores, estrela, dourado, relampago, fragmentos, correntes, nuvens, aneis };
   }
 
   // Liga/desliga só o canvas do minimapa (o #hud continua aparecendo)
@@ -2362,6 +2627,11 @@
     nuvensNoite = 0; // o contador de fugas na névoa é por noite
     nuvemFugaContada = false;
     for (let i = 0; i < NUVENS.quantidade; i++) nascerNevoa();
+    esconderAneis(); // noite nova começa com o céu limpo de anéis
+    aneisNoite = 0; // o contador de anéis é por noite
+    cadeiaAneis = 0; // a cadeia não atravessa a noite
+    ultimoAnelEm = 0;
+    for (let i = 0; i < ANEIS.quantidade; i++) nascerAnel();
     agendarEstrelaCadente(true); // a primeira estrela vem depois de 18–35s
     mostrarVagalume(); // o Pirilampo voa com você nesta noite
     limparRelampago(); // noite nova começa sem pedido relâmpago
@@ -2613,6 +2883,7 @@
     esconderFragmentos(); // os fragmentos não ficam no céu do menu
     esconderCorrentes(); // as correntes não ficam no céu do menu
     esconderNevoas(); // as nuvens não ficam no céu do menu
+    esconderAneis(); // os anéis não ficam no céu do menu
     esconderVagalume(); // o Pirilampo não fica no céu do menu
     limparRelampago(); // o relâmpago não fica no menu
     luaCheia = false; aplicarLuaCheia(); // a lua volta ao normal no menu
@@ -2633,6 +2904,7 @@
     esconderFragmentos(); // a noite acabou: os fragmentos saem do céu
     esconderCorrentes(); // a noite acabou: as correntes saem do céu
     esconderNevoas(); // a noite acabou: as nuvens saem do céu
+    esconderAneis(); // a noite acabou: os anéis saem do céu
     esconderVagalume(); // a noite acabou: o Pirilampo volta para a Agência
     limparRelampago(); // a noite acabou: o relâmpago expira junto
     Audio3.vento(0);
@@ -2675,12 +2947,14 @@
       const textoCorrente = correntesNoite > 0 ? ` · 🌬️ ${correntesNoite} corrente${correntesNoite > 1 ? 's' : ''} de sonho` : '';
       // fugas na névoa nesta noite entram no resumo
       const textoNuvem = nuvensNoite > 0 ? ` · ☁️ ${nuvensNoite} fuga${nuvensNoite > 1 ? 's' : ''} na névoa` : '';
+      // anéis de sonho atravessados nesta noite entram no resumo
+      const textoAnel = aneisNoite > 0 ? ` · 💍 ${aneisNoite} anel${aneisNoite > 1 ? 'is' : ''} de sonho` : '';
       // noite de lua cheia entra no resumo
       const textoLua = luaCheia ? ' · 🌕 Lua Cheia' : '';
       Save.save(save);
       Audio3.vitoria();
       $('fim-titulo').textContent = `Noite ${noiteAtual} completa!`;
-      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoNuvem}${textoLua}${textoDesbloqueio}${textoDesafio}`;
+      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoNuvem}${textoAnel}${textoLua}${textoDesbloqueio}${textoDesafio}`;
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
     } else {
       Save.save(save);
@@ -2703,6 +2977,7 @@
     esconderFragmentos(); // a corrida acabou: os fragmentos saem do céu
     esconderCorrentes(); // a corrida acabou: as correntes saem do céu
     esconderNevoas(); // a corrida acabou: as nuvens saem do céu
+    esconderAneis(); // a corrida acabou: os anéis saem do céu
     esconderVagalume(); // a corrida acabou: o Pirilampo volta para a Agência
     limparRelampago(); // a corrida acabou: o relâmpago expira junto
     Audio3.vento(0);
@@ -2719,8 +2994,9 @@
     const textoFragmentoInf = fragmentosNoite > 0 ? ` · ✨ ${fragmentosNoite}` : '';
     const textoCorrenteInf = correntesNoite > 0 ? ` · 🌬️ ${correntesNoite}` : '';
     const textoNuvemInf = nuvensNoite > 0 ? ` · ☁️ ${nuvensNoite}` : '';
+    const textoAnelInf = aneisNoite > 0 ? ` · 💍 ${aneisNoite}` : '';
     const textoLuaInf = luaCheia ? ' · 🌕 Lua Cheia' : '';
-    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoNuvemInf}${textoLuaInf}`
+    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoNuvemInf}${textoAnelInf}${textoLuaInf}`
       + (recorde ? ' — NOVO RECORDE! 🌙' : ` · recorde: ${save.estatisticas.melhorInfinito} ⭐`);
     $('btn-fim-acao').textContent = '🌙 DE NOVO';
     $('btn-fim-menu').style.display = 'block';
@@ -3009,6 +3285,9 @@
       // --- correntes de sonho: empurram para cima, recarregam o turbo e pagam +2 ⭐ ---
       atualizarCorrentes(dt, agora);
 
+      // --- anéis de sonho: atravessar paga ⭐, enche o turbo e emenda cadeia ---
+      atualizarAneis(dt, agora);
+
       // --- nuvens de névoa: escondem o jogador dos Comedores ---
       atualizarNevoas(dt, agora);
 
@@ -3188,6 +3467,7 @@
       $('estat-relampagos').textContent = e.relampagos || 0;
       $('estat-fragmentos').textContent = e.fragmentos || 0;
       $('estat-correntes').textContent = e.correntes || 0;
+      $('estat-aneis').textContent = e.aneis || 0;
       $('estat-nuvens').textContent = e.nuvens || 0;
       $('estat-luas').textContent = e.luasCheias || 0;
       $('estat-roubos').textContent = e.roubos;
