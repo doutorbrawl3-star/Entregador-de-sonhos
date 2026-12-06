@@ -4,7 +4,7 @@ const Save = (() => {
   const padrao = () => ({
     moedas: 0,
     niveis: { mochila: 1, asa: 1, po: 1 },
-    noite: 1,          // próxima noite a jogar (1..3); 4 = jogo completo
+    noite: 1,          // próxima noite a jogar (1..4); 5 = jogo completo
     estrelasTotal: 0,
     config: { musica: true, sons: true, sombras: true },
   });
