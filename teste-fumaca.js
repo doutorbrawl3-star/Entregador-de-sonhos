@@ -1224,6 +1224,11 @@ if (teste) {
     `fragmentos longe das correntes (sem coleta na cavalgada)`);
   ok(!!f0 && f0.posicoes.every(p => aneisFrag.every(a => Math.hypot(p.x - a.x, p.y - a.y, p.z - a.z) > 5)),
     `fragmentos longe dos anéis (sem coleta dupla)`);
+  // os fragmentos nascem longe das janelas de entrega — sem coleta
+  // grátis ao voar para entregar (a conta de moedas do desafio fechava
+  // 1 ⭐ acima do esperado por causa de um fragmento na janela)
+  ok(!!f0 && f0.posicoes.every(p => f0.janelas.every(j => Math.hypot(p.x - j.x, p.z - j.z) > 8)),
+    `fragmentos longe das janelas (sem coleta grátis na entrega)`);
   // o minimapa mostra os 8 fragmentos como pontinhos ciano
   ok(teste.estadoMinimapa().fragmentos === 8, `minimapa mostra os 8 fragmentos (fragmentos=${teste.estadoMinimapa().fragmentos})`);
   // coleta: voar até o fragmento dá +1 ⭐, mostra o popup e ele some
@@ -2502,6 +2507,152 @@ if (teste) {
   const cssEsp = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
   ok(cssEsp.includes('#hud-especial'), 'CSS tem a cor do chip do especial (#hud-especial)');
   ok(cssEsp.includes('.popup-pontos.especial'), 'CSS tem o popup do coração (.popup-pontos.especial)');
+}
+
+// ---------- 🔍 Segredos do Bairro: estrelas escondidas que recompensam explorar ----------
+// constantes de tuning: 3 por noite, +5 ⭐ cada, 1 por onda na Infinita; sem renascer
+ok(!!SEGREDOS && SEGREDOS.quantidade === 3, `SEGREDOS: quantidade=${SEGREDOS && SEGREDOS.quantidade} por noite (esperado 3)`);
+ok(SEGREDOS.recompensa === 5, `SEGREDOS: recompensa=${SEGREDOS.recompensa} ⭐ (esperado 5)`);
+ok(SEGREDOS.infinito === 1, `SEGREDOS: infinito=${SEGREDOS.infinito} por onda (esperado 1)`);
+ok(SEGREDOS.raioColeta === 3.5, `SEGREDOS: raioColeta=${SEGREDOS.raioColeta}u (esperado 3.5)`);
+ok(SEGREDOS.brilhoPerto === 15, `SEGREDOS: brilhoPerto=${SEGREDOS.brilhoPerto}u (esperado 15)`);
+ok(Save.padrao().estatisticas.segredos === 0, 'save padrão: segredos zerado');
+{
+  // save antigo sem segredos: a migração completa sem perder as moedas
+  localStorage.setItem('entregadorSonhosSaveV2', JSON.stringify({ moedas: 7, noite: 2 }));
+  const antigo = Save.load();
+  ok(antigo.estatisticas.segredos === 0 && antigo.moedas === 7,
+    `migração: save antigo ganha segredos zerado sem perder moedas (moedas=${antigo.moedas})`);
+}
+if (teste) {
+  teste.zerarEstatisticas();
+  // Noite 1: exatamente 3 segredos, todos escondidos de verdade, dentro
+  // dos limites do voo e longe de tudo (jogador, Agência, janelas,
+  // uns dos outros e dos outros alvos do céu). A abertura é lida antes
+  // dos frames, porque o recarregamento da mochila reescreve o balão.
+  teste.novaNoite(1);
+  const s1 = teste.estadoSegredos();
+  ok(String(elementos['msg'].textContent).includes('segredo'),
+    `abertura da noite anuncia os segredos (msg="${elementos['msg'].textContent}")`);
+  rodarFrames(5);
+  ok(!!s1 && s1.ativos === 3, `Noite 1 tem 3 segredos (ativos=${s1 && s1.ativos})`);
+  ok(!!s1 && s1.posicoes.every(p => Math.abs(p.x) <= 68 && Math.abs(p.z) <= 46 && p.y >= 6 && p.y <= 19),
+    'segredos dentro dos limites do voo (x ±68, z ±46, y 6–19)');
+  ok(!!s1 && s1.posicoes.every(p => p.escondido),
+    'todos os segredos estão num esconderijo (alto, borda ou atrás de uma casa)');
+  // longe do jogador: nenhum presente grátis no início da noite
+  const dJog = s1.posicoes.map(p => Math.hypot(p.x - s1.jogador.x, p.y - s1.jogador.y, p.z - s1.jogador.z));
+  ok(dJog.every(d => d > 10), `segredos longe do jogador (distâncias ${dJog.map(d => d.toFixed(1)).join(', ')})`);
+  // longe uns dos outros: cada segredo é um esconderijo separado
+  const dEntre = [];
+  for (let i = 0; i < s1.posicoes.length; i++) for (let j = i + 1; j < s1.posicoes.length; j++) {
+    dEntre.push(Math.hypot(s1.posicoes[i].x - s1.posicoes[j].x, s1.posicoes[i].y - s1.posicoes[j].y, s1.posicoes[i].z - s1.posicoes[j].z));
+  }
+  ok(dEntre.every(d => d > 10), `segredos longe uns dos outros (distâncias ${dEntre.map(d => d.toFixed(1)).join(', ')})`);
+  // longe dos outros alvos do céu: um segredo nunca nasce colado num
+  // fragmento, anel, corrente ou nuvem (senão seria coletado sem querer)
+  const dFrag = s1.posicoes.map(p => Math.min(...teste.estadoFragmentos().posicoes.map(f => Math.hypot(p.x - f.x, p.y - f.y, p.z - f.z))));
+  ok(dFrag.every(d => d > 6), `segredos longe dos fragmentos (distâncias ${dFrag.map(d => d.toFixed(1)).join(', ')})`);
+  const dAnel = s1.posicoes.map(p => Math.min(...teste.estadoAneis().posicoes.map(a => Math.hypot(p.x - a.x, p.y - a.y, p.z - a.z))));
+  ok(dAnel.every(d => d > 6), `segredos longe dos anéis (distâncias ${dAnel.map(d => d.toFixed(1)).join(', ')})`);
+  const dCorr = s1.posicoes.map(p => Math.min(...teste.estadoCorrentes().posicoes.map(c => Math.hypot(p.x - c.x, p.z - c.z))));
+  ok(dCorr.every(d => d > 8), `segredos longe das correntes (distâncias ${dCorr.map(d => d.toFixed(1)).join(', ')})`);
+  const dNuv = s1.posicoes.map(p => Math.min(...teste.estadoNuvens().posicoes.map(n => Math.hypot(p.x - n.x, p.y - n.y, p.z - n.z))));
+  ok(dNuv.every(d => d > 8), `segredos longe das nuvens (distâncias ${dNuv.map(d => d.toFixed(1)).join(', ')})`);
+  // o minimapa NÃO revela os segredos — são segredos!
+  ok(teste.estadoMinimapa().segredos === undefined, 'o minimapa não revela os segredos');
+  ok(!!s1 && s1.hud === 'inline' && String(s1.hudTexto).includes('🔍') && String(s1.hudTexto).includes('0/3'),
+    `chip 🔍 no HUD (display=${s1 && s1.hud}, texto="${s1 && s1.hudTexto}")`);
+  // o brilho "acende" de perto: a 10u do jogador o halo fica mais forte
+  teste.forcarSegredo(10, 0, 0);
+  rodarFrames(3);
+  ok(teste.estadoSegredos().brilho === 0.45, `segredo brilha mais forte de perto (brilho=${teste.estadoSegredos().brilho}, esperado 0.45)`);
+  // coleta: voar até o segredo paga +5 ⭐ exatos, com popup, mensagem e
+  // estatística — usa voarAteSegredo (não forcarSegredo, que limpa os
+  // outros 2 segredos da noite: com 2 ainda no céu, o chip continua
+  // visível mostrando 1/3)
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const moedasAntesSeg = teste.estadoSegredos().moedas;
+  const popAntesSeg = teste.estadoPopup().ativos;
+  teste.voarAteSegredo();
+  rodarFrames(1); // a mensagem da descoberta é lida no frame da coleta
+  ok(String(elementos['msg'].textContent).includes('Segredo do bairro'),
+    `mensagem da descoberta (msg="${elementos['msg'].textContent}")`);
+  rodarFrames(2);
+  const sC = teste.estadoSegredos();
+  ok(!!sC && sC.coletados === 1, `coletar 1 segredo (coletados=${sC && sC.coletados})`);
+  ok(!!sC && sC.moedas === moedasAntesSeg + SEGREDOS.recompensa && sC.moedasNoite === SEGREDOS.recompensa,
+    `coleta paga +${SEGREDOS.recompensa} ⭐ exatos (moedas ${moedasAntesSeg} -> ${sC && sC.moedas}, noite ${sC && sC.moedasNoite})`);
+  ok(!!sC && sC.totalEstatisticas === 1, `estatística conta 1 segredo (total=${sC && sC.totalEstatisticas})`);
+  ok(!!sC && sC.hud === 'inline' && String(sC.hudTexto).includes('🔍') && String(sC.hudTexto).includes('1/3'),
+    `chip 🔍 no HUD (display=${sC && sC.hud}, texto="${sC && sC.hudTexto}")`);
+  const pqSeg = teste.estadoPopup();
+  ok(!!pqSeg && pqSeg.lista.slice(popAntesSeg).some(p => p.texto === `+${SEGREDOS.recompensa} ⭐ 🔍` && p.classe === 'segredo'),
+    `popup "+${SEGREDOS.recompensa} ⭐ 🔍" dourado (novos=${JSON.stringify(pqSeg && pqSeg.lista.slice(popAntesSeg))})`);
+  // o segredo não renasce: depois de coletar 1, o céu fica com 2 — e
+  // continua com 2 mesmo depois de 10s (o fragmento renasce, o segredo não)
+  const ativosDepoisSeg = teste.estadoSegredos().ativos;
+  rodarFrames(600); // ~30s de jogo (dt limitado a 0,05s por frame)
+  ok(teste.estadoSegredos().ativos === ativosDepoisSeg && teste.estadoSegredos().coletados === 1,
+    `segredo não renasce (ativos=${teste.estadoSegredos().ativos}, coletados=${teste.estadoSegredos().coletados})`);
+  // coletar os 3 segredos: o chip some do HUD quando não há mais nenhum
+  for (let k = 0; k < 2; k++) { teste.forcarSegredo(2, 0, 0); rodarFrames(3); }
+  const sFim = teste.estadoSegredos();
+  ok(!!sFim && sFim.coletados === 3 && sFim.ativos === 0, `3 segredos coletados (coletados=${sFim && sFim.coletados}, ativos=${sFim && sFim.ativos})`);
+  ok(!!sFim && sFim.hud === 'none', 'chip some do HUD quando não há mais segredos');
+  // a pausa congela os segredos (o brilho não pulsa parado)
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const segPausa = teste.estadoSegredos().primeiro;
+  elementos['btn-pausa'].onclick();
+  rodarFrames(10);
+  const segDepois = teste.estadoSegredos().primeiro;
+  ok(!!segPausa && !!segDepois && segPausa.x === segDepois.x && segPausa.y === segDepois.y && segPausa.z === segDepois.z,
+    `segredo congelado na pausa (pos ${segPausa && segPausa.x.toFixed(1)},${segPausa && segPausa.y.toFixed(1)},${segPausa && segPausa.z.toFixed(1)} -> ${segDepois && segDepois.x.toFixed(1)},${segDepois && segDepois.y.toFixed(1)},${segDepois && segDepois.z.toFixed(1)})`);
+  elementos['btn-pausa-continuar'].onclick();
+  // Noite Infinita: 1 segredo por onda, e a coleta soma nos pontos da corrida
+  teste.iniciarInfinito();
+  rodarFrames(5);
+  ok(teste.estadoSegredos().ativos === 1, `onda da Infinita tem 1 segredo (ativos=${teste.estadoSegredos().ativos})`);
+  const pAntesSeg = teste.estadoInfinito().pontos;
+  teste.voarAteSegredo();
+  rodarFrames(2);
+  const iSeg = teste.estadoInfinito();
+  ok(!!iSeg && iSeg.pontos === pAntesSeg + SEGREDOS.recompensa, `segredo na Infinita soma +${SEGREDOS.recompensa} nos pontos (pontos ${pAntesSeg} -> ${iSeg && iSeg.pontos})`);
+  teste.forcarTempo(0.05);
+  rodarFrames(5);
+  ok(teste.estadoSegredos().ativos === 0, 'segredos somem no fim da corrida infinita');
+  // fim de noite de verdade: coletar 1 segredo e entregar os 3 pedidos
+  // da Noite 1 — o resumo cita os segredos e a noite nova zera o contador
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.forcarSegredo(2, 0, 0);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago();
+  for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  ok(String(elementos['fim-detalhe'].textContent).includes('🔍') && String(elementos['fim-detalhe'].textContent).includes('segredo'),
+    `resumo do fim de noite cita os segredos ("${elementos['fim-detalhe'].textContent}")`);
+  ok(teste.estadoSegredos().ativos === 0, `segredos somem no fim da noite (ativos=${teste.estadoSegredos().ativos})`);
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const sNovo = teste.estadoSegredos();
+  ok(!!sNovo && sNovo.ativos === 3 && sNovo.coletados === 0,
+    `noite nova: 3 segredos e contador zerado (ativos=${sNovo && sNovo.ativos}, coletados=${sNovo && sNovo.coletados})`);
+  // estatísticas: a tela do menu mostra os segredos coletados
+  const totalSeg = teste.estadoSegredos().totalEstatisticas;
+  elementos['btn-estatisticas'].click();
+  ok(String(elementos['estat-segredos'].textContent) === String(totalSeg),
+    `estat-segredos: ${elementos['estat-segredos'].textContent} (esperado ${totalSeg})`);
+  elementos['btn-estatisticas-voltar'].click();
+  // HTML e CSS batem com o JS novo
+  const htmlSeg = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(htmlSeg.includes('id="hud-segredo"'), 'index.html tem o chip do segredo no HUD');
+  ok(htmlSeg.includes('id="estat-segredos"'), 'index.html tem a linha de segredos nas estatísticas');
+  ok(htmlSeg.includes('Segredos do bairro'), 'index.html explica os segredos no menu');
+  const cssSeg = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  ok(cssSeg.includes('#hud-segredo'), 'CSS tem a cor do chip do segredo (#hud-segredo)');
+  ok(cssSeg.includes('.popup-pontos.segredo'), 'CSS tem o popup do segredo (.popup-pontos.segredo)');
 }
 
 // ---------- 🌌 Passe de luz e céu: ACES, domo em gradiente, lua com crateras, estrelas que cintilam, janelas com vida, poças de luz ----------
