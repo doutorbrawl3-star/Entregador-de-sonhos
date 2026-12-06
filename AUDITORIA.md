@@ -22,12 +22,16 @@ jogador novo precisa conseguir voar bem de primeira. O que foi feito:
   quando ele testar e conseguir pilotar bem de primeira — pedir o veredito
   dele no próximo contato (ainda não houve teste real no celular dele).
 
-Próximos na fila (ordem do backlog): P5 — 🔍 Segredos do Bairro (ideia 2
-da análise de game design) e depois 🌠 Eventos Noturnos Imprevisíveis
-(ideia 3). O passe visual de luz e céu (P2) foi concluído em 2026-12-06
-(ACES, céu em gradiente, lua com crateras e halo, estrelas que cintilam,
-janelas com variação, poças de luz — GitHub main ec1609a); falta só o
-veredito do Isaac jogando no celular dele.
+Próximos na fila (ordem do backlog): P5 — 🌠 Eventos Noturnos Imprevisíveis
+(ideia 3 da análise de game design). O 🪟 Morador na janela foi
+concluído em 2026-12-06 (o morador aparece na janela de cima e acena ao
+entregar — GitHub main 3624217); o 🔍 Segredos do Bairro (ideia 2) foi
+concluído em 2026-12-06 (3 estrelas escondidas por noite, +5 ⭐, sem
+renascer, brilho de perto — GitHub main 3992316); o passe visual de luz
+e céu (P2) foi concluído em 2026-12-06 (ACES, céu em gradiente, lua com
+crateras e halo, estrelas que cintilam, janelas com variação, poças de
+luz — GitHub main ec1609a); falta só o veredito do Isaac jogando no
+celular dele.
 
 ## Inventário do que já existe (verificado no código)
 
@@ -58,7 +62,15 @@ veredito do Isaac jogando no celular dele.
 - Flake do cenário das Nuvens de Névoa: a perseguição às vezes não recomeça
   ao sair da nuvem e a cascata quebra o teste de pausa e a 2ª fuga —
   reapareceu em 2026-12-06 no ciclo do céu (3 checks em 1 de 70 rodadas,
-  ~1/23, igual ao documentado no próprio teste). Não relacionado ao ciclo.
+  ~1/23, igual ao documentado no próprio teste) e de novo no ciclo dos
+  Segredos (3 checks em 1 de 20 rodadas). Não relacionado a nenhum ciclo.
+- ✅ RESOLVIDO em 2026-12-06 (ciclo dos Segredos): um fragmento podia
+  nascer colado numa janela de entrega e ser coletado de graça durante a
+  entrega — a conta de moedas do desafio fechava 1 ⭐ acima do esperado.
+  Agora fragmentos nascem a ≥9u XZ de qualquer janela (mesma regra das
+  correntes). De quebra, a folga segredo↔anel/fragmento subiu para 7,5u
+  (o anel balança ±0,6u e o segredo ±0,4u) e o nascerAnel tenta 20
+  posições (eram 10).
 - Deriva entre hospedada e arquivos: id interno do tipo Jovem é `juventude`
   na hospedada e `jovem` nos arquivos (nome visível já unificado).
 - Nenhuma verificação real de jogo rodando num navegador: todos os testes são
@@ -75,6 +87,13 @@ veredito do Isaac jogando no celular dele.
   tem um morador com nome e a entrega do pedido especial mostra a reação
   dele (coração rosa, sino, agradecimento) — mas o morador continua sem
   modelo 3D visível na janela.
+  ✅ RESOLVIDO em 2026-12-06 (Morador na janela): ao entregar qualquer
+  sonho, o morador aparece na janela de cima da casa e acena (cabeça,
+  cabelo, pijama na cor dele, braço que acena, brilho quente na janela
+  — rosa e mais tempo no pedido especial), com sino suave e contagem
+  nas estatísticas — 912 verificações no teste de fumaça, GitHub main
+  3624217. Falta o veredito do Isaac vendo rodar no celular dele (o
+  teste é de código).
   ✅ PARCIALMENTE RESOLVIDO em 2026-12-06 (Passe de luz e céu): ACES
   (exposição 1.15), céu em gradiente com 3 paradas por modo (noite, lua
   cheia, alvorada), lua com crateras e halo em sprite, estrelas em 2
@@ -107,9 +126,12 @@ veredito do Isaac jogando no celular dele.
 - ✅ PARCIALMENTE RESOLVIDO em 2026-12-06 (Pedidos Especiais): as noites
   ganharam decisões no meio do jogo (seguir a rota ótima ou desviar para o
   pedido especial) e as casas ganharam identidade (moradores com nome) —
-  o elo mais fraco apontado na análise de game design. Faltam as outras
-  duas ideias da análise: Segredos do Bairro e Eventos Noturnos
-  Imprevisíveis (ambas no backlog).
+  o elo mais fraco apontado na análise de game design. ✅ PARCIALMENTE
+  RESOLVIDO em 2026-12-06 (Segredos do Bairro): explorar além da seta
+  agora paga — 3 estrelas escondidas por noite valem +5 ⭐ cada. ✅
+  RESOLVIDO em 2026-12-06 (Morador na janela): o morador aparece na
+  janela e acena a cada entrega — as casas ganharam rosto. Falta a
+  última ideia da análise: Eventos Noturnos Imprevisíveis (no backlog).
 
 ### P6 — Áudio
 - Tudo sintetizado em WebAudio (bom e leve), mas a música é um loop de acordes
@@ -122,10 +144,11 @@ veredito do Isaac jogando no celular dele.
 
 ## Top 3 para os próximos ciclos (ordem de prioridade)
 
-1. **P5 — Progressão/variedade:** as ideias 2 e 3 da análise de game design
-   (🔍 Segredos do Bairro e 🌠 Eventos Noturnos Imprevisíveis) — a Ideia 1
-   (💗 Pedidos Especiais) e o passe de luz e céu já foram implementados
-   em 2026-12-06; Segredos é a próxima oportunidade (exploração).
+1. **P5 — Progressão/variedade:** a ideia 3 da análise de game design
+   (🌠 Eventos Noturnos Imprevisíveis) — as ideias 1 (💗 Pedidos
+   Especiais), 2 (🔍 Segredos do Bairro) e a nova 🪟 Morador na janela
+   já foram implementadas em 2026-12-06. Eventos é a próxima
+   oportunidade (variedade entre noites).
 2. **P1 — Robustez:** unificar o id do tipo Jovem nas duas versões
    ('juventude' na hospedada × 'jovem' nos arquivos — o nome visível já
    está unificado; trocar o id órfão o Álbum salvo, por isso ficou para
