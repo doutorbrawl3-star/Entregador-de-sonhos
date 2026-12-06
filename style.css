@@ -42,3 +42,9 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
 .loja-prox { color: #8fa3c0; font-size: 12px; margin-top: 2px; min-height: 28px; }
 .btn-loja { width: 100%; margin-top: 8px; padding: 10px; border: none; border-radius: 10px; background: #ffd34a; color: #241a00; font-weight: 800; cursor: pointer; }
 .btn-loja:disabled { background: #33405e; color: #8fa3c0; cursor: default; }
+
+#turbo-wrap{position:relative;height:10px;background:rgba(255,255,255,.15);border-radius:6px;margin-top:5px;overflow:hidden}
+#turbo-fill{height:100%;width:100%;background:linear-gradient(90deg,#ffe27a,#ff9d2e);border-radius:6px;transition:width .1s linear}
+#turbo-wrap span{position:absolute;right:4px;top:-3px;font-size:9px}
+#btn-turbo{background:linear-gradient(180deg,#ffe27a,#ff9d2e);color:#231a00;border:none;border-radius:14px;padding:12px 10px;font-weight:800;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#btn-turbo:active{filter:brightness(1.2)}

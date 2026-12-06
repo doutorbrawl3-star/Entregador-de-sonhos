@@ -7,7 +7,7 @@ Jogo 3D feito com **Three.js**: você é o entregador da Agência dos Sonhos. To
 Abra o `index.html` no navegador (celular ou PC).
 
 - **Celular:** joystick virtual para voar, botões ▲ ▼ para subir/descer, botão ENTREGAR e botão PÓ.
-- **PC:** WASD ou setas para voar, **R** sobe, **F** desce, **Espaço** entrega, **X** usa o Pó do Sono.
+- **PC:** WASD ou setas para voar, **R** sobe, **F** desce, **Espaço** entrega, **X** usa o Pó do Sono, **SHIFT** (ou botão ⚡) usa o Turbo com barra de stamina. O celular vibra na entrega e quando um Comedor rouba um sonho.
 
 ## O jogo
 

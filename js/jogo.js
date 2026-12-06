@@ -74,7 +74,8 @@
   let rumo = 0, rumoAlvo = 0; // direção do personagem (rad)
   const teclas = {};
   const joy = { ativo: false, dx: 0, dy: 0, id: null, cx: 0, cy: 0 };
-  const botoesVoo = { cima: false, baixo: false };
+  const botoesVoo = { cima: false, baixo: false, turbo: false };
+  let stamina = 1;
   let casaPerto = null;
 
   const mat = (cor, opts = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: cor, roughness: 0.85, metalness: 0.05 }, opts));
@@ -453,6 +454,7 @@
     save.noite = n; Save.save(save);
     tempoRestante = cfg.tempo; moedasNoite = 0; entregasFeitas = 0;
     usosPo = LOJA.po.valor(save.niveis.po);
+    stamina = 1;
     congeladoAte = 0; invulneravelAte = 0; animEntregaAte = 0;
     inicioNoite = performance.now();
     mochila = [];
@@ -521,6 +523,7 @@
     c.entregue = true; entregasFeitas++; pedidosRestantes--;
     if (c.marcador) { scene.remove(c.marcador); c.marcador = null; }
     animEntregaAte = performance.now() + 850; // animação especial de entrega
+    if (navigator.vibrate) navigator.vibrate(30);
     vooMagico(player.position.clone(), c.janelaPos.clone(), c.pedido.cor);
     Audio3.entrega();
     const decorrido = (performance.now() - inicioNoite) / 1000;
@@ -613,6 +616,7 @@
       // roubo
       if (agora > invulneravelAte && distJogador < 2.6) {
         invulneravelAte = agora + 2500;
+        if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
         explosaoMagica(pos.clone(), 0x8a2be2, 20, 4);
         if (mochila.length) {
           const roubado = mochila.pop();
@@ -673,7 +677,11 @@
       if (desejo.length() > 1) desejo.normalize();
       let iy = (teclas.KeyR || botoesVoo.cima ? 1 : 0) - (teclas.KeyF || botoesVoo.baixo ? 1 : 0);
 
-      const velMax = 13.5 * LOJA.asa.valor(save.niveis.asa);
+      let velMax = 13.5 * LOJA.asa.valor(save.niveis.asa);
+      const querTurbo = (botoesVoo.turbo || teclas.ShiftLeft || teclas.ShiftRight) && desejo.length() > 0.1;
+      if (querTurbo && stamina > 0.02) { velMax *= 1.7; stamina = Math.max(0, stamina - dt / 1.8); }
+      else stamina = Math.min(1, stamina + dt / 4);
+      const tf = document.getElementById('turbo-fill'); if (tf) tf.style.width = (stamina * 100) + '%';
       const aceleracao = 30;
       vel.x += desejo.x * aceleracao * dt;
       vel.z += desejo.z * aceleracao * dt;
@@ -775,7 +783,7 @@
       el.addEventListener('mousedown', on);
       el.addEventListener('touchend', off); el.addEventListener('mouseup', off); el.addEventListener('mouseleave', off);
     };
-    segurar('btn-cima', 'cima'); segurar('btn-baixo', 'baixo');
+    segurar('btn-cima', 'cima'); segurar('btn-baixo', 'baixo'); segurar('btn-turbo', 'turbo');
     $('btn-entregar').addEventListener('click', tentarEntregar);
     $('btn-po').addEventListener('click', usarPo);
   }
