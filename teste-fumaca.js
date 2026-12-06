@@ -250,6 +250,66 @@ if (teste) {
   rodarFrames(3);
 }
 
+// ---------- Entrega Relâmpago: pedido com cronômetro que vale +5 ⭐ ----------
+ok(!!RELAMPAGO, 'config RELAMPAGO existe em sonhos.js');
+ok(!!RELAMPAGO && RELAMPAGO.tempo === 20, `RELAMPAGO: tempo=${RELAMPAGO && RELAMPAGO.tempo}s (esperado 20)`);
+ok(!!RELAMPAGO && RELAMPAGO.bonus === 5, `RELAMPAGO: bonus=${RELAMPAGO && RELAMPAGO.bonus} ⭐ (esperado 5)`);
+ok(!!RELAMPAGO && RELAMPAGO.chance > 0 && RELAMPAGO.chance < 1, `RELAMPAGO: chance=${RELAMPAGO && RELAMPAGO.chance} (entre 0 e 1)`);
+ok(!!RELAMPAGO && RELAMPAGO.cor === '#ff5e3a', `RELAMPAGO: cor=${RELAMPAGO && RELAMPAGO.cor} (esperado #ff5e3a)`);
+ok(Save.padrao().estatisticas.relampagos === 0, `save padrão: relâmpagos zerado (relampagos=${Save.padrao().estatisticas.relampagos})`);
+if (teste) {
+  teste.zerarEstatisticas();
+  teste.novaNoite(2); // 5 entregas, tipos únicos
+  rodarFrames(5);
+  const nR = teste.estadoNoite();
+  ok(!!nR && nR.relampago <= 1, `no máximo 1 pedido relâmpago por noite (relampago=${nR && nR.relampago})`);
+  const casaRelampago = teste.forcarRelampago();
+  rodarFrames(3);
+  const r1 = teste.estadoRelampago();
+  ok(!!casaRelampago, 'forcarRelampago escolheu uma casa com pedido');
+  ok(!!r1 && r1.presente, `pedido relâmpago presente após forçar (presente=${r1 && r1.presente})`);
+  ok(!!r1 && r1.marcador, `marcador relâmpago criado (marcador=${r1 && r1.marcador})`);
+  ok(!!r1 && r1.marcadorRelampago, `marcador relâmpago: cor vermelho-laranja (marcadorRelampago=${r1 && r1.marcadorRelampago})`);
+  ok(!!r1 && r1.restanteInteiro === 20, `cronômetro começa em 20s (restante=${r1 && r1.restanteInteiro})`);
+  ok(!!r1 && r1.hud === 'inline' && String(r1.hudTexto).includes('⚡'), `chip ⚡ no HUD (display=${r1 && r1.hud}, texto=${r1 && r1.hudTexto})`);
+  // o cronômetro anda com o jogo rodando
+  rodarFrames(60);
+  const r1b = teste.estadoRelampago();
+  ok(!!r1b && r1b.restante < 20, `cronômetro diminui com o tempo (restante=${r1b && r1b.restante})`);
+  // a pausa congela o cronômetro (btn-pausa usa .onclick, não click)
+  const restPausa = teste.estadoRelampago().restante;
+  elementos['btn-pausa'].onclick();
+  rodarFrames(30);
+  const rP = teste.estadoRelampago();
+  ok(!!rP && Math.abs(rP.restante - restPausa) < 0.001, `relâmpago congelado na pausa (restante ${restPausa} -> ${rP && rP.restante})`);
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(2);
+  ok(teste.estadoRelampago().presente, 'relâmpago continua após retomar');
+  // entrega a tempo: 15 na 1ª metade da noite + 5 de bônus = 20
+  const entregaR = teste.entregarRelampago();
+  ok(!!entregaR && entregaR.ganho === 20, `entrega relâmpago vale +5 de bônus (ganho=${entregaR && entregaR.ganho}, esperado 20)`);
+  ok(!!entregaR && entregaR.relampagoEntregue, `casa relâmpago marcada como entregue (relampagoEntregue=${entregaR && entregaR.relampagoEntregue})`);
+  ok(!!entregaR && entregaR.relampagos === 1, `estatística conta 1 relâmpago (relampagos=${entregaR && entregaR.relampagos})`);
+  ok(String(elementos['msg'].textContent).includes('RELÂMPAGO'), `mensagem da entrega relâmpago (msg=${elementos['msg'].textContent})`);
+  rodarFrames(3);
+  ok(!teste.estadoRelampago().presente, `sem relâmpago pendente após a entrega (presente=${teste.estadoRelampago().presente})`);
+  ok(elementos['hud-relampago'].style.display === 'none', `chip some após a entrega (display=${elementos['hud-relampago'].style.display})`);
+  // expiração: o tempo acaba e o pedido volta ao normal, sem punição
+  teste.forcarRelampago();
+  rodarFrames(2);
+  teste.definirRelampagoRestante(1);
+  rodarFrames(120);
+  const r2 = teste.estadoRelampago();
+  ok(!!r2 && !r2.presente, `relâmpago expira sozinho (presente=${r2 && r2.presente})`);
+  ok(teste.estadoNoite().relampago === 0, `marcador volta ao normal após expirar (relampago=${teste.estadoNoite().relampago})`);
+  ok(elementos['hud-relampago'].style.display === 'none', `chip some após expirar (display=${elementos['hud-relampago'].style.display})`);
+  ok(String(elementos['msg'].textContent).includes('esfriou'), `mensagem de expiração sem punição (msg=${elementos['msg'].textContent})`);
+  // depois de expirar não há mais relâmpago para entregar
+  ok(teste.entregarRelampago() === null, 'sem relâmpago para entregar após expirar');
+  teste.novaNoite(1);
+  rodarFrames(3);
+}
+
 // ---------- Estatísticas: combo, entregas, estrelas e tela no menu ----------
 ok(!!Save.padrao().estatisticas, 'save padrão tem estatísticas');
 ok(!!Save.padrao().estatisticas && Save.padrao().estatisticas.entregas === 0 && Save.padrao().estatisticas.melhorCombo === 0,
