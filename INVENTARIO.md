@@ -1,0 +1,67 @@
+# Inventário — Entregador de Sonhos 3D
+
+Atualizado pelo Diretor de Desenvolvimento. Verificado no código; comportamento
+em navegador real ainda não verificado jogando (testes são de código/Node).
+
+## Arquitetura do código (arquivos)
+- `index.html` (~180 linhas): telas, HUD, controles, minimapa.
+- `style.css` (~135 linhas): tema noturno, botões, painéis, HUD.
+- `js/sonhos.js` (~403 linhas): dados — 7 tipos de sonho, noites, loja, asas,
+  rastros, relâmpago, dourado, lua cheia, estrela cadente, fragmentos,
+  correntes, anéis, nuvens, vagalume, minimapa, infinito, oficina.
+- `js/jogo.js` (~3.920 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
+- `js/loja.js` (~173 linhas): compras e equipamentos.
+- `js/save.js` (~125 linhas): save com migração de versões antigas.
+- `js/album.js` (~55 linhas): Álbum de Sonhos.
+- `js/desafio.js` (~145 linhas): Desafio Diário (sorteio por data).
+- `js/oficina.js` (~115 linhas): Oficina de Sonhos (níveis e lapidação).
+- `teste-fumaca.js` (~2.370 linhas): 759 verificações de lógica em Node.
+
+## Sistemas e mecânicas
+- Campanha: 4 noites (3, 5, 6 e 8 entregas), timer por noite, estrelas por tempo.
+- Noite Infinita: ondas de 8 entregas, 3 vidas, dificuldade crescente, recorde.
+- Sonhos: 7 tipos + Dourado (50%/noite, triplo) + Relâmpago (20s, +5 ⭐).
+- Coleta: estrelas douradas no voo (+2), Estrela Cadente (+10 ⭐),
+  Fragmentos de Sonho, Correntes de Sonho (colunas douradas, +2 ⭐ e turbo),
+  Anéis de Sonho (cadeia até +6 ⭐).
+- Loja: Mochila (3→5→8), Asa (velocidade), Pó do Sono (congela Comedores),
+  Lanterna Lunar (revela Comedores), Bolha de Sonho (bloqueia roubo),
+  Asas colecionáveis (5), Rastros colecionáveis (5).
+- Oficina de Sonhos: níveis por tipo de sonho (Nv.1→3, 40/90 ⭐, entregas
+  pagam ×1,25/×1,5) + Sonho Lapidado (2+ entregas do tipo na última noite,
+  20 ⭐, próxima entrega vale o dobro, 1 por vez).
+- Progressão: moedas ⭐, combo (🔥 xN), Álbum (7 tipos, +50 ⭐), estatísticas,
+  Desafio Diário (+25 ⭐, sequência de dias), conquistas via estatísticas.
+- Moradores: cada casa tem um morador com nome (Dona Lúcia, Seu Tonho,
+  Vovó Nina, Beto, Dona Cida, Seu Zé, Luna, Theo); 1–2 casas por noite
+  fazem um Pedido Especial (+8 ⭐, placa rosa, coração e agradecimento).
+- Voo: física com aceleração/freio, banking, arfagem, turbo com stamina,
+  joystick + botões, WASD/setas + Espaço no PC, câmera com FOV dinâmico.
+- Inimigos: Comedores de Pesadelo — patrulha, perseguição, roubo de sonho,
+  escapáveis com empurrão; Pirilampo avisa quando um chega perto.
+- Clima e mundo: chuva (noites 2–3), vento (Noite 4), lua cheia (Noite 4 e
+  a cada 4 ondas), nuvens de névoa, névoa, estrelas cadentes no céu.
+
+## Personagens e mundo
+- Entregador: modelo com corpo, rosto, cachecol, asas com penas, mochila.
+- Pirilampo: vaga-lume companheiro verde-dourado, orbita e avisa perigo.
+- Comedores: corpo escuro, olhos vermelhos brilhantes, barriga e rabo.
+- Bairro: 6–8 casas com beiral/chaminé/varanda/janelas com moldura, Agência,
+  ruas, postes com cone de luz, árvores, jardins, prédios distantes.
+
+## Telas e menus
+- Menu principal (Jogar, Continuar, Configurações, Loja, Estatísticas, Álbum,
+  Desafio do Dia), Configurações (música, sons, sombras, minimapa, Pirilampo),
+  Loja da Agência, Estatísticas, Álbum, Pausa (continuar/reiniciar/menu),
+  Fim de noite, Fim de jogo, Modo foto (esconde a interface).
+- HUD: timer, noite, moedas, entregas, mochila, combo, chips (relâmpago,
+  lua cheia, anéis, vento), minimapa, seta-guia, botões ENTREGAR/PÓ/TURBO/⏸/📷.
+
+## Áudio (tudo sintetizado em WebAudio)
+- Música ambiente (acordes), vento de voo, entrega (sobe de tom com o combo),
+  roubo, compra, vitória, derrota, zap do relâmpago, chuva, som da lua cheia.
+
+## O que NÃO existe ainda (verificado)
+- Colisão real com casas/árvores (só distância).
+- Moradores visíveis reagindo às entregas.
+- Medição real de FPS no aparelho do Isaac.
