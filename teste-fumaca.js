@@ -1643,10 +1643,21 @@ if (teste) {
   ok(!!n3 && n3.comedores.length === 1 && !n3.comedores[0].perseguindo,
     `patrulha não persegue o jogador escondido (perseguindo=${n3 && n3.comedores[0] && n3.comedores[0].perseguindo})`);
   ok(!!n3 && n3.fugas === 1, `ficar escondido não conta outra fuga (fugas=${n3 && n3.fugas})`);
-  // sair da nuvem: o Comedor volta a enxergar e a perseguição recomeça
+  // sair da nuvem: o Comedor volta a enxergar e a perseguição recomeça.
+  // O teletransporte pode cair dentro de OUTRA nuvem (são 3 no céu, raio
+  // 6u) — aí o jogador continuaria escondido e a perseguição não voltaria
+  // por pura coincidência de posição; por isso o teste afasta o jogador
+  // até sair de qualquer nuvem antes de verificar (o teste falhava 1 vez
+  // em ~20 rodadas por causa disso)
   const posComedor = teste.estadoNuvens().comedores[0];
   teste.moverJogador(posComedor.x + 10, posComedor.y, posComedor.z);
-  rodarFrames(5);
+  rodarFrames(2);
+  for (let t = 0; t < 4 && teste.estadoNuvens().dentro; t++) {
+    const jj = teste.estadoVoo().jogador;
+    teste.moverJogador(jj.x + 12, jj.y, jj.z);
+    rodarFrames(2);
+  }
+  rodarFrames(3);
   const n4 = teste.estadoNuvens();
   ok(!!n4 && !n4.dentro, 'jogador fora da nuvem após sair dela');
   ok(!!n4 && n4.comedores.length === 1 && n4.comedores[0].perseguindo,
@@ -1952,6 +1963,177 @@ if (teste) {
   ok(String(elementos['estat-aneis'].textContent) === String(totalAneis),
     `estat-aneis: ${elementos['estat-aneis'].textContent} (esperado ${totalAneis})`);
   elementos['btn-estatisticas-voltar'].click();
+}
+
+// ---------- 🛫 Sistema de voo e pilotagem em horizontal ----------
+// Física com resposta imediata e freio, joystick com zona morta, câmera
+// que olha para onde o jogador vai com FOV por velocidade e orientação,
+// e tutorial vivo na Noite 1 (só para quem nunca completou uma noite).
+if (teste) {
+  // configuração de voo (js/sonhos.js): os valores do ajuste fino
+  ok(!!VOO, 'config VOO existe');
+  ok(VOO.aceleracao === 40, `VOO.aceleracao: ${VOO.aceleracao} (esperado 40 — resposta imediata)`);
+  ok(VOO.arrastoFreio === 5.5, `VOO.arrastoFreio: ${VOO.arrastoFreio} (esperado 5.5 — soltar é frear)`);
+  ok(VOO.vertical === 1.0, `VOO.vertical: ${VOO.vertical} (esperado 1.0 — subir com a mesma força)`);
+  ok(VOO.zonaMortaJoy === 0.12, `VOO.zonaMortaJoy: ${VOO.zonaMortaJoy} (esperado 0.12)`);
+  ok(VOO.fovRetrato === 76 && VOO.fovPaisagem === 58, `VOO FOV retrato/paisagem: ${VOO.fovRetrato}/${VOO.fovPaisagem} (esperado 76/58)`);
+  ok(Array.isArray(TUTORIAL_VOO) && TUTORIAL_VOO.length === 4, `passos do tutorial: ${TUTORIAL_VOO && TUTORIAL_VOO.length} (esperado 4)`);
+
+  // zona morta pura: tremor do dedo parado some; o resto é reescalado
+  const zm0 = teste.zonaMorta(0.05, 0);
+  ok(zm0[0] === 0 && zm0[1] === 0, `zona morta some com tremor (0.05,0) -> (${zm0})`);
+  const zm1 = teste.zonaMorta(1, 0);
+  ok(Math.abs(zm1[0] - 1) < 0.001 && zm1[1] === 0, `empurrar até o fim continua 100% (1,0) -> (${zm1})`);
+  const zm2 = teste.zonaMorta(0.5, 0);
+  ok(Math.abs(zm2[0] - 0.4318) < 0.01, `meio curso reescalado (0.5,0) -> x=${zm2[0].toFixed(3)} (esperado ~0.432)`);
+  const zm3 = teste.zonaMorta(0, -0.3);
+  ok(Math.abs(zm3[1] + 0.2045) < 0.01, `zona morta vale para trás também (0,-0.3) -> y=${zm3[1].toFixed(3)} (esperado ~-0.205)`);
+
+  // noite nova para os testes de voo (o jogador começa parado na Agência).
+  // As correntes são limpas: uma corrente no caminho empurraria o jogador
+  // para cima e poluía as medidas de freio, FOV e subida/descida (o voo
+  // passa a 13 u/s e uma coluna tem raio 5 — sem limpar, 1 rodada em ~10
+  // falhava por pura coincidência de posição)
+  teste.novaNoite(1);
+  teste.limparCorrentes();
+  rodarFrames(5);
+  const vParado = teste.estadoVoo();
+  ok(!!vParado && vParado.vel < 0.5, `jogador começa parado (vel=${vParado && vParado.vel.toFixed(2)})`);
+  ok(!!vParado && vParado.fovBase === 58, `FOV base em paisagem (800x600): ${vParado && vParado.fovBase} (esperado 58)`);
+  ok(!!vParado && Math.abs(vParado.fov - 58) < 1, `FOV começa em 58 (fov=${vParado && vParado.fov.toFixed(1)})`);
+
+  // resposta imediata: joystick para frente acelera rápido de verdade
+  teste.definirJoy(0, -1);
+  rodarFrames(10);
+  const vAcel = teste.estadoVoo();
+  ok(!!vAcel && vAcel.vel > 4, `voo responde rápido (vel após 10 frames=${vAcel && vAcel.vel.toFixed(1)} > 4)`);
+  ok(!!vAcel && Math.hypot(vAcel.jogador.x - vParado.jogador.x, vAcel.jogador.z - vParado.jogador.z) > 0.5,
+    `jogador se moveu para frente (deslocamento=${vAcel && Math.hypot(vAcel.jogador.x - vParado.jogador.x, vAcel.jogador.z - vParado.jogador.z).toFixed(2)} > 0.5)`);
+  // velocidade máxima mantida (o ajuste não mudou o equilíbrio do jogo)
+  rodarFrames(30);
+  const vMax = teste.estadoVoo();
+  ok(!!vMax && vMax.vel <= 13.6, `velocidade máxima respeitada (vel=${vMax && vMax.vel.toFixed(1)} <= 13.6)`);
+  // FOV abre com a velocidade (sensação de velocidade, sem enjoo)
+  ok(!!vMax && vMax.fov > 62, `FOV abre em velocidade (fov=${vMax && vMax.fov.toFixed(1)} > 62)`);
+  // freio: soltar o joystick para rápido (não desliza para longe)
+  const vAntesFreio = teste.estadoVoo().vel;
+  teste.definirJoy(0, 0);
+  rodarFrames(20);
+  const vFreio = teste.estadoVoo();
+  ok(!!vFreio && vFreio.vel < 1.0, `freio ao soltar (vel ${vAntesFreio.toFixed(1)} -> ${vFreio && vFreio.vel.toFixed(2)} < 1.0 em 20 frames)`);
+  // FOV volta ao normal quando o jogador para
+  rodarFrames(60);
+  const vFovVolta = teste.estadoVoo();
+  ok(!!vFovVolta && vFovVolta.fov < 60, `FOV volta ao parar (fov=${vFovVolta && vFovVolta.fov.toFixed(1)} < 60)`);
+
+  // subir/descer: o botão ▲ sobe de verdade e o nariz aponta para cima
+  const yAntes = teste.estadoVoo().jogador.y;
+  teste.segurarBotaoVoo('cima');
+  rodarFrames(20);
+  const vSubir = teste.estadoVoo();
+  ok(!!vSubir && vSubir.jogador.y > yAntes + 0.5, `botão ▲ sobe (y ${yAntes.toFixed(1)} -> ${vSubir && vSubir.jogador.y.toFixed(1)})`);
+  ok(!!vSubir && vSubir.velY > 1, `subindo com velocidade vertical (velY=${vSubir && vSubir.velY.toFixed(1)} > 1)`);
+  ok(!!vSubir && vSubir.pitch < -0.05, `nariz para cima ao subir (pitch=${vSubir && vSubir.pitch.toFixed(2)} < -0.05)`);
+  teste.soltarBotaoVoo('cima');
+  // o botão ▼ desce e o nariz aponta para baixo
+  const yAntesDescer = teste.estadoVoo().jogador.y;
+  teste.segurarBotaoVoo('baixo');
+  rodarFrames(20);
+  const vDescer = teste.estadoVoo();
+  ok(!!vDescer && vDescer.jogador.y < yAntesDescer - 0.5, `botão ▼ desce (y ${yAntesDescer.toFixed(1)} -> ${vDescer && vDescer.jogador.y.toFixed(1)})`);
+  ok(!!vDescer && vDescer.pitch > 0.1, `nariz para baixo ao descer (pitch=${vDescer && vDescer.pitch.toFixed(2)} > 0.1)`);
+  teste.soltarBotaoVoo('baixo');
+  // teclado também voa (W = para frente, R = subir)
+  teste.segurarTecla('KeyW');
+  rodarFrames(10);
+  const vTecla = teste.estadoVoo();
+  ok(!!vTecla && vTecla.vel > 2, `tecla W voa para frente (vel=${vTecla && vTecla.vel.toFixed(1)} > 2)`);
+  teste.soltarTecla('KeyW');
+  rodarFrames(30);
+
+  // inclinação (banking): virar inclina o corpo; voar reto volta a zero
+  teste.definirJoy(1, 0); // para o lado: rumo muda 90°
+  rodarFrames(10);
+  const vBanco = teste.estadoVoo();
+  ok(!!vBanco && Math.abs(vBanco.banco) > 0.2, `corpo inclina na curva (banco=${vBanco && vBanco.banco.toFixed(2)}, |.| > 0.2)`);
+  teste.definirJoy(0, -1); // volta a voar reto
+  rodarFrames(40);
+  const vReto = teste.estadoVoo();
+  ok(!!vReto && Math.abs(vReto.banco) < 0.15, `corpo volta a zero voando reto (banco=${vReto && vReto.banco.toFixed(2)}, |.| < 0.15)`);
+  teste.definirJoy(0, 0);
+  rodarFrames(30);
+
+  // FOV por orientação: em retrato a câmera abre (76°) para enxergar
+  elementos['gl'].clientWidth = 400; elementos['gl'].clientHeight = 800;
+  (docOuvintes.resize || []).forEach(fn => fn());
+  const vRetrato = teste.estadoVoo();
+  ok(!!vRetrato && vRetrato.aspecto < 1, `aspecto retrato após resize (${vRetrato && vRetrato.aspecto.toFixed(2)} < 1)`);
+  ok(!!vRetrato && vRetrato.fovBase === 76, `FOV base em retrato: ${vRetrato && vRetrato.fovBase} (esperado 76)`);
+  elementos['gl'].clientWidth = 800; elementos['gl'].clientHeight = 600;
+  (docOuvintes.resize || []).forEach(fn => fn());
+  rodarFrames(3);
+  const vPaisagem2 = teste.estadoVoo();
+  ok(!!vPaisagem2 && vPaisagem2.fovBase === 58, `FOV base volta a 58 em paisagem (fovBase=${vPaisagem2 && vPaisagem2.fovBase})`);
+
+  // tutorial: quem já completou noite não vê dica; estreante vê os 4 passos
+  const t0 = teste.estadoTutorial();
+  ok(!!t0 && t0.noitesCompletas >= 1, `noites completas no save: ${t0 && t0.noitesCompletas} (>= 1 — o tutorial não aparece)`);
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const t1 = teste.estadoTutorial();
+  ok(!!t1 && t1.ativo === false, `tutorial NÃO começa para quem já jogou (ativo=${t1 && t1.ativo})`);
+  ok(teste.forcarTutorial(), 'forcarTutorial liga o tutorial');
+  const t2 = teste.estadoTutorial();
+  ok(!!t2 && t2.ativo && t2.passo === 0, `tutorial passo 0 (passo=${t2 && t2.passo})`);
+  ok(!!t2 && String(t2.texto).includes('joystick'), `dica 0 fala do joystick (texto="${t2 && t2.texto}")`);
+  ok(!!t2 && t2.visivel === 'block', `dica 0 visível na tela (display=${t2 && t2.visivel})`);
+  // passo 0 -> 1: o jogador voou para longe do ponto inicial
+  const j0 = teste.estadoVoo().jogador;
+  teste.moverJogador(j0.x + 10, j0.y, j0.z);
+  rodarFrames(3);
+  const t3 = teste.estadoTutorial();
+  ok(!!t3 && t3.passo === 1, `voar avança para o passo 1 (passo=${t3 && t3.passo})`);
+  ok(!!t3 && String(t3.texto).includes('subir'), `dica 1 fala de subir/descer (texto="${t3 && t3.texto}")`);
+  // passo 1 -> 2: o jogador subiu (se já estiver perto de uma casa com
+  // pedido, o passo 2 avança na hora por proximidade — também vale)
+  const j1 = teste.estadoVoo().jogador;
+  teste.moverJogador(j1.x, j1.y + 5, j1.z);
+  rodarFrames(3);
+  const t4 = teste.estadoTutorial();
+  ok(!!t4 && t4.passo >= 2, `subir avança para o passo 2 (passo=${t4 && t4.passo})`);
+  ok(String(TUTORIAL_VOO[2].texto).includes('seta'), `dica 2 fala da seta (texto="${TUTORIAL_VOO[2].texto}")`);
+  // passo 2 -> 3: o tempo máximo do passo (10s) nunca trava a tela
+  rodarFrames(320);
+  const t5 = teste.estadoTutorial();
+  ok(!!t5 && t5.passo === 3, `passo 2 avança sozinho após 10s (passo=${t5 && t5.passo})`);
+  ok(!!t5 && String(t5.texto).includes('ENTREGAR'), `dica 3 fala de ENTREGAR (texto="${t5 && t5.texto}")`);
+  // passo 3 -> fim: a primeira entrega encerra o tutorial
+  const ent = teste.entregarPrimeira();
+  rodarFrames(3);
+  const t6 = teste.estadoTutorial();
+  ok(!!ent && ent.entregue, `entrega da dica 3 funcionou (ganho=${ent && ent.ganho})`);
+  ok(!!t6 && t6.ativo === false && t6.visivel === 'none', `tutorial some após a 1ª entrega (ativo=${t6 && t6.ativo}, display=${t6 && t6.visivel})`);
+  // modo foto esconde a dica e a devolve ao sair (sem aparecer no print)
+  ok(teste.forcarTutorial(), 'tutorial ligado de novo para o teste do modo foto');
+  elementos['btn-foto'].click();
+  rodarFrames(2);
+  const tFoto = teste.estadoTutorial();
+  ok(!!tFoto && tFoto.visivel === 'none', `modo foto esconde a dica (display=${tFoto && tFoto.visivel})`);
+  (docOuvintes.keydown || []).forEach(fn => fn({ code: 'KeyC', preventDefault() {} }));
+  rodarFrames(2);
+  const tFoto2 = teste.estadoTutorial();
+  ok(!!tFoto2 && tFoto2.visivel === 'block', `sair do modo foto devolve a dica (display=${tFoto2 && tFoto2.visivel})`);
+  teste.voltarMenu();
+
+  // paisagem no CSS e a dica no HTML: os arquivos batem com o JS
+  const css = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  ok(css.includes('@media (orientation: landscape) and (max-height: 500px)'), 'CSS tem regra de paisagem (orientation: landscape, max-height 500px)');
+  ok(css.includes('#dica-voo'), 'CSS tem o estilo da dica de voo (#dica-voo)');
+  ok(css.includes('width: 84px') && css.includes('width: 112px'), 'CSS encolhe ENTREGAR (84px) e o joystick (112px) em paisagem');
+  ok(css.includes('width: 92px') && css.includes('#minimapa'), 'CSS encolhe o minimapa em paisagem (92px)');
+  const html = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(html.includes('id="dica-voo"'), 'index.html tem o elemento da dica de voo');
+  ok(html.includes('Noite 1 ensina a pilotar'), 'menu avisa que a Noite 1 ensina a pilotar');
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
