@@ -1,0 +1,824 @@
+// jogo.js — ENTREGADOR DE SONHOS 3D (Three.js)
+// Cenário 3D, voo com física suave, entregas, Comedores com IA, loja, save e áudio.
+(() => {
+  if (typeof THREE === 'undefined') {
+    document.addEventListener('DOMContentLoaded', () =>
+      document.getElementById('tela-erro').style.display = 'flex');
+    return;
+  }
+
+  // ================= ÁUDIO (sintetizado, sem arquivos) =================
+  const Audio3 = (() => {
+    let ctx = null, musicaTimer = null, acordeIdx = 0, ventoGain = null, ventoSrc = null;
+    let cfg = { musica: true, sons: true };
+    const ACORDES = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 196, 246.9]];
+    function garantir() {
+      if (!ctx) {
+        try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return false; }
+        // vento do voo: ruído filtrado, ganho segue a velocidade
+        const len = ctx.sampleRate * 2;
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        ventoSrc = ctx.createBufferSource(); ventoSrc.buffer = buf; ventoSrc.loop = true;
+        const filtro = ctx.createBiquadFilter(); filtro.type = 'lowpass'; filtro.frequency.value = 420;
+        ventoGain = ctx.createGain(); ventoGain.gain.value = 0;
+        ventoSrc.connect(filtro); filtro.connect(ventoGain); ventoGain.connect(ctx.destination);
+        ventoSrc.start();
+      }
+      if (ctx.state === 'suspended') ctx.resume();
+      return true;
+    }
+    function nota(freq, t0, dur, tipo = 'sine', vol = 0.12) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = tipo; o.frequency.value = freq;
+      g.gain.setValueAtTime(0, t0);
+      g.gain.linearRampToValueAtTime(vol, t0 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.05);
+    }
+    function tocarAcorde() {
+      if (!ctx || !cfg.musica) return;
+      const t = ctx.currentTime;
+      ACORDES[acordeIdx % ACORDES.length].forEach(f => { nota(f, t, 3.8, 'triangle', 0.045); nota(f / 2, t, 3.8, 'sine', 0.03); });
+      acordeIdx++;
+    }
+    return {
+      iniciar(c) { cfg = c; if (!garantir()) return; if (cfg.musica && !musicaTimer) { tocarAcorde(); musicaTimer = setInterval(tocarAcorde, 4000); } },
+      setConfig(c) { cfg = c; if (!c.musica && musicaTimer) { clearInterval(musicaTimer); musicaTimer = null; } if (c.musica && ctx && !musicaTimer) { tocarAcorde(); musicaTimer = setInterval(tocarAcorde, 4000); } },
+      vento(v) { if (ventoGain && ctx) ventoGain.gain.setTargetAtTime(Math.min(0.06, v * 0.004), ctx.currentTime, 0.2); },
+      entrega() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [523.3, 659.3, 784, 1046.5].forEach((f, i) => nota(f, t + i * 0.07, 0.5, 'sine', 0.11)); },
+      roubo() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(320, t, 0.35, 'sawtooth', 0.07); nota(210, t + 0.12, 0.45, 'sawtooth', 0.07); },
+      rugido() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(98, t, 0.5, 'sawtooth', 0.05); nota(110, t + 0.08, 0.5, 'sawtooth', 0.045); },
+      compra() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(784, t, 0.25, 'square', 0.06); nota(1174.7, t + 0.09, 0.4, 'square', 0.06); },
+      vitoria() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [392, 523.3, 659.3, 784, 1046.5].forEach((f, i) => nota(f, t + i * 0.11, 0.7, 'triangle', 0.1)); },
+      derrota() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [392, 329.6, 261.6].forEach((f, i) => nota(f, t + i * 0.16, 0.6, 'triangle', 0.09)); },
+    };
+  })();
+  window.__somCompra = () => Audio3.compra();
+
+  // ================= ESTADO =================
+  let save, noiteAtual = 1, cfg;
+  let jogando = false, tempoRestante = 0, inicioNoite = 0;
+  let mochila = [], entregasFeitas = 0, pedidosRestantes = 0, moedasNoite = 0;
+  let usosPo = 0, congeladoAte = 0, invulneravelAte = 0, animEntregaAte = 0;
+  const LIM = { x: 58, z: 38, yMin: 1.6, yMax: 20 };
+
+  // ================= CENA =================
+  let renderer, scene, camera, relogio;
+  let luzLua, luzAmb, ceuCorNoite, ceuCorAlvorada;
+  let player, asas = [], casas3d = [], comedores3d = [], nuvens = [], particulas = [], voosMagicos = [];
+  let agenciaPos;
+  const vel = new THREE.Vector3();
+  let rumo = 0, rumoAlvo = 0; // direção do personagem (rad)
+  const teclas = {};
+  const joy = { ativo: false, dx: 0, dy: 0, id: null, cx: 0, cy: 0 };
+  const botoesVoo = { cima: false, baixo: false };
+  let casaPerto = null;
+
+  const mat = (cor, opts = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: cor, roughness: 0.85, metalness: 0.05 }, opts));
+
+  function textoSprite(texto, corFundo = '#6a4fd0', tamanho = 44) {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128;
+    const g = cv.getContext('2d');
+    g.fillStyle = corFundo;
+    g.beginPath(); g.roundRect ? g.roundRect(6, 14, 500, 100, 40) : g.rect(6, 14, 500, 100); g.fill();
+    g.fillStyle = '#fff'; g.font = `bold ${tamanho}px system-ui, Arial`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(texto, 256, 66);
+    const tex = new THREE.CanvasTexture(cv);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    sp.scale.set(10, 2.5, 1);
+    return sp;
+  }
+
+  function criarCena() {
+    const cont = document.getElementById('gl');
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(cont.clientWidth, cont.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    cont.appendChild(renderer.domElement);
+
+    scene = new THREE.Scene();
+    ceuCorNoite = new THREE.Color(0x0b1030);
+    ceuCorAlvorada = new THREE.Color(0xcf7a52);
+    scene.background = ceuCorNoite.clone();
+    scene.fog = new THREE.Fog(0x0b1030, 55, 150);
+
+    camera = new THREE.PerspectiveCamera(58, cont.clientWidth / cont.clientHeight, 0.1, 400);
+    camera.position.set(-40, 14, 26);
+
+    luzAmb = new THREE.HemisphereLight(0x8fb7ff, 0x1a1430, 0.55);
+    scene.add(luzAmb);
+    luzLua = new THREE.DirectionalLight(0xbdd7ff, 0.85);
+    luzLua.position.set(40, 60, -30);
+    luzLua.castShadow = !!(save && save.config.sombras);
+    luzLua.shadow.mapSize.set(1024, 1024);
+    luzLua.shadow.camera.left = -70; luzLua.shadow.camera.right = 70;
+    luzLua.shadow.camera.top = 70; luzLua.shadow.camera.bottom = -70;
+    scene.add(luzLua);
+    const luzQuente = new THREE.PointLight(0xffb45c, 0.7, 60);
+    luzQuente.position.set(0, 8, 0); scene.add(luzQuente);
+
+    // estrelas
+    {
+      const n = 420, pos = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        pos[i * 3] = (Math.random() - 0.5) * 320;
+        pos[i * 3 + 1] = 45 + Math.random() * 90;
+        pos[i * 3 + 2] = (Math.random() - 0.5) * 320;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.7, sizeAttenuation: true })));
+    }
+    // lua
+    const lua = new THREE.Mesh(new THREE.SphereGeometry(6, 24, 24),
+      new THREE.MeshBasicMaterial({ color: 0xf7e8a0 }));
+    lua.position.set(95, 62, -110); scene.add(lua);
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(8.4, 24, 24),
+      new THREE.MeshBasicMaterial({ color: 0xf7e8a0, transparent: true, opacity: 0.16 }));
+    halo.position.copy(lua.position); scene.add(halo);
+
+    // nuvens
+    const matNuvem = new THREE.MeshLambertMaterial({ color: 0xdfe8ff, transparent: true, opacity: 0.55 });
+    for (let i = 0; i < 9; i++) {
+      const grp = new THREE.Group();
+      const qtd = 3 + Math.floor(Math.random() * 3);
+      for (let j = 0; j < qtd; j++) {
+        const s = new THREE.Mesh(new THREE.SphereGeometry(2.4 + Math.random() * 2.2, 12, 12), matNuvem);
+        s.position.set(j * 3 - qtd * 1.4, Math.random() * 0.8, Math.random() * 1.6);
+        s.scale.y = 0.45; grp.add(s);
+      }
+      grp.position.set((Math.random() - 0.5) * 150, 26 + Math.random() * 12, (Math.random() - 0.5) * 130);
+      grp.userData.vel = 0.4 + Math.random() * 0.5;
+      nuvens.push(grp); scene.add(grp);
+    }
+
+    // chão e ruas
+    const chao = new THREE.Mesh(new THREE.PlaneGeometry(150, 110), mat(0x1d3320, { roughness: 1 }));
+    chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; scene.add(chao);
+    const ruaMat = mat(0x232733, { roughness: 1 });
+    const rua = new THREE.Mesh(new THREE.PlaneGeometry(150, 13), ruaMat);
+    rua.rotation.x = -Math.PI / 2; rua.position.y = 0.02; rua.receiveShadow = true; scene.add(rua);
+    const rua2 = new THREE.Mesh(new THREE.PlaneGeometry(11, 110), ruaMat);
+    rua2.rotation.x = -Math.PI / 2; rua2.position.y = 0.02; rua2.receiveShadow = true; scene.add(rua2);
+    // faixas da rua
+    const faixaMat = new THREE.MeshBasicMaterial({ color: 0xd8d8c8 });
+    for (let x = -70; x <= 70; x += 8) {
+      const f = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.5), faixaMat);
+      f.rotation.x = -Math.PI / 2; f.position.set(x, 0.04, 0); scene.add(f);
+    }
+    // calçadas
+    [-8.2, 8.2].forEach(z => {
+      const c = new THREE.Mesh(new THREE.BoxGeometry(150, 0.24, 2.4), mat(0x3c4152));
+      c.position.set(0, 0.12, z); c.receiveShadow = true; scene.add(c);
+    });
+
+    criarPostesEArvores();
+    criarAgencia();
+    criarCasas();
+    relogio = new THREE.Clock();
+    addEventListener('resize', () => {
+      const c2 = document.getElementById('gl');
+      camera.aspect = c2.clientWidth / c2.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(c2.clientWidth, c2.clientHeight);
+    });
+  }
+
+  function criarPostesEArvores() {
+    const troncoMat = mat(0x5a4230);
+    const folhaMat = mat(0x2c5d33);
+    const posteMat = mat(0x30364a);
+    for (let x = -64; x <= 64; x += 16) {
+      [-9.5, 9.5].forEach(z => {
+        if (Math.abs(x) < 8) return;
+        const p = new THREE.Group();
+        const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 5.6, 8), posteMat);
+        poste.position.y = 2.8; poste.castShadow = true; p.add(poste);
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 12),
+          new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffb45c, emissiveIntensity: 1.6 }));
+        lamp.position.y = 5.7; p.add(lamp);
+        p.position.set(x, 0, z); scene.add(p);
+      });
+    }
+    for (let i = 0; i < 26; i++) {
+      const lado = i % 2 ? 1 : -1;
+      const x = -66 + (i * 5.3) % 132;
+      const z = lado * (15 + (i * 7) % 20);
+      if (Math.abs(x) < 9 && Math.abs(z) < 14) continue;
+      const a = new THREE.Group();
+      const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 2.6, 8), troncoMat);
+      tronco.position.y = 1.3; tronco.castShadow = true; a.add(tronco);
+      const copa = new THREE.Mesh(new THREE.SphereGeometry(2.1 + (i % 3) * 0.4, 12, 12), folhaMat);
+      copa.position.y = 4.1; copa.castShadow = true; a.add(copa);
+      a.position.set(x, 0, z); scene.add(a);
+    }
+  }
+
+  function criarAgencia() {
+    const g = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.BoxGeometry(13, 8, 10), mat(0x5a48c8));
+    base.position.y = 4; base.castShadow = true; base.receiveShadow = true; g.add(base);
+    const telhado = new THREE.Mesh(new THREE.ConeGeometry(9.6, 3.6, 4), mat(0x3a2f8f));
+    telhado.position.y = 9.8; telhado.rotation.y = Math.PI / 4; telhado.castShadow = true; g.add(telhado);
+    const porta = new THREE.Mesh(new THREE.BoxGeometry(3, 4.6, 0.3),
+      new THREE.MeshStandardMaterial({ color: 0xffe27a, emissive: 0xffc94d, emissiveIntensity: 0.9 }));
+    porta.position.set(0, 2.3, 5.1); g.add(porta);
+    const placa = textoSprite('AGÊNCIA DOS SONHOS', '#3a2f8f', 40);
+    placa.position.set(0, 10.6, 6.4); placa.scale.set(13, 3.2, 1); g.add(placa);
+    // cúpula de cristal no topo
+    const cupula = new THREE.Mesh(new THREE.SphereGeometry(2.2, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.55, roughness: 0.15, metalness: 0.3 }));
+    cupula.position.y = 11.4; g.add(cupula);
+    g.position.set(-52, 0, -20);
+    scene.add(g);
+    agenciaPos = new THREE.Vector3(-52, 5, -13);
+  }
+
+  const CORES_CASAS = [0x7a5a48, 0x4a6b8a, 0x8a4a5e, 0x5e7a4a, 0x746a9a, 0x9a7a3c];
+  function criarCasas() {
+    casas3d = [];
+    const janelaMat = new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffb45c, emissiveIntensity: 1.1 });
+    for (let i = 0; i < 6; i++) {
+      const norte = i < 3;
+      const x = -30 + (i % 3) * 30;
+      const z = norte ? -24 : 24;
+      const g = new THREE.Group();
+      const altura = 5 + (i % 3);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(9, altura, 8), mat(CORES_CASAS[i]));
+      base.position.y = altura / 2; base.castShadow = true; base.receiveShadow = true; g.add(base);
+      const telhado = new THREE.Mesh(new THREE.ConeGeometry(7.4, 3.2, 4), mat(0x4a3040));
+      telhado.position.y = altura + 1.6; telhado.rotation.y = Math.PI / 4; telhado.castShadow = true; g.add(telhado);
+      const frente = norte ? 1 : -1;
+      // janelas iluminadas
+      [[-2.4, altura - 1.6], [2.4, altura - 1.6], [-2.4, 1.9], [2.4, 1.9]].forEach(([wx, wy]) => {
+        const j = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.7), janelaMat);
+        j.position.set(wx, wy, frente * 4.03);
+        if (!norte) j.rotation.y = Math.PI;
+        g.add(j);
+      });
+      const porta = new THREE.Mesh(new THREE.BoxGeometry(1.8, 3, 0.25), mat(0x2c2135));
+      porta.position.set(0, 1.5, frente * 4.05); g.add(porta);
+      // jardim + cercadinho
+      const jardim = new THREE.Mesh(new THREE.PlaneGeometry(10, 5), mat(0x2e5231, { roughness: 1 }));
+      jardim.rotation.x = -Math.PI / 2; jardim.position.set(0, 0.03, frente * 6.4); g.add(jardim);
+      // chaminé
+      const cham = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, 1.1), mat(0x6b5a52));
+      cham.position.set(2.6, altura + 2.2, 0); cham.castShadow = true; g.add(cham);
+      g.position.set(x, 0, z);
+      scene.add(g);
+      casas3d.push({
+        grupo: g, x, z, frente, altura,
+        janelaPos: new THREE.Vector3(x, altura - 1.2, z + frente * 4.6),
+        pedido: null, entregue: false, marcador: null,
+      });
+    }
+  }
+
+  // ================= PERSONAGEM =================
+  function criarJogador() {
+    const g = new THREE.Group();
+    const modelo = new THREE.Group(); modelo.rotation.y = -Math.PI / 2; modelo.add(modelo);
+    const corpo = new THREE.Mesh(new THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.55, 0.8, 4, 12) : new THREE.SphereGeometry(0.75, 14, 14),
+      mat(0x2f6fd0));
+    corpo.position.y = 0; corpo.castShadow = true; modelo.add(corpo);
+    const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.52, 16, 16), mat(0xffd9a0));
+    cabeca.position.y = 1.05; cabeca.castShadow = true; modelo.add(cabeca);
+    // gorro de dormir
+    const gorro = new THREE.Mesh(new THREE.ConeGeometry(0.52, 1.1, 14), mat(0x24306e));
+    gorro.position.set(0.12, 1.62, 0); gorro.rotation.z = -0.35; modelo.add(gorro);
+    const pompom = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10), mat(0xffffff));
+    pompom.position.set(0.5, 2.05, 0); modelo.add(pompom);
+    // cachecol
+    const cachecol = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.14, 8, 16), mat(0xff5a78));
+    cachecol.rotation.x = Math.PI / 2; cachecol.position.y = 0.62; modelo.add(cachecol);
+    // mochila
+    const moch = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.85, 0.85), mat(0xff9a3c));
+    moch.position.set(-0.62, 0.1, 0); moch.castShadow = true; modelo.add(moch);
+    const brilho = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10),
+      new THREE.MeshStandardMaterial({ color: 0xffe27a, emissive: 0xffd34a, emissiveIntensity: 1.8 }));
+    brilho.position.set(-0.95, 0.55, 0); modelo.add(brilho);
+    // asas que batem
+    asas = [];
+    [-1, 1].forEach(lado => {
+      const piv = new THREE.Group(); piv.position.set(0, 0.55, lado * 0.4);
+      const asa = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 1.7),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, emissive: 0xbfd9ff, emissiveIntensity: 0.35 }));
+      asa.position.z = lado * 0.85; piv.add(asa);
+      modelo.add(piv); asas.push({ piv, lado });
+    });
+    // lanterninha na mão (luz do jogador)
+    const luz = new THREE.PointLight(0xffe2a8, 0.9, 13);
+    luz.position.set(0.6, 0.4, 0); modelo.add(luz);
+    scene.add(g);
+    return g;
+  }
+
+  // ================= COMEDORES =================
+  function criarComedor() {
+    const g = new THREE.Group();
+    const corpoMat = new THREE.MeshStandardMaterial({ color: 0x2a2438, roughness: 0.6, emissive: 0x120a24, emissiveIntensity: 0.7 });
+    const corpo = new THREE.Mesh(new THREE.SphereGeometry(1.05, 16, 16), corpoMat);
+    corpo.castShadow = true; g.add(corpo);
+    // chifres
+    [-0.55, 0.55].forEach(z => {
+      const ch = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.9, 8), mat(0x8a7fd0));
+      ch.position.set(0, 1.05, z); ch.rotation.x = z > 0 ? 0.3 : -0.3; g.add(ch);
+    });
+    // olhos vermelhos brilhantes
+    [-0.38, 0.38].forEach(z => {
+      const olho = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10),
+        new THREE.MeshStandardMaterial({ color: 0xff2233, emissive: 0xff2233, emissiveIntensity: 2.4 }));
+      olho.position.set(0.92, 0.25, z); g.add(olho);
+    });
+    // boca com dentes
+    const boca = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.28, 0.7), mat(0x0a0616));
+    boca.position.set(1.0, -0.35, 0); g.add(boca);
+    [-0.2, 0, 0.2].forEach(z => {
+      const dente = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 6), mat(0xffffff));
+      dente.position.set(1.12, -0.22, z); dente.rotation.z = Math.PI; g.add(dente);
+    });
+    // asinhas sombrias
+    const asasC = [];
+    [-1, 1].forEach(lado => {
+      const piv = new THREE.Group(); piv.position.set(-0.2, 0.6, lado * 0.7);
+      const asa = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.9),
+        new THREE.MeshStandardMaterial({ color: 0x1c1830, side: THREE.DoubleSide, transparent: true, opacity: 0.92 }));
+      asa.position.z = lado * 0.7; piv.add(asa); g.add(piv); asasC.push({ piv, lado });
+    });
+    // cauda
+    const cauda = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1.4, 8), corpoMat);
+    cauda.position.set(-1.4, -0.2, 0); cauda.rotation.z = Math.PI / 2.3; g.add(cauda);
+    scene.add(g);
+    return {
+      grupo: g, asasC, corpoMat, velPatrulha: 5.5,
+      alvo: new THREE.Vector3((Math.random() - 0.5) * 80, 7 + Math.random() * 5, (Math.random() - 0.5) * 50),
+      perseguindo: false, rugiuEm: 0, fase: Math.random() * 6,
+    };
+  }
+
+  // ================= PARTÍCULAS E EFEITOS =================
+  function explosaoMagica(pos, cor, qtd = 26, velBase = 5) {
+    const geo = new THREE.BufferGeometry();
+    const p = new Float32Array(qtd * 3), v = [];
+    for (let i = 0; i < qtd; i++) {
+      p[i * 3] = pos.x; p[i * 3 + 1] = pos.y; p[i * 3 + 2] = pos.z;
+      const a = Math.random() * Math.PI * 2, e = (Math.random() - 0.5) * 2, s = velBase * (0.4 + Math.random());
+      v.push(new THREE.Vector3(Math.cos(a) * s, e * s * 0.7 + 2, Math.sin(a) * s));
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    const m = new THREE.PointsMaterial({ color: cor, size: 0.55, transparent: true, opacity: 1 });
+    const pts = new THREE.Points(geo, m);
+    scene.add(pts);
+    particulas.push({ pts, v, vida: 1 });
+  }
+  function atualizarParticulas(dt) {
+    for (let i = particulas.length - 1; i >= 0; i--) {
+      const P = particulas[i]; P.vida -= dt * 1.1;
+      const arr = P.pts.geometry.attributes.position.array;
+      for (let j = 0; j < P.v.length; j++) {
+        P.v[j].y -= 3.5 * dt;
+        arr[j * 3] += P.v[j].x * dt; arr[j * 3 + 1] += P.v[j].y * dt; arr[j * 3 + 2] += P.v[j].z * dt;
+      }
+      P.pts.geometry.attributes.position.needsUpdate = true;
+      P.pts.material.opacity = Math.max(0, P.vida);
+      if (P.vida <= 0) { scene.remove(P.pts); P.pts.geometry.dispose(); P.pts.material.dispose(); particulas.splice(i, 1); }
+    }
+    for (let i = voosMagicos.length - 1; i >= 0; i--) {
+      const V = voosMagicos[i]; V.t += dt * 1.6;
+      if (V.t >= 1) {
+        explosaoMagica(V.para, V.cor, 34, 6);
+        scene.remove(V.mesh); voosMagicos.splice(i, 1);
+        continue;
+      }
+      V.mesh.position.lerpVectors(V.de, V.para, V.t);
+      V.mesh.position.y += Math.sin(V.t * Math.PI) * 2.2;
+    }
+  }
+  function vooMagico(de, para, cor) {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 12),
+      new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: 2 }));
+    mesh.position.copy(de); scene.add(mesh);
+    voosMagicos.push({ mesh, de: de.clone(), para: para.clone(), cor, t: 0 });
+  }
+
+  // ================= MARCADORES DE PEDIDO =================
+  function criarMarcador(casa) {
+    const sonho = casa.pedido;
+    const g = new THREE.Group();
+    const orbe = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 16),
+      new THREE.MeshStandardMaterial({ color: sonho.cor, emissive: sonho.cor, emissiveIntensity: 1.5, transparent: true, opacity: 0.95 }));
+    g.add(orbe);
+    const anel = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.09, 8, 24),
+      new THREE.MeshStandardMaterial({ color: sonho.cor, emissive: sonho.cor, emissiveIntensity: 1 }));
+    anel.rotation.x = Math.PI / 2.4; g.add(anel);
+    const placa = textoSprite(sonho.nome.toUpperCase(), '#10162e', 52);
+    placa.position.y = 1.7; placa.scale.set(6.4, 1.6, 1); g.add(placa);
+    const luz = new THREE.PointLight(sonho.cor, 0.8, 11); g.add(luz);
+    g.position.set(casa.x, casa.altura + 4.6, casa.z);
+    g.userData = { orbe, anel, baseY: casa.altura + 4.6 };
+    scene.add(g);
+    return g;
+  }
+
+  // ================= TELAS / HUD =================
+  const $ = id => document.getElementById(id);
+  function mostrar(id) {
+    ['tela-inicial', 'tela-config', 'tela-fim-noite', 'tela-fim-jogo', 'tela-loja'].forEach(t =>
+      $(t).style.display = t === id ? 'flex' : 'none');
+  }
+  function msg(texto, ms = 2400) {
+    const el = $('msg'); el.textContent = texto; el.style.opacity = '1';
+    clearTimeout(msg._t); msg._t = setTimeout(() => el.style.opacity = '0', ms);
+  }
+  function atualizarHUD() {
+    $('hud-noite').textContent = 'Noite ' + noiteAtual;
+    $('hud-moedas').textContent = save.moedas + ' ⭐';
+    $('hud-entregas').textContent = `🎁 ${entregasFeitas}/${cfg.entregas}`;
+    $('hud-mochila').textContent = 'Mochila: ' + (mochila.length
+      ? mochila.map(id => SONHOS.find(s => s.id === id).nome).join(' · ')
+      : 'vazia — vá à AGÊNCIA');
+    $('btn-po').style.display = usosPo > 0 ? 'flex' : 'none';
+    $('btn-po').textContent = `PÓ (${usosPo})`;
+  }
+
+  // ================= NOITE =================
+  function novaNoite(n) {
+    noiteAtual = n; cfg = NOITES[n - 1];
+    save.noite = n; Save.save(save);
+    tempoRestante = cfg.tempo; moedasNoite = 0; entregasFeitas = 0;
+    usosPo = LOJA.po.valor(save.niveis.po);
+    congeladoAte = 0; invulneravelAte = 0; animEntregaAte = 0;
+    inicioNoite = performance.now();
+    mochila = [];
+    vel.set(0, 0, 0);
+
+    // pedidos embaralhados nas casas
+    const tipos = [...SONHOS].sort(() => Math.random() - 0.5);
+    casas3d.forEach((c, i) => {
+      if (c.marcador) { scene.remove(c.marcador); c.marcador = null; }
+      c.pedido = i < cfg.entregas ? tipos[i] : null;
+      c.entregue = false;
+      if (c.pedido) c.marcador = criarMarcador(c);
+    });
+    pedidosRestantes = cfg.entregas;
+
+    // comedores
+    comedores3d.forEach(c => scene.remove(c.grupo));
+    comedores3d = [];
+    for (let i = 0; i < cfg.comedores; i++) {
+      const c = criarComedor();
+      c.grupo.position.set(20 + i * 22, 8 + i * 2, i % 2 ? 14 : -14);
+      c.velPatrulha = cfg.velComedor; // reutiliza o campo como velocidade base
+      comedores3d.push(c);
+    }
+
+    player.position.set(agenciaPos.x + 4, 6, agenciaPos.z + 4);
+    rumo = rumoAlvo = Math.PI / 2;
+    camera.position.set(player.position.x - 10, player.position.y + 6, player.position.z + 12);
+
+    $('hud').style.display = 'flex';
+    $('controles').style.display = 'block';
+    mostrar(null);
+    atualizarHUD();
+    Audio3.iniciar(save.config);
+    msg(n === 1
+      ? 'Noite 1: pouse na AGÊNCIA para carregar a mochila e entregue os sonhos!'
+      : `Noite ${n}: ${cfg.entregas} entregas. Os Comedores estão no céu... fuja ou use o PÓ!`, 3800);
+    jogando = true;
+  }
+
+  function tentarRecarregar() {
+    if (player.position.distanceTo(agenciaPos) > 7.5) return;
+    const cap = LOJA.mochila.valor(save.niveis.mochila);
+    const faltam = casas3d.filter(c => c.pedido && !c.entregue).map(c => c.pedido.id);
+    let mudou = false;
+    for (const id of faltam) {
+      if (mochila.length >= cap) break;
+      if (!mochila.includes(id)) { mochila.push(id); mudou = true; }
+    }
+    if (mudou) {
+      explosaoMagica(player.position.clone().add(new THREE.Vector3(0, 1, 0)), 0xffe27a, 14, 3);
+      msg('Mochila carregada na Agência!');
+      atualizarHUD();
+    }
+  }
+
+  function tentarEntregar() {
+    if (!jogando || !casaPerto) return;
+    const c = casaPerto;
+    const idx = mochila.indexOf(c.pedido.id);
+    if (idx === -1) {
+      msg(`Você não tem o sonho "${c.pedido.nome}" na mochila. Volte à Agência!`);
+      return;
+    }
+    mochila.splice(idx, 1);
+    c.entregue = true; entregasFeitas++; pedidosRestantes--;
+    if (c.marcador) { scene.remove(c.marcador); c.marcador = null; }
+    animEntregaAte = performance.now() + 850; // animação especial de entrega
+    vooMagico(player.position.clone(), c.janelaPos.clone(), c.pedido.cor);
+    Audio3.entrega();
+    const decorrido = (performance.now() - inicioNoite) / 1000;
+    const ganho = 10 + (decorrido < cfg.tempo * 0.5 ? 5 : 0);
+    moedasNoite += ganho; save.moedas += ganho;
+    msg(`Entrega certa! +${ganho} ⭐`);
+    atualizarHUD();
+    if (pedidosRestantes <= 0) fimDaNoite(true);
+  }
+
+  function usarPo() {
+    if (!jogando || usosPo <= 0) return;
+    usosPo--;
+    congeladoAte = performance.now() + 3000;
+    comedores3d.forEach(c => explosaoMagica(c.grupo.position.clone(), 0xa8d8ff, 16, 3.5));
+    msg('Pó do Sono! Comedores congelados por 3s');
+    atualizarHUD();
+  }
+
+  function fimDaNoite(venceu) {
+    if (!jogando) return;
+    jogando = false;
+    Audio3.vento(0);
+    $('controles').style.display = 'none';
+    $('dica-entregar').style.display = 'none';
+    if (venceu) {
+      save.moedas += 20; moedasNoite += 20;
+      const frac = tempoRestante / cfg.tempo;
+      const est = frac > 0.4 ? 3 : frac > 0.2 ? 2 : 1;
+      save.estrelasTotal += est;
+      save.noite = noiteAtual + 1;
+      Save.save(save);
+      Audio3.vitoria();
+      $('fim-titulo').textContent = `Noite ${noiteAtual} completa!`;
+      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}`;
+      $('btn-fim-acao').textContent = noiteAtual >= 3 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
+    } else {
+      Save.save(save);
+      Audio3.derrota();
+      $('fim-titulo').textContent = 'O sol nasceu...';
+      $('fim-detalhe').textContent = `Faltaram ${pedidosRestantes} entregas. Você manteve as ${moedasNoite} ⭐ das entregas feitas. Tente de novo!`;
+      $('btn-fim-acao').textContent = 'TENTAR DE NOVO';
+    }
+    mostrar('tela-fim-noite');
+  }
+
+  function acaoFimNoite() {
+    if (save.noite > 3) {
+      $('fim-jogo-detalhe').textContent = `Você completou as 3 noites! Total: ${save.estrelasTotal} ★ e ${save.moedas} ⭐ no bolso.`;
+      $('hud').style.display = 'none';
+      mostrar('tela-fim-jogo');
+    } else if (pedidosRestantes > 0 && tempoRestante <= 0) {
+      novaNoite(noiteAtual);
+    } else {
+      mostrar('tela-loja');
+      Loja.abrir(save, () => novaNoite(save.noite));
+    }
+  }
+
+  // ================= IA DOS COMEDORES =================
+  function atualizarComedores(dt, agora) {
+    const congelado = agora < congeladoAte;
+    for (const c of comedores3d) {
+      const pos = c.grupo.position;
+      c.fase += dt * 6;
+      c.asasC.forEach(a => a.piv.rotation.x = Math.sin(c.fase) * 0.7 * a.lado);
+      c.corpoMat.emissive.setHex(congelado ? 0x2a6db0 : 0x120a24);
+      if (congelado) continue;
+      const distJogador = pos.distanceTo(player.position);
+      const perseguindo = distJogador < 20;
+      if (perseguindo && !c.perseguindo && agora - c.rugiuEm > 5000) { Audio3.rugido(); c.rugiuEm = agora; }
+      c.perseguindo = perseguindo;
+      let destino, velocidade;
+      if (perseguindo) { destino = player.position; velocidade = 10.6; }
+      else {
+        destino = c.alvo; velocidade = 5.5;
+        if (pos.distanceTo(c.alvo) < 3) {
+          c.alvo.set((Math.random() - 0.5) * 90, 6 + Math.random() * 7, (Math.random() - 0.5) * 56);
+        }
+      }
+      const dir = destino.clone().sub(pos); dir.y *= 0.7;
+      const dist = dir.length();
+      if (dist > 0.01) {
+        dir.normalize();
+        pos.addScaledVector(dir, Math.min(dist, velocidade * dt));
+        const alvoRumo = Math.atan2(dir.x, dir.z) - Math.PI / 2;
+        c.grupo.rotation.y += ((alvoRumo - c.grupo.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * Math.min(1, dt * 4);
+      }
+      pos.y += Math.sin(c.fase * 0.7) * dt * 1.2;
+      // roubo
+      if (agora > invulneravelAte && distJogador < 2.6) {
+        invulneravelAte = agora + 2500;
+        explosaoMagica(pos.clone(), 0x8a2be2, 20, 4);
+        if (mochila.length) {
+          const roubado = mochila.pop();
+          Audio3.roubo();
+          msg(`Um Comedor roubou o sonho "${SONHOS.find(s => s.id === roubado).nome}"! Volte à Agência.`, 2800);
+        } else {
+          msg('Um Comedor te alcançou, mas a mochila estava vazia!', 2400);
+        }
+        // empurrão para dar chance de fuga
+        const fuga = player.position.clone().sub(pos).normalize().multiplyScalar(6);
+        player.position.add(fuga);
+        atualizarHUD();
+      }
+    }
+  }
+
+  // ================= LOOP PRINCIPAL =================
+  const camAlvo = new THREE.Vector3();
+  function loop() {
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.05, relogio.getDelta());
+    const agora = performance.now();
+    const t = agora / 1000;
+
+    // nuvens sempre se movem (menu também vive)
+    for (const n of nuvens) { n.position.x += n.userData.vel * dt; if (n.position.x > 95) n.position.x = -95; }
+    // marcadores pulsando
+    for (const c of casas3d) {
+      if (c.marcador) {
+        c.marcador.position.y = c.marcador.userData.baseY + Math.sin(t * 2 + c.x) * 0.45;
+        c.marcador.userData.anel.rotation.z += dt * 1.4;
+        const s = 1 + Math.sin(t * 3 + c.x) * 0.1;
+        c.marcador.userData.orbe.scale.set(s, s, s);
+      }
+    }
+    atualizarParticulas(dt);
+
+    if (player) {
+      // batida das asas e flutuação
+      const flap = jogando ? 14 : 6;
+      asas.forEach(a => a.piv.rotation.x = Math.sin(t * flap) * 0.85 * a.lado);
+      player.position.y += 0; // voo livre controla o Y
+    }
+
+    if (jogando && player) {
+      tempoRestante -= dt;
+      if (tempoRestante <= 0) { tempoRestante = 0; fimDaNoite(false); }
+
+      // --- entrada ---
+      let ix = (teclas.ArrowRight || teclas.KeyD ? 1 : 0) - (teclas.ArrowLeft || teclas.KeyA ? 1 : 0) + joy.dx;
+      let iz = (teclas.ArrowDown || teclas.KeyS ? 1 : 0) - (teclas.ArrowUp || teclas.KeyW ? 1 : 0) + joy.dy;
+      // joystick: cima = para longe da câmera (frente), baixo = para perto
+      const frente = new THREE.Vector3(Math.sin(rumo), 0, Math.cos(rumo));
+      const direita = new THREE.Vector3(frente.z, 0, -frente.x);
+      const desejo = new THREE.Vector3()
+        .addScaledVector(direita, ix)
+        .addScaledVector(frente, -iz);
+      if (desejo.length() > 1) desejo.normalize();
+      let iy = (teclas.KeyR || botoesVoo.cima ? 1 : 0) - (teclas.KeyF || botoesVoo.baixo ? 1 : 0);
+
+      const velMax = 13.5 * LOJA.asa.valor(save.niveis.asa);
+      const aceleracao = 30;
+      vel.x += desejo.x * aceleracao * dt;
+      vel.z += desejo.z * aceleracao * dt;
+      vel.y += iy * aceleracao * 0.8 * dt;
+      // arrasto (sensação de peso)
+      const arrasto = Math.exp(-dt * 2.4);
+      vel.multiplyScalar(arrasto);
+      const rapidez = vel.length();
+      if (rapidez > velMax) vel.multiplyScalar(velMax / rapidez);
+      player.position.addScaledVector(vel, dt);
+      player.position.x = Math.max(-LIM.x, Math.min(LIM.x, player.position.x));
+      player.position.z = Math.max(-LIM.z, Math.min(LIM.z, player.position.z));
+      player.position.y = Math.max(LIM.yMin, Math.min(LIM.yMax, player.position.y));
+      player.position.y += Math.sin(t * 2.2) * dt * 0.35; // flutuação idle
+      Audio3.vento(rapidez);
+
+      // --- rumo e inclinação ---
+      if (desejo.length() > 0.15) rumoAlvo = Math.atan2(desejo.x, desejo.z);
+      let dif = (rumoAlvo - rumo + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+      rumo += dif * Math.min(1, dt * 5);
+      player.rotation.y = rumo;
+      const entregando = agora < animEntregaAte;
+      if (entregando) player.rotation.y += dt * 10; // giro especial da entrega
+      player.rotation.z = THREE.MathUtils.lerp(player.rotation.z, -dif * 1.4, dt * 6);
+      player.rotation.x = THREE.MathUtils.lerp(player.rotation.x, THREE.MathUtils.clamp(vel.length() * 0.012, 0, 0.25), dt * 4);
+
+      // --- câmera suave atrás do personagem ---
+      const tras = new THREE.Vector3(-Math.sin(rumo), 0, -Math.cos(rumo));
+      camAlvo.copy(player.position).addScaledVector(tras, 11.5).add(new THREE.Vector3(0, 5.5, 0));
+      camera.position.lerp(camAlvo, 1 - Math.exp(-dt * 3.2));
+      const olhar = player.position.clone().addScaledVector(tras, -5); // tras é negativo da frente: olhar = jogador + frente*5
+      camera.lookAt(olhar.x, player.position.y + 1, olhar.z);
+
+      // --- agência e entregas ---
+      tentarRecarregar();
+      casaPerto = null;
+      let menor = 7;
+      for (const c of casas3d) {
+        if (!c.pedido || c.entregue) continue;
+        const d = player.position.distanceTo(c.janelaPos);
+        if (d < menor) { menor = d; casaPerto = c; }
+      }
+      $('dica-entregar').style.display = casaPerto ? 'block' : 'none';
+      $('btn-entregar').style.background = casaPerto
+        ? 'linear-gradient(180deg,#ffe27a,#ffb02e)' : 'linear-gradient(180deg,#5effa2,#28c76f)';
+
+      atualizarComedores(dt, agora);
+
+      // --- céu clareando ---
+      const frac = tempoRestante / cfg.tempo;
+      scene.background.copy(ceuCorNoite).lerp(ceuCorAlvorada, Math.pow(1 - frac, 2) * 0.85);
+      scene.fog.color.copy(scene.background);
+      luzAmb.intensity = 0.55 + (1 - frac) * 0.45;
+      $('tempo-fill').style.width = (frac * 100) + '%';
+      const seg = Math.max(0, Math.ceil(tempoRestante));
+      $('hud-tempo').textContent = `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`;
+    }
+    renderer.render(scene, camera);
+  }
+
+  // ================= CONTROLES =================
+  function ligarControles() {
+    addEventListener('keydown', e => {
+      teclas[e.code] = true;
+      if (e.code === 'Space') { e.preventDefault(); tentarEntregar(); }
+      if (e.code === 'KeyX') usarPo();
+    });
+    addEventListener('keyup', e => teclas[e.code] = false);
+
+    const base = $('joy-base'), knob = $('joy-knob');
+    const setKnob = (dx, dy) => knob.style.transform = `translate(calc(-50% + ${dx * 32}px), calc(-50% + ${dy * 32}px))`;
+    base.addEventListener('touchstart', e => {
+      const t = e.changedTouches[0]; joy.ativo = true; joy.id = t.identifier;
+      const r = base.getBoundingClientRect(); joy.cx = r.left + r.width / 2; joy.cy = r.top + r.height / 2;
+    }, { passive: true });
+    base.addEventListener('mousedown', e => { joy.ativo = true; joy.id = 'mouse'; const r = base.getBoundingClientRect(); joy.cx = r.left + r.width / 2; joy.cy = r.top + r.height / 2; });
+    addEventListener('touchmove', e => {
+      if (!joy.ativo) return;
+      const t = [...e.changedTouches].find(x => x.identifier === joy.id); if (!t) return;
+      let dx = (t.clientX - joy.cx) / 44, dy = (t.clientY - joy.cy) / 44;
+      const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
+      joy.dx = dx; joy.dy = dy; setKnob(dx, dy);
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+    addEventListener('mousemove', e => {
+      if (!joy.ativo || joy.id !== 'mouse') return;
+      let dx = (e.clientX - joy.cx) / 44, dy = (e.clientY - joy.cy) / 44;
+      const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
+      joy.dx = dx; joy.dy = dy; setKnob(dx, dy);
+    });
+    const fimJoy = () => { joy.ativo = false; joy.dx = 0; joy.dy = 0; setKnob(0, 0); };
+    addEventListener('touchend', fimJoy); addEventListener('mouseup', fimJoy);
+
+    const segurar = (id, chave) => {
+      const el = $(id);
+      const on = e => { botoesVoo[chave] = true; e.preventDefault(); };
+      const off = () => botoesVoo[chave] = false;
+      el.addEventListener('touchstart', on, { passive: false });
+      el.addEventListener('mousedown', on);
+      el.addEventListener('touchend', off); el.addEventListener('mouseup', off); el.addEventListener('mouseleave', off);
+    };
+    segurar('btn-cima', 'cima'); segurar('btn-baixo', 'baixo');
+    $('btn-entregar').addEventListener('click', tentarEntregar);
+    $('btn-po').addEventListener('click', usarPo);
+  }
+
+  // ================= CONFIGURAÇÕES =================
+  function ligarConfig() {
+    const atualiza = () => {
+      $('cfg-musica').textContent = save.config.musica ? 'LIGADA' : 'DESLIGADA';
+      $('cfg-sons').textContent = save.config.sons ? 'LIGADOS' : 'DESLIGADOS';
+      $('cfg-sombras').textContent = save.config.sombras ? 'LIGADAS' : 'DESLIGADAS';
+    };
+    $('btn-config').addEventListener('click', () => { atualiza(); mostrar('tela-config'); });
+    $('btn-config-voltar').addEventListener('click', () => mostrar('tela-inicial'));
+    $('cfg-musica').addEventListener('click', () => { save.config.musica = !save.config.musica; Save.save(save); Audio3.setConfig(save.config); atualiza(); });
+    $('cfg-sons').addEventListener('click', () => { save.config.sons = !save.config.sons; Save.save(save); Audio3.setConfig(save.config); atualiza(); });
+    $('cfg-sombras').addEventListener('click', () => { save.config.sombras = !save.config.sombras; Save.save(save); if (luzLua) luzLua.castShadow = save.config.sombras; atualiza(); });
+    return atualiza;
+  }
+
+  // ================= BOOT =================
+  document.addEventListener('DOMContentLoaded', () => {
+    save = Save.load();
+    criarCena();
+    player = criarJogador();
+    player.position.set(agenciaPos.x + 6, 6, agenciaPos.z + 8);
+    rumo = rumoAlvo = Math.PI / 2;
+    ligarControles();
+    ligarConfig();
+    const comecar = n => { Audio3.iniciar(save.config); novaNoite(n); };
+    $('btn-jogar').addEventListener('click', () => comecar(1));
+    $('btn-continuar').addEventListener('click', () => comecar(Math.min(save.noite, 3)));
+    $('btn-apagar').addEventListener('click', () => { save = Save.apagar(); atualizarMenu(); msg('Save apagado. Começando do zero!'); });
+    $('btn-fim-acao').addEventListener('click', acaoFimNoite);
+    $('btn-de-novo').addEventListener('click', () => { save.noite = 1; Save.save(save); comecar(1); });
+    function atualizarMenu() {
+      const tem = save.noite > 1 || save.moedas > 0 || save.estrelasTotal > 0;
+      $('btn-continuar').style.display = (tem && save.noite <= 3) ? 'block' : 'none';
+      $('menu-status').textContent = save.noite > 3
+        ? 'Você já completou o jogo! Pode jogar de novo.'
+        : tem ? `Progresso: Noite ${save.noite} · ${save.moedas} ⭐ · ${save.estrelasTotal} ★`
+        : 'Novo jogo — 3 noites te esperam';
+    }
+    atualizarMenu();
+    loop();
+  });
+})();

@@ -1,0 +1,53 @@
+// save.js — save no aparelho (localStorage) ou no estado do widget (quando embutido no chat)
+const Save = (() => {
+  const KEY = 'entregadorSonhosSaveV2';
+  const padrao = () => ({
+    moedas: 0,
+    niveis: { mochila: 1, asa: 1, po: 1 },
+    noite: 1,          // próxima noite a jogar (1..3); 4 = jogo completo
+    estrelasTotal: 0,
+    config: { musica: true, sons: true, sombras: true },
+  });
+
+  function mesclar(base, salvo) {
+    const out = Object.assign(base, salvo || {});
+    out.niveis = Object.assign({ mochila: 1, asa: 1, po: 1 }, (salvo && salvo.niveis) || {});
+    out.config = Object.assign({ musica: true, sons: true, sombras: true }, (salvo && salvo.config) || {});
+    return out;
+  }
+
+  function load() {
+    try {
+      if (window.hatchWidget && window.hatchWidget.getState) {
+        const s = window.hatchWidget.getState({ saveSonhos: null });
+        if (s && s.saveSonhos) return mesclar(padrao(), s.saveSonhos);
+        return padrao();
+      }
+    } catch (e) { /* segue para localStorage */ }
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) return mesclar(padrao(), JSON.parse(raw));
+    } catch (e) { /* sem save */ }
+    return padrao();
+  }
+
+  function save(estado) {
+    try {
+      if (window.hatchWidget && window.hatchWidget.setState) {
+        const atual = window.hatchWidget.getState({});
+        window.hatchWidget.setState(Object.assign({}, atual, { saveSonhos: estado }));
+        return;
+      }
+    } catch (e) { /* segue para localStorage */ }
+    try { localStorage.setItem(KEY, JSON.stringify(estado)); } catch (e) { /* ignora */ }
+  }
+
+  function apagar() {
+    const p = padrao();
+    save(p);
+    try { localStorage.removeItem(KEY); } catch (e) { /* ignora */ }
+    return p;
+  }
+
+  return { load, save, apagar, padrao };
+})();

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Entregador de Sonhos 3D</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="wrap">
+  <div id="gl"></div>
+
+  <div id="hud" style="display:none">
+    <div class="hud-linha">
+      <span id="hud-noite">Noite 1</span>
+      <span id="hud-tempo">2:00</span>
+      <span id="hud-moedas">0 ⭐</span>
+      <span id="hud-entregas">🎁 0/3</span>
+    </div>
+    <div id="tempo-bar"><div id="tempo-fill"></div></div>
+    <div id="hud-mochila">Mochila: vazia — vá à AGÊNCIA</div>
+  </div>
+  <div id="msg"></div>
+  <div id="dica-entregar" style="display:none">ENTREGAR</div>
+
+  <div id="controles" style="display:none">
+    <div id="joy-base"><div id="joy-knob"></div></div>
+    <div id="botoes-acao">
+      <button id="btn-cima" class="btn-voo">▲</button>
+      <button id="btn-po" style="display:none">PÓ (0)</button>
+      <button id="btn-entregar">ENTREGAR</button>
+      <button id="btn-baixo" class="btn-voo">▼</button>
+    </div>
+  </div>
+
+  <div id="tela-inicial" class="tela">
+    <h1>🌙 Entregador de Sonhos <span class="tresd">3D</span></h1>
+    <p class="sub">Voe pelo bairro 3D, carregue sonhos na <b>Agência</b> e entregue o sonho certo em cada casa antes do amanhecer. Fuja dos <b>Comedores de Pesadelos</b>!</p>
+    <p class="sub menor">📱 Celular: joystick voa · ▲▼ sobe/desce · ENTREGAR entrega<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó</p>
+    <button id="btn-jogar" class="btn-grande">▶ JOGAR</button>
+    <button id="btn-continuar" class="btn-grande secundario" style="display:none">CONTINUAR</button>
+    <button id="btn-config" class="btn-grande secundario">⚙ CONFIGURAÇÕES</button>
+    <div id="menu-status" class="sub menor"></div>
+    <button id="btn-apagar" class="btn-link">apagar save</button>
+  </div>
+
+  <div id="tela-config" class="tela" style="display:none">
+    <h1>⚙ Configurações</h1>
+    <div class="cfg-linha"><span>Música</span><button id="cfg-musica" class="btn-cfg">LIGADA</button></div>
+    <div class="cfg-linha"><span>Sons</span><button id="cfg-sons" class="btn-cfg">LIGADOS</button></div>
+    <div class="cfg-linha"><span>Sombras (qualidade)</span><button id="cfg-sombras" class="btn-cfg">LIGADAS</button></div>
+    <button id="btn-config-voltar" class="btn-grande">VOLTAR</button>
+  </div>
+
+  <div id="tela-fim-noite" class="tela" style="display:none">
+    <h1 id="fim-titulo">Noite completa!</h1>
+    <p class="sub" id="fim-detalhe"></p>
+    <button id="btn-fim-acao" class="btn-grande">IR PARA A LOJA</button>
+  </div>
+
+  <div id="tela-fim-jogo" class="tela" style="display:none">
+    <h1>☀️ A cidade acordou feliz!</h1>
+    <p class="sub" id="fim-jogo-detalhe"></p>
+    <button id="btn-de-novo" class="btn-grande">JOGAR DE NOVO</button>
+  </div>
+
+  <div id="tela-loja" class="tela" style="display:none">
+    <h1>🛒 Loja da Agência</h1>
+    <p class="sub">Você tem <b id="loja-moedas">0</b> ⭐ · <span id="loja-noite"></span></p>
+    <div id="loja-itens"></div>
+    <button id="btn-loja-continuar" class="btn-grande">COMEÇAR A NOITE</button>
+  </div>
+
+  <div id="tela-erro" class="tela" style="display:none">
+    <h1>⚠ Não consegui carregar o 3D</h1>
+    <p class="sub">O jogo precisa de internet na primeira vez para baixar o motor 3D (Three.js). Conecte e recarregue a página.</p>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/sonhos.js"></script>
+<script src="js/save.js"></script>
+<script src="js/loja.js"></script>
+<script src="js/jogo.js"></script>
+</body>
+</html>
