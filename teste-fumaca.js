@@ -299,5 +299,50 @@ if (teste) {
   ok(elementos['tela-inicial'].style.display === 'flex', `voltar leva ao menu (display=${elementos['tela-inicial'].style.display})`);
 }
 
+// ---------- Modo foto: esconde a interface e congela o jogo ----------
+if (teste) {
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const f0 = teste.estadoFoto();
+  ok(!!f0 && !f0.ativo, `modo foto desligado no início (ativo=${f0 && f0.ativo})`);
+  ok(!!f0 && f0.hud === 'flex' && f0.controles === 'block',
+    `interface visível antes do modo foto (hud=${f0 && f0.hud}, controles=${f0 && f0.controles})`);
+  // botão 📷 no HUD entra no modo foto
+  elementos['btn-foto'].click();
+  rodarFrames(2);
+  const f1 = teste.estadoFoto();
+  ok(!!f1 && f1.ativo, `botão 📷 entra no modo foto (ativo=${f1 && f1.ativo})`);
+  ok(!!f1 && f1.hud === 'none' && f1.controles === 'none' && f1.msg === 'none',
+    `interface some no modo foto (hud=${f1 && f1.hud}, controles=${f1 && f1.controles}, msg=${f1 && f1.msg})`);
+  ok(!!f1 && f1.dicaFoto === 'block', `dica de saída aparece (dicaFoto=${f1 && f1.dicaFoto})`);
+  ok(!!f1 && f1.pausado, `jogo congelado no modo foto (pausado=${f1 && f1.pausado})`);
+  // o tempo da noite não corre enquanto a foto está ativa
+  const tAntes = f1.tempo;
+  rodarFrames(30);
+  const f1b = teste.estadoFoto();
+  ok(!!f1b && f1b.tempo === tAntes, `tempo congelado no modo foto (tempo=${f1b && f1b.tempo}, antes=${tAntes})`);
+  // toque na tela sai do modo foto e a interface volta
+  elementos['gl'].click();
+  rodarFrames(2);
+  const f2 = teste.estadoFoto();
+  ok(!!f2 && !f2.ativo && !f2.pausado, `toque na tela sai do modo foto (ativo=${f2 && f2.ativo}, pausado=${f2 && f2.pausado})`);
+  ok(!!f2 && f2.hud === 'flex' && f2.controles === 'block' && f2.dicaFoto === 'none',
+    `interface volta após sair (hud=${f2 && f2.hud}, controles=${f2 && f2.controles}, dicaFoto=${f2 && f2.dicaFoto})`);
+  // tecla C entra e sai do modo foto
+  const tecla = codigo => (docOuvintes.keydown || []).forEach(fn => fn({ code: codigo, preventDefault() {} }));
+  tecla('KeyC');
+  rodarFrames(2);
+  ok(teste.estadoFoto().ativo, 'tecla C entra no modo foto');
+  tecla('KeyC');
+  rodarFrames(2);
+  ok(!teste.estadoFoto().ativo, 'tecla C sai do modo foto');
+  // Esc sai do modo foto
+  tecla('KeyC');
+  rodarFrames(2);
+  tecla('Escape');
+  rodarFrames(2);
+  ok(!teste.estadoFoto().ativo, 'Esc sai do modo foto');
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
