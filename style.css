@@ -19,6 +19,7 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
 .popup-pontos.dourado { font-size: 30px; color: #ffd700; text-shadow: 0 2px 8px rgba(0,0,0,.85), 0 0 20px rgba(255,215,0,.8); }
 .popup-pontos.relampago { color: #ff8a5c; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(255,94,58,.7); }
 .popup-pontos.combo { font-size: 26px; color: #ffb02e; }
+.popup-pontos.lapidado { font-size: 26px; color: #b8f4ff; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(120,220,255,.8); }
 .popup-pontos.estrela { color: #fff3b0; }
 .popup-pontos.fragmento { font-size: 18px; color: #aef3ff; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 12px rgba(127,231,255,.8); }
 .popup-pontos.corrente { font-size: 22px; color: #ffe9a8; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 14px rgba(255,217,122,.8); }
@@ -46,7 +47,7 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
 .cfg-linha { display: flex; align-items: center; gap: 16px; font-size: 16px; font-weight: 700; }
 .btn-cfg { min-width: 130px; padding: 9px 14px; border-radius: 10px; border: 1px solid #2c3a63; background: #141d38; color: #ffd34a; font-weight: 800; cursor: pointer; }
 
-#loja-itens, #loja-asas, #loja-rastros { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 640px; }
+#loja-itens, #loja-asas, #loja-rastros, #oficina-niveis, #oficina-lapidar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 640px; }
 .loja-secao { font-size: 20px; margin: 10px 0 0; }
 #loja-colecao, #loja-colecao-rastros { color: #ffd34a; font-weight: 800; }
 .loja-card.equipada { border-color: #ffd34a; box-shadow: 0 0 0 1px #ffd34a; }
