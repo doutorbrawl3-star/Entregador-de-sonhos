@@ -4,18 +4,19 @@ Atualizado pelo Diretor de Desenvolvimento. Verificado no código; comportamento
 em navegador real ainda não verificado jogando (testes são de código/Node).
 
 ## Arquitetura do código (arquivos)
-- `index.html` (~180 linhas): telas, HUD, controles, minimapa.
-- `style.css` (~135 linhas): tema noturno, botões, painéis, HUD.
-- `js/sonhos.js` (~449 linhas): dados — 7 tipos de sonho, noites, loja, asas,
+- `index.html` (~184 linhas): telas, HUD, controles, minimapa.
+- `style.css` (~139 linhas): tema noturno, botões, painéis, HUD.
+- `js/sonhos.js` (~469 linhas): dados — 7 tipos de sonho, noites, loja, asas,
   rastros, relâmpago, dourado, lua cheia, estrela cadente, fragmentos,
-  correntes, anéis, nuvens, vagalume, minimapa, infinito, oficina, visual.
-- `js/jogo.js` (~4.243 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
+  correntes, anéis, nuvens, vagalume, minimapa, infinito, oficina, visual,
+  segredos.
+- `js/jogo.js` (~4.670 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
 - `js/loja.js` (~173 linhas): compras e equipamentos.
 - `js/save.js` (~125 linhas): save com migração de versões antigas.
 - `js/album.js` (~55 linhas): Álbum de Sonhos.
 - `js/desafio.js` (~145 linhas): Desafio Diário (sorteio por data).
 - `js/oficina.js` (~115 linhas): Oficina de Sonhos (níveis e lapidação).
-- `teste-fumaca.js` (~2.583 linhas): 826 verificações de lógica em Node.
+- `teste-fumaca.js` (~2.800 linhas): 912 verificações de lógica em Node.
 
 ## Sistemas e mecânicas
 - Céu e luz: tone mapping ACES (exposição 1.15), céu em gradiente com domo
@@ -28,7 +29,8 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 - Sonhos: 7 tipos + Dourado (50%/noite, triplo) + Relâmpago (20s, +5 ⭐).
 - Coleta: estrelas douradas no voo (+2), Estrela Cadente (+10 ⭐),
   Fragmentos de Sonho, Correntes de Sonho (colunas douradas, +2 ⭐ e turbo),
-  Anéis de Sonho (cadeia até +6 ⭐).
+  Anéis de Sonho (cadeia até +6 ⭐), Segredos do Bairro (3 estrelas
+  escondidas por noite, +5 ⭐ cada, sem renascer, 1 por onda na Infinita).
 - Loja: Mochila (3→5→8), Asa (velocidade), Pó do Sono (congela Comedores),
   Lanterna Lunar (revela Comedores), Bolha de Sonho (bloqueia roubo),
   Asas colecionáveis (5), Rastros colecionáveis (5).
@@ -39,7 +41,11 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   Desafio Diário (+25 ⭐, sequência de dias), conquistas via estatísticas.
 - Moradores: cada casa tem um morador com nome (Dona Lúcia, Seu Tonho,
   Vovó Nina, Beto, Dona Cida, Seu Zé, Luna, Theo); 1–2 casas por noite
-  fazem um Pedido Especial (+8 ⭐, placa rosa, coração e agradecimento).
+  fazem um Pedido Especial (+8 ⭐, placa rosa, coração e agradecimento);
+  ao entregar qualquer sonho, o morador aparece na janela de cima e
+  acena (pijama e cabelo na cor dele, brilho quente na janela — rosa e
+  mais tempo no pedido especial), com sino suave e contagem de acenos
+  nas estatísticas.
 - Voo: física com aceleração/freio, banking, arfagem, turbo com stamina,
   joystick + botões, WASD/setas + Espaço no PC, câmera com FOV dinâmico.
 - Inimigos: Comedores de Pesadelo — patrulha, perseguição, roubo de sonho,
@@ -68,5 +74,4 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 
 ## O que NÃO existe ainda (verificado)
 - Colisão real com casas/árvores (só distância).
-- Moradores visíveis reagindo às entregas.
 - Medição real de FPS no aparelho do Isaac.
