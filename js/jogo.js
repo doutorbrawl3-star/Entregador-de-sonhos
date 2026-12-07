@@ -673,6 +673,9 @@
   // momento (0 a MERGULHO.extraMax) e se o "fiu" do mergulho atual já
   // tocou — o orçamento enche mergulhando e esvazia nivelado/subindo.
   let mergulhoExtra = 0, mergulhoAtivo = false;
+  // ⚖️ afinação do teto por arrasto: o arrasto com entrada do frame
+  // atual (aceleracao / teto) — o teste lê aqui o valor em vigor.
+  let arrastoVoo = VOO.aceleracao / 13.5;
   let pausado = false;
   // modo foto: interface escondida e jogo congelado para tirar print
   let modoFoto = false;
@@ -1603,6 +1606,9 @@
     })),
     // Lanterna Lunar: muda o nível comprado e aplica (só para o teste)
     definirLanterna: nv => { save.niveis.lanterna = nv; aplicarLanterna(); },
+    // ⚖️ Afinação do teto por arrasto: muda o nível da Asa Veloz (só
+    // para o teste medir o cruzeiro de cada nível sem passar pela loja)
+    definirAsa: nv => { save.niveis.asa = nv; return save.niveis.asa; },
     // Bolha de Sonho: estado da bolha na noite atual (só para o teste)
     estadoBolha: () => ({
       nivel: save.niveis.bolha,
@@ -2777,6 +2783,9 @@
     // para o teste verificar a física nova sem navegador.
     estadoVoo: () => ({
       vel: vel.length(), velX: vel.x, velY: vel.y, velZ: vel.z,
+      // ⚖️ afinação do teto por arrasto: o arrasto com entrada em vigor
+      // (aceleracao / teto) — o teste mede se ele casa com a asa e o turbo
+      arrastoVoo,
       // 🕊️ mergulho: orçamento extra de velocidade no momento, se o
       // jogador está mergulhando e se o "fiu" deste mergulho já tocou
       mergulhoExtra, mergulhando: vel.y < MERGULHO.velYMin, mergulhoAtivo,
@@ -8425,6 +8434,24 @@
       }
       else stamina = Math.min(1, stamina + dt / (correnteAtual ? CORRENTES.recargaTurbo : 4));
       const tf = document.getElementById('turbo-fill'); if (tf) tf.style.width = (stamina * 100) + '%';
+      // o turbo não passa do teto do vento (VENTO.velMax, 23 u/s — o
+      // mesmo que a corrente já alcançava): a asa melhor cruza mais
+      // rápido, o turbo leva qualquer asa ao teto.
+      velMax = Math.min(velMax, VENTO.velMax);
+      // ⚖️ afinação do teto por arrasto: o arrasto com entrada persegue
+      // o teto — aceleracao / (teto × 1,14). Com o arrasto fixo antigo
+      // (2.6), o equilíbrio era ~15,4 u/s: a Asa Nv.2 e a Nv.3 voavam
+      // igual e o turbo dava só ~+14%, e a loja mentia (+25%/+50%).
+      // Agora: Nv.1 cruza a 13,5, Nv.2 a 16,9, Nv.3 a 20,3 — exatamente
+      // o que a loja promete — e o turbo a ~23. Os 14% de folga são o
+      // desenho antigo preservado (15,4/13,5): com o equilíbrio acima
+      // do teto, o clamp segura o cruzeiro firme contra vento e curvas;
+      // na Nv.1 o arrasto volta a ser exatamente 2.6, como era. O
+      // arrasto sem entrada não muda: soltar o joystick continua
+      // freando com arrastoFreio (5.5), igual antes. O clamp
+      // velMax + mergulhoExtra continua como backstop — o mergulho e
+      // a corrente podem passar do cruzeiro, como já podiam.
+      arrastoVoo = VOO.aceleracao / (velMax * 1.14);
       // Física do voo: aceleração maior (resposta imediata ao joystick)
       // e freio ao soltar — sem entrada o arrasto quase dobra, então o
       // jogador para rápido em vez de deslizar; subir/descer tem a mesma
@@ -8449,9 +8476,10 @@
         const sp = vel.length();
         if (sp > 1) vel.addScaledVector(vel, MERGULHO.gravidade * dt / sp);
       }
-      // arrasto (sensação de peso): com entrada, voo solto; sem entrada,
+      // arrasto (sensação de peso): com entrada, voo solto — o arrasto
+      // persegue o teto (arrastoVoo, calculado acima); sem entrada,
       // freio aerodinâmico — soltar o joystick é frear
-      const arrasto = Math.exp(-dt * (temEntrada ? VOO.arrasto : VOO.arrastoFreio));
+      const arrasto = Math.exp(-dt * (temEntrada ? arrastoVoo : VOO.arrastoFreio));
       vel.multiplyScalar(arrasto);
       // 🕊️ o orçamento do mergulho: enche mergulhando, esvazia nivelado
       // e esvazia 2x mais rápido subindo forte — altura e velocidade são
