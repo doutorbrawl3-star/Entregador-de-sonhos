@@ -66,7 +66,22 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 #gl, #gl canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 
 #hud { position: absolute; top: 0; left: 0; right: 0; padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px; display: flex; flex-direction: column; gap: 4px; color: #fff; pointer-events: none; z-index: 4; }
-.hud-linha { display: flex; gap: 16px; font-weight: 800; font-size: 15px; text-shadow: 0 1px 4px #000; }
+.hud-linha { display: flex; gap: 16px; font-weight: 800; font-size: 15px; text-shadow: 0 1px 4px #000; align-items: center; }
+/* HUD enxugado (Missão 02, Fase B, 2026-12-07): a linha principal é
+   curta e fixa — só o vital da noite — e o espaço elástico empurra os
+   botões de foto/pausa para a direita, para eles nunca saírem da tela
+   numa noite cheia de chips. A linha contextual é menor, mais
+   apertada e QUEBRA de linha: os chips do momento descem em vez de
+   empurrar o resto para fora da tela (a linha única sem quebra era o
+   "excesso de informações" da auditoria da Missão 02). */
+.hud-espaco { flex: 1; }
+.hud-contexto { gap: 6px; font-size: 13px; flex-wrap: wrap; }
+/* o chip que aparece entra com um fade curto (só opacidade, barato no
+   celular) em vez de piscar na tela — a animação roda quando o display
+   vira inline e não recomeça enquanto o chip fica visível, porque o
+   JS escreve o mesmo valor a cada frame */
+.hud-contexto span { animation: chip-entra .3s ease-out; }
+@keyframes chip-entra { from { opacity: 0; } to { opacity: 1; } }
 #hud-tempo { color: var(--dourado-claro); }
 #hud-vento { color: var(--azul-claro); }
 #tempo-bar { height: 8px; background: rgba(255,255,255,.18); border-radius: 6px; overflow: hidden; max-width: 430px; }
@@ -75,7 +90,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 /* Chips de estado do HUD (combo, bolha, evento...): pílula de vidro
    escuro para ler por cima do céu claro — a linha principal (noite,
    tempo, moedas, entregas) continua nua, para não pesar a tela */
-#hud-combo, #hud-bolha, #hud-corrente, #hud-anel, #hud-segredo, #hud-nuvem, #hud-lua, #hud-relampago, #hud-especial, #hud-evento, #hud-vidas, #hud-vento { background: rgba(5,10,25,.65); border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: 1px 8px; }
+#hud-combo, #hud-bolha, #hud-corrente, #hud-rasante, #hud-anel, #hud-segredo, #hud-nuvem, #hud-lua, #hud-relampago, #hud-especial, #hud-evento, #hud-vidas, #hud-vento { background: rgba(5,10,25,.65); border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: 1px 8px; }
 #msg { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); background: rgba(5,10,25,.9); border: 1px solid var(--borda-dourada); color: var(--dourado-claro); padding: 8px 16px; border-radius: 20px; font-size: 14px; font-weight: 700; opacity: 0; transition: opacity .25s; pointer-events: none; text-align: center; max-width: 90%; z-index: 6; }
 #dica-entregar { position: absolute; bottom: 190px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, var(--verde-claro), var(--verde)); color: var(--verde-escuro); font-weight: 900; padding: 7px 18px; border-radius: 18px; font-size: 14px; z-index: 5; pointer-events: none; animation: pula .6s infinite alternate; box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 2px 10px rgba(0,0,0,.4); }
 @keyframes pula { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.09); } }
@@ -181,6 +196,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 #hud-combo { color: var(--dourado-escuro); }
 #hud-bolha { color: #9fe8ff; }
 #hud-corrente { color: #ffd97a; }
+#hud-rasante { color: #7fb8ff; }
 #hud-anel { color: var(--ouro); }
 #hud-nuvem { color: #dfe9ff; }
 #hud-relampago { color: #ff8a5c; font-weight: 800; }
@@ -260,12 +276,23 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 <div id="wrap">
   <div id="gl"></div>
 
+  <!-- HUD enxugado (Missão 02, Fase B, 2026-12-07): duas fileiras com
+       prioridade — a principal só com o vital da noite (noite, tempo,
+       ⭐, entregas, vidas) e os botões de foto/pausa sempre ao alcance;
+       a contextual só com os chips do momento, quebrando de linha em
+       vez de empurrar o resto para fora da tela -->
   <div id="hud" style="display:none">
-    <div class="hud-linha">
+    <div class="hud-linha hud-principal">
       <span id="hud-noite">Noite 1</span>
       <span id="hud-tempo">2:00</span>
       <span id="hud-moedas">0 ⭐</span>
       <span id="hud-entregas">🎁 0/3</span>
+      <span id="hud-vidas" style="display:none">❤❤❤</span>
+      <span class="hud-espaco"></span>
+      <button id="btn-foto" title="Modo foto (C)">📷</button>
+      <button id="btn-pausa" title="Pausar (P)">⏸</button>
+    </div>
+    <div class="hud-linha hud-contexto">
       <span id="hud-combo" style="display:none">🔥 x2</span>
       <span id="hud-bolha" style="display:none">🫧 x1</span>
       <span id="hud-corrente" style="display:none">🌬️ 0/3</span>
@@ -277,10 +304,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
       <span id="hud-relampago" style="display:none">⚡ 20s</span>
       <span id="hud-especial" style="display:none">💗 1 especial</span>
       <span id="hud-evento" style="display:none">🌠 25s</span>
-      <span id="hud-vidas" style="display:none">❤❤❤</span>
       <span id="hud-vento" style="display:none">💨</span>
-      <button id="btn-foto" title="Modo foto (C)">📷</button>
-      <button id="btn-pausa" title="Pausar (P)">⏸</button>
     </div>
     <div id="tempo-bar"><div id="tempo-fill"></div></div>
     <div id="hud-mochila">Mochila: vazia — vá à AGÊNCIA</div>
@@ -9432,35 +9456,43 @@ document.addEventListener('DOMContentLoaded', () => {
       hb.style.display = bolhasRestantes > 0 ? 'inline' : 'none';
       if (bolhasRestantes > 0) hb.textContent = '🫧 x' + bolhasRestantes;
     }
-    // as Correntes de Sonho aparecem no HUD com quantas já foram
-    // aproveitadas nesta noite — o chip ensina que há 3 para pegar
+    // as Correntes de Sonho aparecem no HUD só depois da primeira
+    // cavalgada da noite — o chip em 0/3 ficava o tempo todo na tela
+    // sem dizer nada que o céu não dissesse (a coluna dourada se
+    // apresenta sozinha); quando aparece, mostra quantas já foram
+    // aproveitadas (HUD enxugado, Missão 02 Fase B)
     const hcorr = $('hud-corrente');
     if (hcorr) {
-      hcorr.style.display = correntes3d.length ? 'inline' : 'none';
-      if (correntes3d.length) hcorr.textContent = `🌬️ ${correntesNoite}/${CORRENTES.quantidade}`;
+      hcorr.style.display = correntesNoite > 0 ? 'inline' : 'none';
+      if (correntesNoite > 0) hcorr.textContent = `🌬️ ${correntesNoite}/${CORRENTES.quantidade}`;
     }
     // 🛫 o Voo Rasante aparece no HUD enquanto o jogador está no
     // rasante — o chip mostra o tempo acumulado até os 2s (o texto
     // vive em atualizarChipRasante, chamado todo frame; aqui só se
     // garante que nenhum refresh do HUD deixe o chip desatualizado)
     atualizarChipRasante();
-    // os Anéis de Sonho aparecem no HUD com quantos já foram
-    // atravessados nesta noite — e a cadeia ativa, quando há uma
+    // os Anéis de Sonho aparecem no HUD só depois do primeiro anel
+    // atravessado da noite — o "💍 0" permanente era ruído no começo
+    // da noite; o anel dourado no céu se apresenta sozinho (HUD
+    // enxugado, Missão 02 Fase B)
     const hanel = $('hud-anel');
     if (hanel) {
-      hanel.style.display = aneis3d.length ? 'inline' : 'none';
-      if (aneis3d.length) hanel.textContent = cadeiaAneis > 1 ? `💍 ${aneisNoite} · 🔗x${cadeiaAneis}` : `💍 ${aneisNoite}`;
+      hanel.style.display = aneisNoite > 0 ? 'inline' : 'none';
+      if (aneisNoite > 0) hanel.textContent = cadeiaAneis > 1 ? `💍 ${aneisNoite} · 🔗x${cadeiaAneis}` : `💍 ${aneisNoite}`;
     }
     // a Nuvem de Névoa aparece no HUD enquanto o jogador está escondido
     // nela — o chip "☁️ Escondido" confirma que os Comedores não te veem
     const hnuv = $('hud-nuvem');
     if (hnuv) hnuv.style.display = nuvemSobJogador() ? 'inline' : 'none';
-    // os Segredos do Bairro aparecem no HUD com quantos já foram
-    // encontrados nesta noite — o chip lembra que há segredos no céu
+    // os Segredos do Bairro aparecem no HUD só depois do primeiro
+    // segredo encontrado da noite — a abertura da noite já avisa que
+    // há segredos escondidos, então o "🔍 0/3" permanente era ruído;
+    // quando não há mais nenhum no céu, o chip some como antes (HUD
+    // enxugado, Missão 02 Fase B)
     const hseg = $('hud-segredo');
     if (hseg) {
-      hseg.style.display = segredos3d.length ? 'inline' : 'none';
-      if (segredos3d.length) hseg.textContent = `🔍 ${segredosNoite}/${qtdSegredosNoite()}`;
+      hseg.style.display = (segredosNoite > 0 && segredos3d.length) ? 'inline' : 'none';
+      if (segredosNoite > 0 && segredos3d.length) hseg.textContent = `🔍 ${segredosNoite}/${qtdSegredosNoite()}`;
     }
     // os Pedidos Especiais aparecem no HUD com quantos ainda faltam
     // entregar nesta noite — o chip lembra que há um morador esperando
