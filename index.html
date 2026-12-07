@@ -3,7 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="Voe pelo bairro à noite e entregue o sonho certo em cada casa antes do amanhecer, fugindo dos Comedores de Pesadelos.">
+<meta name="theme-color" content="#1a2340">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sonhos 3D">
 <title>Entregador de Sonhos 3D</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -183,10 +192,10 @@
 
   <div id="tela-erro" class="tela" style="display:none">
     <h1>⚠ Não consegui carregar o 3D</h1>
-    <p class="sub">O jogo precisa de internet na primeira vez para baixar o motor 3D (Three.js). Conecte e recarregue a página.</p>
+    <p class="sub">O motor 3D não carregou. Recarregue a página — se o problema continuar, limpe o cache do navegador e tente de novo.</p>
   </div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="vendor/three-r128.min.js"></script>
 <script src="js/sonhos.js"></script>
 <script src="js/save.js"></script>
 <script src="js/desafio.js"></script>
@@ -195,5 +204,14 @@
 <script src="js/oficina.js"></script>
 <script src="js/loja.js"></script>
 <script src="js/jogo.js"></script>
+<script>
+// Registra o Service Worker (só em http/https: no file:// o navegador
+// bloqueia). Falha silenciosa — o jogo continua normal sem ele.
+if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
+</script>
 </body>
 </html>
