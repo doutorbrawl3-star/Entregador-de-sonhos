@@ -4131,5 +4131,134 @@ if (teste) {
   ok(htmlRu.includes('vaga-lumes dançando'), 'index.html explica os vaga-lumes no menu');
 }
 
+// ---------- 🧭 IA dos Comedores menos previsível: farejo em patrulha e pinça na perseguição ----------
+// constantes de tuning: 45% de chance de farejar ao chegar ao ponto de
+// patrulha, pausa de 1,2–2,5s girando a 0,9 rad/s, interceptação com
+// antecipação de até 0,9s presa aos limites do voo (x ±68, z ±46, y 2–20)
+ok(!!IA_COMEDORES, 'config IA_COMEDORES existe em sonhos.js');
+ok(IA_COMEDORES.farejoChance === 0.45, `IA_COMEDORES: farejoChance=${IA_COMEDORES && IA_COMEDORES.farejoChance} (esperado 0.45)`);
+ok(IA_COMEDORES.farejoMin === 1.2 && IA_COMEDORES.farejoMax === 2.5, `IA_COMEDORES: farejo=[${IA_COMEDORES && IA_COMEDORES.farejoMin}, ${IA_COMEDORES && IA_COMEDORES.farejoMax}] (esperado [1.2, 2.5])`);
+ok(IA_COMEDORES.farejoGiro === 0.9, `IA_COMEDORES: farejoGiro=${IA_COMEDORES && IA_COMEDORES.farejoGiro} (esperado 0.9)`);
+ok(IA_COMEDORES.pincaAntecipacaoMax === 0.9, `IA_COMEDORES: pincaAntecipacaoMax=${IA_COMEDORES && IA_COMEDORES.pincaAntecipacaoMax} (esperado 0.9)`);
+ok(IA_COMEDORES.pincaLimite.x === 68 && IA_COMEDORES.pincaLimite.z === 46 && IA_COMEDORES.pincaLimite.yMin === 2 && IA_COMEDORES.pincaLimite.yMax === 20,
+  `IA_COMEDORES: pincaLimite x=${IA_COMEDORES && IA_COMEDORES.pincaLimite.x} z=${IA_COMEDORES && IA_COMEDORES.pincaLimite.z} y=[${IA_COMEDORES && IA_COMEDORES.pincaLimite.yMin}, ${IA_COMEDORES && IA_COMEDORES.pincaLimite.yMax}] (esperado 68/46/[2, 20])`);
+if (teste) {
+  teste.novaNoite(2); // 1 Comedor
+  rodarFrames(5);
+  teste.limparNuvens(); // a nuvem não pode esconder o jogador nesta seção
+  // --- farejo: parado, girando, e volta a patrulhar quando acaba ---
+  // (o Comedor fica longe do jogador para não começar perseguição)
+  ok(teste.moverComedorPerto(60), 'moverComedorPerto afasta o Comedor a 60u');
+  ok(teste.forcarFarejo(5000), 'forcarFarejo pausa o Comedor por 5s');
+  rodarFrames(2);
+  let ia0 = teste.estadoIA();
+  ok(!!ia0 && ia0.comedores.length === 1 && ia0.comedores[0].farejando,
+    `farejando após forçar (farejando=${ia0 && ia0.comedores[0] && ia0.comedores[0].farejando})`);
+  // parado: quase não se desloca no plano XZ em 10 frames (o balanço
+  // de flutuação mexe só o y, então o XZ é o invariante certo)
+  const fx0 = ia0.comedores[0].x, fz0 = ia0.comedores[0].z, fr0 = ia0.comedores[0].rotY;
+  rodarFrames(10);
+  ia0 = teste.estadoIA();
+  const dFarejo = Math.hypot(ia0.comedores[0].x - fx0, ia0.comedores[0].z - fz0);
+  ok(dFarejo < 0.5, `farejando, o Comedor quase não anda (deslocamento XZ=${dFarejo.toFixed(2)}u em 10 frames, esperado < 0,5)`);
+  // girando: o olhar varre o bairro enquanto fareja
+  ok(Math.abs(ia0.comedores[0].rotY - fr0) > 0.05,
+    `farejando, o Comedor gira olhando ao redor (ΔrotY=${(ia0.comedores[0].rotY - fr0).toFixed(2)} rad em 10 frames, esperado > 0,05)`);
+  // a pausa não cega: perto do jogador, a perseguição começa na hora
+  ok(teste.moverComedorPerto(10), 'moverComedorPerto traz o Comedor farejando para 10u');
+  rodarFrames(3);
+  ia0 = teste.estadoIA();
+  ok(!!ia0 && ia0.comedores[0].perseguindo && !ia0.comedores[0].farejando,
+    `pausa não cega: persegue a 10u (perseguindo=${ia0 && ia0.comedores[0] && ia0.comedores[0].perseguindo}, farejando=${ia0 && ia0.comedores[0] && ia0.comedores[0].farejando})`);
+  // a pausa acaba sozinha e o Comedor volta a patrulhar
+  ok(teste.moverComedorPerto(60), 'afasta o Comedor de novo a 60u');
+  ok(teste.forcarFarejo(500), 'forcarFarejo com pausa curta (500ms)');
+  rodarFrames(2);
+  ok(teste.estadoIA().comedores[0].farejando, 'farejando na pausa curta');
+  let acabou = false;
+  for (let i = 0; i < 400 && !acabou; i++) { rodarFrames(1); acabou = !teste.estadoIA().comedores[0].farejando; }
+  ok(acabou, 'a pausa acaba sozinha (farejando=false em até 400 frames)');
+  // o alvo fica longe (40u) para a patrulha não chegar nele durante a medição
+  const iaPos = teste.estadoIA().comedores[0];
+  ok(teste.definirAlvoPatrulha(iaPos.x + 40, iaPos.y, iaPos.z), 'alvo da patrulha a 40u do Comedor');
+  const px0 = teste.estadoIA().comedores[0].x, pz0 = teste.estadoIA().comedores[0].z;
+  rodarFrames(30);
+  const iaVolta = teste.estadoIA().comedores[0];
+  const dVolta = Math.hypot(iaVolta.x - px0, iaVolta.z - pz0);
+  ok(!iaVolta.farejando && dVolta > 2,
+    `depois da pausa, o Comedor volta a patrulhar (deslocamento XZ=${dVolta.toFixed(2)}u em 30 frames, farejando=${iaVolta.farejando})`);
+  // --- chegada ao ponto: ou fareja, ou escolhe um ponto novo ---
+  // (o alvo vai para 5u do Comedor, longe do jogador, e o teste espera
+  // a chegada — sem depender do sorteio de 45%, que decide qual dos dois)
+  const iaAntes = teste.estadoIA().comedores[0];
+  ok(teste.definirAlvoPatrulha(iaAntes.x + 5, iaAntes.y, iaAntes.z), 'alvo da patrulha a 5u do Comedor');
+  let chegou = false;
+  for (let i = 0; i < 300 && !chegou; i++) {
+    rodarFrames(1);
+    const e = teste.estadoIA().comedores[0];
+    chegou = e.farejando || Math.hypot(e.alvoX - (iaAntes.x + 5), e.alvoY - iaAntes.y, e.alvoZ - iaAntes.z) > 0.01;
+  }
+  ok(chegou, 'ao chegar ao ponto, fareja ou escolhe outro (em até 300 frames)');
+  // --- pinça: com 2 perseguindo, o 2º corta o caminho ---
+  // (Noite 3: exatamente 2 Comedores, sem o vento da Noite 4)
+  teste.novaNoite(3);
+  rodarFrames(5);
+  teste.limparNuvens();
+  // jogador no ar, voando para +x a 10 u/s
+  teste.moverJogador(0, 8, 0);
+  teste.definirVel(10, 0, 0);
+  ok(teste.moverComedorIndice(0, 15), 'Comedor 0 a 15u do jogador (+x)');
+  ok(teste.moverComedorIndice(1, -15), 'Comedor 1 a 15u do jogador (−x)');
+  rodarFrames(2);
+  const iaPinca = teste.estadoIA();
+  ok(!!iaPinca && iaPinca.comedores[0].perseguindo && !iaPinca.comedores[0].interceptando,
+    `o 1º persegue direto (perseguindo=${iaPinca && iaPinca.comedores[0] && iaPinca.comedores[0].perseguindo}, interceptando=${iaPinca && iaPinca.comedores[0] && iaPinca.comedores[0].interceptando})`);
+  ok(!!iaPinca && iaPinca.comedores[1].perseguindo && iaPinca.comedores[1].interceptando,
+    `o 2º intercepta (perseguindo=${iaPinca && iaPinca.comedores[1] && iaPinca.comedores[1].perseguindo}, interceptando=${iaPinca && iaPinca.comedores[1] && iaPinca.comedores[1].interceptando})`);
+  // o ponto previsto fica à frente do jogador, na direção do voo
+  const avanco = iaPinca.comedores[1].previstoX - iaPinca.jogador.x;
+  ok(avanco > 4 && avanco < 9.5,
+    `ponto previsto à frente do jogador (avanço=${avanco.toFixed(2)}u em +x, esperado 4–9,5)`);
+  // a pinça se lê no movimento: o perseguidor vai para −x (atrás do
+  // jogador) e o interceptador vai para +x (cortando o caminho)
+  const c0x0 = iaPinca.comedores[0].x, c1x0 = iaPinca.comedores[1].x;
+  for (let i = 0; i < 10; i++) { teste.definirVel(10, 0, 0); rodarFrames(1); }
+  const iaPinca2 = teste.estadoIA();
+  ok(iaPinca2.comedores[0].x < c0x0,
+    `perseguidor voa atrás do jogador (x ${c0x0.toFixed(1)} → ${iaPinca2.comedores[0].x.toFixed(1)})`);
+  ok(iaPinca2.comedores[1].x > c1x0,
+    `interceptador corta o caminho à frente (x ${c1x0.toFixed(1)} → ${iaPinca2.comedores[1].x.toFixed(1)})`);
+  // virar quebra a previsão: o ponto previsto muda de lado
+  teste.definirVel(-10, 0, 0);
+  rodarFrames(2);
+  const iaVirou = teste.estadoIA();
+  const avanco2 = iaVirou.comedores[1].previstoX - iaVirou.jogador.x;
+  ok(avanco2 < -4 && avanco2 > -9.5,
+    `virando, o ponto previsto muda de lado (avanço=${avanco2.toFixed(2)}u em −x, esperado −9,5–−4)`);
+  // com 1 Comedor perseguindo, nada de interceptação (Noite 2)
+  teste.novaNoite(2);
+  rodarFrames(5);
+  teste.limparNuvens();
+  ok(teste.moverComedorPerto(15), 'Noite 2: Comedor a 15u do jogador');
+  rodarFrames(2);
+  const iaUm = teste.estadoIA();
+  ok(!!iaUm && iaUm.comedores[0].perseguindo && !iaUm.comedores[0].interceptando,
+    `sozinho, o Comedor persegue direto (perseguindo=${iaUm && iaUm.comedores[0] && iaUm.comedores[0].perseguindo}, interceptando=${iaUm && iaUm.comedores[0] && iaUm.comedores[0].interceptando})`);
+  // regressão: a patrulha continua andando quando não fareja
+  ok(teste.moverComedorPerto(60), 'afasta o Comedor a 60u para medir a patrulha');
+  rodarFrames(2);
+  const r0 = teste.estadoIA().comedores[0];
+  ok(teste.definirAlvoPatrulha(r0.x + 40, r0.y, r0.z), 'alvo da patrulha a 40u para a regressão');
+  rodarFrames(30);
+  const r1 = teste.estadoIA().comedores[0];
+  const dPatrulha = Math.hypot(r1.x - r0.x, r1.z - r0.z);
+  ok(!r1.farejando && dPatrulha > 2,
+    `patrulha anda sem farejo (deslocamento XZ=${dPatrulha.toFixed(2)}u em 30 frames, farejando=${r1.farejando})`);
+  // regressão: meshes continuam abaixo do teto (a IA não cria mesh)
+  let meshesIA = 0;
+  ultimaCena.traverse(o => { if (o.isMesh) meshesIA++; });
+  ok(meshesIA < 900, `meshes na cena com a IA nova: ${meshesIA} (< 900)`);
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
