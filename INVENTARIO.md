@@ -9,7 +9,7 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   paleta em 36 tokens em :root, botões com hierarquia ouro/vidro,
   títulos com gradiente dourado, painéis unificados, chips do HUD em
   pílula, telas com fade de entrada; só CSS, sem regra nova.
-- `js/sonhos.js` (~1.132 linhas): dados — 7 tipos de sonho, noites, loja, asas,
+- `js/sonhos.js` (~1.222 linhas): dados — 7 tipos de sonho, noites, loja, asas,
   rastros, relâmpago, dourado, lua cheia, estrela cadente, fragmentos,
   correntes, anéis, nuvens, vagalume, minimapa, infinito, oficina, visual,
   segredos, eventos, casas com identidade (CASAS), vento e velocidade (VENTO),
@@ -30,7 +30,7 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   janelas que escurecem com o perigo (JANELAS_PERIGO: raio 14, fator
   0,25, fade 3 — as janelas acesas/mornas de cada casa têm materiais
   próprios e escurecem perto de um Comedor caçando).
-- `js/jogo.js` (~8.500 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
+- `js/jogo.js` (~8.866 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
 - `js/loja.js` (~173 linhas): compras e equipamentos.
 - `js/save.js` (~130 linhas): save com migração de versões antigas.
 - `js/album.js` (~55 linhas): Álbum de Sonhos.
@@ -119,6 +119,25 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   '+1 ⭐ 🛫' azul, assobio ascendente, explosão azul e vibração de 15ms;
   contagem de rasantes nas estatísticas (com migração) e nos resumos de
   fim de noite ('· 🛫 N rasante(s) (+X ⭐)') e da Infinita ('· 🛫 N').
+- Mergulho que acelera: descer em picada (vel.y < −4) soma gravidade de
+  10 u/s² ao longo da direção do voo e enche um orçamento de 0–5 que
+  eleva o teto de velocidade para velMax + extra (~18,5 u/s sem turbo,
+  o jeito mais rápido de voar); nivelado o orçamento esvazia a 3/s,
+  subindo forte (vel.y > 4) a 6/s; "fiu" descendente (880 → 587,3 Hz)
+  e guia de primeira vez ao engatar (uma só vez por save); o feedback
+  é o vento, o FOV e o som do vento que já escalavam com a velocidade;
+  congela na pausa/modo foto, zera na noite nova; sem botão novo, sem
+  ⭐, sem chip e sem estatística — pura física e game feel.
+- Afinação do teto por arrasto (2026-12-07): o arrasto com entrada é
+  derivado do teto — arrasto = aceleração ÷ (teto × 1,14), com o turbo
+  cortado no teto do vento (23 u/s) — então a Asa Veloz cumpre o que a
+  loja promete: Nv.1 cruza a 13,5 u/s, Nv.2 a 16,9 (+25%) e Nv.3 a 20,3
+  (+50%), e o turbo leva a ~23; os 14% de folga são o desenho antigo
+  preservado (15,4/13,5), para o clamp segurar o cruzeiro firme contra
+  vento e curvas; na Nv.1 o arrasto volta a ser exatamente 2,6, como
+  era. O arrasto sem entrada (5,5) não mudou: soltar continua freando
+  igual. Na hospedada o turbo é ×1,55 (arquivos ×1,7): lá o turbo Nv.1
+  chega a ~20,9 e só a Nv.3 com turbo bate os 23.
 - Colisão suave com casas e árvores: o bairro é sólido — 61 colisores
   (8 caixas de casa com topo por arquétipo, torreão da Luna, 26 copas e
   26 troncos); empurrão para fora + cancelamento da velocidade para
@@ -215,7 +234,15 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   Nevoeiro Espesso (30s, névoa 10/45,
   seta dourada pulsante, +3 ⭐ por entrega) ou Chuva de Meteoros
   (25s, 40 rastros laranja no céu, fragmentos caem nas ruas, no
-  máximo 5 no chão, +3 ⭐ cada para coletar voando baixo). Chip no HUD
+  máximo 5 no chão, +3 ⭐ cada para coletar voando baixo) ou Lua
+  Vermelha (30s, desde 2026-12-07: o céu fica vermelho — topo
+  #140a24, meio #3a1626, horizonte #7a2a30, com o zênite índigo —, a
+  lua #ff6a4a com halo #ff5a3c e luz #ff9a80; os Comedores voam 30%
+  mais rápido e cada entrega vale +50%; é a exceção anunciada da
+  regra de ouro dos eventos — o anúncio diz o risco E a recompensa, e
+  o jogador pode se esconder na névoa até os 30s passarem; gongo
+  grave 98→73,4 Hz, chip "🌕 Lua Vermelha Ns", contadores no resumo).
+  Chip no HUD
   com contagem, anúncio com som, estatística "🌠 Eventos noturnos" e
   linha no resumo do fim de noite e da Infinita. Congelam na
   pausa/modo foto.
@@ -239,6 +266,22 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   respeita "sons desligados". Na hospedada o halo calmo tem base 0,65
   (0,18 nos arquivos), então o pulso do farejo entra misturado pela
   própria proximidade — em cima do segredo vale a fórmula integral.
+  🧚 Comemora junto (2026-12-07): a cada entrega ele dá uma volta
+  rápida ao redor do jogador (1 volta na festa normal, 1,5 na grande),
+  com a órbita aberta +1,2u (raio 3,4u), um looping que sobe 0,5u no
+  meio da volta, asinhas 1,6x mais rápidas, halo mais forte que o calmo
+  e luz em 1,0, e um chilro alegre (1318,5→1760 Hz) — mesma duração e
+  mesmo nível do gesto (0,9s/1,3s), para os dois comemorarem em
+  sincronia. O perigo passa por cima da alegria: Comedor a menos de 26u
+  impede a festa de começar, cancela a festa no meio e o roubo também
+  a cancela. A órbita só abre de verdade com a taxa de interpolação 20
+  (o alvo gira a ~7 rad/s — com taxa 6/10 o raio ficava em 2,2u/2,8u);
+  na hospedada o halo da festa é 0,9–1,0 (0,35–0,5 nos arquivos, onde
+  o calmo é 0,10–0,26 — copiar o número para a hospedada, onde o calmo
+  é 0,65±0,2, deixava a festa mais escura que o calmo). Congela na
+  pausa/modo foto, zera na noite nova/menu/fim de noite/corrida, some
+  com o Pirilampo desligado, e o chilro respeita "sons desligados".
+  0 meshes novas, sem luz nova, sem regra nova.
 - Comedores: corpo escuro, olhos vermelhos brilhantes, barriga e rabo.
 - Bairro: 8 casas com identidade própria (5 telhados, 4 varandas, 5 jardins,
   4 chaminés — 8 combinações únicas, amarradas ao morador: torreão com
