@@ -666,6 +666,24 @@ const VAGALUME = {
   orbita: { raio: 2.2, altura: 1.2 },
   cor: '#a8ff6a', corAlerta: '#ff5e3a',
   farejo: { raio: 30, haloMax: 0.5, luzMax: 1.0, batidaMult: 1.6, msgApos: 5 },
+  // 🧚 Pirilampo comemora junto: a cada entrega o companheiro comemora
+  // com o jogador — dá uma volta rápida ao redor dele, com as asinhas
+  // mais rápidas, o halo mais forte e um chilro alegre de duas notas
+  // ascendentes. A festa dele anda junto com o gesto do jogador: mesma
+  // duração (0,9s normal, 1,3s grande) e mesmo nível, para os dois
+  // comemorarem em sincronia — a entrega é dos dois (a pesquisa de
+  // juice e de companheiros diz o mesmo: a reação compartilhada no
+  // momento da vitória é o que faz o jogador sentir que o mundo viu
+  // o que ele fez; charmotion.app: um estado por momento, volta ao
+  // repouso ao fim do clipe e cancela na hora se outro momento
+  // interromper). O alerta de perigo passa por cima (um Comedor perto
+  // cancela a festa na hora) e o roubo também (o susto vale mais que
+  // a festa). duracao/duracaoGrande = segundos da festa · voltas/
+  // voltasGrande = voltas ao redor do jogador na festa · raioExtra =
+  // o quanto a órbita abre na festa (u) · alturaExtra = o quanto ele
+  // sobe no meio da volta (u) · luzMax/haloMax = brilho no auge ·
+  // batidaMult = o quanto as asinhas aceleram.
+  comemora: { duracao: 0.9, duracaoGrande: 1.3, voltas: 1, voltasGrande: 1.5, raioExtra: 1.2, alturaExtra: 0.5, luzMax: 1.0, haloMax: 0.5, batidaMult: 1.6 },
 };
 
 // 🧚 Personagens com vida (direção artística, item nº 2): personagem,
