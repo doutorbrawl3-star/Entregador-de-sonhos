@@ -71,6 +71,9 @@ de uma vez.
   do segredo mais próximo quando o jogador fica parado olhando o bairro.
 - **Média — Histórias sem texto** (H): objetos nos jardins contam a
   história do morador (bicicleta, regador, pipa) — narrativa pelo cenário.
+  ✅ FEITO em 2026-12-07: um objeto por jardim, 3 animados (pipa, cadeira
+  de balanço, telescópio), sem texto, placa ou regra nova; GitHub main
+  a486021, hospedada com harness 50/50.
 - **Média — Orbes com identidade por tipo** (A): cada tipo de sonho tem
   forma e brilho próprios (onda, chama, estrela, folha...).
 - **Baixa — Noite de Chuva de Meteoros** (C/G): evento raro com céu
