@@ -247,7 +247,19 @@ const VISUAL = {
     luaVermelha: { topo: 0x140a24, meio: 0x3a1626, horizonte: 0x7a2a30 },
     alvorada: { topo: 0x7a4a5e, meio: 0xa86a58, horizonte: 0xcf7a52 },
   },
-  lua: { raio: 6, halo: 30, opacidadeHalo: 0.5 },
+  lua: { raio: 6, halo: 30, opacidadeHalo: 0.5,
+    // 🌕 Lua que atravessa o céu (2026-12-07): a lua nasce no leste,
+    // sobe até o meio da noite e se põe no oeste — o céu vira o relógio
+    // da noite (pesquisa: wiki.sasgaming.net/wiki/Minecraft:Moon — a lua
+    // nasce no leste e atravessa o céu para o oeste conforme a noite
+    // passa, e o jogador lê o tempo nela; issazbb.artstation.com — a
+    // rotação da lua é mapeada do tempo da noite). O arco é um
+    // semicírculo no plano z fixo: x vai de +arco.x (leste, nascendo) a
+    // −arco.x (oeste, se pondo) e y sobe de yBase até yTopo no meio da
+    // noite. A distância ao centro fica entre ~146u e ~175u, dentro do
+    // domo de 190u. A escala (lua cheia) e a cor (lua vermelha) são de
+    // outros sistemas e não mudam aqui.
+    arco: { x: 135, yBase: 18, yTopo: 96, z: -110 } },
   estrelas: { camadaA: 300, camadaB: 120 },
   pocaLuz: { raio: 3.0, opacidade: 0.10 },
 };
