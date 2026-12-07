@@ -50,6 +50,7 @@ igualmente importante.
 - 🎥 Câmera com antecipação vertical (o olhar sobe ao subir e desce ao mergulhar, até ±4u; altura da câmera com amortecimento próprio; rolagem leve nas curvas) — B
 - 🧚 Personagens com vida (cachecol de 3 elos ao vento, olhos que piscam, Pirilampo com asinhas e olhos, Comedores com reação de caça) — A
 - 🎨 Linguagem visual da interface (paleta em tokens, botão principal dourado, títulos com gradiente, painéis unificados, chips do HUD em pílula) — A
+- 💡 Comedores apagam postes (o Comedor apaga a luz do poste por onde passa, 1 a cada 8s; voar perto reacende e paga +1 ⭐ na 1ª vez por poste por noite/corrida; o Pó congelado não apaga) — D/H
 
 ## Observação do diretor
 - Muitos ciclos seguidos em F (progressão/colecionáveis) e C (conteúdo).
@@ -100,3 +101,20 @@ igualmente importante.
   lua com crateras e halo, estrelas que cintilam, janelas com variação,
   poças de luz — GitHub main ec1609a); falta só o veredito do Isaac
   jogando no celular dele.
+
+## Observação do diretor — ciclo 2026-12-07 01:20 (💡 Comedores apagam postes, D/H)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (luz e sombra como mecânica — newscans.com, A Plague Tale: Requiem,
+  Darkshaper: Caesar) e escolheu a ideia de prioridade Alta do MUSE 2.0:
+  os Comedores agora tocam no bairro — apagam os postes por onde passam
+  (1 a cada 8s por Comedor, nunca congelados pelo Pó) e o jogador reacende
+  voando perto (+1 ⭐ na 1ª vez por poste por noite/corrida). É a primeira
+  interação inimigo × ambiente do jogo e a primeira vez que a noite muda
+  de verdade durante a partida. 1227 verificações no teste de fumaça,
+  6/6 rodadas OK, GitHub main a3f34a9; hospedada com harness 38/38.
+- Candidatos para os próximos ciclos: 🛣️ chão e ruas com vida (A/P2 —
+  próximo passo visual da auditoria), 🧭 IA dos Comedores menos
+  previsível (D — pausas, fintas, perseguição em pinça), 🌱 histórias
+  sem texto nos jardins (H — narrativa pelo cenário), 🔦 sonho carregado
+  ilumina o caminho (B/H). O veredito do Isaac jogando no celular dele
+  continua pendente para tudo.
