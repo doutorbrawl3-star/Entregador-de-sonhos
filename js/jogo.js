@@ -7752,12 +7752,16 @@
     // ainda é o combo antes desta entrega (o incremento vem abaixo)
     else Audio3.entrega(comboAtual);
     const decorrido = (performance.now() - inicioNoite) / 1000;
-    // 🔥 Combo paga ⭐: o bônus entra na base da entrega, antes dos
-    // multiplicadores — a 2ª entrega seguida +2, a 3ª +4, da 4ª em
+    // 🔥 Combo paga ⭐: o bônus entra na base da entrega NORMAL, antes
+    // dos multiplicadores — a 2ª entrega seguida +2, a 3ª +4, da 4ª em
     // diante +6 (COMBO.teto). comboAtual aqui é a sequência ANTES
-    // desta entrega (0 na 1ª). A regra é a da versão hospedada, onde o
-    // ganho já incluía o bônus; nos arquivos o combo não pagava nada.
-    const bonusCombo = Math.min(COMBO.teto, comboAtual * COMBO.porNivel);
+    // desta entrega (0 na 1ª). O sonho dourado NÃO soma o bônus: vale o
+    // triplo fixo da base sem combo (45 na 1ª metade, 30 na 2ª), como na
+    // versão hospedada (completeDelivery) — a ordem dourado × combo foi
+    // confirmada na fonte hospedada em 2026-12-07 e os arquivos foram
+    // alinhados a ela (antes, o bônus entrava na base antes do ×3 e um
+    // dourado na 2ª entrega pagava 51, não 45).
+    const bonusCombo = eraDourado ? 0 : Math.min(COMBO.teto, comboAtual * COMBO.porNivel);
     // o sonho dourado vale o triplo da recompensa normal (10, ou 15 na primeira metade da noite)
     let ganho = (10 + (decorrido < cfg.tempo * 0.5 ? 5 : 0) + bonusCombo) * (eraDourado ? DOURADO.multiplicador : 1);
     // Lua Cheia: as entregas da noite valem 50% a mais (o bônus do
