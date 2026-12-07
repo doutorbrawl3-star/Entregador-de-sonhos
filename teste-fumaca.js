@@ -2101,6 +2101,100 @@ if (teste) {
   ok(cardsIma.some(c => String(c.innerHTML).includes('COMPRAR · 45 ⭐')),
     'Ímã Nv.2 à venda por 45 ⭐');
   Loja.fechar();
+  // ---------- 🛒 Próxima compra na loja ----------
+  // (Missão 02, Fase E — progressão, categoria E: a loja mostra preços
+  // e saldo, mas não diz qual é o próximo objetivo — o jogador junta ⭐
+  // sem saber para quê. O banner nomeia a compra mais barata que falta
+  // e o que falta para ela; o card dela ganha a borda dourada e a tag
+  // ⭐ PRÓXIMA. Pesquisa: punchev.com — "show progress before you ask
+  // players to pay", "show locked rewards instead of hiding them — the
+  // lock becomes a goal".)
+  ok(typeof Loja.proximaCompra === 'function', 'Loja.proximaCompra exposta para o teste');
+  // (sensibilidade: sem a função, o pc() devolve null e os checks de
+  // comportamento falham um a um — sem derrubar o resto do teste)
+  const pc = () => (typeof Loja.proximaCompra === 'function' ? Loja.proximaCompra() : null);
+  // (o banner só existe no stub quando o render o toca — sem a função,
+  // o getElementById cria o elemento vazio e os checks falham sem quebrar)
+  const bannerProxima = () => document.getElementById('loja-proxima');
+  {
+    // save novo: tudo Nv.1, só os padrões comprados, 0 ⭐ — a mais barata
+    // que falta é a Asa Veloz Nv.2 (25 ⭐; mochila 30, lanterna 35, Pó 40)
+    const fakeSaveP = { moedas: 0,
+      niveis: { mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1, ima: 1 }, noite: 2,
+      asas: { compradas: ['padrao'], equipada: 'padrao' },
+      rastros: { comprados: ['padrao'], equipado: 'padrao' } };
+    Loja.abrir(fakeSaveP, () => {});
+    const pc0 = pc();
+    ok(!!pc0 && pc0.tipo === 'upgrade' && pc0.chave === 'asa' && pc0.nome === 'Asa Veloz Nv.2'
+      && pc0.preco === 25 && pc0.falta === 25 && pc0.pode === false,
+      `próxima compra no save novo: ${pc0 && pc0.nome} ${pc0 && pc0.preco} ⭐ (falta ${pc0 && pc0.falta})`);
+    ok(String(bannerProxima().textContent).includes('Asa Veloz')
+      && String(bannerProxima().textContent).includes('faltam 25 ⭐'),
+      `banner da próxima compra: ${bannerProxima().textContent}`);
+    const cardsP = elementos['loja-itens'].children.slice();
+    const marcadas = cardsP.filter(c => String(c.className).includes('proxima'));
+    ok(marcadas.length === 1, `só 1 card marcado como próxima (${marcadas.length})`);
+    ok(marcadas.length === 1 && String(marcadas[0].innerHTML).includes('Asa Veloz')
+      && String(marcadas[0].innerHTML).includes('⭐ PRÓXIMA'),
+      'o card marcado é o da Asa Veloz, com a tag ⭐ PRÓXIMA');
+    ok(elementos['loja-asas'].children.every(c => !String(c.className).includes('proxima'))
+      && elementos['loja-rastros'].children.every(c => !String(c.className).includes('proxima')),
+      'nenhum card de asa ou rastro marcado quando a próxima é melhoria');
+    // com 25 ⭐ a compra cabe no bolso: o banner vira "pode comprar agora"
+    fakeSaveP.moedas = 25;
+    Loja.abrir(fakeSaveP, () => {});
+    const pc1 = pc();
+    ok(!!pc1 && pc1.pode === true && pc1.falta === 0,
+      `com 25 ⭐ a próxima cabe no bolso (pode=${pc1 && pc1.pode}, falta=${pc1 && pc1.falta})`);
+    ok(String(bannerProxima().textContent).includes('pode comprar agora'),
+      `banner com a compra ao alcance: ${bannerProxima().textContent}`);
+    ok(String(bannerProxima().className).includes('pode'), 'banner dourado quando pode comprar');
+    // Asa Nv.2 comprada (25 ⭐, sobram 0): a próxima passa a ser a Mochila Nv.2 (30 ⭐)
+    fakeSaveP.moedas = 0; fakeSaveP.niveis.asa = 2;
+    Loja.abrir(fakeSaveP, () => {});
+    const pc2 = pc();
+    ok(!!pc2 && pc2.chave === 'mochila' && pc2.preco === 30 && pc2.falta === 30,
+      `depois da Asa Nv.2, a próxima é a Mochila Nv.2 (30 ⭐, falta ${pc2 && pc2.falta})`);
+    // empate de preço (Pó e Bolha, 40 ⭐ no Nv.2): vale a ordem da loja — o Pó vem antes
+    const fakeSaveE = { moedas: 0,
+      niveis: { mochila: 3, asa: 3, po: 1, lanterna: 3, bolha: 1, ima: 3 }, noite: 2,
+      asas: { compradas: ['padrao', 'dourada', 'fogo', 'arcoiris', 'lua'], equipada: 'padrao' },
+      rastros: { comprados: ['padrao', 'dourado', 'ciano', 'arcoiris', 'fogofatuo'], equipado: 'padrao' } };
+    Loja.abrir(fakeSaveE, () => {});
+    const pc3 = pc();
+    ok(!!pc3 && pc3.chave === 'po' && pc3.preco === 40,
+      `empate Pó/Bolha (40 ⭐): vale o Pó, primeiro na ordem da loja (${pc3 && pc3.nome})`);
+    // asa como próxima: melhorias no máximo, rastros completos, só falta a Dourada (60 ⭐)
+    const fakeSaveA = { moedas: 10,
+      niveis: { mochila: 3, asa: 3, po: 3, lanterna: 3, bolha: 3, ima: 3 }, noite: 2,
+      asas: { compradas: ['padrao'], equipada: 'padrao' },
+      rastros: { comprados: ['padrao', 'dourado', 'ciano', 'arcoiris', 'fogofatuo'], equipado: 'padrao' } };
+    Loja.abrir(fakeSaveA, () => {});
+    const pc4 = pc();
+    ok(!!pc4 && pc4.tipo === 'asa' && pc4.id === 'dourada' && pc4.preco === 60 && pc4.falta === 50,
+      `próxima pode ser uma asa: ${pc4 && pc4.nome} 60 ⭐ (falta ${pc4 && pc4.falta})`);
+    const cardsA = elementos['loja-asas'].children.slice();
+    const marcadasA = cardsA.filter(c => String(c.className).includes('proxima'));
+    ok(marcadasA.length === 1 && String(marcadasA[0].innerHTML).includes('Asas Douradas'),
+      'o card da asa Dourada é o marcado');
+    // tudo comprado: sem próxima, banner de conclusão
+    const fakeSaveT = { moedas: 999,
+      niveis: { mochila: 3, asa: 3, po: 3, lanterna: 3, bolha: 3, ima: 3 }, noite: 2,
+      asas: { compradas: ['padrao', 'dourada', 'fogo', 'arcoiris', 'lua'], equipada: 'lua' },
+      rastros: { comprados: ['padrao', 'dourado', 'ciano', 'arcoiris', 'fogofatuo'], equipado: 'fogofatuo' } };
+    Loja.abrir(fakeSaveT, () => {});
+    ok(pc() === null, 'tudo comprado: sem próxima compra');
+    ok(String(bannerProxima().textContent).includes('Tudo comprado'),
+      `banner de tudo comprado: ${bannerProxima().textContent}`);
+    ok(elementos['loja-itens'].children.every(c => !String(c.className).includes('proxima'))
+      && elementos['loja-asas'].children.every(c => !String(c.className).includes('proxima'))
+      && elementos['loja-rastros'].children.every(c => !String(c.className).includes('proxima')),
+      'nenhum card marcado quando tudo está comprado');
+    Loja.fechar();
+  }
+  // estrutura: o banner existe na tela da loja
+  ok(fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8').includes('id="loja-proxima"'),
+    'index.html tem o banner #loja-proxima na loja');
   // compra do ímã: 45 ⭐ pelo Nv.2, 90 ⭐ pelo Nv.3; sem ⭐ falha
   teste.darMoedas(-teste.moedas());
   teste.definirIma(1);
@@ -7160,6 +7254,9 @@ ok(blocoCss('.desafio-card, .album-card, .titulo-card, .intro-passo').includes('
 ok(blocoCss('.btn-loja {').includes('background: var(--dourado)'), 'botão da loja: dourado');
 ok(blocoCss('.btn-loja:disabled').includes('var(--cinza-botao)'), 'botão da loja desativado: cinza');
 ok(blocoCss('.loja-card.equipada').includes('border-color: var(--dourado)'), 'card equipado: borda dourada');
+ok(blocoCss('#loja-proxima {').includes('border: 1px solid var(--dourado)'), 'banner da próxima compra: borda dourada');
+ok(blocoCss('.loja-card.proxima').includes('border-color: var(--dourado)'), 'card da próxima compra: borda dourada');
+ok(blocoCss('.loja-tag-proxima').includes('background: var(--dourado)'), 'tag PRÓXIMA: fundo dourado');
 // chips do HUD em pílula e mensagem com borda dourada
 const chipsHud = blocoCss('#hud-combo, #hud-bolha');
 ok(chipsHud.includes('border-radius: 12px') && chipsHud.includes('rgba(5,10,25,.65)'),
