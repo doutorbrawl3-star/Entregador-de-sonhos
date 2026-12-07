@@ -1837,9 +1837,12 @@
       dentro: !!correnteSobJogador(),
       jogador: player ? { x: player.position.x, y: player.position.y, z: player.position.z } : null,
       primeira: correntes3d.length
-        ? { x: correntes3d[0].grupo.position.x, z: correntes3d[0].grupo.position.z, usada: correntes3d[0].usada }
+        ? { x: correntes3d[0].grupo.position.x, z: correntes3d[0].grupo.position.z, usada: correntes3d[0].usada,
+          derivaRaio: correntes3d[0].derivaRaio, centroX: correntes3d[0].derivaCentroX, centroZ: correntes3d[0].derivaCentroZ,
+          derivaPeriodo: correntes3d[0].derivaPeriodo }
         : null,
-      posicoes: correntes3d.map(c => ({ x: c.grupo.position.x, z: c.grupo.position.z, usada: c.usada })),
+      posicoes: correntes3d.map(c => ({ x: c.grupo.position.x, z: c.grupo.position.z, usada: c.usada,
+        derivaRaio: c.derivaRaio, centroX: c.derivaCentroX, centroZ: c.derivaCentroZ, derivaPeriodo: c.derivaPeriodo })),
       hud: document.getElementById('hud-corrente').style.display,
       hudTexto: document.getElementById('hud-corrente').textContent,
     }),
@@ -1854,9 +1857,26 @@
       const c = nascerCorrente();
       if (!c) return false;
       c.grupo.position.set(player.position.x, 0, player.position.z);
+      // a corrente forçada não vaga: o cenário de teste mede a subida,
+      // a pausa e a tolerância com a coluna parada, como antes da
+      // deriva — sem isso, o próximo frame a devolveria para a órbita
+      // e o jogador ficaria fora dela.
+      c.derivaRaio = 0;
+      c.derivaCentroX = player.position.x; c.derivaCentroZ = player.position.z;
       // altura determinística para o teste medir a subida: y=10, no meio da coluna
       player.position.y = 10;
       vel.set(0, 0, 0);
+      return true;
+    },
+    // 🌬️ deriva (só para o teste): fixa o raio e o ângulo da órbita da
+    // corrente i, para medir a fórmula da posição e o movimento natural
+    // sem depender do sorteio do nascimento.
+    forcarDeriva: (i, raio, fase) => {
+      const c = correntes3d[i];
+      if (!c) return false;
+      c.derivaRaio = Math.max(0, Math.min(CORRENTES.deriva.raioMax, raio));
+      c.derivaFase = fase;
+      c.derivaAng = fase;
       return true;
     },
     limparCorrentes: () => { esconderCorrentes(); return true; },
@@ -4532,9 +4552,12 @@
       // corrente (+2 ⭐) e do anel (+2 ⭐) ficaria poluída — cada alvo
       // do céu é uma decisão de rota separada (a coluna tem raio 5 e
       // o fragmento se coleta a 3u, então 8u deixam folga; o anel se
-      // atravessa a 3,2u, então 6u em 3D deixam folga)
+      // atravessa a 3,2u, então 6u em 3D deixam folga). A distância é
+      // medida à órbita da corrente (distanciaDaCorrente), não à
+      // posição dela agora — a coluna vaga e engoliria o fragmento
+      // quando derivasse para cima dele.
       const longeDasCorrentes = correntes3d.every(c =>
-        Math.hypot(c.grupo.position.x - x, c.grupo.position.z - z) > 8);
+        distanciaDaCorrente(c, x, z) > 8);
       const longeDosAneis = aneis3d.every(a => a.grupo.position.distanceTo(pos) > 6);
       // um fragmento não nasce colado num segredo: quem voa até o
       // segredo coletaria o fragmento sem querer junto, e a recompensa
@@ -4709,8 +4732,10 @@
       const longeDasJanelas = casas3d.every(c =>
         !c.janelaPos || Math.hypot(c.janelaPos.x - x, c.janelaPos.z - z) > 8);
       const longeDosOutros = segredos3d.every(s => s.grupo.position.distanceTo(pos) > 10);
+      // medida à órbita da corrente (distanciaDaCorrente): a coluna
+      // vaga e engoliria o segredo quando derivasse para cima dele.
       const longeDasCorrentes = correntes3d.every(c =>
-        Math.hypot(c.grupo.position.x - x, c.grupo.position.z - z) > 8);
+        distanciaDaCorrente(c, x, z) > 8);
       // 7,5u dos anéis e dos fragmentos (não 6u): o anel balança ±0,6u
       // e o fragmento ±0,5u no lugar, e o segredo balança ±0,4u — a
       // folga de 1,5u é o balanço dos dois somado, para a distância
@@ -4824,6 +4849,36 @@
     return { grupo: g, tubo, pontos, fase: Math.random() * Math.PI * 2 };
   }
 
+  // Distância de um ponto (x, z) à órbita de uma corrente — a coluna
+  // vaga até derivaRaio ao redor da âncora, então a distância que vale
+  // para nascer um alvo do céu não é a posição da coluna agora, e sim
+  // o ponto mais próximo que ela vai chegar na órbita. Sem isso, um
+  // fragmento nascido a 8u da coluna parada seria engolido quando ela
+  // derivasse para cima dele — a mesma poluição de recompensa que as
+  // regras de nascimento já evitam para a coluna parada.
+  function distanciaDaCorrente(c, x, z) {
+    const d = Math.hypot((c.derivaCentroX ?? c.grupo.position.x) - x,
+      (c.derivaCentroZ ?? c.grupo.position.z) - z);
+    return Math.max(0, d - (c.derivaRaio || 0));
+  }
+
+  // A órbita inteira cabe no disco de raio `raio` ao redor da âncora:
+  // basta exigir da âncora cada regra com a folga somada do raio —
+  // pela desigualdade triangular, todo ponto da órbita cumpre a regra
+  // original. Exato, sem amostrar o círculo (8 amostras deixavam a
+  // coluna roçar a quina de uma casa entre duas amostras — o teste da
+  // colisão pegou 1 vez em 8 rodadas).
+  function orbitaLivre(x, z, raio) {
+    if (!pontoLivreDeColisao(x, 11, z, CORRENTES.raio + raio)) return false;
+    if (agenciaPos && Math.hypot(agenciaPos.x - x, agenciaPos.z - z) <= 12 + raio) return false;
+    if (casas3d.some(c => c.janelaPos && Math.hypot(c.janelaPos.x - x, c.janelaPos.z - z) <= 9 + raio)) return false;
+    if (correntes3d.some(o => Math.hypot(o.derivaCentroX - x, o.derivaCentroZ - z) <= 11 + (o.derivaRaio || 0) + raio)) return false;
+    if (fragmentos3d.some(f => Math.hypot(f.grupo.position.x - x, f.grupo.position.z - z) <= 8 + raio)) return false;
+    if (segredos3d.some(s => Math.hypot(s.grupo.position.x - x, s.grupo.position.z - z) <= 8 + raio)) return false;
+    if (nevoas3d.some(n => Math.hypot(n.grupo.position.x - x, n.grupo.position.z - z) <= 12 + raio)) return false;
+    return true;
+  }
+
   // Faz uma corrente nascer num ponto aleatório do céu, longe do
   // jogador (não pode ser um presente grátis) e longe das outras
   // correntes (as 3 ficam espalhadas pelo bairro, para o jogador ter
@@ -4837,7 +4892,12 @@
     let x = 0, z = 0;
     // 40 tentativas (eram 8): ver nascerFragmento — com o céu cheio, 8
     // tentativas nem sempre achavam um ponto longe dos fragmentos e a
-    // última sorteada era aceita mesmo colada num deles
+    // última sorteada era aceita mesmo colada num deles. A âncora
+    // escolhida é a que permite a MAIOR órbita de deriva (não a
+    // primeira válida): sem isso, a maioria das âncoras só teria céu
+    // livre para órbitas de 0–1u e o céu quase não mudaria — as
+    // correntes preferem o céu aberto das ruas e do centro do bairro.
+    let melhorRaio = -1, melhorX = 0, melhorZ = 0;
     for (let t = 0; t < 40; t++) {
       x = (Math.random() * 2 - 1) * 55;
       z = (Math.random() * 2 - 1) * 38;
@@ -4865,11 +4925,31 @@
       // corrente colada na parede empurraria o jogador para fora dela
       // o tempo todo e a cavalgada não funcionaria
       const foraDasColisoes = pontoLivreDeColisao(x, 11, z, CORRENTES.raio);
-      if (longeDoJogador && longeDasOutras && longeDaAgencia && longeDasJanelas && longeDasNuvens && longeDosFragmentos && foraDasColisoes) break;
+      if (longeDoJogador && longeDasOutras && longeDaAgencia && longeDasJanelas && longeDasNuvens && longeDosFragmentos && foraDasColisoes) {
+        // 🌬️ deriva: tenta o raio máximo e encolhe (4→3→2→1) até achar
+        // uma órbita de céu livre; guarda a melhor âncora e só para
+        // quando nenhuma outra pode superar o raio máximo.
+        let r = 0;
+        for (const rr of [CORRENTES.deriva.raioMax, 3, 2, 1]) {
+          if (orbitaLivre(x, z, rr)) { r = rr; break; }
+        }
+        if (r > melhorRaio) { melhorRaio = r; melhorX = x; melhorZ = z; }
+        if (r === CORRENTES.deriva.raioMax) break;
+      }
     }
+    // nenhuma tentativa válida em 40 sorteios: cai no último ponto
+    // sorteado, como antes (o céu é grande, quase nunca acontece).
+    if (melhorRaio < 0) { melhorRaio = 0; melhorX = x; melhorZ = z; }
+    x = melhorX; z = melhorZ;
     const visual = criarCorrente();
     visual.grupo.position.set(x, 0, z);
-    const c = { grupo: visual.grupo, tubo: visual.tubo, pontos: visual.pontos, fase: visual.fase, usada: false, dentroMs: 0, foraMs: 0 };
+    // O período varia ±10% por corrente, para as 3 não andarem juntas.
+    const derivaRaio = melhorRaio;
+    const derivaFase = Math.random() * Math.PI * 2;
+    const c = { grupo: visual.grupo, tubo: visual.tubo, pontos: visual.pontos, fase: visual.fase, usada: false, dentroMs: 0, foraMs: 0,
+      derivaRaio, derivaCentroX: x, derivaCentroZ: z,
+      derivaFase, derivaAng: derivaFase,
+      derivaPeriodo: CORRENTES.deriva.periodo * (0.9 + Math.random() * 0.2) };
     correntes3d.push(c);
     return c;
   }
@@ -4946,6 +5026,16 @@
     if (!jogando) return;
     const t = agora / 1000;
     for (const c of correntes3d) {
+      // 🌬️ deriva: a coluna vaga devagar ao redor da âncora (órbita
+      // circular, ~0,5 u/s) — o ângulo integra dt, então a pausa
+      // congela (esta função nem roda) e a noite nova não dá salto: o
+      // tubo, as partículas, a detecção (correnteSobJogador lê o grupo)
+      // e o minimapa seguem o grupo.
+      if (c.derivaRaio > 0) {
+        c.derivaAng += (dt * Math.PI * 2) / c.derivaPeriodo;
+        c.grupo.position.x = c.derivaCentroX + Math.cos(c.derivaAng) * c.derivaRaio;
+        c.grupo.position.z = c.derivaCentroZ + Math.sin(c.derivaAng) * c.derivaRaio;
+      }
       c.grupo.rotation.y += dt * 0.3; // a espiral gira devagar
       c.tubo.material.opacity = 0.06 + Math.sin(t * 2 + c.fase) * 0.025;
       for (const p of c.pontos) {
@@ -5123,7 +5213,7 @@
       const dFragmentos = fragmentos3d.length
         ? Math.min(...fragmentos3d.map(f => f.grupo.position.distanceTo(pos))) : 1e9;
       const dCorrentes = correntes3d.length
-        ? Math.min(...correntes3d.map(c => Math.hypot(c.grupo.position.x - x, c.grupo.position.z - z))) : 1e9;
+        ? Math.min(...correntes3d.map(c => distanciaDaCorrente(c, x, z))) : 1e9;
       const dNuvens = nevoas3d.length
         ? Math.min(...nevoas3d.map(n => Math.hypot(n.grupo.position.x - x, n.grupo.position.z - z))) : 1e9;
       const dSegredos = segredos3d.length
@@ -5289,9 +5379,11 @@
       // empurraria o jogador para cima, para fora da nuvem (raio 6), e
       // o esconderijo não funcionaria — a coluna tem raio 5, então 12u
       // deixam 1u de folga além do toque (regressão encontrada pelo
-      // teste no ciclo dos Anéis de Sonho)
+      // teste no ciclo dos Anéis de Sonho). Medida à órbita
+      // (distanciaDaCorrente): a coluna vaga e atravessaria a nuvem
+      // quando derivasse para cima dela.
       const longeDasCorrentes = correntes3d.every(c =>
-        Math.hypot(c.grupo.position.x - x, c.grupo.position.z - z) > 12);
+        distanciaDaCorrente(c, x, z) > 12);
       // 🧱 a nuvem não nasce com o centro dentro de uma casa ou de uma
       // copa de árvore: o esconderijo precisa de céu livre ao redor — a
       // folga é 3u, metade do raio, para o centro nunca ficar grudado
@@ -6315,7 +6407,10 @@
     g.beginPath(); g.arc(c, c, c - 1, 0, Math.PI * 2); g.stroke();
     g.fillStyle = '#ffffff'; g.font = 'bold 11px system-ui, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('N', c, 11);
-    minimapaUltimo = { jogador: { x: Math.round(jx), y: Math.round(jy) }, casas: casas3d.length, pedidos, comedores, estrela, dourado, relampago, especiais: casas3d.filter(c => c.especial && !c.entregue).length, fragmentos, correntes, nuvens, aneis, meteoros };
+    minimapaUltimo = { jogador: { x: Math.round(jx), y: Math.round(jy) }, casas: casas3d.length, pedidos, comedores, estrela, dourado, relampago, especiais: casas3d.filter(c => c.especial && !c.entregue).length, fragmentos, correntes, nuvens, aneis, meteoros,
+      // 🌬️ deriva: as posições vivas das correntes, para o pontinho
+      // dourado do mapa acompanhar o tubo quando ele vaga.
+      correntesPos: correntes3d.map(c => ({ x: Math.round(c.grupo.position.x * 10) / 10, z: Math.round(c.grupo.position.z * 10) / 10 })) };
   }
 
   // Liga/desliga só o canvas do minimapa (o #hud continua aparecendo)
