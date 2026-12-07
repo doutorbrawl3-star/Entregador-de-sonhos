@@ -3776,5 +3776,104 @@ if (teste) {
   rodarFrames(20);
 }
 
+// ---------- Linguagem visual da interface (ciclo 2026-12-07) ----------
+// O CSS é estático: lê style.css e confere a linguagem "Noite
+// Acolhedora" — paleta centralizada em :root, botões com hierarquia
+// ouro/vidro, painéis com uma só linguagem, títulos com tratamento
+// próprio, chips do HUD em pílula e entrada animada das telas. As
+// cores dos popups e dos chips de estado ficam literais de propósito:
+// são as cores de cada sistema, não da paleta da interface.
+const cssInterface = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+const cssSemComent = cssInterface.replace(/\/\*[\s\S]*?\*\//g, '');
+const blocoCss = (seletor) => {
+  const i = cssSemComent.indexOf(seletor);
+  if (i < 0) return '';
+  const abre = cssSemComent.indexOf('{', i);
+  const fecha = cssSemComent.indexOf('}', abre);
+  return (abre < 0 || fecha < 0) ? '' : cssSemComent.slice(abre + 1, fecha);
+};
+const blocoRoot = blocoCss(':root');
+// tokens da paleta: todos definidos em :root
+const tokensInterface = ['--noite-fundo', '--noite-indigo', '--painel', '--painel-claro', '--borda', '--borda-dourada', '--dourado', '--dourado-claro', '--dourado-escuro', '--ouro', '--ambar', '--azul-sonho', '--verde', '--verde-claro', '--texto', '--texto-fraco', '--texto-apagado', '--cinza-botao', '--escuro'];
+const tokensFaltando = tokensInterface.filter(t => !blocoRoot.includes(t + ':'));
+ok(tokensFaltando.length === 0, `tokens da paleta em :root (${tokensInterface.length} definidos${tokensFaltando.length ? `, faltando ${tokensFaltando.join(', ')}` : ''})`);
+const tokensEstrutura = ['--raio-painel', '--raio-linha', '--raio-botao', '--sombra-painel', '--brilho-dourado'];
+const estruturaFaltando = tokensEstrutura.filter(t => !blocoRoot.includes(t + ':'));
+ok(estruturaFaltando.length === 0, `tokens de raio/sombra em :root (${tokensEstrutura.length} definidos${estruturaFaltando.length ? `, faltando ${estruturaFaltando.join(', ')}` : ''})`);
+ok(blocoRoot.includes('--fonte-corpo:'), 'token da fonte do corpo em :root');
+ok(blocoCss('html, body').includes('var(--noite-fundo)') && blocoCss('html, body').includes('var(--fonte-corpo)'),
+  'corpo usa fundo e fonte dos tokens');
+ok(cssSemComent.includes('button { font-family: inherit; }'), 'botões herdam a fonte do corpo');
+// botão principal: gradiente dourado com brilho quente; secundário: vidro índigo
+const btnGrande = blocoCss('.btn-grande');
+ok(btnGrande.includes('linear-gradient(180deg, var(--dourado-claro), var(--dourado-escuro))'),
+  'botão principal: gradiente dourado');
+ok(btnGrande.includes('var(--brilho-dourado)'), 'botão principal: brilho quente');
+ok(btnGrande.includes('var(--raio-botao)'), 'botão principal: raio do token');
+ok(blocoCss('.btn-grande:active').includes('scale(.96)'), 'botão principal: afunda ao tocar');
+const btnSec = blocoCss('.btn-grande.secundario');
+ok(btnSec.includes('rgba(26,35,64,.78)') && btnSec.includes('var(--borda)') && btnSec.includes('var(--dourado-claro)'),
+  'botão secundário: vidro índigo com texto dourado-claro');
+// títulos: caixa alta, letras espaçadas, dourado com gradiente (com
+// segurança para navegador sem recorte de texto) e filete dourado
+const h1Tela = blocoCss('.tela h1');
+ok(h1Tela.includes('text-transform: uppercase') && h1Tela.includes('letter-spacing: .05em'),
+  'título da tela: caixa alta com letras espaçadas');
+ok(cssSemComent.includes('@supports') && cssSemComent.includes('background-clip: text')
+  && cssSemComent.includes('linear-gradient(180deg, var(--dourado-claro), var(--dourado-escuro))'),
+  'título da tela: gradiente dourado com @supports');
+ok(blocoCss('.tela h1::after').includes('linear-gradient(90deg, transparent, var(--dourado), transparent)'),
+  'título da tela: filete dourado abaixo');
+const h2Tela = blocoCss('.tela h2');
+ok(h2Tela.includes('var(--dourado)') && h2Tela.includes('text-transform: uppercase'),
+  'subtítulo da tela: dourado em caixa alta');
+// telas entram com animação suave
+ok(blocoCss('.tela').includes('animation: entra-tela .3s ease-out')
+  && cssSemComent.includes('@keyframes entra-tela'),
+  'telas entram com fade suave (entra-tela)');
+// painéis: uma só linguagem — gradiente índigo, borda e sombra dos tokens
+const paineis = ['.loja-card', '.desafio-card', '.album-card', '.estat-linha', '.intro-passo', '.painel'];
+const paineisSem = paineis.filter(s => {
+  const b = blocoCss(s);
+  return !(b.includes('var(--painel)') && b.includes('var(--borda)'));
+});
+ok(paineisSem.length === 0, `painéis com a linguagem única (${paineis.length} conferidos${paineisSem.length ? `, fora: ${paineisSem.join(', ')}` : ''})`);
+// cartões de destaque (desafio, álbum) e passos da introdução: borda dourada
+ok(blocoCss('.desafio-card, .album-card, .intro-passo').includes('border-color: var(--borda-dourada)'),
+  'cartões de destaque: borda dourada');
+// loja: botão dourado, desativado cinza, card equipado com borda dourada
+ok(blocoCss('.btn-loja {').includes('background: var(--dourado)'), 'botão da loja: dourado');
+ok(blocoCss('.btn-loja:disabled').includes('var(--cinza-botao)'), 'botão da loja desativado: cinza');
+ok(blocoCss('.loja-card.equipada').includes('border-color: var(--dourado)'), 'card equipado: borda dourada');
+// chips do HUD em pílula e mensagem com borda dourada
+const chipsHud = blocoCss('#hud-combo, #hud-bolha');
+ok(chipsHud.includes('border-radius: 12px') && chipsHud.includes('rgba(5,10,25,.65)'),
+  'chips do HUD: pílula de vidro escuro');
+ok(blocoCss('#msg').includes('var(--borda-dourada)'), 'mensagem: borda dourada');
+// barras de tempo e turbo usam o gradiente dos tokens
+ok(blocoCss('#tempo-fill').includes('var(--azul-sonho)') && blocoCss('#tempo-fill').includes('var(--ambar)'),
+  'barra de tempo: gradiente dos tokens');
+ok(blocoCss('#turbo-fill').includes('linear-gradient(90deg,var(--dourado-claro),var(--dourado-escuro))'),
+  'barra de turbo: gradiente dourado');
+ok(blocoCss('#btn-turbo').includes('linear-gradient(180deg,var(--dourado-claro),var(--dourado-escuro))'),
+  'botão de turbo: gradiente dourado');
+// invariante da paleta: os literais estruturais só existem dentro de
+// :root (fora dele, só var()); três cores antigas sumiram de vez
+const raizInicio = cssSemComent.indexOf(':root');
+const raizFim = cssSemComent.indexOf('}', raizInicio);
+const cssForaRoot = cssSemComent.slice(0, raizInicio) + cssSemComent.slice(raizFim + 1);
+const literaisPaleta = ['#05070d', '#1a2340', '#141d38', '#1a2547', '#2c3a63', '#ffd34a', '#ffe27a', '#ffb02e', '#ffd700', '#ffb45e', '#4fd1ff', '#bfe6ff', '#9fd8ff', '#06283d', '#a8d8ff', '#0b1c2c', '#28c76f', '#5effa2', '#04180c', '#dce6f0', '#8fa3c0', '#5a6a85', '#33405e', '#241a00'];
+const foraRoot = literaisPaleta.filter(l => cssForaRoot.toLowerCase().includes(l));
+ok(foraRoot.length === 0, `paleta só em :root (literais fora: ${foraRoot.join(', ') || 'nenhum'})`);
+const coresMortas = ['#26374b', '#ff9d2e', '#ff9a5c', '#c9d6ea'];
+const mortasPresentes = coresMortas.filter(l => cssSemComent.toLowerCase().includes(l));
+ok(mortasPresentes.length === 0, `cores antigas removidas (${mortasPresentes.join(', ') || 'nenhuma restante'})`);
+// regressão: nada de layout mudou — a media query de paisagem e os
+// tamanhos dos controles seguem intactos
+ok(cssSemComent.includes('@media (orientation: landscape) and (max-height: 500px)'),
+  'media query de paisagem intacta');
+ok(blocoCss('#btn-entregar').includes('width: 100px') && blocoCss('#joy-base').includes('width: 124px'),
+  'tamanhos dos controles de voo intactos');
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
