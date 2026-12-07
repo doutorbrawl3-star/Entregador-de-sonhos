@@ -99,15 +99,19 @@ const DOURADO = { chance: 0.5, multiplicador: 3, cor: '#ffd700' };
 // 🔥 Combo: entregas seguidas sem ser pego pagam um bônus que entra na
 // base da entrega — a 2ª seguida +2 ⭐, a 3ª +4, da 4ª em diante +6 (o
 // teto segura o bônus nas noites longas e na Infinita). O bônus é
-// multiplicado como o resto da base (dourado, lua cheia, Oficina):
-// encadear entregas com um sonho dourado na lua cheia vale muito — e
-// o roubo zera o combo, então ele também custa o bônus. A regra já
-// existia na versão hospedada (o ganho de lá inclui o bônus desde
-// sempre); nos arquivos o combo só aparecia no HUD, no popup e nas
-// estatísticas, sem pagar nada — as duas versões divergiam na economia
-// e a análise de game design chegou a afirmar que "o combo já premia
-// a sequência", o que só era verdade na hospedada. porNivel = ⭐ por
-// nível de combo · teto = bônus máximo por entrega.
+// multiplicado como o resto da base (lua cheia, Oficina) — mas NÃO no
+// dourado: o sonho dourado vale o triplo fixo da base sem combo (45 na
+// 1ª metade, 30 na 2ª), como na versão hospedada (completeDelivery) — a
+// ordem dourado × combo foi confirmada lá em 2026-12-07 e os arquivos
+// foram alinhados a ela (antes, o bônus entrava na base antes do ×3 e
+// um dourado na 2ª entrega pagava 51, não 45). O roubo zera o combo,
+// então ele também custa o bônus. A regra já existia na versão
+// hospedada (o ganho de lá inclui o bônus desde sempre); nos arquivos
+// o combo só aparecia no HUD, no popup e nas estatísticas, sem pagar
+// nada — as duas versões divergiam na economia e a análise de game
+// design chegou a afirmar que "o combo já premia a sequência", o que
+// só era verdade na hospedada. porNivel = ⭐ por nível de combo ·
+// teto = bônus máximo por entrega.
 const COMBO = { porNivel: 2, teto: 6 };
 
 // Moradores do bairro: cada casa tem um morador com nome — as casas
