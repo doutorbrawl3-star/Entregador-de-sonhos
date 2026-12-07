@@ -35,6 +35,10 @@ function elemStub(id) {
     addEventListener(ev, fn) { (ouvintes[id] = ouvintes[id] || {})[ev] = ((ouvintes[id] || {})[ev] || []).concat(fn); },
     removeEventListener() {},
     click() { ((ouvintes[id] || {}).click || []).forEach(fn => fn({ preventDefault() {} })); },
+    // 👆 disparar: o stub só tinha click(); o pointerdown (ação no
+    // toque, Missão 02 Fase D) precisa do mesmo caminho para o teste
+    // simular o dedo pousando no botão, sem soltar
+    disparar(ev) { ((ouvintes[id] || {})[ev] || []).forEach(fn => fn({ preventDefault() {} })); },
   };
   if (id === 'msg') {
     // o texto da mensagem passa pelo diário (ver o comentário acima):
@@ -7635,20 +7639,31 @@ if (teste) {
   teste.novaNoite(1); // 3 entregas, sem Comedor
   rodarFrames(5);
   teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
-  const fanfarraAntes = teste.estadoCelebracao().fanfarra;
   // 2 entregas normais: sem festa ainda
   teste.entregarPrimeira(); rodarFrames(2);
   teste.entregarPrimeira(); rodarFrames(2);
   ok(!teste.estadoCelebracao().celebrando, 'sem festa antes da última entrega');
   // a última entrega abre a festa — e o resumo NÃO aparece na hora
   const notasAntes = teste.estadoResumo().estrelasNotas; // o contador de notas é acumulado na sessão
+  // 🔧 flake da fanfarra (P1/I, 2026-12-07, mecanismo confirmado): a
+  // fanfarra marcava +2 em vez de +1 em ~1/10 rodadas porque a 1ª ou a
+  // 2ª entrega completava o Álbum (ou subia de título) e tocava a
+  // vitória dela (jogo.js:7830) antes da festa tocar a dela (8019) —
+  // o jogo estava certo e o teste lia a base antes da 1ª entrega. A
+  // base agora é lida logo antes da 3ª entrega, e o diário de
+  // mensagens contabiliza a vitória extra se o Álbum ou o título
+  // subirem justo na 3ª (a mensagem da entrega carrega os dois textos)
+  const fanfarraAntes = teste.estadoCelebracao().fanfarra;
+  const diarioAntes3 = diarioMsg.length;
   const g3 = teste.entregarPrimeira();
   ok(!!g3 && g3.entregue, '3ª entrega feita — noite completa');
   const c0 = teste.estadoCelebracao();
   ok(!!c0 && c0.celebrando, 'a última entrega abre a celebração');
   ok(!!c0 && c0.telaFim === 'none', `o resumo não aparece na hora (tela-fim-noite=${c0 && c0.telaFim})`);
   ok(!!c0 && c0.gestoNivel === 2, `a festa é a grande (gestoNivel=${c0 && c0.gestoNivel})`);
-  ok(!!c0 && c0.fanfarra === fanfarraAntes + 1, `a fanfarra tocou 1x na festa (fanfarra=${c0 && c0.fanfarra}, antes ${fanfarraAntes})`);
+  const msgs3 = diarioMsg.slice(diarioAntes3).map(m => String(m.texto)).join(' ');
+  const extras3 = (msgs3.includes('Álbum completo') ? 1 : 0) + (msgs3.includes('Novo título') ? 1 : 0);
+  ok(!!c0 && c0.fanfarra === fanfarraAntes + 1 + extras3, `a fanfarra tocou 1x na festa (+${extras3} extra de Álbum/título na 3ª) (fanfarra=${c0 && c0.fanfarra}, antes ${fanfarraAntes})`);
   // a festa segura a cena: o sol nasce (kCeu sobe) e o resumo continua escondido
   const k0 = teste.estadoCelebracao().kCeu;
   rodarFrames(20);
@@ -8416,6 +8431,91 @@ if (teste) {
   const stOffG = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
   ok(stG.includes('grid-template-areas: "cima po" "baixo turbo" "baixo entregar"') && stG.includes('width: 80px; height: 80px; top: 96px;'), 'standalone.html com a grade da paisagem');
   ok(stOffG.includes('grid-template-areas: "cima po" "baixo turbo" "baixo entregar"') && stOffG.includes('width: 80px; height: 80px; top: 96px;'), 'standalone-offline.html com a grade da paisagem');
+}
+
+// ---------- 👆 ENTREGAR e PÓ no toque (Missão 02, Fase D, 2026-12-07) ----------
+// Os dois botões de ação respondiam no 'click' — só quando o dedo
+// LEVANTA. O :active já afundava o botão no toque, mas a ação só vinha
+// na soltura (e se o dedo escorregasse para fora, o toque se perdia).
+// Agora a ação dispara no 'pointerdown' e o 'click' da soltura é
+// ignorado por 500ms — sem a guarda, o mesmo toque gastaria 2 doses de
+// Pó. Pesquisa: skills.cat (feedback no pointer-down; o botão que só
+// muda no click responde quando o dedo sai, e isso se lê como lag
+// mesmo com 0ms) e astabyte.com (a resposta tem que chegar em 100ms,
+// no pointer down, não no click).
+{
+  const srcJogoT = fs.readFileSync(path.join(BASE, 'js', 'jogo.js'), 'utf-8');
+  ok(srcJogoT.includes("acaoNoToque('btn-entregar', tentarEntregar)") && srcJogoT.includes("acaoNoToque('btn-po', usarPo)"),
+    'ENTREGAR e PÓ usam acaoNoToque (pointerdown + click guardado)');
+  ok(!srcJogoT.includes("$('btn-entregar').addEventListener('click', tentarEntregar)")
+    && !srcJogoT.includes("$('btn-po').addEventListener('click', usarPo)"),
+    'não há mais listener de click direto em ENTREGAR/PÓ');
+  // --- ENTREGAR: o click sozinho (teclado) continua entregando ---
+  teste.novaNoite(1); rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  const alvoT = teste.forcarPedido('voar');
+  ok(!!alvoT, 'pedido de Voar forçado para o teste do toque');
+  const pertoJanelaT = casa => teste.moverJogador(casa.janelaPos.x, casa.janelaPos.y, casa.janelaPos.z + casa.frente * 3);
+  teste.recarregar();
+  pertoJanelaT(alvoT); rodarFrames(3);
+  const entAntesT = teste.estadoEstatisticas().entregas;
+  elementos['btn-entregar'].click();
+  rodarFrames(2);
+  ok(alvoT.entregue === true && teste.estadoEstatisticas().entregas === entAntesT + 1,
+    'click sozinho no ENTREGAR continua entregando (teclado)');
+  // --- ENTREGAR: só o pointerdown entrega, sem nenhum click ---
+  const alvoT2 = teste.forcarPedido('voar');
+  ok(!!alvoT2, '2º pedido de Voar forçado para o teste do toque');
+  teste.recarregar();
+  pertoJanelaT(alvoT2); rodarFrames(3);
+  const entAntesT2 = teste.estadoEstatisticas().entregas;
+  elementos['btn-entregar'].disparar('pointerdown');
+  rodarFrames(2);
+  ok(alvoT2.entregue === true && teste.estadoEstatisticas().entregas === entAntesT2 + 1,
+    'pointerdown no ENTREGAR entrega sem o click');
+  // --- ENTREGAR: o click da soltura não dispara de novo ---
+  // (mochila vazia + casa com pedido por perto, com a dica provando
+  // que há casa ao alcance: se o click passasse pela guarda,
+  // tentarEntregar mostraria "não tem o sonho")
+  const alvoT3 = teste.forcarPedido('voar');
+  ok(!!alvoT3, '3º pedido de Voar forçado para o teste do toque');
+  teste.esvaziarMochila();
+  pertoJanelaT(alvoT3); rodarFrames(3);
+  ok(elementos['dica-entregar'].textContent.includes('Falta o sonho de Voar'),
+    `com a mochila vazia, a dica prova que há casa ao alcance ("${elementos['dica-entregar'].textContent}")`);
+  const msgAntesT = diarioMsg.length;
+  const entAntesT3 = teste.estadoEstatisticas().entregas;
+  elementos['btn-entregar'].click();
+  rodarFrames(2);
+  ok(teste.estadoEstatisticas().entregas === entAntesT3
+    && !diarioMsg.slice(msgAntesT).some(m => String(m.texto).includes('não tem o sonho')),
+    'o click da soltura não entrega nem avisa de novo (guarda de 500ms)');
+  // --- PÓ: o click sozinho continua gastando 1 dose (Nv.3 = 2 usos) ---
+  const usosP1 = teste.definirPo(3);
+  ok(usosP1 === 2, `PÓ Nv.3 com 2 usos para o teste do toque (usos=${usosP1})`);
+  elementos['btn-po'].click();
+  ok(teste.estadoPo().usos === 1, `click sozinho no PÓ gasta 1 dose (usos=${teste.estadoPo().usos})`);
+  // --- PÓ: só o pointerdown gasta 1 dose e congela; o click da ---
+  // --- soltura não gasta a 2ª; um 2º toque gasta outra dose -------
+  // (o congelamento do click anterior precisa expirar antes: 120
+  // frames andam ~3,8s no relógio falso, mais que os 3s do Pó — e o
+  // teste afirma a pré-condição, para o check não passar de resto)
+  teste.definirPo(3);
+  rodarFrames(120);
+  ok(teste.estadoPo().congelado === false, 'sem congelamento antes do toque (o anterior expirou)');
+  elementos['btn-po'].disparar('pointerdown');
+  const poDepoisToque = teste.estadoPo();
+  ok(poDepoisToque.usos === 1, `pointerdown no PÓ gasta 1 dose (usos=${poDepoisToque.usos})`);
+  ok(poDepoisToque.congelado, 'pointerdown no PÓ congela os Comedores');
+  elementos['btn-po'].click();
+  ok(teste.estadoPo().usos === 1, `o click da soltura não gasta outra dose (usos=${teste.estadoPo().usos})`);
+  elementos['btn-po'].disparar('pointerdown');
+  ok(teste.estadoPo().usos === 0, `um 2º toque no PÓ gasta outra dose (usos=${teste.estadoPo().usos})`);
+  // a mudança viaja nos standalones
+  const stT = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffT = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stT.includes('acaoNoToque') && stT.includes('pointerdown'), 'standalone.html com a ação no toque');
+  ok(stOffT.includes('acaoNoToque') && stOffT.includes('pointerdown'), 'standalone-offline.html com a ação no toque');
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
