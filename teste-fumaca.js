@@ -4758,6 +4758,122 @@ if (teste) {
   ok(meshesAmbiente < 900, `meshes na cena com os sons da noite: ${meshesAmbiente} (< 900)`);
 }
 
+// ---------- ⚡ Trovão distante nas noites de chuva: o clarão vem primeiro, o estrondo depois ----------
+// Pesquisa (bgm.cotorano.com "Weather Ambience in Games": trovão
+// distante = one-shots a cada 15–60s, com cauda grave longa; o clarão
+// vem antes do som, com atraso de ~1s para perto e mais para longe;
+// NexusMods Night City Thunderstorms: intervalos irregulares, nunca o
+// mesmo som duas vezes seguidas): nas noites de chuva (2–4 e Infinita)
+// um relâmpago distante ilumina o horizonte e 1–3s depois um trovão
+// grave rola por baixo da chuva. Fotossensibilidade: o clarão é um
+// levantamento SUAVE do céu (dois pulsos lentos, pico modesto, mais no
+// horizonte) — nunca tela branca, nunca estrobo. Tempo do teste: cada
+// frame vale ~32ms (ver a seção da música), então rodarFrames(30) são
+// ~1s de jogo; o clarão dura 0,9s (~28 frames) e o estrondo chega em
+// 1–3s (~31–94 frames).
+ok(!!TROVAO, 'config TROVAO existe em sonhos.js');
+ok(!!TROVAO && TROVAO.intervaloMin === 25 && TROVAO.intervaloMax === 60 && TROVAO.intervaloMin < TROVAO.intervaloMax,
+  `TROVAO: intervalo irregular ${TROVAO && TROVAO.intervaloMin}–${TROVAO && TROVAO.intervaloMax}s (nunca metrônomo)`);
+ok(!!TROVAO && TROVAO.primeiroMin === 12 && TROVAO.primeiroMax === 30,
+  `TROVAO: primeiro trovão ${TROVAO && TROVAO.primeiroMin}–${TROVAO && TROVAO.primeiroMax}s depois do início da noite`);
+ok(!!TROVAO && TROVAO.atrasoSomMin === 1 && TROVAO.atrasoSomMax === 3,
+  `TROVAO: o estrondo chega ${TROVAO && TROVAO.atrasoSomMin}–${TROVAO && TROVAO.atrasoSomMax}s depois do clarão (a luz viaja mais rápido que o som)`);
+ok(!!TROVAO && TROVAO.duracaoSom === 2.5 && TROVAO.volume === 0.22,
+  `TROVAO: estrondo grave e longo (cauda ${TROVAO && TROVAO.duracaoSom}s, volume ${TROVAO && TROVAO.volume})`);
+ok(!!TROVAO && TROVAO.horizonte === 0.45 && TROVAO.meio === 0.25 && TROVAO.topo === 0.12 && TROVAO.flashDuracao === 0.9,
+  `TROVAO: clarão suave e distante (horizonte ${TROVAO && TROVAO.horizonte} > meio ${TROVAO && TROVAO.meio} > topo ${TROVAO && TROVAO.topo}, ${TROVAO && TROVAO.flashDuracao}s — sem estrobo)`);
+if (teste) {
+  // o contador de trovões é da sessão inteira (não zera por noite) e
+  // um trovão natural pode ter rolado numa seção anterior com chuva —
+  // por isso a seção mede deltas a partir da base, nunca o zero absoluto
+  const trovoesBase = teste.estadoTrovao().trovoes;
+  // Noite 1, céu limpo: sem chuva não há trovão — forçar não faz nada
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const tN1 = teste.estadoTrovao();
+  ok(!!tN1 && !tN1.chovendo && !tN1.flashAtivo && tN1.nivel === 0 && tN1.trovoes === trovoesBase,
+    `Noite 1 (seca): sem trovão (chovendo=${tN1 && tN1.chovendo}, nivel=${tN1 && tN1.nivel})`);
+  ok(teste.forcarTrovao() === false, 'Noite 1: forcarTrovao() não faz nada sem chuva');
+  rodarFrames(30);
+  ok(!teste.estadoTrovao().flashAtivo && teste.estadoTrovao().trovoes === trovoesBase,
+    'Noite 1: nenhum clarão nem estrondo depois de ~1s de voo');
+  // Noite 2, com chuva: a noite nova agenda o primeiro trovão em 12–30s
+  teste.novaNoite(2);
+  rodarFrames(3);
+  const tN2 = teste.estadoTrovao();
+  ok(!!tN2 && tN2.chovendo && tN2.proximoEm >= TROVAO.primeiroMin - 0.5 && tN2.proximoEm <= TROVAO.primeiroMax,
+    `Noite 2: primeiro trovão agendado em ${tN2 && tN2.proximoEm.toFixed(1)}s (faixa ${TROVAO.primeiroMin}–${TROVAO.primeiroMax}s)`);
+  // o clarão: força um trovão e o céu clareia — o horizonte levanta
+  // mais que o meio, e a luz ambiente sobe junto (tudo volta ao normal
+  // quando o clarão acaba, sem acumular de um frame para o outro)
+  const ceuAntes = teste.estadoCeu();
+  ok(teste.forcarTrovao() === true, 'Noite 2: forcarTrovao() dispara o clarão');
+  rodarFrames(4);
+  const tClarao = teste.estadoTrovao();
+  ok(!!tClarao && tClarao.flashAtivo && tClarao.nivel > 0 && tClarao.nivel <= 1,
+    `clarão ativo (nivel=${tClarao && tClarao.nivel.toFixed(2)})`);
+  const ceuClarao = teste.estadoCeu();
+  ok(!!ceuClarao && ceuClarao.ceuHorizonte !== ceuAntes.ceuHorizonte,
+    `o horizonte clareia no clarão (${ceuAntes.ceuHorizonte} -> ${ceuClarao.ceuHorizonte})`);
+  ok(!!ceuClarao && ceuClarao.luzAmbiente > ceuAntes.luzAmbiente,
+    `a luz ambiente sobe no clarão (${ceuAntes.luzAmbiente} -> ${ceuClarao.luzAmbiente})`);
+  // o estrondo chega depois do clarão: espera até 4s (o atraso máximo
+  // é 3s) e o contador cresce exatamente 1 — o clarão já acabou quando
+  // o som chega (a luz viaja mais rápido que o som)
+  const trovoes0 = teste.estadoTrovao().trovoes;
+  let esperou = 0;
+  while (teste.estadoTrovao().trovoes === trovoes0 && esperou < 130) { rodarFrames(10); esperou += 10; }
+  ok(teste.estadoTrovao().trovoes === trovoes0 + 1,
+    `o estrondo chega depois do clarão (trovoes ${trovoes0} -> ${trovoes0 + 1} em ~${(esperou * 0.032).toFixed(1)}s)`);
+  ok(!teste.estadoTrovao().flashAtivo && teste.estadoTrovao().nivel === 0,
+    'quando o estrondo chega, o clarão já apagou');
+  // o clarão é temporário: o céu volta à cor base depois dele
+  const ceuDepois = teste.estadoCeu();
+  ok(!!ceuDepois && ceuDepois.ceuHorizonte === ceuAntes.ceuHorizonte,
+    `o céu volta ao normal depois do trovão (${ceuDepois.ceuHorizonte})`);
+  // sons desligados: o clarão continua (é visual), mas o estrondo não conta
+  ok(teste.definirSons(false) === false, 'definirSons(false) desliga os sons');
+  ok(teste.forcarTrovao() === true, 'com sons off, o clarão ainda dispara');
+  rodarFrames(4);
+  ok(teste.estadoTrovao().nivel > 0, `com sons off, o clarão continua visual (nivel=${teste.estadoTrovao().nivel.toFixed(2)})`);
+  const trovoesOff0 = teste.estadoTrovao().trovoes;
+  let esperouOff = 0;
+  while (esperouOff < 120) { rodarFrames(10); esperouOff += 10; }
+  ok(teste.estadoTrovao().trovoes === trovoesOff0,
+    `com sons off, o estrondo não conta (trovoes ${trovoesOff0})`);
+  ok(teste.definirSons(true) === true, 'definirSons(true) liga os sons de novo');
+  // a pausa congela o trovão: o clarão fica parado no nível e o
+  // estrondo não chega enquanto pausado; ao retomar, tudo continua
+  ok(teste.forcarTrovao() === true, 'força outro trovão para testar a pausa');
+  rodarFrames(4);
+  const nivelPausa0 = teste.estadoTrovao().nivel;
+  ok(nivelPausa0 > 0, `clarão ativo antes da pausa (nivel=${nivelPausa0.toFixed(2)})`);
+  elementos['btn-pausa'].onclick();
+  const trovoesPausa0 = teste.estadoTrovao().trovoes;
+  rodarFrames(30);
+  ok(teste.estadoTrovao().nivel === nivelPausa0 && teste.estadoTrovao().trovoes === trovoesPausa0,
+    `na pausa o clarão congela (nivel=${teste.estadoTrovao().nivel.toFixed(2)}) e o estrondo não chega`);
+  elementos['btn-pausa-continuar'].onclick();
+  let esperouVolta = 0;
+  while (teste.estadoTrovao().trovoes === trovoesPausa0 && esperouVolta < 130) { rodarFrames(10); esperouVolta += 10; }
+  ok(teste.estadoTrovao().trovoes === trovoesPausa0 + 1,
+    `ao retomar, o estrondo chega (trovoes ${trovoesPausa0} -> ${trovoesPausa0 + 1})`);
+  // voltar ao menu apaga o clarão e zera o relógio: o menu não tem trovão
+  elementos['btn-pausa'].onclick();
+  elementos['btn-pausa-menu'].onclick();
+  const tMenu = teste.estadoTrovao();
+  ok(!!tMenu && !tMenu.flashAtivo && tMenu.nivel === 0 && tMenu.somEm === -1,
+    `menu: sem clarão nem estrondo pendente (nivel=${tMenu && tMenu.nivel}, somEm=${tMenu && tMenu.somEm})`);
+  const trovoesMenu0 = teste.estadoTrovao().trovoes;
+  rodarFrames(10);
+  ok(teste.estadoTrovao().trovoes === trovoesMenu0,
+    `menu: nenhum trovão no menu (trovoes ${trovoesMenu0})`);
+  // regressão: o trovão não cria mesh nenhuma
+  let meshesTrovao = 0;
+  ultimaCena.traverse(o => { if (o.isMesh) meshesTrovao++; });
+  ok(meshesTrovao < 900, `meshes na cena com o trovão: ${meshesTrovao} (< 900)`);
+}
+
 // ---------- ✨ Orbes de sonho com identidade por tipo: cada sonho brilha do seu jeito ----------
 {
   // a tabela cobre os 7 tipos, sem faltar e sem sobrar
