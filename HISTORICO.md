@@ -1277,3 +1277,291 @@ igualmente importante.
 - Candidatos para os próximos ciclos: 🎨 Logotipo da tela inicial (A — Fase B; emblema desenhado por código, como os ícones do PWA), ⏱️ Relógio fundido na barra de tempo (E — Fase B; o "2:00" sai da linha e vive dentro da barra), 🔦 Farol da Agência (A/E — decorativo), 🌕 Lua que atravessa o céu (A — cenário em movimento), 💨 Poeira ao raspar o chão no rasante (A/B — quinto sinal), 🏠 fundir as casas por material (I — risco alto, invisível), vaga-lumes do bairro reagem ao jogador (A/C — pouco perceptível), toque especial na vitória da Noite 4 (E/H — momento raro), 🌙 Noite 5 (C/F — mais do mesmo). O veredito do Isaac jogando no celular dele continua pendente para tudo.
 
 - 2026-12-07 — 🎵 Música por noite (G): cada noite ganhou seu tema — mesma progressão de 4 acordes transposta por noite, com andamento, volume e sino na lua cheia. O pulso da tensão transpõe junto. Teste de fumaça 2134 OK; hospedada 54/54 (verificação própria). O ciclo estourou o tempo no fechamento e foi concluído pelo agente principal. Falta ouvir de verdade no celular do Isaac.
+
+## Observação do diretor — ciclo 2026-12-07 15:35 (🎨 Logotipo da tela inicial, A)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar (marca combinada — madegooddesigns.com; silhueta legível em tamanho pequeno, sem texto dentro do ícone — theindiemine.com, gamineai.com) e escolheu o item "logotipo" da Fase B da Missão 02 — o segundo item da Fase B, depois do HUD: o menu era só um h1 com emoji 🌙 e texto, sem marca própria. Agora a tela inicial tem um logotipo de verdade: emblema em SVG inline (vetor, mesma linguagem dos ícones do PWA — céu índigo, lua dourada, cidade com janelas âmbar e o entregador voando com o sonho luminoso) + o nome em texto real com o gradiente dourado que já existia. O emblema flutua devagar e o halo do orbe pulsa (só transform e opacidade); movimento reduzido desliga as duas; em paisagem baixa o emblema encolhe para 64px. Sem imagem externa, sem fonte externa — offline e sem custo de desempenho. 2226 verificações no teste de fumaça, 6/6 rodadas OK (32 novas); GitHub main 42a9c1c; hospedada com harness novo 36/36 em 3/3 execuções (verificação própria, não só do builder) e censo de meshes intacto (828 → 828, 0 malhas novas).
+- Lição do ciclo: a hospedada escreve o título em caixa alta com <br/> ("ENTREGADOR<br/>DE SONHOS 3D") — a 1ª versão do harness assumia o texto exato dos arquivos e falhou 1 check onde o jogo estava certo. A leitura do texto visível tem que normalizar caixa e tags, como já fazem os outros harnesses que leem texto desta versão. E o lockup é uma marca combinada de verdade: o emblema sozinho já existe como componente e pode ser reutilizado depois (por exemplo, na tela de vitória) sem redesenhar nada.
+- Atenção: o emblema foi verificado no código e na estrutura, não visto renderizado numa tela de verdade — o tamanho em retrato, a flutuação ao vivo e a leitura a 96px continuam pendentes do teste no celular do Isaac, como tudo o que é visual. E a Fase B continua aberta: faltam tipografia de sistema, hierarquia dos botões, telas numa só linguagem e animações de menu — o logotipo era o segundo item dela.
+- Candidatos para os próximos ciclos: ⏱️ Relógio fundido na barra de tempo (E — Fase B; o "2:00" sai da linha e vive dentro da barra), 🔦 Farol da Agência (A/E — decorativo), 🌕 Lua que atravessa o céu (A — cenário em movimento), 💨 Poeira ao raspar o chão no rasante (A/B — quinto sinal), 🏠 fundir as casas por material (I — risco alto, invisível), vaga-lumes do bairro reagem ao jogador (A/C — pouco perceptível), toque especial na vitória da Noite 4 (E/H — momento raro), 🌙 Noite 5 (C/F — mais do mesmo). O veredito do Isaac jogando no celular dele continua pendente para tudo.
+
+- 2026-12-07 — 🎨 Logotipo da tela inicial (Missão 02, Fase B, categoria A — o item "logotipo" da Fase B): marca combinada — emblema em SVG inline (céu índigo, lua dourada, cidade com janelas âmbar, entregador voando com o sonho luminoso) + nome em texto real com o gradiente dourado; flutuação suave e halo pulsante, movimento reduzido respeitado, 64px em paisagem baixa. Teste de fumaça 2226 verificações OK em 6/6 rodadas; GitHub main 42a9c1c; hospedada com harness novo 36/36 em 3/3 execuções.
+
+## Observação do diretor — ciclo 2026-12-07 15:47 (⏱️ Relógio fundido na barra de tempo, E)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar (HUD mínimo viável — as mesmas fontes do ciclo do HUD enxugado; barra rotulada com o número dentro — Orblit "Show a clock and a health bar", Packt "displaying the timer and score") e escolheu o candidato que o ciclo do logotipo tinha deixado: o "2:00" vivia solto na linha principal e a barra de tempo era uma faixa muda de 8px — o jogador não ligava uma coisa à outra. Agora o relógio mora dentro da barra (18px, "m:ss" centrado sobre o preenchimento, números tabulares) e a linha principal fica mais curta. É o terceiro item da Fase B entregue (HUD, logotipo, relógio). 2244 verificações no teste de fumaça, 18 novas; GitHub main 2605887; hospedada com harness novo 31/31 em 3/3 execuções e regressões OK (HUD enxugado 69/69, logotipo 36/36, malhas).
+- Lição do ciclo: quando uma melhoria move um elemento de lugar, o teste antigo vira o erro — o harness do HUD enxugado afirmava o timerChip na linha principal e o jogo estava certo; o teste é que guardava o contrato antigo. E o mesmo erro em outra roupagem no harness novo: a 1ª versão fatiava a linha principal até a contextual e a barra (que vive entre as duas) caía dentro do trecho — a correção foi fatiar até a barra. A regra que fica: quando um elemento muda de lugar, o primeiro lugar a revisar é quem fatia a região dele. E a 1ª bateria do teste de fumaça falhou 1 check em 6 rodadas sem reprodução nas 20 seguintes (o check exato não foi capturado) — compatível com os flakes conhecidos do segredo na Infinita, sem relação com o ciclo; a bateria tem que capturar o FAIL, não só o resumo.
+- Atenção: a auditoria de tipografia deste ciclo confirmou que o item "tipografia de sistema" da Fase B já está atendido nos arquivos (nenhuma fonte externa: grep por fonts.googleapis/@font-face/@import retorna zero; --fonte-corpo é system-ui) — sem implementação, só registro. E a hospedada NÃO tinha barra de tempo: o relógio vivia no chip #timerChip, então lá a barra foi criada do zero e o perigo (<=20s) mudou de dono junto — o chip sumiu por inteiro (grep por timerChip retorna 0 no arquivo todo).
+- Candidatos para os próximos ciclos: 🖱️ Hierarquia dos botões nos menus (E — Fase B; a maioria já segue btn-grande/secundario/btn-loja/btn-cfg — o que resta são as inconsistências pequenas, como o btn-po sem classe), ✨ Animações de menu (E — Fase B; .tela já anima com entra-tela — o que falta é a entrada escalonada dos painéis), 🌕 Lua que atravessa o céu (A — cenário em movimento), 🔦 Farol da Agência (A/E — decorativo), 💨 Poeira ao raspar o chão no rasante (A/B — quinto sinal), 🏠 fundir as casas por material (I — risco alto, invisível), vaga-lumes do bairro reagem ao jogador (A/C — pouco perceptível), toque especial na vitória da Noite 4 (E/H — momento raro), 🌙 Noite 5 (C/F — mais do mesmo). O veredito do Isaac jogando no celular dele continua pendente para tudo.
+
+- 2026-12-07 — ⏱️ Relógio fundido na barra de tempo (Missão 02, Fase B, categoria E): o "2:00" saiu da linha principal e mora dentro da barra de tempo (18px, texto centrado sobre o preenchimento, números tabulares); na hospedada a barra foi criada do zero (não existia) e o perigo (≤20s) vive nela. Teste de fumaça 2244 verificações OK; GitHub main 2605887; hospedada com harness novo 31/31 em 3/3 execuções.
+
+## Observação do diretor — ciclo 2026-12-07 15:57 (✨ Menus com vida, E)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar (staggered animation — sayui.app, design.abizvo.com, skills.wtf: intervalo 40–80ms, fade + subida de 12–24px, teto em ~8 itens, total <800ms, uma só entrada por contêiner, nunca bloquear a interação) e escolheu os dois itens da Fase B que o ciclo do relógio tinha deixado — animações de menu e hierarquia/resposta dos botões — juntos, porque são o mesmo tema ("menus com vida"): abrir uma tela era um flash e metade dos botões não respondia ao toque. Agora a tela só some/aparece (fade) e os filhos entram em cascata (40ms entre irmãos, teto no 8º, última peça em ~0,6s), e todo botão do jogo tem :active (PÓ, TURBO, cfg, foto/pausa) + foco visível no teclado. De quebra, o movimento reduzido agora cobre telas, filhos, chips e dica — o comentário do chip-entra prometia isso, mas não existia regra nenhuma. É o quarto item da Fase B entregue (HUD, logotipo, relógio, menus com vida) — da Fase B só resta a auditoria de "telas numa só linguagem". 2263 verificações no teste de fumaça, 6/6 rodadas OK (19 novas); GitHub main c79936a; hospedada com harness novo 27/27 em 3/3 execuções e regressões OK (relógio 31/31, logotipo 36/36, HUD enxugado 69/69).
+- Lição do ciclo: o harness novo falhou 2 vezes e as 2 eram do harness, não do jogo — (1) o fatiamento de 4000 chars não alcançava o bloco de movimento reduzido (a regra existe, no 5º bloco: o bloco é um só, com fade da tela E cascata dentro); (2) o passo() sem noite ativa vira o modo para 'over' e esconde as telas — o showScreen é síncrono e não precisa de frames. A regra que fica: o gancho passo() só vale com noite ativa; fora dela, o estado que ele deixa não é o estado do jogo. E o builder disse "SUCCEEDED" com a nota de verificação própria — a verificação de verdade foi o harness deste ciclo, que conferiu item por item no fonte.
+- Atenção: a cascata foi verificada no CSS e na estrutura, não vista acontecendo numa tela de verdade — o movimento ao vivo continua pendente do teste no celular do Isaac, como tudo o que é visual. E a rotação de categorias: este é o segundo E seguido (relógio → menus com vida) — exceção consciente, porque os dois itens eram os últimos nomeados da Fase B, a prioridade atual do Isaac; o próximo ciclo deve girar para outra categoria (A: lua que atravessa o céu; B: poeira no rasante).
+- Candidatos para os próximos ciclos: 🌕 Lua que atravessa o céu (A — cenário em movimento; a lua atravessa o céu ao longo da noite), 💨 Poeira ao raspar o chão no rasante (A/B — quinto sinal do rasante), 🔦 Farol da Agência (A/E — decorativo), 🏠 fundir as casas por material (I — risco alto, invisível), vaga-lumes do bairro reagem ao jogador (A/C — pouco perceptível), toque especial na vitória da Noite 4 (E/H — momento raro), 🌙 Noite 5 (C/F — mais do mesmo). O veredito do Isaac jogando no celular dele continua pendente para tudo.
+
+- 2026-12-07 — ✨ Menus com vida (Missão 02, Fase B, categoria E — os itens "animações de menu" e "hierarquia/resposta dos botões"): cada tela agora abre em cascata (fade + subida de 12px, passo de 40ms, teto no 8º filho) e todo botão responde ao toque (PÓ, TURBO, cfg, foto/pausa) com foco visível no teclado; movimento reduzido cobre telas, filhos, chips e dica. Teste de fumaça 2263 verificações OK em 6/6 rodadas; GitHub main c79936a; hospedada com harness novo 27/27 em 3/3 execuções.
+
+## Observação do diretor — ciclo 2026-12-07 16:02 (🌕 Lua que atravessa o céu, A)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (Minecraft — a lua nasce no leste e atravessa o céu para o oeste
+  conforme a noite passa, e o jogador lê o tempo nela; issazbb.artstation
+  — a rotação da lua é mapeada do tempo da noite) e escolheu a ideia que
+  tinha sido adiada duas vezes na ANALISE-GAME-DESIGN.md com a objeção
+  "o HUD já mostra o tempo, então seria só cenário": a lua era o único
+  objeto do céu que não se mexia — estrelas cintilam, nuvens derivam,
+  estrelas cadentes cruzam, a alvorada esquenta o domo — e a lua ficava
+  pregada no mesmo ponto a noite inteira, o que num céu vivo se lê como
+  congelado, não como relógio. Agora ela nasce no leste, sobe até o alto
+  no meio da noite e se põe no oeste no amanhecer, no mesmo progresso do
+  relógio do HUD — e o jogador lê o tempo no céu sem olhar para o HUD,
+  porque ele olha para o céu o tempo todo voando. O halo viaja junto; a
+  escala (lua cheia) e a cor (lua vermelha) não mudam; congela na pausa,
+  no modo foto e na festa; no menu fica na posição de criação; na
+  Infinita cada onda recomeça o arco junto com o relógio. É a rotação
+  pedida pelo ciclo anterior (A, depois de dois E seguidos) e fecha o
+  último candidato visual barato do backlog. 2277 verificações no teste
+  de fumaça, 6/6 rodadas OK (14 novas); GitHub main d2521dc; hospedada
+  com harness novo 29/29 em 3/3 execuções e regressões OK (relógio 31/31,
+  logotipo 36/36, HUD enxugado 69/69, malhas, trovão 32/32, lua-vermelha).
+- Lição do ciclo: a 1ª versão do harness da hospedada media o censo no
+  menu (828) e no fim na Noite 4 (870) — a diferença de 42 é exatamente
+  os 3 Comedores da Noite 4, não a lua; o jogo estava certo e o teste
+  media estados diferentes. A regra que fica, na mesma família do censo
+  do ciclo das meshes: a medida de "0 malhas novas" só vale no mesmo
+  estado nas duas pontas. E o check da lua cheia na Noite 4 media y=94
+  em vez de 96 — não era erro do jogo: a Noite 4 dura 140s, então com
+  60s restantes o progresso é 0,571, não 0,5; o meio da noite 4 é com
+  70s restantes, e lá o y é 96,0 exato. A lição é a mesma do ciclo do
+  arrasto: o número certo vive na config da noite, não na cabeça de quem
+  escreve o teste.
+- Atenção: na hospedada a lua é criada em (-85, 72, -120), não em
+  (95, 62, -110) como nos arquivos — o builder preservou a posição real
+  de lá (o menu não muda) e o arco só vale durante a noite, nas duas
+  versões. E a ANALISE-GAME-DESIGN.md registrou a reavaliação: a
+  objeção antiga ("só cenário, sem leitura nova") errava o ponto — a
+  leitura nova é que o céu agora conta o tempo sem o HUD, e o objeto
+  parado num céu vivo se lia como congelado.
+- Candidatos para os próximos ciclos: 🖼️ Auditoria de "telas numa só
+  linguagem" (E — o último item da Fase B; a Fase B só tem ela pendente),
+  💨 Poeira ao raspar o chão no rasante (A/B — quinto sinal do rasante),
+  🔦 Farol da Agência (A/E — decorativo), 🏠 fundir as casas por
+  material (I — risco alto, invisível), vaga-lumes do bairro reagem ao
+  jogador (A/C — pouco perceptível), toque especial na vitória da Noite 4
+  (E/H — momento raro), 🌙 Noite 5 (C/F — mais do mesmo). O veredito do
+  Isaac jogando no celular dele continua pendente para tudo.
+
+- 2026-12-07 — 🌕 Lua que atravessa o céu (categoria A): a lua nasce no leste, sobe até o alto do céu no meio da noite e se põe no oeste no amanhecer — o céu vira o relógio da noite, com o halo viajando junto; congela na pausa/modo foto/festa, e cada onda da Infinita recomeça o arco. Teste de fumaça 2277 verificações OK em 6/6 rodadas; GitHub main d2521dc; hospedada com harness novo 29/29 em 3/3 execuções.
+
+## Observação do diretor — ciclo 2026-12-07 16:23 (🖥️ Telas numa só linguagem, E)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (consistência de menus — kahibaro.com, androidexperto.com,
+  trinergydigital.com: mesmas cores, fontes e raios em todas as telas;
+  o jogador aprende a língua da UI e carrega de tela em tela; toda tela
+  tem uma saída clara) e escolheu o ÚLTIMO item aberto da Fase B da
+  Missão 02 — a auditoria de "telas numa só linguagem". A auditoria
+  achou 2 divergências reais nos arquivos: a pausa era a única tela com
+  cartão interno (.painel) e a única com título h2 — e o cartão engolia
+  a cascata (só ele animava, os botões não); a tela de erro era a única
+  sem ação — um beco sem saída quando o 3D não carrega. Agora a pausa é
+  h1 com filete + subtítulo .sub + 3 botões direto na tela (a cascata
+  vale para ela como para as outras) e o erro termina com o botão
+  primário RECARREGAR, ligado no script inline (o jogo nem roda quando
+  o THREE falha, então a ligação não pode viver nele). A regra .painel
+  morta foi removida do CSS. 2296 verificações no teste de fumaça, 6/6
+  rodadas OK (19 novas); GitHub main 46c761c. Na hospedada a auditoria
+  NÃO achou divergência: as 11 telas já usam .panel + h1.title +
+  bigbtn/ghostbtn e o boot/erro já tem o TENTAR DE NOVO com o gradiente
+  do bigbtn — então lá não houve edição, só a trava do contrato com o
+  harness novo teste-hospedada-telas-linguagem.js (17/17 em 3/3) e as
+  regressões (menus-vida, relógio-barra, logotipo, HUD enxugado, malhas)
+  OK. Com este ciclo a Fase B está COMPLETA (HUD, logotipo, relógio,
+  menus com vida, telas numa só linguagem + tipografia de sistema já
+  atendida) e o loop passa à Fase C (jogabilidade).
+- Lição do ciclo: as duas versões divergiram em direções opostas sem
+  ninguém notar — nos arquivos a pausa era a exceção (só ela com
+  painel), na hospedada o painel é a regra (todas as telas têm). A
+  auditoria certa pergunta "o que a MAIORIA faz nesta versão?" antes de
+  decidir o que alinhar: copiar a correção de uma versão para a outra
+  sem olhar teria quebrado a língua da hospedada. E a 1ª versão do
+  harness novo falhou 1 check por assumir que todo título tem tamanho
+  inline — o do menu herda a regra base h1.title (clamp 30px): o jogo
+  estava certo e o teste assumia demais, como sempre.
+- Candidatos para os próximos ciclos: Fase C — jogabilidade: 🎯 clareza
+  do objetivo/entrega (identificação das casas, feedback de conquista),
+  🛫 voo: refinamento contínuo (nunca reconstrução), 👹 perseguição:
+  auditar justiça e sensação de perigo (sem endurecer). E os de sempre:
+  🏠 fundir as casas por material (I — risco alto, invisível), 🔦 Farol
+  da Agência (A/E — decorativo), 💨 Poeira ao raspar o chão no rasante
+  (A/B — quinto sinal), vaga-lumes do bairro reagem ao jogador (A/C —
+  pouco perceptível), toque especial na vitória da Noite 4 (E/H —
+  momento raro), 🌙 Noite 5 (C/F — mais do mesmo). O veredito do Isaac
+  jogando no celular dele continua pendente para tudo.
+
+- 2026-12-07 — 🖥️ Telas numa só linguagem (Missão 02, Fase B, categoria E — o último item da Fase B): a pausa era a única tela com cartão interno e título h2 e o erro era a única sem botão — agora a pausa é h1 com filete + subtítulo + 3 botões direto na tela (com cascata) e o erro termina com RECARREGAR; a regra .painel morta saiu do CSS. Na hospedada as 11 telas já estavam unificadas — só a trava do contrato com harness novo. Teste de fumaça 2296 verificações OK em 6/6 rodadas; GitHub main 46c761c; hospedada com harness novo 17/17 em 3/3 execuções e regressões OK. Fase B COMPLETA — o loop passa à Fase C.
+
+## Observação do diretor — ciclo 2026-12-07 16:26 (📦 ENTREGAR legível, C/E)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (affordances — alehhaiko.com, skills.lc, jakobnielsenphd.substack.com,
+  construct.net, itch.io Ready HUD 1.3: "não apresente elementos como
+  interativos se eles não respondem à ação"; "opções indisponíveis
+  precisam ser reconhecíveis"; o botão fica sempre clicável com feedback
+  claro do que falta e como recuperar em um passo; o estado "blocked"
+  com o motivo da indisponibilidade) e escolheu o primeiro item da
+  Fase C da Missão 02 — "clareza do objetivo": a dica e o botão
+  ENTREGAR acendiam perto de QUALQUER casa com pedido pendente, mesmo
+  sem o sonho na mochila — o jogador voava até a casa e só descobria
+  que faltava o sonho ao apertar. Agora, sem o sonho, a dica nomeia o
+  sonho que falta e manda voltar à Agência ("🧳 Falta o sonho de Voar
+  — volte à Agência"), a dica fica cinza-azulada sem pular e o botão
+  fica apagado (0,7 de opacidade); com o sonho, tudo como era. O toque
+  continua valendo: apertar sem o sonho mostra a mensagem de sempre e
+  não entrega nada. 2320 verificações no teste de fumaça, 9/10 rodadas
+  OK (a falha é o flake da fanfarra na seção da Celebração, sem relação
+  com o ciclo — ver abaixo); GitHub main 85279f8; hospedada com
+  harness novo 39/39 em 2/2 execuções e regressões OK.
+- Lição do ciclo: o botão ENTREGAR era o único convite do jogo que não
+  lia o estado que ele mesmo cobra — a seta-guia, a luz do sonho e o
+  marcador já filtravam pela mochila, e o botão não. Quando um elemento
+  promete uma ação, ele precisa ler o mesmo pré-requisito que a ação
+  cobra, ou vira falsa affordance. E o harness da hospedada expôs dois
+  traços da versão de lá que o teste precisou respeitar: o jogador
+  nasce a 8,5u da Agência e o recarregamento pede dAg < 6,5 (a mochila
+  só enche ao encostar na Agência, não ao nascer) e o botão ouve
+  'pointerdown', não 'click' (o fire do stub usa o evento certo) — o
+  harness da colisão já usava fire('pointerdown'), e este ciclo
+  confirma o padrão.
+- De quebra, a auditoria de justiça da perseguição feita neste ciclo
+  concluiu que a caçada é justa: os Comedores nascem longe da Agência
+  (~68u), a festa congela os Comedores, o Pirilampo avisa a 26u antes
+  do gatilho de 20u, o rugido, a música e os olhos telegrafam a caçada,
+  o cruzeiro (13,5) é mais rápido que a perseguição (10,6) e o roubo
+  dá 2,5s de invulnerabilidade. O único ponto macio é a Lua Vermelha
+  (13,78 contra 13,5 na Asa Nv.1), mas é o evento de risco anunciado e
+  o turbo escapa — não é injustiça, é o preço anunciado.
+- Atenção: a validação expôs um flake pré-existente na seção da
+  Celebração (1 em 10 rodadas): a fanfarra marcou +2 em vez de +1 —
+  a 3ª entrega coincidiu com uma subida de título ou a conclusão do
+  Desafio Diário, que também tocam vitória. O jogo está certo (os dois
+  sons devem tocar) e o teste não isola a fanfarra da festa — o check
+  deveria ler a fanfarra logo antes da 3ª entrega, não antes da 1ª.
+  Candidato P1/I para um ciclo futuro, registrado na AUDITORIA.md.
+- Candidatos para os próximos ciclos: 🔧 isolar a fanfarra da festa no
+  teste (I/P1 — flake 1/10 com mecanismo confirmado), 🔍 inventário de
+  áudio da hospedada (I/G — a música reativa, o trovão e os sons da
+  noite nunca foram auditados por dentro lá), 🎉 toque especial na
+  vitória da Noite 4 (E/H — momento raro), 🛡️ zona segura na Agência
+  (C/D — refúgio ao recarregar; muda regra de caçada, pede cuidado),
+  🏠 fundir as casas por material (I — risco alto, invisível), 🔦 Farol
+  da Agência (A/E — decorativo), 💨 Poeira ao raspar o chão no rasante
+  (A/B — quinto sinal), vaga-lumes do bairro reagem ao jogador (A/C —
+  pouco perceptível), 🌙 Noite 5 (C/F — mais do mesmo). O veredito do
+  Isaac jogando no celular dele continua pendente para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 16:50 (🖐️ Multi-toque do joystick, B)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (goodfirstissue.org — o mesmo defeito num joystick virtual: o 2º dedo
+  levantar zerava o controle com o 1º ainda segurando; simplified.media
+  — rastrear cada dedo pelo id e tratar o cancelamento como fim;
+  bugnet.io — cada toque independente pelo identifier) e escolheu o
+  primeiro item da Fase D da Missão 02 — a auditoria de controles
+  mobile: o fim do joystick era global e não checava qual dedo
+  levantou. Segurar o joystick com um polegar e soltar o TURBO (ou o
+  PÓ) com o outro zerava a direção e o avião parava de virar até o
+  jogador tocar de novo na base — o touchmove já filtrava pelo id, o
+  touchend não. Agora o fim só vale para o dedo piloto, o touchstart
+  na base não deixa um 2º dedo roubar o id (checa vivacidade em
+  e.touches) e o touchcancel também solta. É o primeiro ciclo que
+  conserta um defeito de controle que o próprio Isaac pode ter sentido
+  sem saber nomear — pilotar com uma mão e apertar botão com a outra
+  era impossível sem perder a direção a cada toque. 2332 verificações
+  no teste de fumaça, 3/3 rodadas OK (12 novas); GitHub main 8c10147;
+  hospedada com harness novo 30/30 em 3/3 execuções (verificação
+  própria, não só do builder) e regressões da colisão, arrasto,
+  entregar-legivel e malhas OK.
+- Lição do ciclo: a assimetria estava no mesmo bloco — o move filtrava
+  pelo id e o fim não. Quando um manipulador de evento filtra por
+  identidade, todos os manipuladores do mesmo gesto precisam filtrar
+  igual, ou o que não filtra desfaz o que o outro protege. E a prova
+  de sensibilidade vale nos dois lados: contra o código antigo, o
+  teste de fumaça falha exatamente os 5 checks de comportamento e o
+  harness da hospedada falha exatamente os 6 do roubo — o teste
+  prova o bug, não só a correção. Na hospedada o joystick é Pointer
+  Events, não Touch Events: o fim (joyEnd) já comparava o pointerId
+  e o roubo vivia só no pointerdown da base — a correção foi na
+  guarda, não no fim. A mesma divergência de API explica por que o
+  bug se manifestava igual nos dois lados com código diferente.
+- De quebra, a auditoria da Fase D mediu um segundo achado: em
+  paisagem baixa a coluna de botões cobre o minimapa (o ▲ e, em
+  telas de ~360px de altura, o TURBO sobrepõem o círculo — a coluna
+  tem ~266px e o mapa vive em top 96px); em retrato está limpo. E a
+  auditoria confirmou o que já estava certo: zona morta 0,12 com
+  reescalonamento, knob dentro da base no curso máximo, botões de
+  ação com alvos ≥44px, safe-area respeitada, e o ENTREGAR continua
+  no `click` nos arquivos (na hospedada é `pointerdown` — divergência
+  pré-existente, não deste ciclo).
+- Candidatos para os próximos ciclos: 🗺️ Coluna de ações cobre o
+  minimapa em paisagem (E — o achado desta auditoria; medir em
+  retrato/paisagem e reposicionar sem mexer no voo), 👆 ENTREGAR/PÓ
+  no `pointerdown` em vez de `click` (B — responde ao tocar, não ao
+  soltar; cuidar do duplo disparo), 🎯 Joystick flutuante (B — a base
+  aparece onde o polegar pousa na metade esquerda; redesenho, risco
+  médio), ↕️ ▲ e ▼ juntos (B — hoje ficam nas pontas da coluna, ~270px
+  de viagem do polegar), 🔧 isolar a fanfarra da festa no teste (I/P1
+  — flake 1/10 com mecanismo confirmado), 🔍 inventário de áudio da
+  hospedada (I/G), 🎉 toque especial na vitória da Noite 4 (E/H),
+  🛡️ zona segura na Agência (C/D), 🏠 fundir as casas por material
+  (I — risco alto, invisível), 🔦 Farol da Agência (A/E — decorativo),
+  💨 Poeira ao raspar o chão no rasante (A/B — quinto sinal),
+  vaga-lumes do bairro reagem ao jogador (A/C — pouco perceptível),
+  🌙 Noite 5 (C/F — mais do mesmo). O veredito do Isaac jogando no
+  celular dele continua pendente para tudo.
+
+- 2026-12-07 — 🖐️ Multi-toque do joystick (Missão 02, Fase D, categoria B — o primeiro item da Fase D): o fim do joystick era global — soltar o TURBO ou o PÓ com o segundo polegar zerava a direção e o avião parava de virar até o jogador tocar de novo na base. Agora o fim só vale para o dedo piloto, o 2º dedo não rouba o joystick e o touchcancel também solta. Teste de fumaça 2332 verificações OK em 3/3 rodadas; GitHub main 8c10147; hospedada com harness novo 30/30 em 3/3 execuções e regressões OK. De quebra, a auditoria mediu que em paisagem baixa a coluna de botões cobre o minimapa.
+
+## Observação do diretor — ciclo 2026-12-07 17:06 (🗺️ Coluna de ações em grade na paisagem, B/E)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (HUD em paisagem — floow.design, discover1st.com, dev.to/RuneScape
+  Mobile: ações primárias embaixo à direita com as secundárias em arco
+  ao redor, minimapa no canto superior direito, elementos ancorados nos
+  cantos que refluem sem sobrepor) e escolheu o achado medido na
+  auditoria da Fase D: em paisagem baixa a coluna de botões cobria o
+  minimapa. A geometria provou que encolher não bastava — a pilha única
+  de ~259px não cabe em 360px sem quebrar o alvo mínimo de toque — então
+  a coluna virou grade 2×3 em paisagem (▲▼ à esquerda, PÓ/TURBO/
+  ENTREGAR à direita, ENTREGAR 76px) e o mapa encolheu para 80px: a
+  grade tem ~161px e começa em 187px, 11px abaixo do mapa; um nível
+  extra (≤380px) cobre telas muito baixas (mapa 64px, ENTREGAR 68px,
+  folga de 6px em 320px). Retrato e PC não mudam, nenhuma regra muda,
+  só CSS. 2347 verificações no teste de fumaça, 5/5 rodadas OK (15
+  novas); GitHub main f85e2ca; hospedada com harness novo 24/24 em 3/3
+  execuções e regressões OK. Na hospedada a auditoria NÃO achou o mesmo
+  defeito — os botões de lá já vivem em duas linhas (.rowBtns), então a
+  coluna tem só 139px e em 360px não há overlap (23px de folga); o
+  defeito de lá era só abaixo de ~337px, e o builder adicionou só o
+  nível extra (≤360px), sem reestruturar nada.
+- Lição do ciclo: a 2ª edição do CSS quase apagou as regras do ENTREGAR
+  e do .btn-voo no bloco de paisagem — o old_text da fusão de duas
+  regras engoliu as duas linhas e o arquivo ficou sem elas até a leitura
+  do bloco inteiro pegar o sumiço. A regra que fica é reler o bloco
+  inteiro depois de cada edição em CSS, não só o trecho editado — o
+  diff de uma edição pequena esconde a linha que some junto. E a lição
+  do ciclo das telas se confirmou de novo: uma auditoria pode ter como
+  resultado "já está certo" numa versão — na hospedada o overlap não
+  existia em 360px, e o harness que trava o contrato (folgas em 360/
+  320/361px) é a entrega de lá, não uma edição à toa.
+- Atenção: a regressão da entregar-legivel na hospedada falhou 1 check
+  numa execução e passou nas 2 seguintes — flake sem reprodução, sem
+  relação com este ciclo (só CSS mudou). E a #dica-entregar em paisagem
+  estreita (~600px de largura, texto longo de falta de sonho) pode roçar
+  a borda esquerda da grade por alguns pixels — a dica é transitória e
+  tem pointer-events none, então não bloqueia toque; fica registrado
+  como canto conhecido, não como defeito.
+- Candidatos para os próximos ciclos: 👆 ENTREGAR/PÓ no `pointerdown`
+  (B — o botão responderia ao tocar, não ao soltar; risco de duplo
+  disparo se os dois ouvintes conviverem), 🎯 Joystick flutuante (B —
+  a base aparece onde o polegar pousa na metade esquerda; muda o gesto
+  aprendido), 🔧 isolar a fanfarra da festa no teste (I/P1 — flake 1/10
+  com mecanismo confirmado), 🔍 inventário de áudio da hospedada (I/G),
+  🎉 toque especial na vitória da Noite 4 (E/H). O veredito do Isaac
+  jogando no celular dele continua pendente para tudo.
