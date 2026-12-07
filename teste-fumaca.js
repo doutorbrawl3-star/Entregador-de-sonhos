@@ -2440,14 +2440,20 @@ if (teste) {
   // ao afastar o alvo da patrulha antes de medir o nariz)
   rodarFrames(90);
   // mede o quanto o Pirilampo girou ao redor do jogador em N frames
-  // (ângulo acumulado, sem o salto do atan2 ao cruzar ±π) — o relógio
-  // falso dá ~32ms por frame, então 20 frames são ~0,64s: a órbita
-  // calma (0,9 rad/s) gira ~0,6 rad e a festa (~7 rad/s) gira ~4,5 rad
+  // (ângulo acumulado, sem o salto do atan2 ao cruzar ±π) e o maior
+  // raio da órbita no período — o relógio falso dá ~32ms por frame,
+  // então 20 frames são ~0,64s: a órbita calma (0,9 rad/s) gira ~0,6
+  // rad e a festa (~7 rad/s) gira ~4,5 rad. O raio é o guarda da
+  // abertura da órbita: o alvo da festa gira a ~7 rad/s e, com a taxa
+  // de interpolação antiga (10), a posição ficava para trás e o raio
+  // não passava de ~2,8u — com taxa 20 ele chega a ~3,2u (alvo 3,4u)
   function giroAcumulado(n) {
-    let total = 0, ant = null;
+    let total = 0, ant = null, raioMax = 0;
     for (let f = 0; f < n; f++) {
       rodarFrames(1);
       const v = teste.estadoVagalume();
+      const r = Math.hypot(v.x - v.jogador.x, v.z - v.jogador.z);
+      if (r > raioMax) raioMax = r;
       const a = Math.atan2(v.z - v.jogador.z, v.x - v.jogador.x);
       if (ant !== null) {
         let d = a - ant;
@@ -2457,10 +2463,11 @@ if (teste) {
       }
       ant = a;
     }
-    return total;
+    return { giro: total, raioMax };
   }
   const giroCalmo = giroAcumulado(20);
-  ok(giroCalmo < 1.5, `órbita calma é lenta (giro=${giroCalmo.toFixed(2)} rad em 20 frames)`);
+  ok(giroCalmo.giro < 1.5, `órbita calma é lenta (giro=${giroCalmo.giro.toFixed(2)} rad em 20 frames)`);
+  ok(giroCalmo.raioMax < 2.5, `órbita calma é fechada (raio máx=${giroCalmo.raioMax.toFixed(2)}u < 2,5 — alvo 2,2u)`);
   const c0 = teste.estadoVagalume();
   ok(!!c0 && !c0.comemora, `sem festa antes de entregar (comemora=${c0 && c0.comemora})`);
   ok(!!c0 && c0.haloOp >= 0.1 && c0.haloOp <= 0.26, `halo calmo antes da festa (halo=${c0 && c0.haloOp && c0.haloOp.toFixed(2)})`);
@@ -2475,7 +2482,8 @@ if (teste) {
   ok(!!c1 && c1.haloOp > 0.3, `halo mais forte na festa (halo=${c1 && c1.haloOp && c1.haloOp.toFixed(2)} > 0,3)`);
   ok(!!c1 && Math.abs(c1.luzInt - 1.0) < 0.01, `luz no máximo na festa (luz=${c1 && c1.luzInt})`);
   const giroFesta = giroAcumulado(20);
-  ok(giroFesta > 3, `festa gira rápido ao redor do jogador (giro=${giroFesta.toFixed(2)} rad em 20 frames)`);
+  ok(giroFesta.giro > 3, `festa gira rápido ao redor do jogador (giro=${giroFesta.giro.toFixed(2)} rad em 20 frames)`);
+  ok(giroFesta.raioMax > 3.0, `órbita abre na festa (raio máx=${giroFesta.raioMax.toFixed(2)}u > 3,0 — alvo 3,4u, calmo 2,2u)`);
   // retrigger: uma entrega no meio da festa recomeça o relógio (a festa
   // nova vale mais que o resto da antiga — mesmo padrão do gesto)
   const rMeio = teste.estadoVagalume().comemoraRestante;
@@ -2495,7 +2503,8 @@ if (teste) {
   ok(!!c3 && c3.comemora === true && c3.comemoraNivel === 2 && c3.comemoraDuracao === 1.3,
     `festa nível 2 (ativo=${c3 && c3.comemora}, nivel=${c3 && c3.comemoraNivel}, duracao=${c3 && c3.comemoraDuracao})`);
   const giroGrande = giroAcumulado(20);
-  ok(giroGrande > 3, `festa grande também gira rápido (giro=${giroGrande.toFixed(2)} rad em 20 frames)`);
+  ok(giroGrande.giro > 3, `festa grande também gira rápido (giro=${giroGrande.giro.toFixed(2)} rad em 20 frames)`);
+  ok(giroGrande.raioMax > 3.0, `órbita abre na festa grande (raio máx=${giroGrande.raioMax.toFixed(2)}u > 3,0 — alvo 3,4u)`);
   let acabouG = false;
   for (let f = 0; f < 80 && !acabouG; f++) { rodarFrames(1); if (!teste.estadoVagalume().comemora) acabouG = true; }
   ok(acabouG, 'festa grande acaba sozinha');
