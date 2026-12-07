@@ -1988,6 +1988,11 @@ if (teste) {
   teste.limparCorrentes();
   teste.limparSegredos();
   teste.limparFragmentos();
+  teste.limparAneis(); // um anel a y=5 fica a 2u do voo a y=3 — dentro
+  // do raio de coleta (3,2u) — e pagaria +2 ⭐ junto com o rasante,
+  // poluindo a conta (mesma família "coleta no caminho" dos fragmentos;
+  // o respawn é de 8–12s e a janela do teste é ~5s, então nada renasce
+  // dentro dela)
   teste.moverJogador(-40, 3, 0);
   teste.definirRumo(Math.PI / 2);
   teste.definirJoy(0, -1);
@@ -4549,7 +4554,14 @@ if (teste) {
   const yChuva2 = teste.estadoEventos().chuvaPrimeira;
   ok(!!yChuva1 && !!yChuva2 && yChuva2.y < yChuva1.y - 1,
     `estrela da chuva caindo (y ${yChuva1 && yChuva1.y.toFixed(1)} -> ${yChuva2 && yChuva2.y.toFixed(1)})`);
-  // coleta: voar até a estrela paga +2 ⭐ exatos, com popup dourado
+  // coleta: voar até a estrela paga +2 ⭐ exatos, com popup dourado.
+  // O Comedor é estacionado longe antes do teletransporte: se ele
+  // estiver a menos de 2,6u da estrela quando o jogador chega, o roubo
+  // empurra o jogador 6u para longe (o empurrão de fuga do roubo) e a
+  // coleta — que só é verificada depois dos Comedores no loop — perde
+  // a estrela, que cai e some (flake ~1/12, mecanismo confirmado no
+  // código: atualizarComedores roda antes de atualizarEvento).
+  ok(teste.moverComedorPara(0, 60, 10, -40), 'Comedor estacionado longe da estrela');
   const popAntesChuva = teste.estadoPopup().lista.length;
   ok(teste.voarAteEstrelaChuva(), 'voarAteEstrelaChuva leva o jogador até a estrela');
   rodarFrames(2);
@@ -4862,7 +4874,10 @@ if (teste) {
   rodarFrames(100); // o Pó dura 3s (≈94 frames); o resto descongela
   const evPo2 = teste.estadoEventos();
   ok(!!evPo2.alfa && evPo2.alfa.investidaTempo > tempoAntesPo, `a mira recomeça depois do Pó (tempo ${evPo2.alfa && evPo2.alfa.investidaTempo.toFixed(2)}s)`);
-  // pinça: interceptando, o Alfa não investe — só o perseguidor direto investe
+  // 👹 personalidades: o Alfa é Caçador — caça direto mesmo com outro
+  // Comedor perseguindo, então a investida dele vale com a recarga
+  // pronta (antes, ele interceptava quando não era o 1º a perseguir
+  // e não investia nessa hora; o papel agora é da personalidade)
   teste.novaNoite(2);
   rodarFrames(3);
   ok(teste.forcarEvento('alfa'), 'Alfa novo para a pinça');
@@ -4870,18 +4885,21 @@ if (teste) {
   ok(teste.moverAlfaPerto(15), 'Alfa a 15u para a pinça');
   ok(teste.moverComedorPara(0, jogPinca.x - 15, jogPinca.y, jogPinca.z), 'Comedor normal a 15u do outro lado');
   teste.definirInvestidaEspera(99);
+  const avisosAntes = diarioMsg.filter(e => e.texto.includes('vai investir')).length;
   rodarFrames(5);
   const evPinca = teste.estadoEventos();
-  ok(!!evPinca.alfa && evPinca.alfa.interceptando, 'Alfa intercepta na pinça (não é o perseguidor direto)');
-  ok(!!evPinca.alfa && evPinca.alfa.investida === 'nenhuma', `interceptador não investe (investida=${evPinca.alfa && evPinca.alfa.investida})`);
-  // o normal vai embora: o Alfa vira o perseguidor direto e investe
-  const avisosAntes = diarioMsg.filter(e => e.texto.includes('vai investir')).length;
+  ok(!!evPinca.alfa && evPinca.alfa.perseguindo && !evPinca.alfa.interceptando,
+    `o Alfa caça direto com outro perseguindo (perseguindo=${evPinca.alfa && evPinca.alfa.perseguindo}, interceptando=${evPinca.alfa && evPinca.alfa.interceptando})`);
+  ok(!!evPinca.alfa && evPinca.alfa.investida === 'mirar', `o Alfa Caçador investe com a recarga pronta (investida=${evPinca.alfa && evPinca.alfa.investida})`);
+  ok(diarioMsg.filter(e => e.texto.includes('vai investir')).length === avisosAntes + 1,
+    `aviso da investida uma só vez por evento (ocorrências=${diarioMsg.filter(e => e.texto.includes('vai investir')).length})`);
+  // o normal vai embora: a investida do Alfa continua (o papel dele
+  // não dependia do outro Comedor)
   ok(teste.moverComedorPara(0, 60, 10, -40), 'Comedor normal vai embora');
   rodarFrames(5);
   const evDireto = teste.estadoEventos();
-  ok(!!evDireto.alfa && evDireto.alfa.investida === 'mirar', `Alfa direto investe (investida=${evDireto.alfa && evDireto.alfa.investida})`);
-  ok(diarioMsg.filter(e => e.texto.includes('vai investir')).length === avisosAntes + 1,
-    `aviso da investida uma só vez por evento (ocorrências=${diarioMsg.filter(e => e.texto.includes('vai investir')).length})`);
+  ok(!!evDireto.alfa && (evDireto.alfa.investida === 'mirar' || evDireto.alfa.investida === 'investir'),
+    `a investida continua sem o outro Comedor (investida=${evDireto.alfa && evDireto.alfa.investida})`);
   // sons desligados: a investida acontece, mas sem rugido nem assobio
   const somInvAntes = teste.estadoEventos().alfaInvestidaSom;
   ok(teste.definirSons(false) === false, 'sons desligados');
@@ -4993,6 +5011,7 @@ if (teste) {
   };
   teste.novaNoite(2);
   rodarFrames(3);
+  teste.limparNuvens(); // a nuvem não pode esconder o jogador nesta seção
   teste.moverJogador(0, 8, 0);
   teste.moverComedorPara(0, 15, 8, 0);
   rodarFrames(2);
@@ -6677,16 +6696,20 @@ if (teste) {
     `com 3, o 2º intercepta com "!" (interceptando=${p1 && p1.comedores[1] && p1.comedores[1].interceptando}, pincaSinal=${p1 && p1.comedores[1] && p1.comedores[1].pincaSinal})`);
   ok(!!p1 && p1.comedores[2].interceptando && p1.comedores[2].pincaSinal,
     `com 3, o 3º intercepta com "!" (interceptando=${p1 && p1.comedores[2] && p1.comedores[2].interceptando}, pincaSinal=${p1 && p1.comedores[2] && p1.comedores[2].pincaSinal})`);
-  // --- o papel passa: o 1º desiste e o 2º vira o perseguidor direto ---
-  ok(teste.moverComedorIndice(0, 60), 'o 1º se afasta a 60u e desiste');
+  // --- 👹 personalidades: o papel NÃO passa — ele é da personalidade,
+  // não do índice. O Caçador desiste e o Emboscador continua cortando
+  // o caminho (com "!"), e o Volúvel continua flanqueando (com "!").
+  // Antes, o 2º virava o perseguidor direto quando o 1º desistia;
+  // agora quem é quem se lê na cor dos olhos e o papel fica.
+  ok(teste.moverComedorIndice(0, 60), 'o Caçador se afasta a 60u e desiste');
   rodarFrames(3);
   let p2 = teste.estadoIA();
   ok(!!p2 && !p2.comedores[0].perseguindo && !p2.comedores[0].pincaSinal,
-    `o 1º parou de perseguir e o "!" dele apagou (perseguindo=${p2 && p2.comedores[0] && p2.comedores[0].perseguindo}, pincaSinal=${p2 && p2.comedores[0] && p2.comedores[0].pincaSinal})`);
-  ok(!!p2 && p2.comedores[1].perseguindo && !p2.comedores[1].interceptando && !p2.comedores[1].pincaSinal,
-    `o 2º virou o perseguidor direto e o "!" apagou (perseguindo=${p2 && p2.comedores[1] && p2.comedores[1].perseguindo}, interceptando=${p2 && p2.comedores[1] && p2.comedores[1].interceptando}, pincaSinal=${p2 && p2.comedores[1] && p2.comedores[1].pincaSinal})`);
+    `o Caçador parou de perseguir e o "!" dele apagou (perseguindo=${p2 && p2.comedores[0] && p2.comedores[0].perseguindo}, pincaSinal=${p2 && p2.comedores[0] && p2.comedores[0].pincaSinal})`);
+  ok(!!p2 && p2.comedores[1].perseguindo && p2.comedores[1].interceptando && p2.comedores[1].pincaSinal,
+    `o Emboscador continua interceptando com "!" (perseguindo=${p2 && p2.comedores[1] && p2.comedores[1].perseguindo}, interceptando=${p2 && p2.comedores[1] && p2.comedores[1].interceptando}, pincaSinal=${p2 && p2.comedores[1] && p2.comedores[1].pincaSinal})`);
   ok(!!p2 && p2.comedores[2].perseguindo && p2.comedores[2].interceptando && p2.comedores[2].pincaSinal,
-    `o 3º continua interceptando com "!" (interceptando=${p2 && p2.comedores[2] && p2.comedores[2].interceptando}, pincaSinal=${p2 && p2.comedores[2] && p2.comedores[2].pincaSinal})`);
+    `o Volúvel continua flanqueando com "!" (interceptando=${p2 && p2.comedores[2] && p2.comedores[2].interceptando}, pincaSinal=${p2 && p2.comedores[2] && p2.comedores[2].pincaSinal})`);
   // --- sozinho, o Comedor persegue direto: sem "!" em ninguém ---
   teste.novaNoite(2); // 1 Comedor
   rodarFrames(5);
@@ -6703,7 +6726,9 @@ if (teste) {
   let p4 = teste.estadoIA().comedores[0];
   ok(!!p4 && p4.farejando && p4.farejoSinal && !p4.pincaSinal,
     `farejando, "?" sim e "!" não (farejoSinal=${p4 && p4.farejoSinal}, pincaSinal=${p4 && p4.pincaSinal})`);
-  // --- o Alfa também intercepta com "!" (a pinça com o Alfa estava só no código) ---
+  // --- 👹 o Alfa é Caçador: vai direto, sem "!" (a pinça com o Alfa
+  // era o papel por índice — agora o papel é da personalidade e o
+  // chefe caça direto sempre)
   ok(teste.forcarEvento('alfa'), 'forcarEvento(alfa) traz o Comedor Alfa');
   ok(teste.moverComedorPerto(15), 'Comedor comum a 15u do jogador');
   ok(teste.moverAlfaPerto(15), 'Alfa a 15u do jogador');
@@ -6711,10 +6736,11 @@ if (teste) {
   let p5 = teste.estadoIA();
   ok(!!p5 && p5.comedores.length === 2, `com o Alfa, são 2 Comedores (comedores=${p5 && p5.comedores.length})`);
   ok(!!p5 && p5.comedores[1].alfa, `o 2º é o Alfa (alfa=${p5 && p5.comedores[1] && p5.comedores[1].alfa})`);
+  ok(!!p5 && p5.comedores[1].personalidade === 'cacador', `o Alfa é Caçador (personalidade=${p5 && p5.comedores[1] && p5.comedores[1].personalidade})`);
   ok(!!p5 && p5.comedores[0].perseguindo && !p5.comedores[0].pincaSinal,
     `o comum vai direto sem "!" (perseguindo=${p5 && p5.comedores[0] && p5.comedores[0].perseguindo}, pincaSinal=${p5 && p5.comedores[0] && p5.comedores[0].pincaSinal})`);
-  ok(!!p5 && p5.comedores[1].perseguindo && p5.comedores[1].interceptando && p5.comedores[1].pincaSinal,
-    `o Alfa intercepta com "!" (perseguindo=${p5 && p5.comedores[1] && p5.comedores[1].perseguindo}, interceptando=${p5 && p5.comedores[1] && p5.comedores[1].interceptando}, pincaSinal=${p5 && p5.comedores[1] && p5.comedores[1].pincaSinal})`);
+  ok(!!p5 && p5.comedores[1].perseguindo && !p5.comedores[1].interceptando && !p5.comedores[1].pincaSinal,
+    `o Alfa vai direto sem "!" (perseguindo=${p5 && p5.comedores[1] && p5.comedores[1].perseguindo}, interceptando=${p5 && p5.comedores[1] && p5.comedores[1].interceptando}, pincaSinal=${p5 && p5.comedores[1] && p5.comedores[1].pincaSinal})`);
   // regressão: o sinal é sprite, não mesh — o orçamento não se mexe
   let meshesPinca = 0;
   ultimaCena.traverse(o => { if (o.isMesh) meshesPinca++; });
@@ -7283,6 +7309,164 @@ if (teste) {
   let meshesFesta = 0;
   ultimaCena.traverse(o => { if (o.isMesh) meshesFesta++; });
   ok(meshesFesta < 900, `meshes na cena com a festa: ${meshesFesta} (< 900)`);
+}
+
+// ---------- 👹 Personalidades dos Comedores: cada um caça do seu jeito ----------
+// (antes, todos os Comedores eram iguais e o papel na caçada vinha do
+// índice entre os que perseguiam — o jogador não sabia quem era quem e
+// o papel mudava quando o 1º desistia. Agora cada um tem uma
+// personalidade fixa, que se LÊ na cor dos olhos e dos chifres
+// (Pac-Man: a cor do fantasma É a personalidade): o Caçador vai direto,
+// o Emboscador corta o caminho, o Volúvel flanqueia pelo outro lado do
+// Caçador e o Tímido recua quando chega perto demais — e volta mais
+// corajoso. O Alfa é Caçador. Sem mesh nova: só a cor dos olhos e dos
+// chifres muda.)
+ok(!!PERSONALIDADES, 'config PERSONALIDADES existe em sonhos.js');
+ok(Array.isArray(PERSONALIDADES.ordem) && PERSONALIDADES.ordem.join(',') === 'cacador,emboscador,voluvel,timido',
+  `PERSONALIDADES.ordem=${PERSONALIDADES && PERSONALIDADES.ordem && PERSONALIDADES.ordem.join(',')} (esperado cacador,emboscador,voluvel,timido)`);
+ok(['cacador', 'emboscador', 'voluvel', 'timido'].every(id => !!PERSONALIDADES[id] && PERSONALIDADES[id].nome && PERSONALIDADES[id].corOlho && PERSONALIDADES[id].corChifre),
+  'as 4 personalidades têm nome, corOlho e corChifre');
+ok(new Set(['cacador', 'emboscador', 'voluvel', 'timido'].map(id => PERSONALIDADES[id].corOlho)).size === 4,
+  `olhos de 4 cores distintas (${['cacador', 'emboscador', 'voluvel', 'timido'].map(id => PERSONALIDADES[id].corOlho.toString(16)).join(', ')})`);
+ok(PERSONALIDADES.timido.medoDist === 10 && PERSONALIDADES.timido.medoDuracao === 3 && PERSONALIDADES.timido.medoRecarga === 4,
+  `timido: medoDist=${PERSONALIDADES.timido.medoDist} medoDuracao=${PERSONALIDADES.timido.medoDuracao} medoRecarga=${PERSONALIDADES.timido.medoRecarga} (esperado 10/3/4)`);
+ok(PERSONALIDADES.voluvel.flancoDist === 20, `voluvel: flancoDist=${PERSONALIDADES.voluvel.flancoDist} (esperado 20)`);
+if (teste) {
+  // --- a ordem da noite: quem nasce em cada índice ---
+  teste.novaNoite(2);
+  rodarFrames(5);
+  teste.limparNuvens();
+  let per2 = teste.estadoIA();
+  ok(!!per2 && per2.comedores.length === 1 && per2.comedores[0].personalidade === 'cacador',
+    `Noite 2: 1 Caçador (personalidade=${per2 && per2.comedores[0] && per2.comedores[0].personalidade})`);
+  ok(!!per2 && per2.comedores[0].olhoCor === '#ff2233',
+    `Caçador de olhos vermelhos (olhoCor=${per2 && per2.comedores[0] && per2.comedores[0].olhoCor})`);
+  teste.novaNoite(3);
+  rodarFrames(5);
+  teste.limparNuvens();
+  let per3 = teste.estadoIA();
+  ok(!!per3 && per3.comedores.map(c => c.personalidade).join(',') === 'cacador,emboscador',
+    `Noite 3: Caçador + Emboscador (${per3 && per3.comedores.map(c => c.personalidade).join(',')})`);
+  ok(!!per3 && per3.comedores[1].olhoCor === '#ff9a3d',
+    `Emboscador de olhos laranja (olhoCor=${per3 && per3.comedores[1] && per3.comedores[1].olhoCor})`);
+  teste.novaNoite(4);
+  rodarFrames(5);
+  teste.limparNuvens();
+  let per4 = teste.estadoIA();
+  ok(!!per4 && per4.comedores.map(c => c.personalidade).join(',') === 'cacador,emboscador,voluvel',
+    `Noite 4: Caçador + Emboscador + Volúvel (${per4 && per4.comedores.map(c => c.personalidade).join(',')})`);
+  ok(!!per4 && per4.comedores[2].olhoCor === '#4ad8ff',
+    `Volúvel de olhos ciano (olhoCor=${per4 && per4.comedores[2] && per4.comedores[2].olhoCor})`);
+  // --- o Emboscador intercepta mesmo sozinho (o papel é dele, não do índice) ---
+  teste.novaNoite(2); // 1 Comedor
+  rodarFrames(5);
+  teste.limparNuvens();
+  ok(teste.definirPersonalidade(0, 'emboscador'), 'definirPersonalidade(0, emboscador)');
+  teste.moverJogador(0, 8, 0);
+  teste.definirVel(10, 0, 0);
+  ok(teste.moverComedorIndice(0, 15), 'Emboscador a 15u do jogador (+x)');
+  rodarFrames(2);
+  let perEmb = teste.estadoIA();
+  ok(!!perEmb && perEmb.comedores[0].personalidade === 'emboscador' && perEmb.comedores[0].olhoCor === '#ff9a3d',
+    `o gancho troca o comportamento E a cor (personalidade=${perEmb && perEmb.comedores[0] && perEmb.comedores[0].personalidade}, olhoCor=${perEmb && perEmb.comedores[0] && perEmb.comedores[0].olhoCor})`);
+  ok(!!perEmb && perEmb.comedores[0].perseguindo && perEmb.comedores[0].interceptando && perEmb.comedores[0].pincaSinal,
+    `sozinho, o Emboscador intercepta com "!" (perseguindo=${perEmb && perEmb.comedores[0] && perEmb.comedores[0].perseguindo}, interceptando=${perEmb && perEmb.comedores[0] && perEmb.comedores[0].interceptando}, pincaSinal=${perEmb && perEmb.comedores[0] && perEmb.comedores[0].pincaSinal})`);
+  const avEmb = perEmb.comedores[0].previstoX - perEmb.jogador.x;
+  ok(avEmb > 4 && avEmb < 9.5,
+    `o ponto previsto do Emboscador fica à frente (avanço=${avEmb.toFixed(2)}u em +x, esperado 4–9,5)`);
+  // --- o Volúvel flanqueia pelo outro lado do Caçador ---
+  // (Caçador a 15u em −x do jogador parado: o espelho fica a +20u em +x)
+  teste.novaNoite(4); // Caçador + Emboscador + Volúvel
+  rodarFrames(5);
+  teste.limparNuvens();
+  teste.limparCorrentes();
+  teste.moverJogador(0, 8, 0);
+  teste.definirVel(0, 0, 0);
+  ok(teste.moverComedorPara(0, -15, 8, 0), 'Caçador a 15u em −x');
+  ok(teste.moverComedorPara(1, 60, 10, -40), 'Emboscador longe, fora da caçada');
+  ok(teste.moverComedorPara(2, 0, 8, 15), 'Volúvel a 15u em +z');
+  rodarFrames(2);
+  let perVol = teste.estadoIA();
+  ok(!!perVol && perVol.comedores[0].perseguindo && !perVol.comedores[0].interceptando,
+    `o Caçador vai direto (interceptando=${perVol && perVol.comedores[0] && perVol.comedores[0].interceptando})`);
+  ok(!!perVol && perVol.comedores[2].perseguindo && perVol.comedores[2].interceptando && perVol.comedores[2].pincaSinal,
+    `o Volúvel flanqueia com "!" (perseguindo=${perVol && perVol.comedores[2] && perVol.comedores[2].perseguindo}, interceptando=${perVol && perVol.comedores[2] && perVol.comedores[2].interceptando}, pincaSinal=${perVol && perVol.comedores[2] && perVol.comedores[2].pincaSinal})`);
+  const flancoX = perVol.comedores[2].previstoX - perVol.jogador.x;
+  ok(flancoX > 15 && flancoX < 25,
+    `o flanco fica do outro lado do Caçador (previstoX=${perVol.comedores[2].previstoX.toFixed(2)}, avanço=${flancoX.toFixed(2)}u em +x, esperado 15–25)`);
+  // o flanco se lê no movimento: o Volúvel voa para +x, para o lado
+  // oposto ao Caçador (que vem de −x)
+  const volX0 = perVol.comedores[2].x;
+  for (let i = 0; i < 10; i++) { teste.definirVel(0, 0, 0); rodarFrames(1); }
+  const perVol2 = teste.estadoIA();
+  ok(perVol2.comedores[2].x > volX0 + 0.5,
+    `o Volúvel voa para o flanco (x ${volX0.toFixed(1)} → ${perVol2.comedores[2].x.toFixed(1)})`);
+  // --- sem Caçador caçando, o Volúvel corta o caminho como o Emboscador ---
+  ok(teste.moverComedorPara(0, 60, 10, -40), 'Caçador vai embora (longe da caçada)');
+  teste.definirVel(10, 0, 0);
+  rodarFrames(3);
+  let perVol3 = teste.estadoIA();
+  ok(!!perVol3 && !perVol3.comedores[0].perseguindo && perVol3.comedores[2].perseguindo && perVol3.comedores[2].interceptando,
+    `sem Caçador, o Volúvel intercepta (perseguindo=${perVol3 && perVol3.comedores[2] && perVol3.comedores[2].perseguindo}, interceptando=${perVol3 && perVol3.comedores[2] && perVol3.comedores[2].interceptando})`);
+  const avVol3 = perVol3.comedores[2].previstoX - perVol3.jogador.x;
+  ok(avVol3 > 4 && avVol3 < 9.5,
+    `sem Caçador, o ponto previsto fica à frente (avanço=${avVol3.toFixed(2)}u em +x, esperado 4–9,5)`);
+  // --- o Tímido: chega perto, se assusta, foge — e volta corajoso ---
+  teste.novaNoite(3); // Caçador + Emboscador
+  rodarFrames(5);
+  teste.limparNuvens();
+  teste.limparCorrentes();
+  ok(teste.definirPersonalidade(1, 'timido'), 'definirPersonalidade(1, timido)');
+  teste.moverJogador(0, 8, 0);
+  teste.definirVel(0, 0, 0);
+  ok(teste.moverComedorPara(0, 60, 10, -40), 'Caçador longe, fora da caçada');
+  ok(teste.moverComedorIndice(1, 12), 'Tímido a 12u do jogador');
+  rodarFrames(2);
+  let perTim = teste.estadoIA();
+  ok(!!perTim && perTim.comedores[1].personalidade === 'timido' && perTim.comedores[1].olhoCor === '#ffd94a',
+    `o Tímido é amarelo (personalidade=${perTim && perTim.comedores[1] && perTim.comedores[1].personalidade}, olhoCor=${perTim && perTim.comedores[1] && perTim.comedores[1].olhoCor})`);
+  ok(!!perTim && perTim.comedores[1].perseguindo && !perTim.comedores[1].interceptando && !perTim.comedores[1].medo,
+    `o Tímido caça direto antes do medo (perseguindo=${perTim && perTim.comedores[1] && perTim.comedores[1].perseguindo}, medo=${perTim && perTim.comedores[1] && perTim.comedores[1].medo})`);
+  // ele se aproxima até 10u e o medo dispara
+  let medoComecou = false;
+  for (let i = 0; i < 200 && !medoComecou; i++) { rodarFrames(1); medoComecou = teste.estadoIA().comedores[1].medo; }
+  ok(medoComecou, 'o medo dispara ao chegar a 10u (em até 200 frames)');
+  const distMedo = Math.hypot(teste.estadoIA().comedores[1].x - teste.estadoIA().jogador.x, teste.estadoIA().comedores[1].z - teste.estadoIA().jogador.z);
+  ok(distMedo < 11, `o medo dispara perto (dist=${distMedo.toFixed(2)}u, esperado < 11)`);
+  // com medo, ele foge: a distância cresce
+  const dFuga0 = Math.hypot(teste.estadoIA().comedores[1].x - teste.estadoIA().jogador.x, teste.estadoIA().comedores[1].z - teste.estadoIA().jogador.z);
+  rodarFrames(60);
+  const dFuga1 = Math.hypot(teste.estadoIA().comedores[1].x - teste.estadoIA().jogador.x, teste.estadoIA().comedores[1].z - teste.estadoIA().jogador.z);
+  ok(dFuga1 > dFuga0 + 2, `com medo, o Tímido foge (dist ${dFuga0.toFixed(1)} → ${dFuga1.toFixed(1)}u em 60 frames)`);
+  // o medo acaba sozinho (3s) e ele volta a caçar direto — mas a fuga
+  // o levou para ~26u, fora do gatilho de caçada (20u), então ele volta
+  // a patrulhar: o teste o traz de volta para 15u antes de medir a
+  // recarga (o mesmo padrão das outras seções — mover o Comedor antes
+  // de medir — senão a patrulha aleatória decide se ele volta)
+  let medoAcabou = false;
+  for (let i = 0; i < 200 && !medoAcabou; i++) { rodarFrames(1); medoAcabou = !teste.estadoIA().comedores[1].medo; }
+  ok(medoAcabou, 'o medo acaba sozinho (em até 200 frames)');
+  ok(teste.moverComedorIndice(1, 15), 'Tímido de volta a 15u para medir a recarga');
+  // na janela da recarga ele chega perto sem se assustar de novo
+  let pertoSemMedo = false;
+  for (let i = 0; i < 200 && !pertoSemMedo; i++) {
+    rodarFrames(1);
+    const e = teste.estadoIA();
+    const d = Math.hypot(e.comedores[1].x - e.jogador.x, e.comedores[1].z - e.jogador.z);
+    pertoSemMedo = e.comedores[1].perseguindo && !e.comedores[1].medo && d < 10;
+  }
+  ok(pertoSemMedo, 'na recarga, ele chega a 10u sem medo (pode roubar)');
+  // depois da recarga, o medo volta
+  let medoDeNovo = false;
+  for (let i = 0; i < 300 && !medoDeNovo; i++) { rodarFrames(1); medoDeNovo = teste.estadoIA().comedores[1].medo; }
+  ok(medoDeNovo, 'depois da recarga, o medo dispara de novo (em até 300 frames)');
+  // regressão: as personalidades não somam malha (só a cor muda)
+  let meshesPer = 0;
+  ultimaCena.traverse(o => { if (o.isMesh) meshesPer++; });
+  ok(meshesPer < 900, `meshes na cena com as personalidades: ${meshesPer} (< 900)`);
+  // HTML bate com o JS novo
+  const htmlPer = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(htmlPer.includes('Cada Comedor caça do seu jeito'), 'index.html explica as personalidades no menu');
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
