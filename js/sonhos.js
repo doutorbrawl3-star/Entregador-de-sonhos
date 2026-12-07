@@ -300,6 +300,15 @@ const IA_COMEDORES = {
   farejoGiro: 0.9,
   pincaAntecipacaoMax: 0.9,
   pincaLimite: { x: 68, z: 46, yMin: 2, yMax: 20 },
+  // 🐾 sinal do farejo: o farejo precisa se LER de longe — sem sinal, a
+  // pausa do Comedor é só um vulto girando devagar e o jogador não sabe
+  // se ele está distraído ou prestes a caçar (Damian Isla, Halo 2: "se
+  // não se lê na tela, é como se não existisse"; datafield.dev, cap. 27).
+  // cor = "?" âmbar acima da cabeça (curiosidade, não perigo — o vermelho
+  // é da caçada) · altura/escala = onde e quão grande o "?" fica ·
+  // inclinacao = nariz para baixo, em radianos · somAlcance = até onde o
+  // farejo se ouve (só uma vez por entrada no alcance, para não virar ruído)
+  sinalFarejo: { cor: '#ffcf5c', altura: 3.2, escala: 1.3, inclinacao: 0.35, somAlcance: 25 },
 };
 
 // Estrela Cadente: evento-surpresa no céu — de tempos em tempos, uma
