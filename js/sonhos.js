@@ -476,10 +476,28 @@ const NUVENS = {
 // Comedor começa a perseguir a 20u, então 26u dá um pequeno aviso antes)
 // · orbita = raio da órbita preguiçosa ao redor do jogador e altura sobre
 // ele · cor/corAlerta = verde-dourado calmo e vermelho-laranja de alerta.
+// 🔥 farejo de segredos (2026-12-07): o Pirilampo sente um segredo não
+// coletado por perto e fica animado — halo pulsa mais rápido e forte, a
+// luz cresce, as asinhas batem mais rápido. Não aponta direção nenhuma:
+// é "quente/frio" sem texto, como a luz do sonho — o jogador ainda
+// precisa procurar (o brilho do próprio segredo só acende a 15u). O
+// aviso (som + mensagem) toca uma só vez por segredo por noite. A
+// versão que apontava o segredo foi descartada duas vezes (o mistério
+// morreria); a pesquisa de companheiros diz que a dica tem que ser
+// opcional — aqui ela só existe quando o jogador já está explorando
+// perto (Indiana Jones: o companheiro só ajuda quando pedem).
+// farejo.raio = até onde ele sente o segredo (30u, o dobro do brilho
+// do segredo) · farejo.haloMax/luzMax = teto do brilho e da luz quando
+// o jogador está em cima do segredo (a força cresce com 1 − dist/30) ·
+// farejo.batidaMult = quanto as asinhas aceleram no auge do farejo ·
+// farejo.msgApos = segundos de noite antes da mensagem de texto do
+// farejo poder aparecer (a abertura da noite dura 4,2s e não pode ser
+// engolida por ela).
 const VAGALUME = {
   raioAlerta: 26,
   orbita: { raio: 2.2, altura: 1.2 },
   cor: '#a8ff6a', corAlerta: '#ff5e3a',
+  farejo: { raio: 30, haloMax: 0.5, luzMax: 1.0, batidaMult: 1.6, msgApos: 5 },
 };
 
 // 🧚 Personagens com vida (direção artística, item nº 2): personagem,
