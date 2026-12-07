@@ -32,9 +32,11 @@ def montar(offline):
         '<link rel="stylesheet" href="style.css">',
         f"<style>\n{css}\n</style>",
     )
-    # bloco de scripts originais que será substituído
+    # bloco de scripts originais que será substituído (o index.html carrega
+    # o Three.js local em vendor/; a versão online do standalone continua
+    # com o CDN, para o arquivo único funcionar sozinho quando baixado)
     padrao_scripts = re.compile(
-        r'<script src="https://cdnjs\.cloudflare\.com/ajax/libs/three\.js/r128/three\.min\.js"></script>\n'
+        r'<script src="vendor/three-r128\.min\.js"></script>\n'
         r'<script src="js/sonhos\.js"></script>\n'
         r'<script src="js/save\.js"></script>\n'
         r'<script src="js/desafio\.js"></script>\n'
