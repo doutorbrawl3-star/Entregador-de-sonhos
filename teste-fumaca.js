@@ -3794,7 +3794,7 @@ const blocoCss = (seletor) => {
 };
 const blocoRoot = blocoCss(':root');
 // tokens da paleta: todos definidos em :root
-const tokensInterface = ['--noite-fundo', '--noite-indigo', '--painel', '--painel-claro', '--borda', '--borda-dourada', '--dourado', '--dourado-claro', '--dourado-escuro', '--ouro', '--ambar', '--azul-sonho', '--verde', '--verde-claro', '--texto', '--texto-fraco', '--texto-apagado', '--cinza-botao', '--escuro'];
+const tokensInterface = ['--noite-fundo', '--noite-indigo', '--painel', '--painel-claro', '--borda', '--borda-dourada', '--dourado', '--dourado-claro', '--dourado-escuro', '--ouro', '--ambar', '--azul-sonho', '--verde', '--verde-claro', '--texto', '--texto-fraco', '--texto-apagado', '--cinza-botao', '--escuro', '--vidro-secundario'];
 const tokensFaltando = tokensInterface.filter(t => !blocoRoot.includes(t + ':'));
 ok(tokensFaltando.length === 0, `tokens da paleta em :root (${tokensInterface.length} definidos${tokensFaltando.length ? `, faltando ${tokensFaltando.join(', ')}` : ''})`);
 const tokensEstrutura = ['--raio-painel', '--raio-linha', '--raio-botao', '--sombra-painel', '--brilho-dourado'];
@@ -3812,7 +3812,7 @@ ok(btnGrande.includes('var(--brilho-dourado)'), 'botão principal: brilho quente
 ok(btnGrande.includes('var(--raio-botao)'), 'botão principal: raio do token');
 ok(blocoCss('.btn-grande:active').includes('scale(.96)'), 'botão principal: afunda ao tocar');
 const btnSec = blocoCss('.btn-grande.secundario');
-ok(btnSec.includes('rgba(26,35,64,.78)') && btnSec.includes('var(--borda)') && btnSec.includes('var(--dourado-claro)'),
+ok(btnSec.includes('var(--vidro-secundario)') && btnSec.includes('var(--borda)') && btnSec.includes('var(--dourado-claro)'),
   'botão secundário: vidro índigo com texto dourado-claro');
 // títulos: caixa alta, letras espaçadas, dourado com gradiente (com
 // segurança para navegador sem recorte de texto) e filete dourado
