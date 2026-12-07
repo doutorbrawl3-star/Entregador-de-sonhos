@@ -7992,5 +7992,76 @@ if (teste) {
   ok(elementos['tela-inicial'].style.display === 'flex', 'menu continua abrindo (tela-inicial visível)');
 }
 
+// ---------- Menus com vida: entrada escalonada + resposta ao toque (Missão 02, Fase B, 2026-12-07) ----------
+// Antes, abrir uma tela era um flash: o painel inteiro aparecia de uma
+// vez, e metade dos botões não respondia ao toque (PÓ, TURBO, os de
+// configuração e os redondos de foto/pausa não tinham :active). Agora
+// a tela em si só some/aparece (fade) e os filhos entram em cascata —
+// fade + subida de 12px, 0,3s, passo de 40ms entre irmãos e teto no 8º
+// filho (280ms), para a última peça chegar em ~0,6s. Uma só entrada
+// por contêiner (o painel não desliza junto com o conteúdo) e só
+// transform/opacidade, barato no celular. De quebra, o movimento
+// reduzido agora cobre de verdade telas, filhos, chips e dica — o
+// comentário do chip-entra prometia isso, mas não existia regra nenhuma.
+// Pesquisa: staggered animation (sayui.app — intervalo 40–80ms, fade +
+// 16–24px, teto em ~8 itens; design.abizvo.com — sequência total
+// abaixo de ~800ms; skills.wtf — uma só entrada por contêiner).
+{
+  const cssVida = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  // a cascata: keyframes, regra nos filhos e os atrasos com teto
+  ok(/@keyframes entra-filho\s*\{\s*from\s*\{\s*opacity:\s*0;\s*transform:\s*translateY\(12px\);\s*\}\s*to\s*\{\s*opacity:\s*1;\s*transform:\s*none;\s*\}\s*\}/.test(cssVida),
+    'CSS: entra-filho é fade + subida de 12px (só opacidade e transform)');
+  ok(/\.tela\s*>\s*\*\s*\{[^}]*animation:\s*entra-filho\s*\.3s\s*ease-out\s*both/.test(cssVida),
+    'CSS: os filhos da tela entram com entra-filho .3s ease-out both');
+  ok(/\.tela\s*>\s*\*:nth-child\(2\)\s*\{\s*animation-delay:\s*40ms/.test(cssVida),
+    'CSS: o 2º filho entra 40ms depois do 1º (passo da cascata)');
+  ok(/\.tela\s*>\s*\*:nth-child\(5\)\s*\{\s*animation-delay:\s*160ms/.test(cssVida),
+    'CSS: o 5º filho entra aos 160ms (4 passos de 40ms)');
+  ok(/\.tela\s*>\s*\*:nth-child\(n\+8\)\s*\{\s*animation-delay:\s*280ms/.test(cssVida),
+    'CSS: do 8º filho em diante o atraso trava em 280ms (teto da cascata)');
+  // uma só entrada por contêiner: a tela virou fade puro (sem deslize)
+  const iEntra = cssVida.indexOf('@keyframes entra-tela');
+  const proxKey = cssVida.indexOf('@keyframes', iEntra + 1);
+  const blocoEntra = cssVida.slice(iEntra, proxKey);
+  ok(!blocoEntra.includes('translateY'),
+    'CSS: entra-tela é só opacidade — o deslize vive nos filhos, não no painel');
+  ok(/@keyframes entra-tela\s*\{\s*from\s*\{\s*opacity:\s*0;\s*\}\s*to\s*\{\s*opacity:\s*1;\s*\}\s*\}/.test(cssVida),
+    'CSS: entra-tela some/aparece em opacidade (fade .3s no .tela)');
+  // resposta ao toque: todo botão do jogo tem :active agora
+  ok(/#btn-po:active\s*\{\s*transform:\s*scale\(\.93\)/.test(cssVida),
+    'CSS: o PÓ responde ao toque (scale .93)');
+  ok(/#btn-turbo:active\s*\{[^}]*transform:\s*scale\(\.95\)/.test(cssVida),
+    'CSS: o TURBO responde ao toque (scale .95, além do brilho)');
+  ok(/\.btn-cfg:active\s*\{\s*transform:\s*scale\(\.97\)/.test(cssVida),
+    'CSS: os botões de configuração respondem ao toque (scale .97)');
+  ok(/\.btn-cfg:hover\s*\{\s*filter:\s*brightness\(1\.1\)/.test(cssVida),
+    'CSS: os botões de configuração clareiam no hover');
+  ok(/#btn-pausa:active,\s*#btn-foto:active\s*\{\s*transform:\s*scale\(\.88\)/.test(cssVida),
+    'CSS: foto e pausa respondem ao toque (scale .88)');
+  ok(/button:focus-visible\s*\{[^}]*outline:\s*2px\s*solid\s*var\(--dourado\)/.test(cssVida),
+    'CSS: foco visível dourado no teclado (PC)');
+  // movimento reduzido: o bloco cobre telas, filhos, chips e dica
+  const iRm = cssVida.indexOf('prefers-reduced-motion');
+  const blocoRm = cssVida.slice(iRm, iRm + 700);
+  ok(blocoRm.includes('.tela, .tela > *, .hud-contexto span, #dica-entregar') && blocoRm.includes('animation: none'),
+    'CSS: movimento reduzido desliga telas, cascata, chips e dica (tudo de uma vez)');
+  ok(blocoRm.includes('.logo-emblema'),
+    'CSS: movimento reduzido continua desligando a flutuação do logotipo');
+  // comportamento: as telas continuam abrindo (a cascata não trava nada)
+  const htmlVida = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  const telas = (htmlVida.match(/class="tela"/g) || []).length;
+  ok(telas >= 9, `${telas} telas no jogo (>= 9: inicial, intro, estatísticas, config, pausa, fim de noite, fim de jogo, loja, oficina, erro)`);
+  teste.voltarMenu();
+  rodarFrames(3);
+  ok(elementos['tela-inicial'].style.display === 'flex', 'menu continua abrindo com a cascata (tela-inicial visível)');
+  // a cascata e o toque viajam juntos nos standalones
+  const stV = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffV = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stV.includes('@keyframes entra-filho') && stV.includes('#btn-po:active'),
+    'standalone.html tem a cascata e o toque');
+  ok(stOffV.includes('@keyframes entra-filho') && stOffV.includes('#btn-po:active'),
+    'standalone-offline.html tem a cascata e o toque');
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
