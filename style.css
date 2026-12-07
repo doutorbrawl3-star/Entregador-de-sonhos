@@ -122,6 +122,19 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
   .tela h1 { background: linear-gradient(180deg, var(--dourado-claro), var(--dourado-escuro)); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .tela h1 .tresd { background: linear-gradient(180deg, var(--azul-claro), var(--azul-sonho)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 }
+/* 🎨 Logotipo da tela inicial (Missão 02, Fase B, 2026-12-07): marca
+   combinada — o emblema é o SVG inline do index.html (vetor desenhado
+   por código, na mesma linguagem dos ícones do PWA) e o nome do jogo
+   continua em texto real com o gradiente dourado que já existia. O
+   emblema flutua devagar e o halo do sonho pulsa — só transform e
+   opacidade, barato no celular; quem prefere movimento reduzido não
+   vê a animação. */
+.logo { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.logo-emblema { width: 96px; height: 96px; filter: drop-shadow(0 4px 14px rgba(0,0,0,.5)); animation: logo-flutua 3.2s ease-in-out infinite alternate; }
+@keyframes logo-flutua { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+.logo-orbe-halo { animation: logo-brilho 2.4s ease-in-out infinite alternate; }
+@keyframes logo-brilho { from { opacity: .55; } to { opacity: .95; } }
+@media (prefers-reduced-motion: reduce) { .logo-emblema, .logo-orbe-halo { animation: none; } }
 .tela h2 { margin: 10px 0 0; font-size: 16px; color: var(--dourado); text-transform: uppercase; letter-spacing: .08em; }
 .sub { color: var(--texto); max-width: 540px; margin: 0; line-height: 1.45; }
 .sub.menor { font-size: 13px; }
@@ -215,6 +228,9 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
    para não comer a visão do bairro; o minimapa fica menor e mais alto */
 @media (orientation: landscape) and (max-height: 500px) {
   #joy-base { width: 112px; height: 112px; left: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
+  /* o emblema do logotipo encolhe para o JOGAR continuar acima da dobra */
+  .logo-emblema { width: 64px; height: 64px; }
+  .logo { gap: 6px; }
   #joy-knob { width: 48px; height: 48px; }
   #botoes-acao { right: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); gap: 6px; }
   #btn-entregar { width: 84px; height: 84px; font-size: 13px; }
