@@ -61,9 +61,9 @@ jogando no celular dele.
 
 ## Inventário do que já existe (verificado no código)
 
-- **Código:** `js/jogo.js` ~6.631 linhas, `js/sonhos.js` ~873, `js/loja.js` ~173,
+- **Código:** `js/jogo.js` ~7.031 linhas, `js/sonhos.js` ~937, `js/loja.js` ~173,
   `js/save.js` ~130, `js/album.js` ~55, `js/desafio.js` ~145, `js/oficina.js`
-  ~115, `js/titulos.js` ~73, `teste-fumaca.js` ~4.545 linhas (1.357 verificações). Total ~12.740 linhas.
+  ~115, `js/titulos.js` ~73, `teste-fumaca.js` ~4.852 linhas (1.419 verificações). Total ~13.236 linhas.
 - **Campanha:** 4 noites (3→8 entregas), Noite Infinita com ondas, 3 vidas, recorde.
 - **Sonhos:** 7 tipos (Voar, Mar, Praia, Jovem, Festa, Tesouro, Aventura) + Dourado
   (triplo, 50%/noite) + Relâmpago (cronômetro 20s, +5 ⭐).
@@ -80,8 +80,8 @@ jogando no celular dele.
   números flutuantes "+N ⭐", som de entrega que sobe com o combo,
   Pedidos Especiais dos Moradores (1–2 por noite, +8 ⭐, morador agradece).
 - **Versões:** hospedada (artifact), arquivos locais (index/standalone/offline)
-  e GitHub (main no commit fbbf501 em 2026-12-07, ciclo da Coruja do
-  bairro). Publicação via token
+  e GitHub (main no commit b9890b9 em 2026-12-07, ciclo da Luz do
+  Sonho). Publicação via token
   (branch dev → main), sem cartão de aprovação.
 
 ## Pontos fracos encontrados (por prioridade)
@@ -318,6 +318,11 @@ jogando no celular dele.
   855 meshes no fim do teste dos arquivos (a coruja soma 10) e 883
   visíveis na hospedada em jogo — o teto de 900 está a 17 meshes na
   hospedada; ciclos visuais precisam contar antes de adicionar.
+  Atualizado em 2026-12-07 (ciclo da Luz do Sonho): 858–863 meshes no
+  fim do teste dos arquivos (a luz soma só 1 mesh — a poça; o halo é
+  um sprite e não conta) e 884 visíveis na hospedada em jogo — o teto
+  de 900 está a 16 meshes na hospedada; ciclos visuais continuam
+  precisando contar antes de adicionar.
 
 ## Top 3 para os próximos ciclos (ordem de prioridade)
 
@@ -361,6 +366,15 @@ jogando no celular dele.
    quando as versões forem unificadas). Flake raro a observar: 1 vez em
    ~30 rodadas a corrente da Noite Infinita não somou +2 nos pontos —
    reapareceu no ciclo da Oficina (2026-12-06) sem relação com a mudança.
+- Flake observado no ciclo da Luz do Sonho (2026-12-07, 1 de 6 rodadas):
+  na seção de Eventos/Chuva de Estrelas, uma estrela a mais foi coletada
+  sem voar até ela (coletadas=2, esperado 1; a chuva pagou +4 ⭐ em vez
+  de +2) — mesma família do flake do segredo perto da estrela
+  documentado no ciclo do Morador (um colecionável no caminho é pego
+  junto e a conta do teste sobe); o jogo está certo, o teste é que não
+  isola a medição dos outros colecionáveis. Não relacionado à Luz do
+  Sonho (a luz não coleta nada e não toca em estrelas, eventos,
+  fragmentos ou segredos).
    ✅ RESOLVIDO em 2026-12-06 (ciclo da música): o teste do Desafio
    Diário dependia do fuso da máquina — depois das 21h em São Paulo já
    é o dia seguinte em UTC e o "amanhã" fixo do teste (2026-12-07)
