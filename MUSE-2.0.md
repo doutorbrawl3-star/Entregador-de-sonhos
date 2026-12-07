@@ -78,6 +78,14 @@ de uma vez.
   GitHub main b9890b9, hospedada com harness 62/62 em 3 execuções.
 - **Média — Pirilampo fareja segredos** (D/C): o Pirilampo voa na direção
   do segredo mais próximo quando o jogador fica parado olhando o bairro.
+  ✅ FEITO em 2026-12-07 — na forma certa, não na forma da ideia
+  original: ele NÃO voa até o segredo nem aponta direção (isso mataria
+  o mistério, como dois ciclos já tinham decidido) — ele fica animado
+  perto do segredo (halo mais forte e rápido, luz 0,55→1,0, asinhas até
+  1,6x, na medida de 1 − dist/30), com sino suave uma vez por segredo
+  por noite e mensagem de texto uma só vez por sessão, após 5s de
+  noite; GitHub main 0a8aa29, hospedada com harness 43/43. É
+  "quente/frio" sem texto, no mesmo idioma da Luz do Sonho.
 - **Média — Histórias sem texto** (H): objetos nos jardins contam a
   história do morador (bicicleta, regador, pipa) — narrativa pelo cenário.
   ✅ FEITO em 2026-12-07: um objeto por jardim, 3 animados (pipa, cadeira
@@ -105,6 +113,10 @@ de uma vez.
   hospedada com harness 51/51.
 - **Baixa — Noite de Chuva de Meteoros** (C/G): evento raro com céu
   cheio de meteoros e trilha mais intensa.
+  ✅ FEITO em 2026-12-07: 4º evento noturno — 40 rastros laranja no
+  céu, fragmentos caindo nas ruas (máx. 5 no chão), +3 ⭐ cada para
+  coletar voando baixo; GitHub main 221c4a0, hospedada com edição
+  enviada ao builder, aguardando confirmação por handoff.
 - **Baixa — Modo Noturno Silencioso** (G): noite sem música, só sons
   da noite (grilos, vento, passos distantes) — imersão pura. Agora
   viável, com os Sons da noite prontos (2026-12-07).
