@@ -3144,6 +3144,8 @@
     forcarDesafio: (id, manter) => Desafio.forcar(save, id, manter),
     desafioEmDia: data => Desafio.garantirHoje(save, data),
     simularData: data => Desafio.definirDataSimulada(data),
+    escolherDificuldadeDesafio: nivel => Desafio.escolherDificuldade(save, nivel),
+    opcoesDesafio: () => Desafio.opcoes(save),
     // Asas de Sonho: estado da coleção, comprar e equipar (só para o
     // teste). Comprar cobra as ⭐, guarda na coleção e já equipa.
     estadoAsas: () => ({
@@ -7168,6 +7170,10 @@
 
   // Desafio Diário: cartão no menu com o desafio de hoje, o progresso
   // (barra) e a sequência de dias. Mostra "concluído" quando já foi feito.
+  // 🎯 Dificuldade: enquanto o progresso for 0, o cartão mostra as 3
+  // opções (nível + desafio + recompensa) e o jogador troca de nível
+  // tocando na opção — a recompensa é visível antes da escolha; com
+  // progresso, a escolha trava e o cartão mostra só o desafio escolhido.
   function mostrarDesafioMenu() {
     const d = Desafio.estado(save);
     const el = $('desafio-dia');
@@ -7175,9 +7181,20 @@
     el.style.display = 'block';
     const pct = Math.min(100, Math.round((d.progresso / d.meta) * 100));
     const seq = d.sequencia > 0 ? ` · 🔥 ${d.sequencia} dia${d.sequencia > 1 ? 's' : ''} seguido${d.sequencia > 1 ? 's' : ''}` : '';
-    el.innerHTML = d.feito
-      ? `<div class="desafio-titulo">📅 DESAFIO DO DIA ✅</div><div class="desafio-texto">${d.texto} — concluído! +${d.recompensa} ⭐${seq}</div>`
-      : `<div class="desafio-titulo">📅 DESAFIO DO DIA</div><div class="desafio-texto">${d.texto} — ${d.progresso}/${d.meta}</div><div class="desafio-barra"><div class="desafio-preenchimento" style="width:${pct}%"></div></div><div class="desafio-recompensa">+${d.recompensa} ⭐ ao concluir${seq}</div>`;
+    const nivel = Desafio.NIVEIS[d.dificuldade] || Desafio.NIVEIS.normal;
+    if (d.feito) {
+      el.innerHTML = `<div class="desafio-titulo">📅 DESAFIO DO DIA ✅</div><div class="desafio-texto">${d.texto} — concluído! +${d.recompensa} ⭐${seq}</div><div class="desafio-recompensa">Nível ${nivel.nome} · ${d.recompensa} ⭐</div>`;
+      return;
+    }
+    const travado = d.progresso > 0;
+    const opcoesHtml = travado ? '' : `<div class="desafio-opcoes">${d.opcoes.map(o =>
+      `<button class="desafio-opcao${o.atual ? ' atual' : ''}" data-nivel="${o.nivel}">${o.emoji} ${o.nome} · ${o.texto} · ${o.recompensa} ⭐${o.atual ? ' ✓' : ''}</button>`).join('')}</div>`;
+    el.innerHTML = `<div class="desafio-titulo">📅 DESAFIO DO DIA${travado ? '' : ' — ESCOLHA O NÍVEL'}</div>${opcoesHtml}<div class="desafio-texto">${d.texto} — ${d.progresso}/${d.meta}</div><div class="desafio-barra"><div class="desafio-preenchimento" style="width:${pct}%"></div></div><div class="desafio-recompensa">+${d.recompensa} ⭐ ao concluir · Nível ${nivel.nome}${seq}</div>`;
+    if (!travado) {
+      el.querySelectorAll('[data-nivel]').forEach(b => b.addEventListener('click', () => {
+        if (Desafio.escolherDificuldade(save, b.getAttribute('data-nivel'))) mostrarDesafioMenu();
+      }));
+    }
   }
 
   // Álbum de Sonhos: cartão no menu com os 7 tipos — coletado mostra a
