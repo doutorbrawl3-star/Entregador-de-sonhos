@@ -9,7 +9,7 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   paleta em 36 tokens em :root, botões com hierarquia ouro/vidro,
   títulos com gradiente dourado, painéis unificados, chips do HUD em
   pílula, telas com fade de entrada; só CSS, sem regra nova.
-- `js/sonhos.js` (~937 linhas): dados — 7 tipos de sonho, noites, loja, asas,
+- `js/sonhos.js` (~995 linhas): dados — 7 tipos de sonho, noites, loja, asas,
   rastros, relâmpago, dourado, lua cheia, estrela cadente, fragmentos,
   correntes, anéis, nuvens, vagalume, minimapa, infinito, oficina, visual,
   segredos, eventos, casas com identidade (CASAS), vento e velocidade (VENTO),
@@ -17,7 +17,8 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   personagens com vida (PERSONAGENS: cachecol, piscar, vagalume, comedor),
   postes apagados (POSTES), chão e ruas com vida (RUAS: vaga-lumes do bairro),
   IA menos previsível (IA_COMEDORES: farejo e pinça, sinal do farejo
-  com "?" âmbar, nariz para baixo e "snf" de perto), histórias sem texto
+  com "?" âmbar, nariz para baixo e "snf" de perto, sinal da pinça com
+  "!" laranja do interceptador), histórias sem texto
   nos jardins (HISTORIAS_JARDIM: um objeto por morador), títulos de
   entregador (TITULOS: 7 títulos por entregas totais), sons da noite
   (SONS_NOITE: grilos e pio da coruja), coruja do bairro (CORUJA:
@@ -26,7 +27,7 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   farejo de segredos do Pirilampo (VAGALUME.farejo: raio 30, halo e luz
   mais fortes perto do segredo, sino uma vez por segredo por noite,
   mensagem de texto uma só vez por sessão, após 5s de noite).
-- `js/jogo.js` (~7.547 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
+- `js/jogo.js` (~7.603 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
 - `js/loja.js` (~173 linhas): compras e equipamentos.
 - `js/save.js` (~130 linhas): save com migração de versões antigas.
 - `js/album.js` (~55 linhas): Álbum de Sonhos.
@@ -34,7 +35,7 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 - `js/oficina.js` (~115 linhas): Oficina de Sonhos (níveis e lapidação).
 - `js/titulos.js` (~73 linhas): Títulos de Entregador (garantir/indicePara/
   estado/verificar — sobe de título e paga o bônus uma só vez).
-- `teste-fumaca.js` (~5.234 linhas): 1522 verificações de lógica em Node.
+- `teste-fumaca.js` (~5.323 linhas): 1552 verificações de lógica em Node.
 
 ## Sistemas e mecânicas
 - Céu e luz: tone mapping ACES (exposição 1.15), céu em gradiente com domo
@@ -115,7 +116,11 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   se lê de longe: "?" âmbar acima da cabeça, nariz para baixo farejando
   o chão e "snf" audível de perto (uma só vez por entrada nos 25u) — sem
   regra nova, a pausa continua não cegando e a caçada apaga o sinal na
-  hora; perseguição em pinça (com 2+ perseguindo, só o primeiro vai direto e os outros
+  hora; e a pinça se lê também: o interceptador mostra "!" laranja
+  acima da cabeça (o perseguidor direto não mostra nada), com o mesmo
+  pulso do "?" — o "!" nunca aparece junto com o "?" e some na hora
+  quando o papel passa ao próximo Comedor; sem regra, som ou mesh nova.
+  Perseguição em pinça (com 2+ perseguindo, só o primeiro vai direto e os outros
   interceptam o ponto previsto do jogador; sozinho, perseguição direta),
   roubo de sonho, escapáveis com empurrão; Pirilampo avisa quando um chega
   perto. Em perseguição os olhos inflam (1,35x, brilho 3,2), o corpo estica (X 1,15),
