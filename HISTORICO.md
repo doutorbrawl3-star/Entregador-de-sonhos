@@ -39,10 +39,11 @@ igualmente importante.
 - 🌌 Passe de luz e céu (ACES, céu em gradiente, lua com crateras e halo, estrelas que cintilam, janelas com variação, poças de luz) — A
 - 🔍 Segredos do Bairro (3 estrelas escondidas por noite, +5 ⭐, brilho de perto) — C
 - 🪟 Morador na janela (morador aparece na janela e acena ao entregar, brilho quente/rosa, sino suave, acenos nas estatísticas) — A
+- 🌠 Eventos Noturnos Imprevisíveis (Chuva de Estrelas +2 ⭐, Comedor Alfa com coroa e +6 ⭐ por escapar, Nevoeiro Espesso com +3 ⭐ por entrega) — C
 
 ## Observação do diretor
 - Muitos ciclos seguidos em F (progressão/colecionáveis) e C (conteúdo).
   As áreas mais carentes agora: E (experiência do jogador novo — tutorial
   guiado), A (visual — luz e céu) e B (sensação de voo, em andamento).
-- Próximas prioridades do diretor: 🌠 Eventos Noturnos Imprevisíveis (C —
-  variedade) e o veredito do Isaac sobre o voo e o novo visual jogando no celular dele.
+- Próximas prioridades do diretor: 🎵 Música reativa à perseguição (G —
+  áudio/imersão) e o veredito do Isaac sobre o voo e o novo visual jogando no celular dele.
