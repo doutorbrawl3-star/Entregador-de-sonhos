@@ -9,7 +9,7 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   paleta em 36 tokens em :root, botões com hierarquia ouro/vidro,
   títulos com gradiente dourado, painéis unificados, chips do HUD em
   pílula, telas com fade de entrada; só CSS, sem regra nova.
-- `js/sonhos.js` (~821 linhas): dados — 7 tipos de sonho, noites, loja, asas,
+- `js/sonhos.js` (~908 linhas): dados — 7 tipos de sonho, noites, loja, asas,
   rastros, relâmpago, dourado, lua cheia, estrela cadente, fragmentos,
   correntes, anéis, nuvens, vagalume, minimapa, infinito, oficina, visual,
   segredos, eventos, casas com identidade (CASAS), vento e velocidade (VENTO),
@@ -18,8 +18,10 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   postes apagados (POSTES), chão e ruas com vida (RUAS: vaga-lumes do bairro),
   IA menos previsível (IA_COMEDORES: farejo e pinça), histórias sem texto
   nos jardins (HISTORIAS_JARDIM: um objeto por morador), títulos de
-  entregador (TITULOS: 7 títulos por entregas totais).
-- `js/jogo.js` (~6.541 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
+  entregador (TITULOS: 7 títulos por entregas totais), sons da noite
+  (SONS_NOITE: grilos e pio da coruja), coruja do bairro (CORUJA:
+  poleiro, voo de fuga, graça, gesto do pio).
+- `js/jogo.js` (~6.878 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
 - `js/loja.js` (~173 linhas): compras e equipamentos.
 - `js/save.js` (~130 linhas): save com migração de versões antigas.
 - `js/album.js` (~55 linhas): Álbum de Sonhos.
@@ -27,7 +29,7 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 - `js/oficina.js` (~115 linhas): Oficina de Sonhos (níveis e lapidação).
 - `js/titulos.js` (~73 linhas): Títulos de Entregador (garantir/indicePara/
   estado/verificar — sobe de título e paga o bônus uma só vez).
-- `teste-fumaca.js` (~4.439 linhas): 1332 verificações de lógica em Node.
+- `teste-fumaca.js` (~4.718 linhas): 1394 verificações de lógica em Node.
 
 ## Sistemas e mecânicas
 - Céu e luz: tone mapping ACES (exposição 1.15), céu em gradiente com domo
@@ -112,6 +114,15 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 - Personagens com vida: o cachecol do jogador é uma cauda de 3 elos que
   esvoaça com a velocidade; os olhos dele piscam a cada 2,5–5,5s; o
   Pirilampo tem 2 asinhas (30/s) e 2 olhos, olha para onde voa e respira.
+- Coruja do bairro (2026-12-07): uma coruja pousa num telhado por noite
+  (poleiro por arquétipo, medido na geometria de criarCasas); ela é o
+  corpo do pio dos Sons da noite — inclina a cabeça e abre o bico junto
+  com o "hu-hu" (0,9s), vira a cabeça a cada 3–7s, pisca, e foge em arco
+  para outro telhado (1,6s, asas batendo 9x/s) quando o jogador chega a
+  menos de 8u, com 2,5s de graça ao pousar; cada fuga conta "🦉 Corujas
+  assustadas" nas estatísticas. 10 meshes, sem luz nova, sem colisor,
+  sem regra nova; congela na pausa/modo foto, some no menu e no fim de
+  noite/corrida, volta na noite nova e na Infinita.
 - Clima e mundo: chuva (noites 2–3), vento (Noite 4), lua cheia (Noite 4 e
   a cada 4 ondas), nuvens de névoa, névoa, estrelas cadentes no céu.
 - Eventos Noturnos Imprevisíveis: a partir da Noite 2 (onda 2 na
@@ -149,6 +160,13 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   mesma tonalidade e andamento dos acordes; zera com o Pó do Sono,
   congela na pausa/modo foto, some no fim da noite/menu, respeita
   "música desligada".
+- Sons da noite (2026-12-07): cama de grilos contínua e baixa por baixo
+  da música (seno 4200 Hz pulsando 18x/s via LFO, volume 0.012) e pio
+  distante de coruja ("hu-hu" 380→340 Hz, lado sorteado, a cada 18–45s,
+  ×1.5 na chuva); com chuva os grilos caem para 0.006. Congela na
+  pausa/modo foto, cala no menu e no fim de noite, respeita "sons
+  desligados". A contagem dos pios roda em JS puro (testável sem
+  AudioContext); o som real nunca foi ouvido.
 
 ## O que NÃO existe ainda (verificado)
 - Medição real de FPS no aparelho do Isaac.
