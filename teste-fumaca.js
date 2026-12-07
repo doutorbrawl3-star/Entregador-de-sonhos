@@ -1588,14 +1588,26 @@ if (teste) {
   const cNovo = teste.estadoCorrentes();
   ok(!!cNovo && cNovo.ativas === 3 && cNovo.aproveitadas === 0,
     `noite nova: 3 correntes e contador zerado (ativas=${cNovo && cNovo.ativas}, aproveitadas=${cNovo && cNovo.aproveitadas})`);
-  // Noite Infinita: a corrente também soma +2 nos pontos da corrida
+  // Noite Infinita: a corrente também soma +2 nos pontos da corrida.
+  // Um Comedor pode roubar o jogador no meio da cavalgada e o empurrão
+  // do roubo (6u) tira ele da coluna — o teste volta para dentro a cada
+  // trecho (a tolerância da corrente preserva o progresso) e mede o
+  // salto de +2 no trecho em que a cavalgada paga, para nenhum outro
+  // ganho no caminho poluir a conta (flake ~1/30, 2026-12-07: o roubo
+  // no frame ~14 zerava o relógio e o jogador parado nunca voltava).
   teste.iniciarInfinito();
   rodarFrames(5);
   const pAntes = teste.estadoInfinito().pontos;
   teste.voarAteCorrente();
-  rodarFrames(40);
-  const iC = teste.estadoInfinito();
-  ok(!!iC && iC.pontos === pAntes + 2, `corrente na Infinita soma +2 nos pontos (pontos ${pAntes} -> ${iC && iC.pontos})`);
+  let saltoCorrente = null;
+  for (let t = 0; t < 40 && saltoCorrente === null; t++) {
+    const p0 = teste.estadoInfinito().pontos;
+    const a0 = teste.estadoCorrentes().aproveitadas;
+    rodarFrames(5);
+    if (teste.estadoCorrentes().aproveitadas > a0) saltoCorrente = teste.estadoInfinito().pontos - p0;
+    else if (!teste.estadoCorrentes().dentro) teste.voarAteCorrente();
+  }
+  ok(saltoCorrente === 2, `corrente na Infinita soma +2 nos pontos (salto ${saltoCorrente}, pontos ${pAntes} -> ${teste.estadoInfinito().pontos})`);
   teste.forcarTempo(0.05);
   rodarFrames(5);
   ok(teste.estadoCorrentes().ativas === 0, 'correntes somem no fim da corrida infinita');
@@ -1607,6 +1619,42 @@ if (teste) {
   ok(String(elementos['estat-correntes'].textContent) === String(totalCorr),
     `estat-correntes: ${elementos['estat-correntes'].textContent} (esperado ${totalCorr})`);
   elementos['btn-estatisticas-voltar'].click();
+  // Tolerância da cavalgada ("coyote time" da corrente, 2026-12-07):
+  // sair da coluna por pouco tempo não zera o progresso — voltar em
+  // até 1,5s mantém o que já foi cavalgado; passar disso, recomeça do
+  // zero. O relógio do teste vale 32ms por frame (16ms por chamada de
+  // performance.now, 2 chamadas por frame), então 10 frames = 320ms
+  // dentro e 20 frames fora = 640ms (< 1500ms de tolerância), 60
+  // frames fora = 1920ms (> 1500ms).
+  teste.novaNoite(1);
+  rodarFrames(3);
+  ok(teste.forcarCorrente(), 'tolerância: forcarCorrente cria a corrente do teste');
+  rodarFrames(10); // 320ms dentro (< 600ms de dwell): ainda não pagou
+  const apTol0 = teste.estadoCorrentes().aproveitadas;
+  ok(!!teste.estadoCorrentes().dentro, 'tolerância: jogador dentro da coluna antes da saída');
+  ok(teste.estadoCorrentes().aproveitadas === apTol0, `tolerância: nada pago antes do dwell (aproveitadas=${apTol0})`);
+  const cTol = teste.estadoCorrentes().primeira;
+  teste.moverJogador(cTol.x + 20, 10, cTol.z); // sai da coluna
+  rodarFrames(20); // 640ms fora (< tolerância): o progresso sobrevive
+  ok(!teste.estadoCorrentes().dentro, 'tolerância: jogador fora da coluna durante a ausência');
+  ok(teste.estadoCorrentes().aproveitadas === apTol0, 'tolerância: nada pago enquanto fora da coluna');
+  teste.moverJogador(cTol.x, 10, cTol.z); // volta para dentro
+  rodarFrames(10); // +320ms dentro = 640ms acumulados >= 600ms: paga
+  ok(teste.estadoCorrentes().aproveitadas === apTol0 + 1, `tolerância: voltou dentro de 1,5s e pagou sem recomeçar (aproveitadas=${teste.estadoCorrentes().aproveitadas}, esperado ${apTol0 + 1})`);
+  // segunda corrente: sair por mais que a tolerância zera o progresso
+  ok(teste.forcarCorrente(), 'tolerância: forcarCorrente cria a 2ª corrente do teste');
+  rodarFrames(10); // 320ms dentro
+  const apTol1 = teste.estadoCorrentes().aproveitadas;
+  const cTol2 = teste.estadoCorrentes().primeira;
+  teste.moverJogador(cTol2.x + 20, 10, cTol2.z);
+  rodarFrames(60); // 1920ms fora (> tolerância): o progresso zera
+  teste.moverJogador(cTol2.x, 10, cTol2.z);
+  rodarFrames(10); // só 320ms dentro depois do zero: não basta
+  ok(teste.estadoCorrentes().aproveitadas === apTol1, `tolerância: fora além de 1,5s, 10 frames não pagam (aproveitadas=${teste.estadoCorrentes().aproveitadas})`);
+  rodarFrames(10); // +320ms = 640ms acumulados depois do zero: paga
+  ok(teste.estadoCorrentes().aproveitadas === apTol1 + 1, `tolerância: depois do zero, 20 frames dentro pagam de novo (aproveitadas=${teste.estadoCorrentes().aproveitadas}, esperado ${apTol1 + 1})`);
+  teste.novaNoite(1);
+  rodarFrames(3);
 }
 
 // ---------- Pirilampo, o vaga-lume companheiro: orbita, vigia e avisa ----------
