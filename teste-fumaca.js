@@ -7874,5 +7874,57 @@ if (teste) {
     `corrente aparece com 1/3 (hud=${h1 && h1.hud}, texto=${h1 && h1.hudTexto})`);
 }
 
+// ---------- Logotipo da tela inicial (Missão 02, Fase B, 2026-12-07) ----------
+// O menu era só um <h1> com emoji 🌙 e texto — sem marca própria. Agora
+// a tela inicial tem um logotipo de verdade: emblema em SVG inline
+// (vetor, desenhado por código na mesma linguagem dos ícones do PWA:
+// céu índigo, lua dourada, cidade com janelas âmbar e o entregador
+// voando com o sonho luminoso) + o nome do jogo em texto real (fonte
+// do sistema, gradiente dourado que já existia). Sem imagem externa,
+// sem fonte externa — funciona offline e não pesa nada.
+{
+  const htmlLogo = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  const iMenu = htmlLogo.indexOf('id="tela-inicial"');
+  const iIntro = htmlLogo.indexOf('id="tela-intro"');
+  const menu = htmlLogo.slice(iMenu, iIntro);
+  ok(menu.includes('<div class="logo">'), 'menu tem o bloco do logotipo (.logo)');
+  ok(menu.includes('class="logo-emblema"'), 'logotipo tem o emblema SVG');
+  ok(menu.includes('viewBox="0 0 120 120"'), 'emblema é vetor 120x120');
+  ok(menu.includes('role="img"') && menu.includes('aria-label="Emblema'), 'emblema tem role img e descrição (acessibilidade)');
+  for (const parte of ['lg-estrelas', 'lg-lua', 'lg-rastro', 'lg-entregador', 'lg-orbe', 'lg-cidade', 'lg-janelas'])
+    ok(menu.includes(`id="${parte}"`), `emblema tem ${parte}`);
+  const circulos = (menu.match(/<circle/g) || []).length;
+  ok(circulos >= 12, `emblema tem ${circulos} círculos (>= 12: estrelas, lua, orbe, entregador)`);
+  // a identidade "Noite Acolhedora" no emblema: as cores são as dos tokens
+  for (const cor of ['#080c20', '#1a2340', '#3a2a4a', '#ffe296', '#ffb45e', '#ffd34a', '#263060', '#bfe6ff'])
+    ok(menu.includes(cor), `emblema usa a cor ${cor} da paleta`);
+  // o nome continua em texto real (nada de texto dentro do SVG)
+  const h1 = menu.slice(menu.indexOf('<h1'), menu.indexOf('</h1>'));
+  ok(h1.includes('Entregador de Sonhos'), 'o título continua em texto real: Entregador de Sonhos');
+  ok(h1.includes('class="tresd">3D<'), 'o título continua com o 3D azul');
+  ok(!h1.includes('🌙'), 'a lua do título virou emblema (sem emoji 🌙 no h1)');
+  ok(!menu.includes('<text'), 'o emblema não tem texto embutido (nada de <text> no SVG)');
+  const cssLogo = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  ok(/\.logo\s*\{[^}]*display:\s*flex/.test(cssLogo), 'CSS: .logo empilha emblema e título (flex column)');
+  ok(/\.logo-emblema\s*\{[^}]*width:\s*96px/.test(cssLogo), 'CSS: o emblema tem 96px');
+  ok(cssLogo.includes('@keyframes logo-flutua') && /\.logo-emblema\s*\{[^}]*animation:\s*logo-flutua/.test(cssLogo),
+    'CSS: o emblema flutua devagar (logo-flutua)');
+  ok(cssLogo.includes('@keyframes logo-brilho') && /\.logo-orbe-halo\s*\{[^}]*animation:\s*logo-brilho/.test(cssLogo),
+    'CSS: o halo do sonho pulsa (logo-brilho, só opacidade)');
+  ok(cssLogo.includes('prefers-reduced-motion') && /prefers-reduced-motion[^}]*\.logo-emblema[^}]*animation:\s*none/.test(cssLogo),
+    'CSS: movimento reduzido desliga a flutuação do emblema');
+  ok(/\.logo-emblema\s*\{[^}]*width:\s*64px/.test(cssLogo),
+    'CSS: em paisagem baixa o emblema encolhe para 64px');
+  // o logotipo viaja junto nos standalones (o build embute index.html + CSS)
+  const st = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOff = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(st.includes('logo-emblema') && st.includes('id="lg-orbe"'), 'standalone.html tem o logotipo');
+  ok(stOff.includes('logo-emblema') && stOff.includes('id="lg-orbe"'), 'standalone-offline.html tem o logotipo');
+  // o menu continua abrindo: voltar ao menu mostra a tela inicial
+  teste.voltarMenu();
+  rodarFrames(3);
+  ok(elementos['tela-inicial'].style.display === 'flex', 'menu continua abrindo (tela-inicial visível)');
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
