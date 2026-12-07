@@ -2569,6 +2569,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // copas, cilindros dos troncos e do torreão) e as árvores registradas
   // em criarPostesEArvores (x, z e raio da copa).
   let colisores = [], arvores3d = [];
+  // 🔍 Malhas fundidas (orçamento de meshes): troncos e copas das
+  // árvores e postes das ruas, fundidos numa malha só cada — guardadas
+  // aqui para a recriação remover a antiga antes de criar a nova.
+  let troncosMesh = null, copasMesh = null, postesMesh = null;
   // luz da lanterninha do jogador (o raio cresce com a Lanterna Lunar)
   let luzJogador = null;
   // bolha 3D da Bolha de Sonho (esfera translúcida ao redor do jogador)
@@ -2651,6 +2655,53 @@ document.addEventListener('DOMContentLoaded', () => {
   let ventoPts = null, ventoTracos = [];
 
   const mat = (cor, opts = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: cor, roughness: 0.85, metalness: 0.05 }, opts));
+
+  // 🔍 Orçamento de meshes (censo 2026-12-07): a Noite 4 passava de 900
+  // malhas no total (910–914) e a hospedada media 921 VISÍVEIS na Noite
+  // 3 — o teto foi furado sem ninguém perceber porque o teste só media
+  // o total em estados leves. Cada malha é 1 draw call no celular do
+  // Isaac, então fundir geometria estática é FPS de verdade, não só um
+  // número bonito. Esta função junta peças que partilham o MESMO
+  // material numa só geometria (e, portanto, numa só malha): só vale
+  // para peças que nunca se mexem sozinhas nem mudam de material —
+  // árvores, postes, faixas da rua, calçadas e nuvens decorativas. O
+  // visual é idêntico (mesmas geometrias, mesmas posições, mesmo
+  // material) e a geometria original não é alterada (clonada antes de
+  // aplicar a matriz). Peças com material próprio (lâmpadas e poças dos
+  // postes, que apagam uma a uma) NÃO entram aqui: continuam separadas.
+  function fundirGeometrias(pecas) {
+    // pecas: [{ geo, matriz }] — a matriz leva a peça para o lugar dela
+    // no mundo (posição, rotação e escala já combinados nela).
+    let nVert = 0, nInd = 0;
+    const prontas = pecas.map(p => {
+      const g = p.geo.clone();
+      if (p.matriz) g.applyMatrix4(p.matriz);
+      nVert += g.attributes.position.count;
+      nInd += g.index.count;
+      return g;
+    });
+    const pos = new Float32Array(nVert * 3);
+    const nor = new Float32Array(nVert * 3);
+    const uv = new Float32Array(nVert * 2);
+    const Indice = nVert < 65536 ? Uint16Array : Uint32Array;
+    const ind = new Indice(nInd);
+    let vo = 0, io = 0;
+    for (const g of prontas) {
+      const n = g.attributes.position.count;
+      pos.set(g.attributes.position.array, vo * 3);
+      if (g.attributes.normal) nor.set(g.attributes.normal.array, vo * 3);
+      if (g.attributes.uv) uv.set(g.attributes.uv.array, vo * 2);
+      const ia = g.index.array;
+      for (let i = 0; i < ia.length; i++) ind[io + i] = ia[i] + vo;
+      vo += n; io += ia.length;
+    }
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    out.setIndex(new THREE.BufferAttribute(ind, 1));
+    return out;
+  }
 
   // Seta do HUD para a direção do vento (8 direções, no plano do chão).
   function setaVento(dir) {
@@ -3000,16 +3051,25 @@ document.addEventListener('DOMContentLoaded', () => {
     luaHalo.scale.set(VISUAL.lua.halo, VISUAL.lua.halo, 1);
     luaHalo.position.copy(luaMesh.position); scene.add(luaHalo);
 
-    // nuvens
+    // nuvens decorativas: as esferas de cada nuvem são fundidas numa só
+    // malha (mesmo material, mesmo lugar, mesmo achatamento) — o grupo
+    // continua se mexendo inteiro no loop, como antes; só o número de
+    // malhas cai (~37 esferas viram 9 malhas, uma por nuvem).
     const matNuvem = new THREE.MeshLambertMaterial({ color: 0xdfe8ff, transparent: true, opacity: 0.55 });
     for (let i = 0; i < 9; i++) {
       const grp = new THREE.Group();
       const qtd = 3 + Math.floor(Math.random() * 3);
+      const pecasNuvem = [];
       for (let j = 0; j < qtd; j++) {
-        const s = new THREE.Mesh(new THREE.SphereGeometry(2.4 + Math.random() * 2.2, 12, 12), matNuvem);
-        s.position.set(j * 3 - qtd * 1.4, Math.random() * 0.8, Math.random() * 1.6);
-        s.scale.y = 0.45; grp.add(s);
+        // a esfera era achatada (scale.y 0,45) e posicionada dentro do
+        // grupo: a matriz junta os dois (escala e depois translação)
+        const mNuvem = new THREE.Matrix4().makeScale(1, 0.45, 1);
+        mNuvem.setPosition(j * 3 - qtd * 1.4, Math.random() * 0.8, Math.random() * 1.6);
+        pecasNuvem.push({ geo: new THREE.SphereGeometry(2.4 + Math.random() * 2.2, 12, 12), matriz: mNuvem });
       }
+      const nuvemMesh = new THREE.Mesh(fundirGeometrias(pecasNuvem), matNuvem);
+      nuvemMesh.userData.fundido = 'nuvem';
+      grp.add(nuvemMesh);
       grp.position.set((Math.random() - 0.5) * 150, 26 + Math.random() * 12, (Math.random() - 0.5) * 130);
       grp.userData.vel = 0.4 + Math.random() * 0.5;
       nuvens.push(grp); scene.add(grp);
@@ -3028,38 +3088,48 @@ document.addEventListener('DOMContentLoaded', () => {
     ruaMat2 = new THREE.MeshStandardMaterial({ color: 0xffffff, map: criarTexturaAsfalto(1, 8), roughness: 1, metalness: 0.05 });
     const rua2 = new THREE.Mesh(new THREE.PlaneGeometry(11, 110), ruaMat2);
     rua2.rotation.x = -Math.PI / 2; rua2.position.y = 0.02; rua2.receiveShadow = true; scene.add(rua2);
-    // faixas da rua
+    // faixas da rua: as 35 listras (17 da principal + 12 da transversal
+    // + 6 da faixa de pedestres) partilham o mesmo material e nunca se
+    // mexem — fundidas numa só malha, nas mesmas posições de antes
     const faixaMat = new THREE.MeshBasicMaterial({ color: 0xd8d8c8 });
+    const pecasFaixa = [];
+    const matrizFaixa = (x, z) => new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(x, 0.04, z);
     for (let x = -70; x <= 70; x += 8) {
       if (x === 0) continue; // o cruzamento é da faixa de pedestres
-      const f = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.5), faixaMat);
-      f.rotation.x = -Math.PI / 2; f.position.set(x, 0.04, 0); scene.add(f);
+      pecasFaixa.push({ geo: new THREE.PlaneGeometry(4, 0.5), matriz: matrizFaixa(x, 0) });
     }
     // 🛣️ a rua transversal ganha as faixas dela (antes só a principal tinha)
     for (let z = -48; z <= 48; z += 8) {
       if (z === 0) continue; // o cruzamento é da faixa de pedestres
-      const f = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 4), faixaMat);
-      f.rotation.x = -Math.PI / 2; f.position.set(0, 0.04, z); scene.add(f);
+      pecasFaixa.push({ geo: new THREE.PlaneGeometry(0.5, 4), matriz: matrizFaixa(0, z) });
     }
     // 🛣️ faixa de pedestres no cruzamento: 6 listras sobre a rua principal
     for (let i = 0; i < 6; i++) {
-      const f = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 11), faixaMat);
-      f.rotation.x = -Math.PI / 2; f.position.set(-4.5 + i * 1.8, 0.04, 0); scene.add(f);
+      pecasFaixa.push({ geo: new THREE.PlaneGeometry(0.9, 11), matriz: matrizFaixa(-4.5 + i * 1.8, 0) });
     }
-    // calçadas
+    const faixasMesh = new THREE.Mesh(fundirGeometrias(pecasFaixa), faixaMat);
+    faixasMesh.userData.fundido = 'faixas';
+    scene.add(faixasMesh);
+    // calçadas: as 6 lajes (2 da principal + 4 da transversal) partilham
+    // a mesma cor e nunca se mexem — fundidas numa só malha, com a mesma
+    // sombra recebida de antes (receiveShadow, sem castShadow)
+    const calcadaMat = mat(0x3c4152);
+    const pecasCalcada = [];
     [-8.2, 8.2].forEach(z => {
-      const c = new THREE.Mesh(new THREE.BoxGeometry(150, 0.24, 2.4), mat(0x3c4152));
-      c.position.set(0, 0.12, z); c.receiveShadow = true; scene.add(c);
+      pecasCalcada.push({ geo: new THREE.BoxGeometry(150, 0.24, 2.4), matriz: new THREE.Matrix4().makeTranslation(0, 0.12, z) });
     });
     // 🛣️ a rua transversal ganha as calçadas dela — em 4 trechos, para
     // não sobrepor as calçadas da rua principal no cruzamento (as
     // árvores crescem através delas, como numa rua de verdade)
     [-6.7, 6.7].forEach(x => {
       [[-55, -9.4], [9.4, 55]].forEach(([z0, z1]) => {
-        const c = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.24, z1 - z0), mat(0x3c4152));
-        c.position.set(x, 0.12, (z0 + z1) / 2); c.receiveShadow = true; scene.add(c);
+        pecasCalcada.push({ geo: new THREE.BoxGeometry(2.4, 0.24, z1 - z0), matriz: new THREE.Matrix4().makeTranslation(x, 0.12, (z0 + z1) / 2) });
       });
     });
+    const calcadasMesh = new THREE.Mesh(fundirGeometrias(pecasCalcada), calcadaMat);
+    calcadasMesh.receiveShadow = true;
+    calcadasMesh.userData.fundido = 'calcadas';
+    scene.add(calcadasMesh);
 
     criarPostesEArvores();
     criarAgencia();
@@ -3271,6 +3341,50 @@ document.addEventListener('DOMContentLoaded', () => {
       // Noite de Lua Cheia: a noite atual é de lua cheia (Noite 4, ou onda múltipla de 4)
       luaCheia,
     }),
+    // 🔍 Orçamento de meshes: censo padronizado da cena (só para o
+    // teste) — total (tudo que existe, incluindo reservatórios
+    // escondidos) e visíveis (só o que o renderizador desenha de
+    // verdade: uma malha com visible=false, ou dentro de um grupo
+    // escondido, não vira draw call), mais a divisão por sistema. O
+    // teto de 900 vale para os dois: o total não pode crescer sem
+    // controle e os visíveis decidem o custo no celular do Isaac.
+    // O censo de 2026-12-07 mostrou o problema: Noite 1 tem 721 no
+    // total, mas a Noite 4 chega a 910–914 e a Infinita a 902 — os
+    // sistemas da noite (correntes, anéis, névoas, fragmentos,
+    // segredos, Comedores) somam ~190 malhas ao longo da campanha.
+    estadoMeshes: () => {
+      const contarGrupo = g => { let n = 0; if (g && g.traverse) g.traverse(o => { if (o.isMesh) n++; }); return n; };
+      const contarLista = lista => lista.reduce((n, e) => n + contarGrupo(e && e.grupo ? e.grupo : e), 0);
+      let total = 0, visiveis = 0;
+      const fundidos = {};
+      scene.traverse(o => {
+        if (!o.isMesh) return;
+        total++;
+        if (o.userData.fundido) fundidos[o.userData.fundido] = (fundidos[o.userData.fundido] || 0) + 1;
+        let vis = o.visible, p = o.parent;
+        while (vis && p) { vis = p.visible; p = p.parent; }
+        if (vis) visiveis++;
+      });
+      const porSistema = {
+        casas: contarLista(casas3d),
+        comedores: contarLista(comedores3d),
+        correntes: contarLista(correntes3d),
+        aneis: contarLista(aneis3d),
+        fragmentos: contarLista(fragmentos3d),
+        segredos: contarLista(segredos3d),
+        nevoas: contarLista(nevoas3d),
+        nuvens: nuvens.reduce((n, g) => n + contarGrupo(g), 0),
+        // postes: 1 malha fundida + 1 lâmpada e 1 poça por poste (as
+        // duas têm material próprio, porque apagam uma a uma)
+        postes: (fundidos.postes || 0) + postes3d.length * 2,
+        // árvores: troncos e copas fundidos — 2 malhas no total
+        arvores: (fundidos.troncos || 0) + (fundidos.copas || 0),
+        faixas: fundidos.faixas || 0,
+        calcadas: fundidos.calcadas || 0,
+      };
+      const contados = Object.values(porSistema).reduce((a, b) => a + b, 0);
+      return { total, visiveis, ...porSistema, fundidos, outros: total - contados };
+    },
     // Noite de Lua Cheia: estado da lua no céu, da luz e do chip no HUD
     // (só para o teste). escalaLua 1 = lua normal, 1.6 = lua cheia.
     estadoLuaCheia: () => ({
@@ -4555,12 +4669,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const troncoMat = mat(0x5a4230);
     const folhaMat = mat(0x2c5d33);
     const posteMat = mat(0x30364a);
+    // 🔍 os postes das ruas são fundidos numa só malha (mesmo material,
+    // nunca se mexem) — a lâmpada continua separada, com material
+    // próprio, porque é ela que escurece quando o Comedor apaga o poste
+    const pecasPoste = [];
     for (let x = -64; x <= 64; x += 16) {
       [-9.5, 9.5].forEach(z => {
         if (Math.abs(x) < 8) return;
         const p = new THREE.Group();
-        const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 5.6, 8), posteMat);
-        poste.position.y = 2.8; poste.castShadow = true; p.add(poste);
+        pecasPoste.push({ geo: new THREE.CylinderGeometry(0.14, 0.18, 5.6, 8), matriz: new THREE.Matrix4().makeTranslation(x, 2.8, z) });
         // 💡 cada lâmpada tem o material próprio (não partilhado): é ele
         // que escurece quando um Comedor apaga o poste e volta quando o
         // jogador reacende — sem ele, apagar um poste apagaria todos.
@@ -4589,22 +4706,40 @@ document.addEventListener('DOMContentLoaded', () => {
         });
       });
     }
+    // os 16 postes viram 1 malha só (com a mesma sombra de antes); se a
+    // função rodar de novo, a malha antiga sai antes, sem duplicar nada
+    if (postesMesh) scene.remove(postesMesh);
+    postesMesh = new THREE.Mesh(fundirGeometrias(pecasPoste), posteMat);
+    postesMesh.castShadow = true;
+    postesMesh.userData.fundido = 'postes';
+    scene.add(postesMesh);
+    // 🔍 as árvores também são fundidas: todos os troncos numa malha só
+    // e todas as copas noutra (mesmo material, nunca se mexem) — 26
+    // árvores deixam de custar 52 malhas e passam a custar 2. A lista
+    // arvores3d (x, z e raio da copa) não muda: é ela que a colisão usa
+    const pecasTronco = [], pecasCopa = [];
     for (let i = 0; i < 26; i++) {
       const lado = i % 2 ? 1 : -1;
       const x = -66 + (i * 5.3) % 132;
       const z = lado * (15 + (i * 7) % 20);
       if (Math.abs(x) < 9 && Math.abs(z) < 14) continue;
-      const a = new THREE.Group();
-      const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 2.6, 8), troncoMat);
-      tronco.position.y = 1.3; tronco.castShadow = true; a.add(tronco);
+      pecasTronco.push({ geo: new THREE.CylinderGeometry(0.28, 0.4, 2.6, 8), matriz: new THREE.Matrix4().makeTranslation(x, 1.3, z) });
       const copaR = 2.1 + (i % 3) * 0.4;
-      const copa = new THREE.Mesh(new THREE.SphereGeometry(copaR, 12, 12), folhaMat);
-      copa.position.y = 4.1; copa.castShadow = true; a.add(copa);
-      a.position.set(x, 0, z); scene.add(a);
+      pecasCopa.push({ geo: new THREE.SphereGeometry(copaR, 12, 12), matriz: new THREE.Matrix4().makeTranslation(x, 4.1, z) });
       // 🧱 a árvore entra na lista de colisores: a copa é uma esfera e
       // o tronco um cilindro — o jogador não atravessa mais as árvores
       arvores3d.push({ x, z, copa: copaR });
     }
+    if (troncosMesh) scene.remove(troncosMesh);
+    troncosMesh = new THREE.Mesh(fundirGeometrias(pecasTronco), troncoMat);
+    troncosMesh.castShadow = true;
+    troncosMesh.userData.fundido = 'troncos';
+    scene.add(troncosMesh);
+    if (copasMesh) scene.remove(copasMesh);
+    copasMesh = new THREE.Mesh(fundirGeometrias(pecasCopa), folhaMat);
+    copasMesh.castShadow = true;
+    copasMesh.userData.fundido = 'copas';
+    scene.add(copasMesh);
   }
 
   // ================= 💡 POSTES APAGADOS =================
