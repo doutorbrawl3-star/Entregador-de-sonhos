@@ -26,6 +26,7 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
 .popup-pontos.anel { font-size: 22px; color: #ffd700; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(255,215,0,.8); }
 .popup-pontos.especial { font-size: 30px; color: #ff7ab8; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(255,122,184,.8); }
 .popup-pontos.segredo { font-size: 26px; color: #ffe9a8; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(255,217,122,.8); }
+.popup-pontos.chuva { font-size: 22px; color: #fff3b0; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 14px rgba(255,226,122,.8); }
 @keyframes sobe-pontos { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 12% { opacity: 1; transform: translate(-50%, -70%) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1); } }
 
 #controles { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
@@ -77,6 +78,7 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
 #hud-relampago { color: #ff8a5c; font-weight: 800; }
 #hud-especial { color: #ff7ab8; font-weight: 800; }
 #hud-segredo { color: #ffe9a8; font-weight: 800; }
+#hud-evento { color: #fff3b0; font-weight: 800; }
 #hud-vidas { color: #ff5a78; }
 /* Minimapa: janela redonda no canto superior direito, abaixo da linha
    do HUD — o canvas vive dentro do #hud e some junto no modo foto e
