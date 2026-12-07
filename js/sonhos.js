@@ -418,6 +418,33 @@ const CORRENTES = {
   cor: '#ffd97a', pontos: 12, dwell: 600, tolerancia: 1500,
 };
 
+// 🛫 Voo Rasante: voar baixo e rápido paga ⭐ — o voo bem pilotado
+// finalmente vale alguma coisa (o experiente ganha o que dominar, não
+// só entregar). Ideia da pesquisa de acrobacia e voo baixo (Altitude0:
+// "Acrobatic points: the game will reward players that can fly
+// daringly: low flying, knife edge, rolls, loops, dives"; Wing
+// Breakers: medalha por "Fly under 15 meters for 25 seconds"; Sky
+// Drop: abrir o paraquedas mais baixo paga cada vez mais — quanto
+// mais perto do chão, maior o prêmio; Peregrine: Apex Stoop: mergulhos
+// com a velocidade valendo até 2,5x, com o aviso claro do que pagou).
+// A lição comum: o risco tem que se ler (baixo + rápido, com chip
+// mostrando o tempo) e o prêmio tem que ter teto — sem teto, a rua
+// aberta vira fazenda. Aqui o teto é +10 ⭐ por noite (por corrida na
+// Infinita, como os postes) e o feito quebra com um raspão na parede
+// ou um roubo: voar rente ao telhado é o risco, não só a velocidade.
+// alturaMax = entra no rasante abaixo disso (os telhados estão a ~5u,
+// então 3,5u é voar ABAIXO da linha dos telhados) · alturaSai = sai
+// acima disso (histerese: a flutuação idle não pisca o estado) ·
+// velMin = velocidade horizontal para entrar (o cruzeiro sem turbo é
+// 13,5 u/s, então dá para rasantear sem turbo — o turbo só facilita) ·
+// velSai = sai abaixo disso · dwell = ms contínuos para pagar ·
+// recompensa = ⭐ por rasante · tetoNoite = ⭐ por noite/corrida.
+const RASANTE = {
+  alturaMax: 3.5, alturaSai: 4.0,
+  velMin: 12, velSai: 10.5,
+  dwell: 2000, recompensa: 1, tetoNoite: 10,
+};
+
 // Anéis de Sonho: argolas douradas flutuando no céu da noite — voar
 // através de uma paga ⭐ e enche o turbo na hora, e atravessar vários
 // em cadeia (um logo após o outro) paga cada vez mais. Ideia da pesquisa
