@@ -81,6 +81,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 .popup-pontos.poste { font-size: 20px; color: #ffe9a8; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 14px rgba(255,180,92,.8); }
 .popup-pontos.chuva { font-size: 22px; color: #fff3b0; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 14px rgba(255,226,122,.8); }
 .popup-pontos.meteoro { font-size: 22px; color: #ffd27a; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 14px rgba(255,154,60,.8); }
+.popup-pontos.rasante { font-size: 22px; color: #7fb8ff; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 14px rgba(90,160,255,.8); }
 @keyframes sobe-pontos { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 12% { opacity: 1; transform: translate(-50%, -70%) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1); } }
 
 #controles { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
