@@ -25,6 +25,10 @@
     // tocados. A contagem roda em JS puro, então o teste verifica o
     // ritmo mesmo sem AudioContext — só as notas precisam dele.
     let tensaoNivel = 0, tensaoAcum = 0, tensaoPulsos = 0;
+    // 🧱 Colisão suave: quantos sons de raspão já tocaram (contagem em
+    // JS puro, mesmo padrão da tensão — o teste verifica que o som
+    // respeita "sons desligados" sem precisar de AudioContext).
+    let raspoesSom = 0;
     let cfg = { musica: true, sons: true };
     const ACORDES = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 196, 246.9]];
     function garantir() {
@@ -176,6 +180,13 @@
       // aviso do Pirilampo: duas notas suaves e descendentes — um Comedor
       // está perto, mas o tom continua calmo (o jogo é de sonhos, não de susto)
       aviso() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(880, t, 0.25, 'sine', 0.08); nota(659.3, t + 0.14, 0.35, 'sine', 0.08); },
+      // 🧱 raspão na parede: "thup" grave e curto — o jogador sente o
+      // encontro com a casa ou a árvore sem susto (o jogo é de sonhos,
+      // não de susto). A contagem roda mesmo sem AudioContext, para o
+      // teste verificar que o som respeita "sons desligados".
+      raspao() { if (cfg.sons) raspoesSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(190, t, 0.14, 'triangle', 0.08); nota(140, t + 0.05, 0.18, 'triangle', 0.06); },
+      // quantos sons de raspão já tocaram (só para o teste)
+      raspoesSom() { return raspoesSom; },
       roubo() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(320, t, 0.35, 'sawtooth', 0.07); nota(210, t + 0.12, 0.45, 'sawtooth', 0.07); },
       // Bolha de Sonho estourando: "pop" agudo que cai — protegeu o jogador
       bolha() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(880, t, 0.1, 'sine', 0.12); nota(520, t + 0.06, 0.22, 'sine', 0.1); },
@@ -316,6 +327,10 @@
   const LUZ_LUA_BASE = 0.85; // intensidade da luz da lua numa noite comum
   const LUZ_LUA_CHUVA = 0.6; // a chuva enfraquece a luz da lua (regra pré-existente)
   let player, asas = [], casas3d = [], comedores3d = [], nuvens = [], particulas = [], voosMagicos = [];
+  // 🧱 Colisão suave: colisores do bairro (caixas das casas, esferas das
+  // copas, cilindros dos troncos e do torreão) e as árvores registradas
+  // em criarPostesEArvores (x, z e raio da copa).
+  let colisores = [], arvores3d = [];
   // luz da lanterninha do jogador (o raio cresce com a Lanterna Lunar)
   let luzJogador = null;
   // bolha 3D da Bolha de Sonho (esfera translúcida ao redor do jogador)
@@ -655,6 +670,7 @@
     criarPostesEArvores();
     criarAgencia();
     criarCasas();
+    construirColisores(); // 🧱 casas e árvores viram colisores do bairro
     criarChuva();
     criarVentoVisual();
     relogio = new THREE.Clock();
@@ -1792,10 +1808,50 @@
       if (!p) return null;
       return 1 + p.amp * (2 * ondaOrbe(p.forma, t * p.freq * Math.PI * 2) - 1);
     },
+    // 🧱 Colisão suave com casas e árvores: estado dos colisores e dos
+    // raspões (só para o teste) — as casas com topo por arquétipo e a
+    // árvore 0, para o teste mirar nelas sem decorar as posições
+    estadoColisao: () => ({
+      colisores: colisores.length,
+      caixas: colisores.filter(c => c.tipo === 'caixa').length,
+      esferas: colisores.filter(c => c.tipo === 'esfera').length,
+      cilindros: colisores.filter(c => c.tipo === 'cilindro').length,
+      jogadorRaio: COLISAO.jogadorRaio,
+      raspoes: save.estatisticas.raspoes || 0,
+      raspoesNoite,
+      sonsRaspao: Audio3.raspoesSom(),
+      jogador: player ? { x: player.position.x, y: player.position.y, z: player.position.z } : null,
+      vel: vel.length(),
+      casas: casas3d.map(c => ({
+        x: c.x, z: c.z, frente: c.frente, altura: c.altura, largura: c.largura,
+        telhado: c.arq.telhado, topo: topoCasa(c.altura, c.arq.telhado),
+        janela: c.janelaPos ? { x: c.janelaPos.x, y: c.janelaPos.y, z: c.janelaPos.z } : null,
+      })),
+      arvores: arvores3d.map(a => ({ x: a.x, z: a.z, copa: a.copa })),
+    }),
+    // define a velocidade do jogador (só para o teste mirar numa parede
+    // sem precisar pilotar o joystick até lá)
+    definirVel: (x, y, z) => { vel.set(x, y, z); return true; },
+    // todos os alvos do céu estão fora dos colisores (só para o teste):
+    // nenhum fragmento, anel, segredo, corrente ou nuvem nasce dentro de
+    // uma casa ou de uma copa de árvore, onde o jogador nunca chegaria.
+    // A folga é 1,5u na posição ATUAL (o alvo balança depois de nascer,
+    // então o nascimento usa uma folga maior: fragmento 2,0, anel 2,1 e
+    // segredo 1,9, para o balanço nunca fechar a folga para menos de 1,5)
+    alvosForaDeColisao: () => {
+      const fora = [];
+      fragmentos3d.forEach(f => { if (!pontoLivreDeColisao(f.grupo.position.x, f.grupo.position.y, f.grupo.position.z, 1.5)) fora.push('fragmento'); });
+      aneis3d.forEach(a => { if (!pontoLivreDeColisao(a.grupo.position.x, a.grupo.position.y, a.grupo.position.z, 1.5)) fora.push('anel'); });
+      segredos3d.forEach(s => { if (!pontoLivreDeColisao(s.grupo.position.x, s.grupo.position.y, s.grupo.position.z, 1.5)) fora.push('segredo'); });
+      correntes3d.forEach(c => { if (!pontoLivreDeColisao(c.grupo.position.x, 11, c.grupo.position.z, CORRENTES.raio)) fora.push('corrente'); });
+      nevoas3d.forEach(n => { if (!pontoLivreDeColisao(n.grupo.position.x, n.grupo.position.y, n.grupo.position.z, 3)) fora.push('nuvem'); });
+      return { ok: fora.length === 0, fora };
+    },
   };
 
   function criarPostesEArvores() {
     pocasLuz = 0; // recriação das árvores/postes zera o contador
+    arvores3d = []; // recriação zera as árvores junto com os postes
     const troncoMat = mat(0x5a4230);
     const folhaMat = mat(0x2c5d33);
     const posteMat = mat(0x30364a);
@@ -1828,9 +1884,13 @@
       const a = new THREE.Group();
       const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 2.6, 8), troncoMat);
       tronco.position.y = 1.3; tronco.castShadow = true; a.add(tronco);
-      const copa = new THREE.Mesh(new THREE.SphereGeometry(2.1 + (i % 3) * 0.4, 12, 12), folhaMat);
+      const copaR = 2.1 + (i % 3) * 0.4;
+      const copa = new THREE.Mesh(new THREE.SphereGeometry(copaR, 12, 12), folhaMat);
       copa.position.y = 4.1; copa.castShadow = true; a.add(copa);
       a.position.set(x, 0, z); scene.add(a);
+      // 🧱 a árvore entra na lista de colisores: a copa é uma esfera e
+      // o tronco um cilindro — o jogador não atravessa mais as árvores
+      arvores3d.push({ x, z, copa: copaR });
     }
   }
 
@@ -2148,6 +2208,134 @@
         pedido: null, entregue: false, marcador: null, dourado: false,
       });
     }
+  }
+
+  // ================= COLISÃO SUAVE COM CASAS E ÁRVORES =================
+  // 🧱 O bairro é sólido: cada casa é uma caixa (o corpo + o telhado, com
+  // o topo conforme o arquétipo — a pirâmide é mais alta que a laje
+  // plana), cada árvore é a copa (esfera) + o tronco (cilindro), e o
+  // torreão da Luna, que sai do corpo da casa, é um cilindro próprio.
+  // Nada de mesh nova, nada de luz nova: só geometria de colisão sobre
+  // o modelo que já existe — 61 checagens baratas por frame, sem pesar
+  // no Redmi Note 8 Pro. As varandas e os telhadinhos finos ficam fora:
+  // são abertos e baixos, e o jogador passa por cima deles sem notar.
+  function topoCasa(altura, telhado) {
+    if (telhado === 'duas-aguas') return altura + 3.0; // cumeeira + bolas douradas
+    if (telhado === 'inclinado') return altura + 2.3; // laje inclinada, borda alta
+    if (telhado === 'plano') return altura + 2.7; // caixa d'água com tampa cônica
+    return altura + 3.7; // 'piramide' e 'torre' (o torreão é outro colisor)
+  }
+  function construirColisores() {
+    colisores = [];
+    casas3d.forEach(c => {
+      colisores.push({ tipo: 'caixa', x: c.x, z: c.z, mx: c.largura / 2, mz: 4, yMin: 0, yMax: topoCasa(c.altura, c.arq.telhado) });
+      // o torreão da Luna sai do corpo da casa para o lado: cilindro próprio
+      if (c.arq.telhado === 'torre') {
+        colisores.push({ tipo: 'cilindro', x: c.x - (c.largura / 2 + 1.0), z: c.z, r: 2.1 + COLISAO.jogadorRaio, yMin: 0, yMax: c.altura + 5.2 });
+      }
+    });
+    arvores3d.forEach(a => {
+      colisores.push({ tipo: 'esfera', x: a.x, y: 4.1, z: a.z, r: a.copa + COLISAO.jogadorRaio });
+      colisores.push({ tipo: 'cilindro', x: a.x, z: a.z, r: 0.4 + COLISAO.jogadorRaio, yMin: 0, yMax: 2.6 });
+    });
+  }
+
+  // Um ponto do céu está livre quando está fora de todo colisor, com a
+  // folga pedida — os alvos do céu (fragmentos, anéis, segredos,
+  // correntes, nuvens) usam isto para nunca nascer dentro de uma casa
+  // ou de uma copa de árvore, onde o jogador nunca conseguiria chegar
+  // (a colisão empurra ele para fora antes de alcançar o alvo).
+  function pontoLivreDeColisao(x, y, z, folga) {
+    for (const c of colisores) {
+      if (c.tipo === 'caixa') {
+        if (x > c.x - c.mx - folga && x < c.x + c.mx + folga
+          && z > c.z - c.mz - folga && z < c.z + c.mz + folga
+          && y > c.yMin - folga && y < c.yMax + folga) return false;
+      } else if (c.tipo === 'esfera') {
+        const dx = x - c.x, dy = y - c.y, dz = z - c.z;
+        if (dx * dx + dy * dy + dz * dz < (c.r + folga) * (c.r + folga)) return false;
+      } else { // 'cilindro': círculo no plano XZ, dentro da faixa de altura
+        const dx = x - c.x, dz = z - c.z;
+        if (y > c.yMin - folga && y < c.yMax + folga
+          && dx * dx + dz * dz < (c.r + folga) * (c.r + folga)) return false;
+      }
+    }
+    return true;
+  }
+
+  // 🧱 Colisão suave: resolve o contato do jogador com casas e árvores.
+  // Empurra o corpo para fora do colisor (ponto mais próximo, em 3D) e
+  // cancela só a velocidade que aponta para dentro — o resto vira
+  // deslize ao longo da parede, sem travar o jogador: voar encostado na
+  // parede e contornar a casa continua fluindo. O raspão (som baixo +
+  // poeira dourada + contagem nas estatísticas) só dispara ao ENCOSTAR
+  // com força (impacto >= somMinimo), nunca enquanto o jogador desliza
+  // grudado na parede — senão o som ficaria repetindo a cada 800 ms
+  // enquanto ele empurra a parede. A fuga para dentro da caixa sai pela
+  // face mais próxima, nunca pelo chão: o chão é sólido, empurrar para
+  // baixo colocaria o jogador debaixo dele e o teletransporte do teste
+  // (ou um frame de penetração profunda) viraria uma oscilação.
+  let raspoesNoite = 0, ultimoRaspaoEm = 0, tocandoParede = false;
+  function resolverColisoes(agora) {
+    if (!player) return;
+    const R = COLISAO.jogadorRaio;
+    let impactoMax = 0, tocando = false;
+    for (const c of colisores) {
+      let nx = 0, ny = 0, nz = 0, pen = 0;
+      if (c.tipo === 'caixa') {
+        const px = Math.max(c.x - c.mx, Math.min(player.position.x, c.x + c.mx));
+        const py = Math.max(c.yMin, Math.min(player.position.y, c.yMax));
+        const pz = Math.max(c.z - c.mz, Math.min(player.position.z, c.z + c.mz));
+        const dx = player.position.x - px, dy = player.position.y - py, dz = player.position.z - pz;
+        const d = Math.hypot(dx, dy, dz);
+        if (d >= R) continue;
+        if (d < 1e-6) {
+          // centro dentro da caixa: sai pela face mais próxima (nunca o chão)
+          const ex = c.mx + R - Math.abs(player.position.x - c.x);
+          const ez = c.mz + R - Math.abs(player.position.z - c.z);
+          const et = c.yMax + R - player.position.y;
+          if (ex <= ez && ex <= et) { nx = player.position.x >= c.x ? 1 : -1; pen = ex; }
+          else if (ez <= et) { nz = player.position.z >= c.z ? 1 : -1; pen = ez; }
+          else { ny = 1; pen = et; }
+        } else { nx = dx / d; ny = dy / d; nz = dz / d; pen = R - d; }
+      } else if (c.tipo === 'esfera') {
+        const dx = player.position.x - c.x, dy = player.position.y - c.y, dz = player.position.z - c.z;
+        const d = Math.hypot(dx, dy, dz);
+        if (d >= c.r) continue;
+        if (d < 1e-6) { ny = 1; pen = c.r; }
+        else { nx = dx / d; ny = dy / d; nz = dz / d; pen = c.r - d; }
+      } else { // 'cilindro': círculo no plano XZ, dentro da faixa de altura
+        if (player.position.y < c.yMin - R || player.position.y > c.yMax + R) continue;
+        const dx = player.position.x - c.x, dz = player.position.z - c.z;
+        const d = Math.hypot(dx, dz);
+        if (d >= c.r) continue;
+        if (d < 1e-6) { nx = 1; pen = c.r; }
+        else { nx = dx / d; nz = dz / d; pen = c.r - d; }
+      }
+      tocando = true;
+      player.position.x += nx * pen;
+      player.position.y += ny * pen;
+      player.position.z += nz * pen;
+      const vn = vel.x * nx + vel.y * ny + vel.z * nz;
+      if (vn < 0) {
+        vel.x -= nx * vn; vel.y -= ny * vn; vel.z -= nz * vn;
+        if (-vn > impactoMax) impactoMax = -vn;
+      }
+    }
+    // raspão: só ao encostar (não estava tocando no frame anterior) e
+    // com força — o som, a poeira e a contagem marcam o encontro, não o
+    // deslize. O ponto do raspão é o jogador, já empurrado para fora.
+    if (tocando && !tocandoParede && impactoMax >= COLISAO.somMinimo
+      && agora - ultimoRaspaoEm >= COLISAO.somIntervalo) {
+      ultimoRaspaoEm = agora;
+      raspoesNoite++;
+      save.estatisticas.raspoes = (save.estatisticas.raspoes || 0) + 1;
+      Audio3.raspao();
+      explosaoMagica(player.position.clone(), 0xffd97a, 6, 2);
+      if (navigator.vibrate) navigator.vibrate(10);
+      Save.save(save);
+    }
+    tocandoParede = tocando;
   }
 
   // ================= PERSONAGEM =================
@@ -2926,7 +3114,13 @@
       // fragmento a 3u; a folga é 7,5u porque o fragmento balança ±0,5u
       // e o segredo ±0,4u no lugar)
       const longeDosSegredos = segredos3d.every(s => s.grupo.position.distanceTo(pos) > 7.5);
-      if (longeDoJogador && longeDosOutros && longeDaAgencia && longeDasJanelas && longeDasCorrentes && longeDosAneis && longeDosSegredos) break;
+      // 🧱 um fragmento não nasce dentro de uma casa ou de uma copa de
+      // árvore: a colisão suave empurra o jogador para fora antes de
+      // chegar perto, e o fragmento seria inalcançável (a folga é 2,0u:
+      // 1,5u para chegar perto + 0,5u do balanço vertical do fragmento,
+      // para ele nunca balançar para dentro do colisor depois de nascer)
+      const foraDasColisoes = pontoLivreDeColisao(x, y, z, 2.0);
+      if (longeDoJogador && longeDosOutros && longeDaAgencia && longeDasJanelas && longeDasCorrentes && longeDosAneis && longeDosSegredos && foraDasColisoes) break;
     }
     const visual = criarFragmento();
     visual.grupo.position.set(x, y, z);
@@ -3095,8 +3289,15 @@
       const longeDosAneis = aneis3d.every(a => a.grupo.position.distanceTo(pos) > 7.5);
       const longeDosFragmentos = fragmentos3d.every(f => f.grupo.position.distanceTo(pos) > 7.5);
       const longeDasNuvens = nevoas3d.every(n => n.grupo.position.distanceTo(pos) > 8);
+      // 🧱 um segredo não nasce dentro de uma casa ou de uma copa de
+      // árvore: a colisão suave empurra o jogador para fora antes de
+      // chegar perto, e o segredo seria inalcançável (a folga é 1,9u:
+      // 1,5u para chegar perto + 0,4u do balanço vertical do segredo;
+      // o anel de 9–14u do centro já deixa ele fora das casas, e a
+      // regra cobre as copas)
+      const foraDasColisoes = pontoLivreDeColisao(x, y, z, 1.9);
       if (longeDoJogador && longeDoComeco && longeDaAgencia && longeDasJanelas && longeDosOutros
-        && longeDasCorrentes && longeDosAneis && longeDosFragmentos && longeDasNuvens
+        && longeDasCorrentes && longeDosAneis && longeDosFragmentos && longeDasNuvens && foraDasColisoes
         && segredoEscondido(x, y, z)) break;
     }
     const visual = criarSegredo();
@@ -3226,7 +3427,12 @@
       // coleta a 3u, então 8u deixam folga)
       const longeDosFragmentos = fragmentos3d.every(f =>
         Math.hypot(f.grupo.position.x - x, f.grupo.position.z - z) > 8);
-      if (longeDoJogador && longeDasOutras && longeDaAgencia && longeDasJanelas && longeDasNuvens && longeDosFragmentos) break;
+      // 🧱 a coluna não nasce em cima de uma casa ou de uma árvore: o
+      // tubo tem raio 5, então o centro precisa de 5u de folga — uma
+      // corrente colada na parede empurraria o jogador para fora dela
+      // o tempo todo e a cavalgada não funcionaria
+      const foraDasColisoes = pontoLivreDeColisao(x, 11, z, CORRENTES.raio);
+      if (longeDoJogador && longeDasOutras && longeDaAgencia && longeDasJanelas && longeDasNuvens && longeDosFragmentos && foraDasColisoes) break;
     }
     const visual = criarCorrente();
     visual.grupo.position.set(x, 0, z);
@@ -3381,10 +3587,18 @@
         ? Math.min(...nevoas3d.map(n => Math.hypot(n.grupo.position.x - x, n.grupo.position.z - z))) : 1e9;
       const dSegredos = segredos3d.length
         ? Math.min(...segredos3d.map(s => s.grupo.position.distanceTo(pos))) : 1e9;
+      // 🧱 o anel não nasce dentro de uma casa ou de uma copa de árvore:
+      // a colisão suave empurra o jogador para fora antes de atravessar
+      // o aro, e o anel seria inalcançável — ponto dentro de um colisor
+      // perde 100 na nota e nunca é o melhor (o céu é grande, sempre há
+      // ponto livre nas 20 tentativas). A folga é 2,1u: 1,5u para chegar
+      // perto + 0,6u do balanço vertical do anel, para ele nunca balançar
+      // para dentro do colisor depois de nascer.
+      const foraDasColisoes = pontoLivreDeColisao(x, y, z, 2.1);
       // nota = a menor folga entre as regras (quanto maior, melhor o ponto)
       // (o segredo pede 7,5u: o anel balança ±0,6u e o segredo ±0,4u)
       const nota = Math.min(dJogador - 8, dOutros - 12, dAgencia - 10, dJanelas - 9,
-        dFragmentos - 6, dCorrentes - 8, dNuvens - 9, dSegredos - 7.5);
+        dFragmentos - 6, dCorrentes - 8, dNuvens - 9, dSegredos - 7.5, foraDasColisoes ? 1e9 : -100);
       if (nota > melhorNota) { melhorNota = nota; melhor = { x, y, z }; }
       if (nota >= 0) break; // ponto bom: todas as regras cumpridas
     }
@@ -3537,7 +3751,13 @@
       // teste no ciclo dos Anéis de Sonho)
       const longeDasCorrentes = correntes3d.every(c =>
         Math.hypot(c.grupo.position.x - x, c.grupo.position.z - z) > 12);
-      if (longeDoJogador && longeDasOutras && longeDaAgencia && longeDasJanelas && longeDasCorrentes) break;
+      // 🧱 a nuvem não nasce com o centro dentro de uma casa ou de uma
+      // copa de árvore: o esconderijo precisa de céu livre ao redor — a
+      // folga é 3u, metade do raio, para o centro nunca ficar grudado
+      // numa parede (os puffs da borda podem roçar o telhado, sem travar
+      // ninguém: a nuvem é grande e o jogador entra por qualquer lado)
+      const foraDasColisoes = pontoLivreDeColisao(x, y, z, 3);
+      if (longeDoJogador && longeDasOutras && longeDaAgencia && longeDasJanelas && longeDasCorrentes && foraDasColisoes) break;
     }
     const visual = criarNevoa();
     visual.grupo.position.set(x, y, z);
@@ -4314,6 +4534,7 @@
     for (let i = 0; i < qtdSegredosNoite(); i++) nascerSegredo();
     esconderMoradores(); // noite nova começa sem ninguém na janela
     acenosNoite = 0; // o contador de acenos é por noite
+    raspoesNoite = 0; // 🧱 o contador de raspões é por noite
     encerrarEvento('fim'); // noite nova começa sem o evento da anterior
     sortearEvento(); // a partir da Noite 2, um evento no meio da noite
     agendarEstrelaCadente(true); // a primeira estrela vem depois de 18–35s
@@ -5101,7 +5322,13 @@
       player.position.x = Math.max(-LIM.x, Math.min(LIM.x, player.position.x));
       player.position.z = Math.max(-LIM.z, Math.min(LIM.z, player.position.z));
       player.position.y = Math.max(LIM.yMin, Math.min(LIM.yMax, player.position.y));
+      // 🧱 colisão suave com casas e árvores: o bairro é sólido — o
+      // jogador desliza pelas paredes em vez de atravessá-las
+      resolverColisoes(agora);
       player.position.y += Math.sin(t * 2.2) * dt * 0.35; // flutuação idle
+      // o chão continua valendo depois do empurrão e da flutuação: a
+      // copa da árvore nunca afunda o jogador abaixo do piso do voo
+      player.position.y = Math.max(LIM.yMin, Math.min(LIM.yMax, player.position.y));
       Audio3.vento(rapidez);
       // 💨 vento e velocidade visíveis: os traços correm para trás
       // conforme a velocidade — o voo rápido passa a parecer rápido
@@ -5403,6 +5630,7 @@
       $('estat-segredos').textContent = e.segredos || 0;
       $('estat-acenos').textContent = e.acenos || 0;
       $('estat-eventos').textContent = e.eventos || 0;
+      $('estat-raspoes').textContent = e.raspoes || 0;
       $('estat-roubos').textContent = e.roubos;
       $('estat-infinito').textContent = e.melhorInfinito + ' ⭐';
       mostrar('tela-estatisticas');
