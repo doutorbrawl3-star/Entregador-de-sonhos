@@ -4,8 +4,8 @@ Atualizado pelo Diretor de Desenvolvimento. Verificado no código; comportamento
 em navegador real ainda não verificado jogando (testes são de código/Node).
 
 ## Arquitetura do código (arquivos)
-- `index.html` (~184 linhas): telas, HUD, controles, minimapa.
-- `style.css` (~215 linhas): linguagem visual "Noite Acolhedora" —
+- `index.html` (~192 linhas): telas, HUD, controles, minimapa.
+- `style.css` (~223 linhas): linguagem visual "Noite Acolhedora" —
   paleta em 36 tokens em :root, botões com hierarquia ouro/vidro,
   títulos com gradiente dourado, painéis unificados, chips do HUD em
   pílula, telas com fade de entrada; só CSS, sem regra nova.
@@ -17,14 +17,17 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   personagens com vida (PERSONAGENS: cachecol, piscar, vagalume, comedor),
   postes apagados (POSTES), chão e ruas com vida (RUAS: vaga-lumes do bairro),
   IA menos previsível (IA_COMEDORES: farejo e pinça), histórias sem texto
-  nos jardins (HISTORIAS_JARDIM: um objeto por morador).
-- `js/jogo.js` (~6.479 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
+  nos jardins (HISTORIAS_JARDIM: um objeto por morador), títulos de
+  entregador (TITULOS: 7 títulos por entregas totais).
+- `js/jogo.js` (~6.541 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
 - `js/loja.js` (~173 linhas): compras e equipamentos.
-- `js/save.js` (~125 linhas): save com migração de versões antigas.
+- `js/save.js` (~130 linhas): save com migração de versões antigas.
 - `js/album.js` (~55 linhas): Álbum de Sonhos.
 - `js/desafio.js` (~145 linhas): Desafio Diário (sorteio por data).
 - `js/oficina.js` (~115 linhas): Oficina de Sonhos (níveis e lapidação).
-- `teste-fumaca.js` (~4.333 linhas): 1304 verificações de lógica em Node.
+- `js/titulos.js` (~73 linhas): Títulos de Entregador (garantir/indicePara/
+  estado/verificar — sobe de título e paga o bônus uma só vez).
+- `teste-fumaca.js` (~4.439 linhas): 1332 verificações de lógica em Node.
 
 ## Sistemas e mecânicas
 - Céu e luz: tone mapping ACES (exposição 1.15), céu em gradiente com domo
@@ -52,7 +55,9 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   pagam ×1,25/×1,5) + Sonho Lapidado (2+ entregas do tipo na última noite,
   20 ⭐, próxima entrega vale o dobro, 1 por vez).
 - Progressão: moedas ⭐, combo (🔥 xN), Álbum (7 tipos, +50 ⭐), estatísticas,
-  Desafio Diário (+25 ⭐, sequência de dias), conquistas via estatísticas.
+  Desafio Diário (+25 ⭐, sequência de dias), Títulos de Entregador (7 títulos
+  por entregas totais, +785 ⭐ no total da carreira, cartão no menu com barra),
+  conquistas via estatísticas.
 - Moradores: cada casa tem um morador com nome (Dona Lúcia, Seu Tonho,
   Vovó Nina, Beto, Dona Cida, Seu Zé, Luna, Theo); 1–2 casas por noite
   fazem um Pedido Especial (+8 ⭐, placa rosa, coração e agradecimento);
