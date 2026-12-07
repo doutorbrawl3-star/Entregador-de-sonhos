@@ -2863,5 +2863,245 @@ if (teste) {
   ok(!!ceuAlv && ceuAlv.nevoaCor === ceuAlv.ceuHorizonte, 'na alvorada a névoa segue o horizonte quente');
 }
 
+// ---------- 🌠 Eventos Noturnos Imprevisíveis: Chuva de Estrelas, Comedor Alfa e Nevoeiro Espesso ----------
+// constantes de tuning em EVENTOS (sonhos.js); a partir da Noite 2 (e
+// da onda 2 na Infinita), cada noite sorteia um evento no meio (quando
+// faltam 55% do tempo) — Chuva de Estrelas (estrelas caem do céu, +2 ⭐
+// cada), Comedor Alfa (maior e mais rápido por 35s; escapar sem roubo
+// paga +6 ⭐) ou Nevoeiro Espesso (a névoa fecha, a seta brilha mais e
+// cada entrega vale +3 ⭐). Regra de ouro: os eventos recompensam, nunca
+// punem — o Alfa rouba pelas regras normais e a Bolha/Pó/névoa valem
+// contra ele. Para deixar os ganhos determinísticos, a seção começa
+// apagando o save (oficina no Nv.1, nada lapidado) — é a última seção.
+ok(!!EVENTOS, 'config EVENTOS existe em sonhos.js');
+ok(!!EVENTOS && JSON.stringify(EVENTOS.tipos) === '["chuva","alfa","nevoeiro"]',
+  `EVENTOS: tipos=${EVENTOS && JSON.stringify(EVENTOS.tipos)} (esperado chuva, alfa, nevoeiro)`);
+ok(!!EVENTOS && EVENTOS.aPartirDeNoite === 2 && EVENTOS.aPartirDeOnda === 2,
+  `EVENTOS: a partir da Noite ${EVENTOS && EVENTOS.aPartirDeNoite} e da onda ${EVENTOS && EVENTOS.aPartirDeOnda}`);
+ok(!!EVENTOS && EVENTOS.inicioFrac === 0.55, `EVENTOS: inicioFrac=${EVENTOS && EVENTOS.inicioFrac} (esperado 0.55, no meio da noite)`);
+ok(!!EVENTOS && EVENTOS.chuva.duracao === 25 && EVENTOS.chuva.recompensa === 2,
+  `EVENTOS.chuva: duracao=${EVENTOS && EVENTOS.chuva.duracao}s, recompensa=${EVENTOS && EVENTOS.chuva.recompensa} ⭐`);
+ok(!!EVENTOS && EVENTOS.alfa.duracao === 35 && EVENTOS.alfa.escala === 1.35 && EVENTOS.alfa.bonus === 6,
+  `EVENTOS.alfa: duracao=${EVENTOS && EVENTOS.alfa.duracao}s, escala=${EVENTOS && EVENTOS.alfa.escala}, bonus=${EVENTOS && EVENTOS.alfa.bonus} ⭐`);
+ok(!!EVENTOS && EVENTOS.nevoeiro.duracao === 30 && EVENTOS.nevoeiro.bonus === 3,
+  `EVENTOS.nevoeiro: duracao=${EVENTOS && EVENTOS.nevoeiro.duracao}s, bonus=${EVENTOS && EVENTOS.nevoeiro.bonus} ⭐`);
+if (teste) {
+  ok(Save.padrao().estatisticas.eventos === 0, 'save padrão: eventos zerado');
+  {
+    // save antigo sem eventos: a migração completa sem perder as moedas
+    localStorage.setItem('entregadorSonhosSaveV2', JSON.stringify({ moedas: 7, noite: 2 }));
+    const antigo = Save.load();
+    ok(antigo.estatisticas.eventos === 0 && antigo.moedas === 7,
+      `migração: save antigo ganha eventos zerado sem perder moedas (moedas=${antigo.moedas})`);
+  }
+  // apaga o save: oficina no Nv.1 e nada lapidado, para os ganhos do
+  // teste serem determinísticos (15 ⭐ na primeira metade da noite)
+  elementos['btn-apagar'].click();
+  rodarFrames(2);
+  // Noite 1 nunca tem evento: nem passando do meio da noite o sorteio aparece
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.forcarTempo(60); // 60s restantes de 120 = já passou do meio
+  rodarFrames(5);
+  const evN1 = teste.estadoEventos();
+  ok(!!evN1 && evN1.sorteado === null && evN1.ativo === null,
+    `Noite 1 sem evento (sorteado=${evN1 && evN1.sorteado}, ativo=${evN1 && evN1.ativo})`);
+  // Noite 2 sorteia um evento e ele começa sozinho no meio da noite
+  teste.novaNoite(2);
+  rodarFrames(3);
+  const evSorteio = teste.estadoEventos();
+  ok(!!evSorteio && EVENTOS.tipos.includes(evSorteio.sorteado),
+    `Noite 2 sorteia um evento (sorteado=${evSorteio && evSorteio.sorteado})`);
+  ok(!!evSorteio && evSorteio.ativo === null, 'o evento ainda não começou no início da noite');
+  teste.forcarTempo(60); // 60s restantes de 110 = 55% — hora do evento
+  rodarFrames(1); // a mensagem do evento é lida logo no 1º frame: o
+  // Pirilampo pode avisar de um Comedor perto nos frames seguintes e
+  // cobrir a mensagem (só há uma #msg na tela)
+  const evComeco = teste.estadoEventos();
+  ok(!!evComeco && evComeco.ativo === evComeco.sorteado,
+    `evento começa no meio da noite (ativo=${evComeco && evComeco.ativo})`);
+  ok(!!evComeco && ['🌠', '👹', '🌫️'].some(e => String(evComeco.msg).includes(e)),
+    `o evento é anunciado com mensagem ("${evComeco && evComeco.msg}")`);
+  rodarFrames(2);
+  const evComeco2 = teste.estadoEventos();
+  ok(!!evComeco2 && evComeco2.hud === 'inline' && String(evComeco2.hudTexto).match(/s$/),
+    `chip do evento no HUD com segundos (hud=${evComeco2 && evComeco2.hud}, texto="${evComeco2 && evComeco2.hudTexto}")`);
+  ok(!!evComeco2 && evComeco2.eventosEstatisticas === 1,
+    `estatística conta 1 evento vivido (eventos=${evComeco2 && evComeco2.eventosEstatisticas})`);
+  teste.encerrarEventoTeste(); // limpa o evento sorteado antes dos testes forçados
+  rodarFrames(2);
+  // --- Chuva de Estrelas: estrelas caem, dá para coletar +2 ⭐, e o evento acaba sozinho ---
+  teste.novaNoite(2);
+  rodarFrames(3);
+  ok(teste.forcarEvento('chuva'), 'forcarEvento(chuva) começa a Chuva de Estrelas');
+  const evChuva = teste.estadoEventos();
+  ok(!!evChuva && evChuva.ativo === 'chuva' && evChuva.restante > 20 && evChuva.restante <= 25,
+    `chuva ativa com ~25s (restante=${evChuva && evChuva.restante})`);
+  ok(!!evChuva && String(evChuva.hudTexto).includes('Chuva'), `chip da chuva no HUD ("${evChuva && evChuva.hudTexto}")`);
+  rodarFrames(150); // ~5s: a 1ª estrela já caiu e a 2ª nasceu
+  const evChuva2 = teste.estadoEventos();
+  ok(!!evChuva2 && evChuva2.chuvaAtivas >= 1, `estrelas da chuva no céu (ativas=${evChuva2 && evChuva2.chuvaAtivas})`);
+  ok(!!evChuva2 && evChuva2.chuvaColetadas === 0, 'nenhuma estrela coletada sem voar até ela');
+  // a estrela cai de verdade (o Y diminui entre duas amostras)
+  const yChuva1 = teste.estadoEventos().chuvaPrimeira;
+  rodarFrames(10);
+  const yChuva2 = teste.estadoEventos().chuvaPrimeira;
+  ok(!!yChuva1 && !!yChuva2 && yChuva2.y < yChuva1.y - 1,
+    `estrela da chuva caindo (y ${yChuva1 && yChuva1.y.toFixed(1)} -> ${yChuva2 && yChuva2.y.toFixed(1)})`);
+  // coleta: voar até a estrela paga +2 ⭐ exatos, com popup dourado
+  const popAntesChuva = teste.estadoPopup().lista.length;
+  ok(teste.voarAteEstrelaChuva(), 'voarAteEstrelaChuva leva o jogador até a estrela');
+  rodarFrames(2);
+  const evChuva3 = teste.estadoEventos();
+  ok(!!evChuva3 && evChuva3.chuvaColetadas === 1, `1 estrela coletada (coletadas=${evChuva3 && evChuva3.chuvaColetadas})`);
+  ok(!!evChuva3 && evChuva3.chuvaGanhas === 2, `chuva pagou +2 ⭐ (ganhas=${evChuva3 && evChuva3.chuvaGanhas})`);
+  ok(teste.estadoPopup().lista.slice(popAntesChuva).some(p => p.texto === '+2 ⭐' && p.classe === 'chuva'),
+    `popup "+2 ⭐" da chuva (${JSON.stringify(teste.estadoPopup().lista.slice(popAntesChuva))})`);
+  // a pausa congela o evento (o cronômetro não anda parado)
+  const restPausa = teste.estadoEventos().restante;
+  elementos['btn-pausa'].onclick();
+  rodarFrames(10);
+  ok(Math.abs(teste.estadoEventos().restante - restPausa) < 0.001,
+    `evento congelado na pausa (restante ${restPausa} -> ${teste.estadoEventos().restante})`);
+  elementos['btn-pausa-continuar'].onclick();
+  // fim natural: com 0,5s restantes, o evento acaba sozinho e o céu limpa
+  teste.definirEventoRestante(0.5);
+  rodarFrames(40);
+  const evChuvaFim = teste.estadoEventos();
+  ok(!!evChuvaFim && evChuvaFim.ativo === null, 'chuva acaba sozinha no fim do tempo');
+  ok(!!evChuvaFim && evChuvaFim.chuvaAtivas === 0, 'estrelas da chuva somem no fim do evento');
+  ok(!!evChuvaFim && evChuvaFim.hud === 'none', 'chip do evento some no fim');
+  // --- Comedor Alfa: maior, com coroa, mais rápido, e o bônus é por escapar sem roubo ---
+  teste.novaNoite(2);
+  rodarFrames(3);
+  ok(teste.forcarEvento('alfa'), 'forcarEvento(alfa) traz o Comedor Alfa');
+  const evAlfa = teste.estadoEventos();
+  ok(!!evAlfa && evAlfa.ativo === 'alfa', 'Alfa ativo');
+  ok(!!evAlfa && evAlfa.comedores === 2, `Alfa é 1 Comedor a mais (comedores=${evAlfa && evAlfa.comedores}, esperado 2 na Noite 2)`);
+  ok(!!evAlfa && evAlfa.alfa && evAlfa.alfa.escala === 1.35, `Alfa maior (escala=${evAlfa && evAlfa.alfa && evAlfa.alfa.escala})`);
+  ok(!!evAlfa && evAlfa.alfa && evAlfa.alfa.coroa >= 3, `Alfa com coroa dourada (cones=${evAlfa && evAlfa.alfa && evAlfa.alfa.coroa})`);
+  ok(!!evAlfa && String(evAlfa.hudTexto).includes('Alfa'), `chip do Alfa no HUD ("${evAlfa && evAlfa.hudTexto}")`);
+  // o Alfa persegue de verdade: a 15u ele fecha a distância rápido
+  teste.moverAlfaPerto(15);
+  rodarFrames(2);
+  const dAlfa1 = teste.estadoEventos();
+  const dist1 = Math.hypot(dAlfa1.alfa.x - dAlfa1.jogador.x, dAlfa1.alfa.y - dAlfa1.jogador.y, dAlfa1.alfa.z - dAlfa1.jogador.z);
+  rodarFrames(10);
+  const dAlfa2 = teste.estadoEventos();
+  const dist2 = Math.hypot(dAlfa2.alfa.x - dAlfa2.jogador.x, dAlfa2.alfa.y - dAlfa2.jogador.y, dAlfa2.alfa.z - dAlfa2.jogador.z);
+  ok(!!dAlfa2 && dAlfa2.alfa && dAlfa2.alfa.perseguindo, 'Alfa persegue o jogador a 15u');
+  ok(dist2 < dist1 - 2.5, `Alfa fecha a distância (dist ${dist1.toFixed(1)} -> ${dist2.toFixed(1)})`);
+  // o Pó do Sono congela o Alfa como qualquer Comedor (o Nv.1 não tem
+  // nenhum uso, então o teste sobe para o Nv.2 antes)
+  ok(teste.definirPo(2) === 1, 'Pó do Sono Nv.2: 1 uso na noite');
+  elementos['btn-po'].click();
+  rodarFrames(2);
+  const alfaCongelado = teste.estadoEventos().alfa;
+  rodarFrames(10);
+  const alfaDepoisPo = teste.estadoEventos().alfa;
+  ok(!!alfaCongelado && !!alfaDepoisPo && alfaCongelado.x === alfaDepoisPo.x && alfaCongelado.y === alfaDepoisPo.y && alfaCongelado.z === alfaDepoisPo.z,
+    'Alfa congelado pelo Pó do Sono (posição não muda)');
+  rodarFrames(110); // o Pó dura 3s: espera acabar
+  // roubo do Alfa: colado no jogador, ele rouba — e sem bônus de fuga
+  teste.moverAlfaPerto(2);
+  rodarFrames(5);
+  const evRoubo = teste.estadoEventos();
+  ok(!!evRoubo && evRoubo.alfa && evRoubo.alfa.roubou, 'Alfa roubou um sonho (roubou=true)');
+  teste.encerrarEventoTeste();
+  rodarFrames(2);
+  const evAlfaFim = teste.estadoEventos();
+  ok(!!evAlfaFim && evAlfaFim.alfa === null && evAlfaFim.comedores === 1,
+    `Alfa vai embora no fim do evento (comedores=${evAlfaFim && evAlfaFim.comedores}, esperado 1)`);
+  ok(!!evAlfaFim && evAlfaFim.alfaBonus === 0, 'roubo do Alfa zera o bônus de fuga');
+  // escapar sem roubo: um Alfa novo que vai embora pelo tempo paga +6 ⭐
+  ok(teste.forcarEvento('alfa'), 'um Alfa novo aparece');
+  const moedasAntesAlfa = teste.estadoEventos().moedas;
+  teste.definirEventoRestante(0.5);
+  rodarFrames(40);
+  const evFuga = teste.estadoEventos();
+  ok(!!evFuga && evFuga.ativo === null, 'Alfa foi embora pelo tempo');
+  ok(!!evFuga && evFuga.alfaBonus === 6, `fuga do Alfa paga +6 ⭐ (bonus=${evFuga && evFuga.alfaBonus})`);
+  ok(!!evFuga && evFuga.moedas >= moedasAntesAlfa + 6, `moedas com o bônus (moedas ${moedasAntesAlfa} -> ${evFuga && evFuga.moedas})`);
+  ok(String(evFuga.msg).includes('escapou') && String(evFuga.msg).includes('+6'),
+    `mensagem de fuga do Alfa ("${evFuga && evFuga.msg}")`);
+  // --- Nevoeiro Espesso: a névoa fecha, a seta brilha mais e a entrega vale +3 ⭐ ---
+  teste.novaNoite(2);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  ok(teste.forcarEvento('nevoeiro'), 'forcarEvento(nevoeiro) fecha o Nevoeiro Espesso');
+  const evNev = teste.estadoEventos();
+  ok(!!evNev && evNev.ativo === 'nevoeiro', 'nevoeiro ativo');
+  ok(!!evNev && evNev.nevoaPerto === 10 && evNev.nevoaLonge === 45,
+    `névoa fechada (perto=${evNev && evNev.nevoaPerto}, longe=${evNev && evNev.nevoaLonge}, esperado 10/45)`);
+  ok(!!evNev && evNev.setaCor === '#fff3a0', `seta-guia mais brilhante no nevoeiro (cor=${evNev && evNev.setaCor})`);
+  // a seta pulsa: a escala varia ao longo de 40 frames
+  const escalasSeta = [];
+  for (let s = 0; s < 5; s++) { escalasSeta.push(teste.estadoEventos().setaEscala); rodarFrames(8); }
+  ok(Math.max(...escalasSeta) - Math.min(...escalasSeta) > 0.05,
+    `seta pulsa no nevoeiro (escalas ${escalasSeta.map(v => v && v.toFixed(2)).join(', ')})`);
+  // entrega no nevoeiro: 15 ⭐ da primeira metade da noite + 3 ⭐ de bônus = 18
+  teste.forcarPedido('voar');
+  const gNev = teste.entregarTipo('voar');
+  ok(!!gNev && gNev.ganho === 18, `entrega no nevoeiro paga 18 ⭐ (ganho=${gNev && gNev.ganho}, esperado 15 + 3)`);
+  const evNev2 = teste.estadoEventos();
+  ok(!!evNev2 && evNev2.nevoeiroEntregas === 1 && evNev2.nevoeiroBonus === 3,
+    `nevoeiro conta a entrega e o bônus (entregas=${evNev2 && evNev2.nevoeiroEntregas}, bonus=${evNev2 && evNev2.nevoeiroBonus})`);
+  ok(String(elementos['msg'].textContent).includes('nevoeiro'),
+    `mensagem da entrega cita o nevoeiro ("${elementos['msg'].textContent}")`);
+  // fim do nevoeiro: a névoa abre de novo e a seta volta ao normal
+  teste.encerrarEventoTeste();
+  rodarFrames(2);
+  const evNevFim = teste.estadoEventos();
+  ok(!!evNevFim && evNevFim.ativo === null, 'nevoeiro acaba');
+  ok(!!evNevFim && evNevFim.nevoaPerto === 40 && evNevFim.nevoaLonge === 115,
+    `névoa volta ao normal com chuva (perto=${evNevFim && evNevFim.nevoaPerto}, longe=${evNevFim && evNevFim.nevoaLonge}, esperado 40/115)`);
+  ok(!!evNevFim && evNevFim.setaCor === '#ffe27a' && evNevFim.setaEscala === 1,
+    `seta volta ao normal (cor=${evNevFim && evNevFim.setaCor}, escala=${evNevFim && evNevFim.setaEscala})`);
+  // fim de noite de verdade: o resumo cita o evento da noite
+  teste.novaNoite(2);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  teste.forcarEvento('nevoeiro');
+  for (let k = 0; k < 5; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  ok(String(elementos['fim-detalhe'].textContent).includes('🌫️') && String(elementos['fim-detalhe'].textContent).includes('Nevoeiro: 5 entregas (+15 ⭐)'),
+    `resumo do fim de noite cita o nevoeiro ("${elementos['fim-detalhe'].textContent}")`);
+  ok(teste.estadoEventos().ativo === null, 'evento termina junto com a noite');
+  // Noite Infinita: onda 1 sem evento, onda 2 com evento — e o bônus do
+  // Alfa soma nos pontos da corrida
+  teste.iniciarInfinito();
+  rodarFrames(5);
+  ok(teste.estadoEventos().sorteado === null, 'onda 1 da Infinita sem evento');
+  teste.irParaOndaInfinita(2);
+  rodarFrames(3);
+  ok(EVENTOS.tipos.includes(teste.estadoEventos().sorteado),
+    `onda 2 sorteia um evento (sorteado=${teste.estadoEventos().sorteado})`);
+  ok(teste.forcarEvento('alfa'), 'Alfa na onda 2 da Infinita');
+  const pontosAntes = teste.estadoInfinito().pontos;
+  teste.definirEventoRestante(0.5);
+  rodarFrames(40);
+  const evInf = teste.estadoEventos();
+  ok(!!evInf && evInf.alfaBonus === 6, 'fuga do Alfa na Infinita paga o bônus');
+  ok(teste.estadoInfinito().pontos >= pontosAntes + 6,
+    `bônus do Alfa soma nos pontos da corrida (pontos ${pontosAntes} -> ${teste.estadoInfinito().pontos})`);
+  teste.forcarTempo(0.05);
+  rodarFrames(5);
+  ok(String(elementos['fim-detalhe'].textContent).includes('👹'),
+    `resumo da corrida cita o Alfa ("${elementos['fim-detalhe'].textContent}")`);
+  // estatísticas: a tela do menu mostra os eventos vividos
+  const totalEv = teste.estadoEventos().eventosEstatisticas;
+  elementos['btn-estatisticas'].click();
+  ok(String(elementos['estat-eventos'].textContent) === String(totalEv),
+    `estat-eventos: ${elementos['estat-eventos'].textContent} (esperado ${totalEv})`);
+  elementos['btn-estatisticas-voltar'].click();
+  // HTML e CSS batem com o JS novo
+  const htmlEv = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(htmlEv.includes('id="hud-evento"'), 'index.html tem o chip do evento no HUD');
+  ok(htmlEv.includes('id="estat-eventos"'), 'index.html tem a linha de eventos nas estatísticas');
+  ok(htmlEv.includes('Eventos Noturnos') || htmlEv.includes('evento no meio'), 'index.html explica os eventos no menu');
+  const cssEv = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  ok(cssEv.includes('#hud-evento'), 'CSS tem a cor do chip do evento (#hud-evento)');
+  ok(cssEv.includes('.popup-pontos.chuva'), 'CSS tem o popup da chuva (.popup-pontos.chuva)');
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
