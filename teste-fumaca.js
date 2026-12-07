@@ -2091,6 +2091,83 @@ if (teste) {
   const vFovVolta = teste.estadoVoo();
   ok(!!vFovVolta && vFovVolta.fov < 60, `FOV volta ao parar (fov=${vFovVolta && vFovVolta.fov.toFixed(1)} < 60)`);
 
+  // ---------- 💨 Vento e velocidade visíveis: o ar passa conforme a velocidade ----------
+  // (física/game feel: voar rápido tem que PARECER rápido — antes só o FOV mudava)
+  const wParado = teste.estadoVento();
+  ok(!!wParado, 'gancho estadoVento exposto');
+  ok(!!wParado && wParado.tracos === VENTO.qtd, `traços de vento no pool: ${wParado && wParado.tracos} (esperado ${VENTO.qtd})`);
+  ok(!!wParado && wParado.visivel === false, 'vento invisível com o jogador parado');
+  ok(!!wParado && wParado.opacidade === 0, 'opacidade do vento é 0 parado');
+  // parado, a velocidade residual do freio é < 1 u/s — o vento fica
+  // praticamente mudo (o ganho é velocidade × 0,004, então < 0,005)
+  ok(!!wParado && wParado.ventoSonoro < 0.005, `som do vento parado: ${wParado && wParado.ventoSonoro.toFixed(4)} (< 0.005)`);
+  // acelerar: os traços aparecem, o som do vento cresce e a opacidade sobe
+  teste.definirJoy(0, -1);
+  rodarFrames(40);
+  const wVoo = teste.estadoVento();
+  ok(!!wVoo && wVoo.visivel === true, 'vento visível voando rápido');
+  ok(!!wVoo && wVoo.opacidade > 0.1, `opacidade do vento em velocidade: ${wVoo && wVoo.opacidade.toFixed(2)} (> 0.1)`);
+  ok(!!wVoo && wVoo.opacidade <= VENTO.opacidadeMax + 0.001, `opacidade respeita o teto sutil (${wVoo && wVoo.opacidade.toFixed(2)} <= ${VENTO.opacidadeMax})`);
+  ok(!!wVoo && wVoo.ventoSonoro > 0.03, `som do vento cresce com a velocidade: ${wVoo && wVoo.ventoSonoro.toFixed(3)} (> 0.03)`);
+  // os traços correm para trás: a projeção do traço 0 no rumo diminui —
+  // ou ele reciclou (renasceu à frente, proj > 20), que também é correr
+  // para trás até passar do jogador (a reciclagem só acontece atrás)
+  const projAntes = teste.estadoVento().proj0;
+  rodarFrames(10);
+  const projDepois = teste.estadoVento().proj0;
+  ok(projAntes !== null && projDepois !== null && (projDepois < projAntes || projDepois > 20),
+    `traço corre para trás (proj ${projAntes && projAntes.toFixed(1)} -> ${projDepois && projDepois.toFixed(1)})`);
+  // turbo: o vento fica mais forte (opacidade maior, traços mais compridos)
+  const opCruzeiro = teste.estadoVento().opacidade;
+  const compCruzeiro = teste.estadoVento().comp0;
+  teste.segurarBotaoVoo('turbo');
+  rodarFrames(30);
+  const wTurbo = teste.estadoVento();
+  ok(!!wTurbo && wTurbo.opacidade > opCruzeiro, `turbo deixa o vento mais forte (op ${opCruzeiro.toFixed(2)} -> ${wTurbo && wTurbo.opacidade.toFixed(2)})`);
+  ok(!!wTurbo && wTurbo.comp0 > compCruzeiro, `traços esticam no turbo (comp ${compCruzeiro.toFixed(2)} -> ${wTurbo && wTurbo.comp0.toFixed(2)})`);
+  teste.soltarBotaoVoo('turbo');
+  // freio: soltar o joystick some com o vento (o ar para junto)
+  teste.definirJoy(0, 0);
+  rodarFrames(40);
+  const wFreio = teste.estadoVento();
+  ok(!!wFreio && wFreio.visivel === false, 'vento some ao parar');
+  ok(!!wFreio && wFreio.ventoSonoro < 0.005, `som do vento some ao parar (${wFreio && wFreio.ventoSonoro.toFixed(3)} < 0.005)`);
+  // pausa: o vento some da tela e o som cala (não fica soprando na pausa)
+  teste.definirJoy(0, -1);
+  rodarFrames(40);
+  ok(teste.estadoVento().visivel === true, 'vento visível antes da pausa');
+  elementos['btn-pausa'].onclick();
+  rodarFrames(3);
+  const wPausa = teste.estadoVento();
+  ok(!!wPausa && wPausa.visivel === false, 'vento some na pausa');
+  ok(!!wPausa && wPausa.ventoSonoro === 0, 'som do vento cala na pausa');
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(3);
+  ok(teste.estadoVento().visivel === true, 'vento volta ao retomar o voo');
+  teste.definirJoy(0, 0);
+  rodarFrames(40);
+  // sons desligados: o vento cala mesmo voando rápido (e volta ao ligar)
+  teste.definirJoy(0, -1);
+  rodarFrames(40);
+  elementos['cfg-sons'].click();
+  rodarFrames(5);
+  const wSemSom = teste.estadoVento();
+  ok(!!wSemSom && wSemSom.ventoSonoro === 0, 'som do vento respeita sons desligados');
+  ok(!!wSemSom && wSemSom.visivel === true, 'só o som cala — o vento visual continua com sons off');
+  elementos['cfg-sons'].click();
+  rodarFrames(5);
+  ok(teste.estadoVento().ventoSonoro > 0.03, 'som do vento volta com os sons ligados');
+  // baixo desempenho (sombras desligadas): o vento some, mesmo voando rápido
+  elementos['cfg-sombras'].click();
+  rodarFrames(5);
+  const wBaixo = teste.estadoVento();
+  ok(!!wBaixo && wBaixo.visivel === false, 'vento some com sombras desligadas (baixo desempenho)');
+  elementos['cfg-sombras'].click();
+  rodarFrames(5);
+  ok(teste.estadoVento().visivel === true, 'vento volta com as sombras ligadas');
+  teste.definirJoy(0, 0);
+  rodarFrames(40);
+
   // subir/descer: o botão ▲ sobe de verdade e o nariz aponta para cima
   const yAntes = teste.estadoVoo().jogador.y;
   teste.segurarBotaoVoo('cima');
