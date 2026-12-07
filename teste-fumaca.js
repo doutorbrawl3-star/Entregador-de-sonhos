@@ -312,6 +312,103 @@ if (teste) {
   ok(!!rfMenu && rfMenu.visiveis === 0, `reflexos escondidos no menu (visiveis=${rfMenu && rfMenu.visiveis})`);
 }
 
+// ---------- 🪟 Janelas que escurecem com o perigo: a luz do bairro lê a caçada ----------
+// (quando um Comedor caça, as janelas acesas das casas perto dele escurecem — os
+// moradores se escondem — e voltam quando a caçada passa. A casa do pedido atual e
+// a do morador acenando ficam acesas, e a Agência nunca escurece. Sem mesh, luz
+// ou som novo: só o brilho das janelas, por casa.)
+ok(!!JANELAS_PERIGO && JANELAS_PERIGO.raio === 14 && JANELAS_PERIGO.fator === 0.25 && JANELAS_PERIGO.fade === 3,
+  `JANELAS_PERIGO: raio=${JANELAS_PERIGO && JANELAS_PERIGO.raio} fator=${JANELAS_PERIGO && JANELAS_PERIGO.fator} fade=${JANELAS_PERIGO && JANELAS_PERIGO.fade} (esperado 14/0.25/3)`);
+if (teste) {
+  teste.novaNoite(2); // 1 Comedor, 5 pedidos em 8 casas
+  rodarFrames(5);
+  teste.limparNuvens(); // a nuvem não pode esconder o jogador nesta seção
+  const jp0 = teste.estadoJanelasPerigo();
+  ok(!!jp0 && jp0.casas.length === 8, `8 casas com janelas (casas=${jp0 && jp0.casas.length})`);
+  ok(!!jp0 && jp0.perseguindo === 0, `sem caçada, sem Comedor perseguindo (perseguindo=${jp0 && jp0.perseguindo})`);
+  ok(!!jp0 && jp0.casas.every(c => c.nivel === 1), 'sem perigo, todas as janelas acesas (nivel 1)');
+  ok(!!jp0 && jp0.casas.every(c => Math.abs(c.acesa - 1.1) < 0.001 && Math.abs(c.morna - 0.45) < 0.001),
+    'brilho base das janelas intacto (acesa 1.1, morna 0.45)');
+  // casa sem pedido (para escurecer) e casa com pedido (isenta) — a Noite 2
+  // tem 5 pedidos em 8 casas, então as duas existem
+  const idxSem = jp0.casas.findIndex(c => !c.pedido);
+  const idxCom = jp0.casas.findIndex(c => c.pedido);
+  ok(idxSem >= 0 && idxCom >= 0, `há casa sem pedido (${idxSem}) e com pedido (${idxCom}) na Noite 2`);
+  const casaSem = jp0.casas[idxSem];
+  const frenteSem = casaSem.z < 0 ? 8 : -8; // a rua fica no z=0
+  // jogador na frente da casa sem pedido, Comedor a ~7u do centro dela
+  teste.moverJogador(casaSem.x, 5, casaSem.z + frenteSem);
+  teste.moverComedorPara(0, casaSem.x + 5, 8, casaSem.z + 5);
+  rodarFrames(2);
+  const jpCaca = teste.estadoJanelasPerigo();
+  ok(!!jpCaca && jpCaca.perseguindo === 1, `Comedor perto caça (perseguindo=${jpCaca && jpCaca.perseguindo})`);
+  // o fade leva ~1s (fade 3/s): depois de 60 frames a casa escureceu
+  rodarFrames(60);
+  const jpEsc = teste.estadoJanelasPerigo();
+  ok(!!jpEsc && jpEsc.casas[idxSem].nivel > 0.2 && jpEsc.casas[idxSem].nivel < 0.4,
+    `casa perto da caçada escurece (nivel=${jpEsc && jpEsc.casas[idxSem].nivel.toFixed(2)}, esperado ~0.25)`);
+  ok(!!jpEsc && Math.abs(jpEsc.casas[idxSem].acesa - 1.1 * jpEsc.casas[idxSem].nivel) < 0.01,
+    `acesa segue o nível (acesa=${jpEsc && jpEsc.casas[idxSem].acesa.toFixed(2)})`);
+  ok(!!jpEsc && Math.abs(jpEsc.casas[idxSem].morna - 0.45 * jpEsc.casas[idxSem].nivel) < 0.01,
+    `morna segue o nível (morna=${jpEsc && jpEsc.casas[idxSem].morna.toFixed(2)})`);
+  // a casa mais longe continua acesa — a escuridão é local, não o bairro todo
+  let idxLonge = 0, dLonge = -1;
+  jpEsc.casas.forEach((c, i) => { const d = Math.hypot(c.x - casaSem.x, c.z - casaSem.z); if (d > dLonge) { dLonge = d; idxLonge = i; } });
+  ok(!!jpEsc && jpEsc.casas[idxLonge].nivel > 0.99,
+    `casa longe da caçada continua acesa (nivel=${jpEsc && jpEsc.casas[idxLonge].nivel.toFixed(2)}, a ${dLonge.toFixed(0)}u)`);
+  // a caçada acabou: o Comedor vai para longe e a casa volta a acender
+  teste.moverComedorPara(0, 60, 10, 40);
+  rodarFrames(10);
+  const jpMeio = teste.estadoJanelasPerigo();
+  ok(!!jpMeio && jpMeio.casas[idxSem].nivel > 0.3 && jpMeio.casas[idxSem].nivel < 0.95,
+    `a casa volta a acender aos poucos (nivel=${jpMeio && jpMeio.casas[idxSem].nivel.toFixed(2)} no meio do fade)`);
+  // a pausa congela o fade no meio do caminho
+  const nivelPausa = jpMeio.casas[idxSem].nivel;
+  elementos['btn-pausa'].onclick();
+  rodarFrames(10);
+  const jpPausa = teste.estadoJanelasPerigo();
+  ok(!!jpPausa && jpPausa.casas[idxSem].nivel === nivelPausa,
+    `fade congelado na pausa (nivel=${jpPausa && jpPausa.casas[idxSem].nivel.toFixed(2)})`);
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(60);
+  const jpVolta = teste.estadoJanelasPerigo();
+  ok(!!jpVolta && jpVolta.casas[idxSem].nivel > 0.99, `casa acesa de novo sem perigo (nivel=${jpVolta && jpVolta.casas[idxSem].nivel.toFixed(2)})`);
+  // a casa do pedido atual NÃO escurece com a caçada ao lado
+  const casaCom = teste.estadoJanelasPerigo().casas[idxCom];
+  const frenteCom = casaCom.z < 0 ? 8 : -8;
+  teste.moverJogador(casaCom.x, 5, casaCom.z + frenteCom);
+  teste.moverComedorPara(0, casaCom.x + 5, 8, casaCom.z + 5);
+  rodarFrames(2);
+  ok(teste.estadoJanelasPerigo().perseguindo === 1, 'Comedor caça ao lado da casa do pedido');
+  rodarFrames(60);
+  const jpAlvo = teste.estadoJanelasPerigo();
+  ok(!!jpAlvo && jpAlvo.casas[idxCom].nivel === 1 && jpAlvo.casas[idxCom].pedido,
+    `casa do pedido fica acesa na caçada (nivel=${jpAlvo && jpAlvo.casas[idxCom].nivel}, pedido=${jpAlvo && jpAlvo.casas[idxCom].pedido})`);
+  // o morador acenando também isenta: força o aceno numa casa sem pedido
+  // e traz a caçada para o lado dela (o aceno dura 2,8s — 45 frames cabem)
+  teste.limparMoradores();
+  teste.mostrarMoradorTeste(idxSem, false);
+  rodarFrames(2);
+  ok(teste.estadoMorador().ativo && teste.estadoMorador().casa === idxSem, 'morador acenando na casa sem pedido');
+  teste.moverJogador(casaSem.x, 5, casaSem.z + frenteSem);
+  teste.moverComedorPara(0, casaSem.x + 5, 8, casaSem.z + 5);
+  rodarFrames(2);
+  ok(teste.estadoJanelasPerigo().perseguindo === 1, 'Comedor caça ao lado da casa do morador');
+  rodarFrames(45);
+  const jpMor = teste.estadoJanelasPerigo();
+  ok(!!jpMor && jpMor.casas[idxSem].nivel === 1 && jpMor.casas[idxSem].acenando,
+    `casa do morador acenando fica acesa (nivel=${jpMor && jpMor.casas[idxSem].nivel}, acenando=${jpMor && jpMor.casas[idxSem].acenando})`);
+  // menu: o bairro do menu está todo aceso
+  teste.voltarMenu();
+  rodarFrames(3);
+  const jpMenu = teste.estadoJanelasPerigo();
+  ok(!!jpMenu && jpMenu.casas.every(c => c.nivel === 1), 'janelas acesas no menu');
+  // regressão: meshes continuam abaixo do teto (só materiais mudaram)
+  let meshesJp = 0;
+  ultimaCena.traverse(o => { if (o.isMesh) meshesJp++; });
+  ok(meshesJp < 900, `meshes na cena com as janelas do perigo: ${meshesJp} (< 900)`);
+}
+
 // ---------- Noite 4: bairro maior, 8 entregas, 3 Comedores e vento ----------
 if (teste) {
   teste.novaNoite(4);
