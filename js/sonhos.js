@@ -148,6 +148,31 @@ const CASAS = [
   { telhado: 'inclinado', varanda: 'sacada', jardim: 'arbusto', chamine: 'nenhuma' }, // Theo
 ];
 
+// 🌱 Histórias sem texto nos jardins (direção de arte / game design,
+// 2026-12-07): cada jardim ganha UM objeto que conta quem mora ali —
+// sem texto, sem placa e sem regra nova: o jogador lê a história no
+// cenário. Pesquisa: environmental storytelling — "one incongruous prop
+// beats a wall of debris" (um objeto deliberado lê-se como intenção;
+// um monte de enfeite vira textura); Gone Home e What Remains of Edith
+// Finch contam vidas inteiras por objetos; as camadas "uma vida" (quem
+// mora aqui e como) e "presente" (algo ainda se mexendo). Um objeto por
+// casa, no jardim da frente — por onde passa toda aproximação de
+// entrega — e três deles animados (a pipa voa, a cadeira balança, o
+// telescópio varre o céu), porque o movimento é o que o olho pega de
+// longe. dx/dz = posição local no grupo da casa (dz vezes o `frente`
+// da casa: o jardim fica sempre do lado da rua) · anim = qual movimento
+// o objeto tem ('pipa' | 'balanco' | 'telescopio' | null).
+const HISTORIAS_JARDIM = [
+  { tipo: 'passarinho', dx: -4.4, dz: 7.8, anim: null }, // Dona Lúcia — casinha de passarinho no poste
+  { tipo: 'banco', dx: -3.8, dz: 5.6, anim: null }, // Seu Tonho — banco de jardim
+  { tipo: 'balanco', dx: -3.5, dz: 7.6, anim: 'balanco' }, // Vovó Nina — cadeira de balanço
+  { tipo: 'bicicleta', dx: 4.2, dz: 5.6, anim: null }, // Beto — bicicleta no jardim
+  { tipo: 'regador', dx: -3.9, dz: 6.2, anim: null }, // Dona Cida — regador junto à cerca
+  { tipo: 'pesca', dx: 3.9, dz: 7.6, anim: null }, // Seu Zé — vara de pescar e balde
+  { tipo: 'telescopio', dx: -4.2, dz: 5.6, anim: 'telescopio' }, // Luna — telescópio apontado para a lua
+  { tipo: 'pipa', dx: 3.5, dz: 6.5, anim: 'pipa' }, // Theo — pipa voando sobre o jardim
+];
+
 // 🪟 Morador na janela: ao entregar um sonho, o morador da casa aparece
 // na janela de cima, acena e agradece — o agradecimento vira um momento
 // e os moradores finalmente ficam visíveis (até aqui só existiam por
