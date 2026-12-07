@@ -14,14 +14,15 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   correntes, anéis, nuvens, vagalume, minimapa, infinito, oficina, visual,
   segredos, eventos, casas com identidade (CASAS), vento e velocidade (VENTO),
   orbes com identidade por tipo (ORBES + ondaOrbe), colisão suave (COLISAO),
-  personagens com vida (PERSONAGENS: cachecol, piscar, vagalume, comedor).
-- `js/jogo.js` (~5.811 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
+  personagens com vida (PERSONAGENS: cachecol, piscar, vagalume, comedor),
+  postes apagados (POSTES).
+- `js/jogo.js` (~5.975 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
 - `js/loja.js` (~173 linhas): compras e equipamentos.
 - `js/save.js` (~125 linhas): save com migração de versões antigas.
 - `js/album.js` (~55 linhas): Álbum de Sonhos.
 - `js/desafio.js` (~145 linhas): Desafio Diário (sorteio por data).
 - `js/oficina.js` (~115 linhas): Oficina de Sonhos (níveis e lapidação).
-- `teste-fumaca.js` (~3.780 linhas): 1152 verificações de lógica em Node.
+- `teste-fumaca.js` (~4.062 linhas): 1227 verificações de lógica em Node.
 
 ## Sistemas e mecânicas
 - Céu e luz: tone mapping ACES (exposição 1.15), céu em gradiente com domo
@@ -79,6 +80,10 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   escapáveis com empurrão; Pirilampo avisa quando um chega perto. Em
   perseguição os olhos inflam (1,35x, brilho 3,2), o corpo estica (X 1,15),
   as asas batem a 11/s (6/s em patrulha) e há um tremor de 0,4s ao rugir.
+  Os Comedores apagam os postes por onde passam (1 a cada 8s por Comedor,
+  nunca congelados pelo Pó): a lâmpada escurece e a poça de luz some; voar
+  perto reacende e paga +1 ⭐ na primeira vez de cada poste por noite
+  (por corrida na Infinita) — com contagem nas estatísticas e no resumo.
 - Personagens com vida: o cachecol do jogador é uma cauda de 3 elos que
   esvoaça com a velocidade; os olhos dele piscam a cada 2,5–5,5s; o
   Pirilampo tem 2 asinhas (30/s) e 2 olhos, olha para onde voa e respira.
