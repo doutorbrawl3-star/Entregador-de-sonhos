@@ -16,7 +16,8 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   orbes com identidade por tipo (ORBES + ondaOrbe), colisão suave (COLISAO),
   personagens com vida (PERSONAGENS: cachecol, piscar, vagalume, comedor),
   postes apagados (POSTES), chão e ruas com vida (RUAS: vaga-lumes do bairro),
-  IA menos previsível (IA_COMEDORES: farejo e pinça), histórias sem texto
+  IA menos previsível (IA_COMEDORES: farejo e pinça, sinal do farejo
+  com "?" âmbar, nariz para baixo e "snf" de perto), histórias sem texto
   nos jardins (HISTORIAS_JARDIM: um objeto por morador), títulos de
   entregador (TITULOS: 7 títulos por entregas totais), sons da noite
   (SONS_NOITE: grilos e pio da coruja), coruja do bairro (CORUJA:
@@ -25,7 +26,7 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   farejo de segredos do Pirilampo (VAGALUME.farejo: raio 30, halo e luz
   mais fortes perto do segredo, sino uma vez por segredo por noite,
   mensagem de texto uma só vez por sessão, após 5s de noite).
-- `js/jogo.js` (~7.031 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
+- `js/jogo.js` (~7.547 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
 - `js/loja.js` (~173 linhas): compras e equipamentos.
 - `js/save.js` (~130 linhas): save com migração de versões antigas.
 - `js/album.js` (~55 linhas): Álbum de Sonhos.
@@ -33,7 +34,7 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 - `js/oficina.js` (~115 linhas): Oficina de Sonhos (níveis e lapidação).
 - `js/titulos.js` (~73 linhas): Títulos de Entregador (garantir/indicePara/
   estado/verificar — sobe de título e paga o bônus uma só vez).
-- `teste-fumaca.js` (~4.852 linhas): 1448 verificações de lógica em Node.
+- `teste-fumaca.js` (~5.234 linhas): 1522 verificações de lógica em Node.
 
 ## Sistemas e mecânicas
 - Céu e luz: tone mapping ACES (exposição 1.15), céu em gradiente com domo
@@ -42,6 +43,13 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   luz (20 acesas, 6 mornas, 6 apagadas), poças de luz sob os postes,
   névoa na cor do horizonte, luz hemisfério base 0.65.
 - Campanha: 4 noites (3, 5, 6 e 8 entregas), timer por noite, estrelas por tempo.
+- Orçamento de meshes (2026-12-07): geometria estática fundida com
+  fundirGeometrias — árvores 52→2 malhas, postes 16→1 (lâmpadas e poças
+  separadas, com material próprio), faixas da rua 35→1, calçadas 6→1,
+  nuvens decorativas ~37→9; censo padronizado no teste de fumaça
+  (gancho estadoMeshes: total e visíveis no início das Noites 1–4 —
+  Noite 4: 781/734, tudo abaixo do teto de 900; na hospedada 850/768).
+  As casas (470 malhas) ficaram fora da fusão.
 - Noite Infinita: ondas de 8 entregas, 3 vidas, dificuldade crescente, recorde.
 - Sonhos: 7 tipos + Dourado (50%/noite, triplo) + Relâmpago (20s, +5 ⭐).
 - Marcadores: cada tipo de sonho tem um orbe com identidade própria —
@@ -103,8 +111,11 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   animados (pipa, cadeira, telescópio); só visual, sem coleta, sem
   colisor, congela na pausa/modo foto; 33 malhas no total.
 - Inimigos: Comedores de Pesadelo — patrulha com farejo (45% de chance de
-  parar 1,2–2,5s girando ao chegar ao ponto, sem ficar cego), perseguição
-  em pinça (com 2+ perseguindo, só o primeiro vai direto e os outros
+  parar 1,2–2,5s girando ao chegar ao ponto, sem ficar cego), e o farejo
+  se lê de longe: "?" âmbar acima da cabeça, nariz para baixo farejando
+  o chão e "snf" audível de perto (uma só vez por entrada nos 25u) — sem
+  regra nova, a pausa continua não cegando e a caçada apaga o sinal na
+  hora; perseguição em pinça (com 2+ perseguindo, só o primeiro vai direto e os outros
   interceptam o ponto previsto do jogador; sozinho, perseguição direta),
   roubo de sonho, escapáveis com empurrão; Pirilampo avisa quando um chega
   perto. Em perseguição os olhos inflam (1,35x, brilho 3,2), o corpo estica (X 1,15),
