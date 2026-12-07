@@ -9,7 +9,7 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   paleta em 36 tokens em :root, botões com hierarquia ouro/vidro,
   títulos com gradiente dourado, painéis unificados, chips do HUD em
   pílula, telas com fade de entrada; só CSS, sem regra nova.
-- `js/sonhos.js` (~1.222 linhas): dados — 7 tipos de sonho, noites, loja, asas,
+- `js/sonhos.js` (~1.334 linhas): dados — 7 tipos de sonho, noites, loja, asas,
   rastros, relâmpago, dourado, lua cheia, estrela cadente, fragmentos,
   correntes, anéis, nuvens, vagalume, minimapa, infinito, oficina, visual,
   segredos, eventos, casas com identidade (CASAS), vento e velocidade (VENTO),
@@ -29,8 +29,11 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   mensagem de texto uma só vez por sessão, após 5s de noite),
   janelas que escurecem com o perigo (JANELAS_PERIGO: raio 14, fator
   0,25, fade 3 — as janelas acesas/mornas de cada casa têm materiais
-  próprios e escurecem perto de um Comedor caçando).
-- `js/jogo.js` (~8.866 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
+  próprios e escurecem perto de um Comedor caçando), personalidades
+  dos Comedores (PERSONALIDADES: Caçador direto, Emboscador no ponto
+  previsto, Volúvel flanqueando a 20u, Tímido com medo a 10u/3s/
+  recarga 4s — olhos e chifres na cor da personalidade, Alfa Caçador).
+- `js/jogo.js` (~9.273 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
 - `js/loja.js` (~173 linhas): compras e equipamentos.
 - `js/save.js` (~130 linhas): save com migração de versões antigas.
 - `js/album.js` (~55 linhas): Álbum de Sonhos.
@@ -38,7 +41,7 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 - `js/oficina.js` (~115 linhas): Oficina de Sonhos (níveis e lapidação).
 - `js/titulos.js` (~73 linhas): Títulos de Entregador (garantir/indicePara/
   estado/verificar — sobe de título e paga o bônus uma só vez).
-- `teste-fumaca.js` (~6.394 linhas): 1783 verificações de lógica em Node.
+- `teste-fumaca.js` (~7.473 linhas): 2040 verificações de lógica em Node.
 
 ## Sistemas e mecânicas
 - Céu e luz: tone mapping ACES (exposição 1.15), céu em gradiente com domo
