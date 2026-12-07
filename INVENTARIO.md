@@ -269,6 +269,17 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   pausa/modo foto, cala no menu e no fim de noite, respeita "sons
   desligados". A contagem dos pios roda em JS puro (testável sem
   AudioContext); o som real nunca foi ouvido.
+- Trovão distante nas noites de chuva (2026-12-07): nas noites de chuva
+  (2, 3, 4 e Infinita), a cada 25–60s um relâmpago distante ilumina o
+  horizonte (dois pulsos lentos em 0,9s, mais no horizonte ×0,45 que no
+  meio ×0,25 e no topo ×0,12, luz ambiente +0,18, névoa clareando junto)
+  e 1–3s depois um trovão grave rola (ruído branco com passa-baixa em
+  120 Hz, cauda de 2,5s, volume 0,22); primeiro em 12–30s. Sem ⭐, sem
+  HUD, sem texto, sem regra nova; 0 meshes e 0 luzes novas. Congela na
+  pausa/modo foto, zera no menu e no fim de noite, respeita "sons
+  desligados" (o clarão continua visual, o estrondo nem é contado). O
+  clarão é suave de propósito (fotossensibilidade: nunca tela branca,
+  nunca estrobo). O som real nunca foi ouvido, nem o clarão visto rodando.
 
 ## O que NÃO existe ainda (verificado)
 - Medição real de FPS no aparelho do Isaac.
