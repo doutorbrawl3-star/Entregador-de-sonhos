@@ -22,18 +22,24 @@ jogador novo precisa conseguir voar bem de primeira. O que foi feito:
   quando ele testar e conseguir pilotar bem de primeira — pedir o veredito
   dele no próximo contato (ainda não houve teste real no celular dele).
 
-Próximos na fila (ordem do backlog): G — 🎵 Música reativa à perseguição
-(ideia nova da análise de game design). O 🌠 Eventos Noturnos
-Imprevisíveis (ideia 3) foi concluído em 2026-12-06 (Chuva de Estrelas,
-Comedor Alfa e Nevoeiro Espesso — GitHub main e16d7c1); o 🪟 Morador na
-janela foi concluído em 2026-12-06 (o morador aparece na janela de cima
-e acena ao entregar — GitHub main 3624217); o 🔍 Segredos do Bairro
-(ideia 2) foi concluído em 2026-12-06 (3 estrelas escondidas por noite,
-+5 ⭐, sem renascer, brilho de perto — GitHub main 3992316); o passe
-visual de luz e céu (P2) foi concluído em 2026-12-06 (ACES, céu em
-gradiente, lua com crateras e halo, estrelas que cintilam, janelas com
-variação, poças de luz — GitHub main ec1609a); falta só o veredito do
-Isaac jogando no celular dele.
+Próximos na fila (ordem do backlog): ✨ Orbes de sonho com identidade
+por tipo (ideia nova da análise de game design) — o brilho do orbe
+deveria contar a diferença entre os 7 tipos de sonho. O ciclo de arte
+seguinte (🏠 Casas com identidade, topo da DIRECAO-ARTISTICA.md) já
+está na fila como execução separada. A 🎵 Música reativa à perseguição
+foi concluída em 2026-12-06 (3 níveis de tensão — calmo/alerta/
+perseguição — pulso grave Lá+Mi, congela na pausa, respeita música
+desligada — GitHub main a93f91f); o 🌠 Eventos Noturnos Imprevisíveis
+(ideia 3) foi concluído em 2026-12-06 (Chuva de Estrelas, Comedor Alfa
+e Nevoeiro Espesso — GitHub main e16d7c1); o 🪟 Morador na janela foi
+concluído em 2026-12-06 (o morador aparece na janela de cima e acena
+ao entregar — GitHub main 3624217); o 🔍 Segredos do Bairro (ideia 2)
+foi concluído em 2026-12-06 (3 estrelas escondidas por noite, +5 ⭐,
+sem renascer, brilho de perto — GitHub main 3992316); o passe visual
+de luz e céu (P2) foi concluído em 2026-12-06 (ACES, céu em gradiente,
+lua com crateras e halo, estrelas que cintilam, janelas com variação,
+poças de luz — GitHub main ec1609a); falta só o veredito do Isaac
+jogando no celular dele.
 
 ## Inventário do que já existe (verificado no código)
 
@@ -141,6 +147,13 @@ Isaac jogando no celular dele.
 ### P6 — Áudio
 - Tudo sintetizado em WebAudio (bom e leve), mas a música é um loop de acordes
   simples; poucos sons ambientes variados.
+- ✅ RESOLVIDO em 2026-12-06 (Música reativa à perseguição): o loop de
+  acordes ganhou uma camada de tensão com 3 níveis (calmo/alerta/
+  perseguição) — pulso grave Lá+Mi, mesma tonalidade e andamento, a
+  densidade muda e a melodia não; o ouvido avisa o perigo antes do olho,
+  inclusive atrás da câmera. 1013 verificações no teste de fumaça,
+  GitHub main a93f91f. Falta o veredito do Isaac ouvindo no celular
+  dele (o teste é de código).
 
 ### Desempenho (Android)
 - Sem medição real de FPS no aparelho do Isaac (Redmi Note 8 Pro).
@@ -149,17 +162,22 @@ Isaac jogando no celular dele.
 
 ## Top 3 para os próximos ciclos (ordem de prioridade)
 
-1. **G/P6 — Áudio/imersão:** 🎵 Música reativa à perseguição (ideia
-   nova da análise) — o loop de acordes ganha uma camada de tensão
-   enquanto um Comedor persegue. As três ideias da análise de game
-   design (Pedidos Especiais, Segredos do Bairro, Eventos Noturnos)
-   já foram implementadas em 2026-12-06.
+1. **A/P2 — Visual/legibilidade:** ✨ Orbes de sonho com identidade por
+   tipo (ideia nova da análise) — o brilho do orbe conta a diferença
+   entre os 7 tipos de sonho, para reconhecer o tipo de longe sem ler a
+   placa. O ciclo de arte 🏠 Casas com identidade (topo da
+   DIRECAO-ARTISTICA.md) já está na fila como execução separada.
 2. **P1 — Robustez:** unificar o id do tipo Jovem nas duas versões
    ('juventude' na hospedada × 'jovem' nos arquivos — o nome visível já
    está unificado; trocar o id órfão o Álbum salvo, por isso ficou para
    quando as versões forem unificadas). Flake raro a observar: 1 vez em
    ~30 rodadas a corrente da Noite Infinita não somou +2 nos pontos —
    reapareceu no ciclo da Oficina (2026-12-06) sem relação com a mudança.
+   ✅ RESOLVIDO em 2026-12-06 (ciclo da música): o teste do Desafio
+   Diário dependia do fuso da máquina — depois das 21h em São Paulo já
+   é o dia seguinte em UTC e o "amanhã" fixo do teste (2026-12-07)
+   colidia com o "hoje" real — agora a seção fixa "hoje" em 2026-12-06
+   com simularData e restaura a data real no fim.
 3. **P2 — Visual (continua):** o passe de luz e céu foi feito em
    2026-12-06, mas o veredito do Isaac jogando no celular ainda está
    pendente; o próximo passo visual depende do que ele achar — modelos
