@@ -4714,5 +4714,139 @@ if (teste) {
   ok(meshesCoruja < 900, `meshes na cena com a coruja: ${meshesCoruja} (< 900)`);
 }
 
+// ---------- 🔦 Luz do sonho: o sonho na mochila brilha e fica mais forte perto da casa certa ----------
+// (game feel/design, ideia Alta do MUSE 2.0: a carga ganha corpo — um
+// halo na cor do sonho ao redor do jogador e uma poça de luz no chão
+// abaixo dele — e a proximidade vira feedback: longe o brilho é um
+// sussurro, colado na casa ele acende. Não é uma terceira seta: é
+// presença + "quente/frio" sem texto, como a luz que guia na pesquisa
+// — GameDev Academy, "use lighting to guide the player" — John Romero)
+{
+  ok(!!LUZ_SONHO && LUZ_SONHO.distMax === 60 && LUZ_SONHO.opMin === 0.10 && LUZ_SONHO.opMax === 0.55,
+    `LUZ_SONHO: distMax=${LUZ_SONHO && LUZ_SONHO.distMax}u, halo op ${LUZ_SONHO && LUZ_SONHO.opMin}–${LUZ_SONHO && LUZ_SONHO.opMax}`);
+  ok(!!LUZ_SONHO && LUZ_SONHO.raioMin === 2.2 && LUZ_SONHO.raioMax === 4.5
+    && LUZ_SONHO.pocaRaioMin === 2.0 && LUZ_SONHO.pocaRaioMax === 4.0
+    && LUZ_SONHO.pocaOpMin === 0.05 && LUZ_SONHO.pocaOpMax === 0.22 && LUZ_SONHO.respiracao === 0.06,
+    `LUZ_SONHO: halo ${LUZ_SONHO && LUZ_SONHO.raioMin}–${LUZ_SONHO && LUZ_SONHO.raioMax}u, poça ${LUZ_SONHO && LUZ_SONHO.pocaRaioMin}–${LUZ_SONHO && LUZ_SONHO.pocaRaioMax}u op ${LUZ_SONHO && LUZ_SONHO.pocaOpMin}–${LUZ_SONHO && LUZ_SONHO.pocaOpMax}, respiração ${LUZ_SONHO && LUZ_SONHO.respiracao}`);
+  // a noite começa com a mochila carregada e a luz acesa na cor do sonho
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const l0 = teste.estadoLuzSonho();
+  ok(!!l0, 'gancho estadoLuzSonho exposto');
+  const coresConhecidas = SONHOS.map(s => s.cor).concat([DOURADO.cor, RELAMPAGO.cor, ESPECIAIS.cor]);
+  ok(!!l0 && l0.visivel && l0.mochila > 0 && l0.alvoCasa >= 0 && l0.alvoCasa < 8
+    && coresConhecidas.includes(l0.cor),
+    `com a mochila carregada a luz acende (visivel=${l0 && l0.visivel}, mochila=${l0 && l0.mochila}, alvoCasa=${l0 && l0.alvoCasa}, cor=${l0 && l0.cor})`);
+  // a proximidade é a fórmula 1 - dist/60, sem respirar junto: o valor
+  // do estado bate com a distância medida, e o halo e a poça ficam
+  // dentro das faixas da tabela (a opacidade respira ±6%, por isso a
+  // faixa dela é mais larga)
+  ok(!!l0 && Math.abs(l0.proximidade - (1 - Math.min(1, l0.distAlvo / LUZ_SONHO.distMax))) < 0.001,
+    `proximidade é 1 - dist/60 (prox=${l0 && l0.proximidade.toFixed(3)}, dist=${l0 && l0.distAlvo.toFixed(1)}u)`);
+  ok(!!l0 && l0.escala >= LUZ_SONHO.raioMin && l0.escala <= LUZ_SONHO.raioMax
+    && l0.pocaRaio >= LUZ_SONHO.pocaRaioMin && l0.pocaRaio <= LUZ_SONHO.pocaRaioMax
+    && l0.opacidade >= LUZ_SONHO.opMin * 0.94 && l0.opacidade <= LUZ_SONHO.opMax * 1.06
+    && l0.pocaOpacidade >= LUZ_SONHO.pocaOpMin * 0.94 && l0.pocaOpacidade <= LUZ_SONHO.pocaOpMax * 1.06,
+    `halo e poça dentro das faixas (escala=${l0 && l0.escala.toFixed(2)}, pocaRaio=${l0 && l0.pocaRaio.toFixed(2)}, op=${l0 && l0.opacidade.toFixed(2)}, pocaOp=${l0 && l0.pocaOpacidade.toFixed(2)})`);
+  // longe da casa o brilho é um sussurro; colado nela ele acende —
+  // o canto do bairro (68, 46) fica longe de toda casa, e o telhado
+  // da casa-alvo fica colado na janela dela
+  const casasLuz = teste.estadoColisao().casas;
+  ok(!!casasLuz && casasLuz.length === 8, 'casas disponíveis para medir a proximidade');
+  teste.moverJogador(68, 10, 46);
+  rodarFrames(3);
+  const lLonge = teste.estadoLuzSonho();
+  const casaAlvoLonge = lLonge.alvoCasa;
+  teste.moverJogador(casasLuz[casaAlvoLonge].x, 10, casasLuz[casaAlvoLonge].z);
+  rodarFrames(3);
+  const lPerto = teste.estadoLuzSonho();
+  ok(!!lLonge && !!lPerto && lPerto.proximidade > lLonge.proximidade
+    && lPerto.escala > lLonge.escala && lPerto.pocaRaio > lLonge.pocaRaio,
+    `perto da casa a luz fica mais forte (prox ${lLonge && lLonge.proximidade.toFixed(2)} -> ${lPerto && lPerto.proximidade.toFixed(2)}, escala ${lLonge && lLonge.escala.toFixed(2)} -> ${lPerto && lPerto.escala.toFixed(2)}, poca ${lLonge && lLonge.pocaRaio.toFixed(2)} -> ${lPerto && lPerto.pocaRaio.toFixed(2)})`);
+  // a cor é a do marcador da casa-alvo: um tipo normal usa a cor do
+  // tipo; o dourado, o relâmpago e o especial usam a cor do estado.
+  // (limpa os estados sorteados da noite antes, para o tipo normal ser
+  // determinístico)
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  const casaFesta = teste.forcarPedido('festa');
+  ok(!!casaFesta, 'forcarPedido(festa) marca uma casa com o sonho Festa');
+  teste.moverJogador(casaFesta.x, 10, casaFesta.z);
+  rodarFrames(3);
+  const lFesta = teste.estadoLuzSonho();
+  ok(!!lFesta && lFesta.cor === '#ff6bd5',
+    `com o sonho Festa a luz é rosa (cor=${lFesta && lFesta.cor}, esperado #ff6bd5)`);
+  const casaDourada = teste.forcarDourado();
+  ok(!!casaDourada, 'forcarDourado marca uma casa dourada');
+  teste.recarregar();
+  teste.moverJogador(casaDourada.x, 10, casaDourada.z);
+  rodarFrames(3);
+  const lDourado = teste.estadoLuzSonho();
+  ok(!!lDourado && lDourado.cor === DOURADO.cor,
+    `com o sonho dourado a luz é ouro (cor=${lDourado && lDourado.cor}, esperado ${DOURADO.cor})`);
+  const casaRelampago = teste.forcarRelampago();
+  ok(!!casaRelampago, 'forcarRelampago marca uma casa relâmpago');
+  teste.recarregar();
+  teste.moverJogador(casaRelampago.x, 10, casaRelampago.z);
+  rodarFrames(3);
+  const lRelampago = teste.estadoLuzSonho();
+  ok(!!lRelampago && lRelampago.cor === RELAMPAGO.cor,
+    `com o sonho relâmpago a luz é laranja (cor=${lRelampago && lRelampago.cor}, esperado ${RELAMPAGO.cor})`);
+  const casaEspecial = teste.forcarEspecial();
+  ok(!!casaEspecial, 'forcarEspecial marca uma casa especial');
+  teste.recarregar();
+  teste.moverJogador(casaEspecial.x, 10, casaEspecial.z);
+  rodarFrames(3);
+  const lEspecial = teste.estadoLuzSonho();
+  ok(!!lEspecial && lEspecial.cor === ESPECIAIS.cor,
+    `com o pedido especial a luz é rosa (cor=${lEspecial && lEspecial.cor}, esperado ${ESPECIAIS.cor})`);
+  // sem sonho na mochila não há luz — e recarregar acende de novo
+  ok(teste.esvaziarMochila() === true, 'esvaziarMochila esvazia a mochila');
+  rodarFrames(3);
+  const lVazia = teste.estadoLuzSonho();
+  ok(!!lVazia && !lVazia.visivel && lVazia.mochila === 0 && lVazia.proximidade === null,
+    `com a mochila vazia a luz apaga (visivel=${lVazia && lVazia.visivel}, mochila=${lVazia && lVazia.mochila})`);
+  teste.recarregar();
+  rodarFrames(3);
+  const lDeVolta = teste.estadoLuzSonho();
+  ok(!!lDeVolta && lDeVolta.visivel && lDeVolta.mochila > 0,
+    `recarregando, a luz volta (visivel=${lDeVolta && lDeVolta.visivel}, mochila=${lDeVolta && lDeVolta.mochila})`);
+  // sem PointLight nova: o halo é um sprite e a poça é um mesh — a
+  // contagem de luzes da cena não muda quando a luz acende ou apaga
+  const contarLuzes = () => { let n = 0; ultimaCena.traverse(o => { if (o.isLight) n++; }); return n; };
+  const luzesCom = contarLuzes();
+  teste.esvaziarMochila();
+  rodarFrames(3);
+  const luzesSem = contarLuzes();
+  ok(luzesCom === luzesSem, `a luz do sonho não cria luz nova (luzes ${luzesCom} com a mochila cheia, ${luzesSem} com ela vazia)`);
+  teste.recarregar();
+  rodarFrames(3);
+  // a pausa congela a luz: opacidade e escala paradas
+  const lAntesPausa = teste.estadoLuzSonho();
+  elementos['btn-pausa'].onclick();
+  rodarFrames(30);
+  const lPausa = teste.estadoLuzSonho();
+  ok(!!lPausa && lPausa.opacidade === lAntesPausa.opacidade && lPausa.escala === lAntesPausa.escala,
+    `na pausa a luz congela (op ${lAntesPausa && lAntesPausa.opacidade} -> ${lPausa && lPausa.opacidade}, escala ${lAntesPausa && lAntesPausa.escala} -> ${lPausa && lPausa.escala})`);
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(3);
+  // voltar ao menu apaga a luz; a noite nova acende de novo
+  elementos['btn-pausa'].onclick();
+  elementos['btn-pausa-menu'].onclick();
+  const lMenu = teste.estadoLuzSonho();
+  ok(!!lMenu && !lMenu.visivel, `no menu a luz some (visivel=${lMenu && lMenu.visivel})`);
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const lNova = teste.estadoLuzSonho();
+  ok(!!lNova && lNova.visivel, `na noite nova a luz volta (visivel=${lNova && lNova.visivel})`);
+  // a ajuda do menu ensina que o sonho na mochila brilha
+  ok(String(fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8')).includes('O sonho na mochila brilha'),
+    'a ajuda do menu explica a luz do sonho');
+  // regressão: a luz do sonho cria só 1 mesh (a poça — o halo é um
+  // sprite) e a cena continua abaixo do teto
+  let meshesLuz = 0;
+  ultimaCena.traverse(o => { if (o.isMesh) meshesLuz++; });
+  ok(meshesLuz < 900, `meshes na cena com a luz do sonho: ${meshesLuz} (< 900)`);
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
