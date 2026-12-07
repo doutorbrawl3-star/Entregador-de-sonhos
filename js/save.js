@@ -27,8 +27,8 @@ const Save = (() => {
     oficina: { niveis: { voar: 1, mar: 1, praia: 1, festa: 1, tesouro: 1, jovem: 1, aventura: 1 }, ultimaNoite: {}, lapidado: null },
     config: { musica: true, sons: true, sombras: true, minimapa: true, vagalume: true },
     // Introdução e tutorial guiado: o que já foi explicado ao jogador
-    // (intro = abertura vista; turbo/comedor = dicas de primeira vez)
-    guias: { intro: false, turbo: false, comedor: false },
+    // (intro = abertura vista; turbo/comedor/mergulho = dicas de 1ª vez)
+    guias: { intro: false, turbo: false, comedor: false, mergulho: false },
   });
 
   function mesclar(base, salvo) {
@@ -84,11 +84,12 @@ const Save = (() => {
     if (typeof out.config.vagalume !== 'boolean') out.config.vagalume = true;
     // saves antigos não têm as guias do tutorial: nada foi explicado ainda
     if (!out.guias || typeof out.guias !== 'object') {
-      out.guias = { intro: false, turbo: false, comedor: false };
+      out.guias = { intro: false, turbo: false, comedor: false, mergulho: false };
     } else {
       if (typeof out.guias.intro !== 'boolean') out.guias.intro = false;
       if (typeof out.guias.turbo !== 'boolean') out.guias.turbo = false;
       if (typeof out.guias.comedor !== 'boolean') out.guias.comedor = false;
+      if (typeof out.guias.mergulho !== 'boolean') out.guias.mergulho = false;
     }
     return out;
   }
