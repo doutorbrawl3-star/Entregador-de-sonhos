@@ -69,6 +69,7 @@ igualmente importante.
 - 🌬️ Correntes à deriva (cada corrente vaga devagar ao redor da âncora — órbita de até 4u, volta em ~50s, ~0,5 u/s — com a melhor âncora escolhida entre 40 sorteios e a órbita validada de forma exata; tubo, partículas, empurrão, recompensa e minimapa seguem a coluna viva; censo de meshes intacto) — C/B
 - 🎉 Gesto de alegria na entrega (a cada entrega o Jovem comemora — braços para cima em "V", pulinho e esticada, faíscas douradas; 0,9s normal, 1,3s nas especiais, com os braços subindo mais no grande; congela na pausa, zera na noite nova; 0 meshes novas) — A
 - ⚡ Trovão distante nas noites de chuva (relâmpago suave no horizonte + estrondo grave 1–3s depois, a cada 25–60s, só com chuva; congela na pausa, zera no menu; 0 meshes novas) — G/A
+- 😖 Reação do entregador ao roubo (o Jovem sente quando perde o sonho: braços caem, corpo afunda e achata com tremor curto, sopro lilás e "tum" grave sob o som descendente; espelho do gesto de alegria; flinch sem tirar o controle; Bolha bloqueia tudo junto) — B/G
 
 ## Observação do diretor
 - Muitos ciclos seguidos em F (progressão/colecionáveis) e C (conteúdo).
@@ -883,3 +884,42 @@ igualmente importante.
   as casas por material (I — maior economia restante, ciclo dedicado,
   risco alto). O veredito do Isaac jogando no celular dele continua
   pendente para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 10:00 (😖 Reação do entregador ao roubo, B/G)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (game feel — PlayKovo, spielerando.com, kybernetik.com.au, skills.lc,
+  playadsmaker.com: todo input merece resposta; o golpe pequeno aparece
+  no corpo sem parar a ação; o juice no fracasso importa mais que no
+  sucesso) e escolheu o fio que o ciclo do Trovão tinha deixado aberto
+  na própria autocrítica ("o próximo momento que pede dois canais é o
+  roubo"): o pior momento do jogo não tinha juice nenhum — o roubo só
+  tirava o sonho, zerava o combo e mostrava uma mensagem, enquanto a
+  entrega (o melhor momento) tem gesto, faíscas, som ascendente e
+  popup. Agora o susto é o espelho da festa: braços caem (−0,9 rad),
+  corpo afunda (−0,14u) e achata (0,90, alarga 1,05) com um tremor
+  curto (0,05u a 34 Hz), um sopro lilás escapa ao redor do jogador e
+  um "tum" grave soa sob as notas descendentes. Só visual e sonoro,
+  1,0s, sem tirar o controle (flinch, não stagger). A Bolha bloqueia
+  roubo, reação e som juntos; gesto e reação se cancelam (o último
+  evento vence). 1851 verificações no teste de fumaça, 6/6 rodadas OK,
+  39 novas da reação; GitHub main 1bd3084; hospedada com harness novo
+  45/45 em 3/3 execuções e regressões OK.
+- De quebra, o ciclo corrigiu um defeito real do jogo: roubar de
+  mochila vazia era silencioso — o som de roubo só tocava quando havia
+  sonho para roubar. Agora o som (e a reação) disparam nos dois casos.
+  E o padrão "dois canais, um momento" se confirmou de novo: trovão
+  (luz + som), gesto (corpo + som), reação (corpo + som).
+- Lição do ciclo: atualizarReacaoRoubo NÃO pode zerar a pose quando
+  está inativa — ela roda depois do gesto no loop, e um restore
+  incondicional apagaria a festa a cada frame. A função só escreve
+  enquanto o relógio anda e só restaura na transição para zero. É o
+  mesmo cuidado do gesto, que escreve sempre porque é o escritor
+  "base": quando dois sistemas escrevem nos mesmos canais, um deles
+  tem que ser o dono do repouso e o outro só escreve ativo.
+- Candidatos para os próximos ciclos: 🌙 Modo Noturno Silencioso (G —
+  toggle de nicho, quase redundante com "música desligada"), 🏠 fundir
+  as casas por material (I — maior economia restante, ciclo dedicado,
+  risco alto), 🧚 Pirilampo comemora junto (A/D — o companheiro daria
+  uma volta rápida a cada entrega; soma pouco por cima do gesto e
+  compete com o alerta de perigo dele). O veredito do Isaac jogando no
+  celular dele continua pendente para tudo.
