@@ -10,6 +10,65 @@ const SONHOS = [
   { id: 'aventura', nome: 'Aventura', cor: '#ff6a1a' },
 ];
 
+// ORBES — identidade visual de cada tipo de sonho no marcador: cada
+// sonho brilha do seu jeito, para o jogador reconhecer o tipo de longe
+// sem ler a placa. A cor sozinha não basta à noite, na névoa e de
+// longe: Praia #ffd34a e Tesouro #ffb02e, Voar #4fd1ff e Mar #2e9bff
+// ficam parecidos quando o brilho some na distância. freq = pulsações
+// por segundo · amp = força do pulso (fração da escala) · forma =
+// desenho da onda do pulso · anel = velocidade do anel ao redor do
+// orbe (rad/s) · balanco = amplitude do balanço vertical (u) · tamanho
+// = raio base do orbe (fração do raio padrão 0.62) · inclinacao =
+// inclinação do anel (rad). Só vale para o marcador normal: o dourado,
+// o relâmpago e o especial mantêm o pulso próprio deles, que grita o
+// estado (o especial continua rosa, mas o ritmo conta QUAL sonho o
+// morador quer). Sem luz nova, sem mesh nova, sem textura nova — só
+// movimento e proporção do que já existe.
+const ORBES = {
+  voar:     { freq: 1.6, amp: 0.10, forma: 'seno',     anel: 1.4, balanco: 0.55, tamanho: 1.00, inclinacao: Math.PI / 2.4 },
+  mar:      { freq: 1.8, amp: 0.13, forma: 'duplo',    anel: 1.0, balanco: 0.45, tamanho: 1.00, inclinacao: Math.PI / 2.05 },
+  praia:    { freq: 3.4, amp: 0.07, forma: 'cintilar', anel: 2.0, balanco: 0.35, tamanho: 0.95, inclinacao: Math.PI / 2.4 },
+  festa:    { freq: 4.6, amp: 0.15, forma: 'piscar',   anel: 2.6, balanco: 0.60, tamanho: 1.05, inclinacao: Math.PI / 3.0 },
+  tesouro:  { freq: 1.1, amp: 0.18, forma: 'batida',   anel: 0.7, balanco: 0.25, tamanho: 1.15, inclinacao: Math.PI / 2.4 },
+  jovem:    { freq: 3.8, amp: 0.12, forma: 'saltitar', anel: 2.2, balanco: 0.70, tamanho: 0.90, inclinacao: Math.PI / 2.8 },
+  aventura: { freq: 2.6, amp: 0.14, forma: 'crescer',  anel: 1.8, balanco: 0.50, tamanho: 1.08, inclinacao: Math.PI / 2.2 },
+};
+
+// Onda do pulso de um orbe: recebe a forma do tipo e a fase (rad) e
+// devolve um valor em [0, 1] — 0 é o orbe no menor, 1 no maior. Função
+// pura e determinística, para o teste comparar os 7 tipos sem rodar a
+// cena. Cada forma tem um desenho que se reconhece em 1–2 segundos:
+// seno respira, duplo bate duas vezes (ondas do mar), cintilar
+// tremeluz rápido (sol na areia), piscar liga e desliga (festa),
+// batida é um coração pesado (tesouro), saltitar dá dois pulinhos
+// (jovem) e crescer incha devagar e solta de uma vez (aventura).
+function ondaOrbe(forma, fase) {
+  const s = Math.sin(fase);
+  switch (forma) {
+    case 'duplo': { // duas batidas por ciclo: a principal e a segunda, menor
+      const b1 = Math.pow(Math.max(0, s), 2);
+      const b2 = 0.75 * Math.pow(Math.max(0, Math.sin(fase + 1.15)), 2);
+      return Math.min(1, Math.max(b1, b2));
+    }
+    case 'cintilar': // brilho miúdo e rápido por cima da respiração
+      return Math.min(1, Math.max(0, 0.5 + 0.5 * s + 0.18 * Math.sin(3 * fase + 1.3)));
+    case 'piscar': // liga/desliga rápido, como luz de festa
+      return 0.5 + 0.5 * Math.tanh(2.4 * s);
+    case 'batida': { // coração pesado: pico agudo, vale longo
+      const v = 0.5 + 0.5 * s;
+      return v * v * v;
+    }
+    case 'saltitar': // dois pulinhos por ciclo, sem vale negativo
+      return Math.abs(s);
+    case 'crescer': { // incha devagar (70% do ciclo) e solta de uma vez
+      const q = (((fase / (Math.PI * 2)) % 1) + 1) % 1;
+      return q < 0.7 ? q / 0.7 : 1 - (q - 0.7) / 0.3;
+    }
+    default: // 'seno': respiração suave
+      return 0.5 + 0.5 * s;
+  }
+}
+
 const NOITES = [
   { entregas: 3, tempo: 120, comedores: 0, velComedor: 0, chuva: 0 },
   { entregas: 5, tempo: 110, comedores: 1, velComedor: 55, chuva: 0.6 },
