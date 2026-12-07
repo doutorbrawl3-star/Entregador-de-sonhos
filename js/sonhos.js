@@ -756,6 +756,36 @@ const SONS_NOITE = {
   corujaChuva: 1.5,
 };
 
+// ⚡ Trovão distante nas noites de chuva (2026-12-07): a tempestade
+// ganha voz e luz — de tempos em tempos um relâmpago distante ilumina
+// o horizonte e, 1–3s depois (a luz viaja mais rápido que o som), um
+// trovão grave rola por baixo da chuva. Pesquisa: bgm.cotorano.com
+// "Weather Ambience in Games" (trovão distante = one-shots a cada
+// 15–60s, com cauda grave longa; o clarão vem antes do som, com atraso
+// de ~1s para perto e mais para longe; nunca o mesmo som duas vezes
+// seguidas) e o mod Night City Thunderstorms (a tempestade é 30% das
+// chuvas; intervalos irregulares, nunca metrônomo). Fotossensibilidade:
+// o clarão é um levantamento SUAVE do céu (nunca tela branca, nunca
+// estrobo — um evento a cada 25–60s, dois pulsos lentos, pico modesto,
+// mais forte no horizonte, onde o relâmpago cai longe). Só existe com
+// chuva (Noites 2–4 e Infinita); a Noite 1 é seca e silenciosa.
+// intervaloMin/Max = segundos entre um trovão e o próximo (sorteado a
+// cada vez) · primeiroMin/Max = quando cai o primeiro da noite ·
+// atrasoSomMin/Max = segundos entre o clarão e o estrondo · duracaoSom
+// = segundos do estrondo · volume = ganho do ruído grave · corClarao =
+// para onde o céu clareia no pico · horizonte/meio/topo = quanto cada
+// parada do gradiente levanta no pico · luzExtra = quanto a luz
+// ambiente sobe no pico · flashDuracao = segundos do clarão.
+const TROVAO = {
+  intervaloMin: 25, intervaloMax: 60,
+  primeiroMin: 12, primeiroMax: 30,
+  atrasoSomMin: 1, atrasoSomMax: 3,
+  duracaoSom: 2.5, volume: 0.22,
+  corClarao: 0xb9ccff,
+  horizonte: 0.45, meio: 0.25, topo: 0.12,
+  luzExtra: 0.18, flashDuracao: 0.9,
+};
+
 // 🦉 Coruja do bairro: uma coruja de verdade pousa nos telhados — ela
 // é o corpo do pio dos Sons da noite: quando a coruja pia, é ELA que
 // você ouve (a cabeça inclina para cima e o bico abre no mesmo
