@@ -1303,12 +1303,12 @@ if (teste) {
   // qualquer fuso; no fim da seção a data real volta (simularData(null)).
   teste.simularData(new Date(2026, 11, 6));
   // sorteio determinístico: a mesma data sempre dá o mesmo desafio
-  const s1 = Desafio.escolher('2026-12-06', false);
-  const s2 = Desafio.escolher('2026-12-06', false);
+  const s1 = Desafio.escolher('2026-12-06', 'normal', false, false);
+  const s2 = Desafio.escolher('2026-12-06', 'normal', false, false);
   ok(s1.id === s2.id, `mesma data sorteia o mesmo desafio (${s1.id})`);
   ok(s1.id !== 'onda-1', `sem Infinita, o desafio de onda não aparece (sorteado=${s1.id})`);
   // dias diferentes sorteiam desafios diferentes (o desafio muda todo dia)
-  const outros = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'].map(d => Desafio.escolher(d, false).id);
+  const outros = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'].map(d => Desafio.escolher(d, 'normal', false, false).id);
   ok(new Set(outros).size >= 2, `dias diferentes variam o desafio (${outros.join(', ')})`);
   // cartão no menu: mostra o desafio de hoje com o progresso 0/5
   teste.forcarDesafio('entregas-5');
@@ -1408,6 +1408,132 @@ if (teste) {
   teste.mostrarDesafioMenu();
   ok(String(elementos['desafio-dia'].innerHTML).includes('concluído'),
     `cartão mostra o desafio concluído (innerHTML=${elementos['desafio-dia'].innerHTML})`);
+  // 🎯 Dificuldade do Desafio Diário: 3 níveis com recompensas 15/25/40,
+  // pools próprios sorteados por data + nível, filtro de Pó e trava.
+  // (a data simulada volta para 2026-12-06: a seção anterior terminou em
+  // 2026-12-09 e a checagem de migração usa o desafio de 2026-12-06)
+  teste.simularData(new Date(2026, 11, 6));
+  ok(!!Desafio.NIVEIS && Desafio.NIVEIS.facil.recompensa === 15 && Desafio.NIVEIS.normal.recompensa === 25 && Desafio.NIVEIS.dificil.recompensa === 40,
+    `níveis: Fácil ${Desafio.NIVEIS.facil.recompensa} / Normal ${Desafio.NIVEIS.normal.recompensa} / Difícil ${Desafio.NIVEIS.dificil.recompensa} ⭐ (esperado 15/25/40)`);
+  ok(!!Desafio.POOLS && Desafio.POOLS.facil.length === 4 && Desafio.POOLS.normal.length === 8 && Desafio.POOLS.dificil.length === 7,
+    `pools: Fácil ${Desafio.POOLS.facil.length} / Normal ${Desafio.POOLS.normal.length} / Difícil ${Desafio.POOLS.dificil.length} (esperado 4/8/7)`);
+  ok(new Set(Desafio.todos.map(d => d.id)).size === 19, `ids únicos nos 3 pools: ${new Set(Desafio.todos.map(d => d.id)).size} (esperado 19)`);
+  ok(Desafio.todos.every(d => d.meta > 0 && d.texto), 'todos os desafios dos 3 pools têm meta e texto');
+  // sorteio determinístico por nível: a mesma data + nível dá o mesmo desafio
+  const sf1 = Desafio.escolher('2026-12-06', 'facil', false, false);
+  const sf2 = Desafio.escolher('2026-12-06', 'facil', false, false);
+  ok(sf1.id === sf2.id, `mesma data + nível sorteia o mesmo desafio Fácil (${sf1.id})`);
+  const sd1 = Desafio.escolher('2026-12-06', 'dificil', false, false);
+  const sd2 = Desafio.escolher('2026-12-06', 'dificil', false, false);
+  ok(sd1.id === sd2.id, `mesma data + nível sorteia o mesmo desafio Difícil (${sd1.id})`);
+  // filtro de Pó: sem usos, nenhum desafio de Pó entra no sorteio (o
+  // 'po-2' era impossível para quem tinha Pó Nv.1, com 0 usos); com usos,
+  // ele pode cair — e em 30 dias sorteados sem Pó, nenhum aparece
+  ok(Desafio.disponiveis('normal', false, false).every(d => d.tipo !== 'po'),
+    `sem Pó, o pool Normal não tem desafio de Pó (${Desafio.disponiveis('normal', false, false).map(d => d.id).join(', ')})`);
+  ok(Desafio.disponiveis('normal', false, true).some(d => d.tipo === 'po'),
+    'com Pó, o pool Normal tem o desafio de Pó');
+  ok(Desafio.disponiveis('facil', false, false).every(d => d.tipo !== 'po') && Desafio.disponiveis('dificil', false, false).every(d => d.tipo !== 'po'),
+    'sem Pó, os pools Fácil e Difícil também não têm desafio de Pó');
+  let poSorteado = false;
+  for (let dia = 1; dia <= 30; dia++) {
+    const dataPo = `2026-12-${String(dia).padStart(2, '0')}`;
+    for (const nivel of ['facil', 'normal', 'dificil']) {
+      if (Desafio.escolher(dataPo, nivel, false, false).tipo === 'po') poSorteado = true;
+    }
+  }
+  ok(!poSorteado, '30 dias sorteados sem Pó: nenhum desafio de Pó em nenhum nível');
+  // cartão no menu: mostra as 3 opções com as recompensas antes da escolha
+  teste.forcarDesafio('entregas-5');
+  teste.mostrarDesafioMenu();
+  const cardNiveis = String(elementos['desafio-dia'].innerHTML);
+  ok(cardNiveis.includes('Fácil') && cardNiveis.includes('15 ⭐'), 'cartão mostra a opção Fácil com 15 ⭐');
+  ok(cardNiveis.includes('Normal') && cardNiveis.includes('25 ⭐'), 'cartão mostra a opção Normal com 25 ⭐');
+  ok(cardNiveis.includes('Difícil') && cardNiveis.includes('40 ⭐'), 'cartão mostra a opção Difícil com 40 ⭐');
+  ok(cardNiveis.includes('ESCOLHA O NÍVEL'), `cartão convida a escolher o nível (innerHTML=${cardNiveis})`);
+  // escolher o nível: o Difícil troca o desafio do dia e a recompensa;
+  // o sorteio do nível é estável (voltar ao Difícil dá o mesmo desafio)
+  const trocou = teste.escolherDificuldadeDesafio('dificil');
+  ok(!!trocou && trocou.dificuldade === 'dificil' && trocou.recompensa === 40,
+    `troca para Difícil: dificuldade=${trocou && trocou.dificuldade}, recompensa=${trocou && trocou.recompensa} (esperado dificil/40)`);
+  ok(!!trocou && Desafio.POOLS.dificil.some(d => d.id === trocou.id),
+    `o desafio Difícil vive no pool Difícil (${trocou && trocou.id})`);
+  const idDificil = trocou && trocou.id;
+  const dDif = teste.estadoDesafio();
+  ok(!!dDif && dDif.dificuldade === 'dificil' && dDif.recompensa === 40 && dDif.progresso === 0,
+    `estado após a troca: ${dDif && dDif.dificuldade}/${dDif && dDif.recompensa} ⭐, progresso ${dDif && dDif.progresso}`);
+  teste.escolherDificuldadeDesafio('normal');
+  const deVolta = teste.escolherDificuldadeDesafio('dificil');
+  ok(!!deVolta && deVolta.id === idDificil, `o sorteio do nível é estável: voltar ao Difícil dá o mesmo desafio (${deVolta && deVolta.id})`);
+  // as opções do dia: 3 níveis, cada um com recompensa, texto e meta; a
+  // opção atual é o desafio guardado no save (não um sorteio novo)
+  const opcs = teste.opcoesDesafio();
+  ok(Array.isArray(opcs) && opcs.length === 3 && opcs.map(o => o.nivel).join(',') === 'facil,normal,dificil',
+    `opções do dia: 3 níveis (${opcs.map(o => o.nivel).join(', ')})`);
+  ok(opcs.every(o => o.recompensa === Desafio.NIVEIS[o.nivel].recompensa && o.texto && o.meta > 0),
+    'cada opção tem a recompensa, o texto e a meta do seu nível');
+  const opcDif = opcs.find(o => o.nivel === 'dificil');
+  ok(!!opcDif && opcDif.atual === true && opcDif.id === idDificil,
+    `a opção atual é o desafio guardado (Difícil ${opcDif && opcDif.id})`);
+  teste.mostrarDesafioMenu();
+  ok(String(elementos['desafio-dia'].innerHTML).includes('Nível Difícil'),
+    'cartão mostra o nível Difícil escolhido (linha da recompensa)');
+  // trava: com progresso, a troca de nível não vale mais
+  teste.forcarDesafio('entregas-3'); // Fácil, 3 entregas
+  teste.novaNoite(2);
+  rodarFrames(5);
+  teste.entregarPrimeira(); rodarFrames(2);
+  const dProg = teste.estadoDesafio();
+  ok(!!dProg && dProg.progresso === 1, `progresso 1/3 no Fácil (progresso=${dProg && dProg.progresso})`);
+  const travou = teste.escolherDificuldadeDesafio('normal');
+  ok(travou === null, `com progresso, a troca não vale (retorno=${travou})`);
+  const dTravado = teste.estadoDesafio();
+  ok(!!dTravado && dTravado.dificuldade === 'facil', `o nível continua Fácil (dificuldade=${dTravado && dTravado.dificuldade})`);
+  // o cartão travado não mostra mais as opções (só o desafio escolhido)
+  teste.mostrarDesafioMenu();
+  ok(!String(elementos['desafio-dia'].innerHTML).includes('ESCOLHA O NÍVEL'),
+    'cartão travado não oferece mais a troca de nível');
+  // recompensa Fácil: as 2 entregas que faltam pagam +15 ⭐ (não 25)
+  const moedasAntesF = teste.moedas();
+  const titAntesF = teste.estadoTitulos();
+  const albumAntesF = teste.estadoAlbum();
+  let ganhosF = 0;
+  for (let k = 0; k < 2; k++) { const g = teste.entregarPrimeira(); ganhosF += (g && g.ganho) || 0; rodarFrames(2); }
+  const dFacil = teste.estadoDesafio();
+  const moedasDepoisF = teste.moedas();
+  const titDepoisF = teste.estadoTitulos();
+  const albumDepoisF = teste.estadoAlbum();
+  ok(!!dFacil && dFacil.feito === true && dFacil.recompensa === 15, `desafio Fácil concluído com 15 ⭐ (feito=${dFacil && dFacil.feito}, recompensa=${dFacil && dFacil.recompensa})`);
+  let bonusExtraF = 0;
+  for (let k = titAntesF.tituloSalvo + 1; k <= titDepoisF.tituloSalvo; k++) bonusExtraF += TITULOS[k].bonus;
+  if (!albumAntesF.recompensaPaga && albumDepoisF.recompensaPaga) bonusExtraF += Album.RECOMPENSA;
+  ok(moedasDepoisF - moedasAntesF === ganhosF + 15 + bonusExtraF,
+    `moedas Fácil: +${moedasDepoisF - moedasAntesF} (ganhos ${ganhosF} + 15 do desafio${bonusExtraF ? ` + ${bonusExtraF} de título/álbum` : ''})`);
+  // recompensa Difícil: combo x4 numa noite paga +40 ⭐
+  teste.forcarDesafio('combo-4');
+  teste.novaNoite(2);
+  rodarFrames(5);
+  const moedasAntesD = teste.moedas();
+  const titAntesD = teste.estadoTitulos();
+  const albumAntesD = teste.estadoAlbum();
+  let ganhosD = 0;
+  for (let k = 0; k < 4; k++) { const g = teste.entregarPrimeira(); ganhosD += (g && g.ganho) || 0; rodarFrames(2); }
+  const dDificil = teste.estadoDesafio();
+  const moedasDepoisD = teste.moedas();
+  const titDepoisD = teste.estadoTitulos();
+  const albumDepoisD = teste.estadoAlbum();
+  ok(!!dDificil && dDificil.feito === true && dDificil.recompensa === 40, `desafio Difícil concluído com 40 ⭐ (feito=${dDificil && dDificil.feito}, recompensa=${dDificil && dDificil.recompensa})`);
+  let bonusExtraD = 0;
+  for (let k = titAntesD.tituloSalvo + 1; k <= titDepoisD.tituloSalvo; k++) bonusExtraD += TITULOS[k].bonus;
+  if (!albumAntesD.recompensaPaga && albumDepoisD.recompensaPaga) bonusExtraD += Album.RECOMPENSA;
+  ok(moedasDepoisD - moedasAntesD === ganhosD + 40 + bonusExtraD,
+    `moedas Difícil: +${moedasDepoisD - moedasAntesD} (ganhos ${ganhosD} + 40 do desafio${bonusExtraD ? ` + ${bonusExtraD} de título/álbum` : ''})`);
+  // migração: um desafio guardado antes dos níveis (sem dificuldade nem
+  // recompensa) vale como Normal/25 ⭐, sem mudar o desafio nem o progresso
+  const salvoAntigo = { moedas: 0, niveis: { po: 1 }, infinitoDesbloqueado: false, desafio: { data: '2026-12-06', id: 'entregas-5', tipo: 'entregas', meta: 5, texto: 'Entregue 5 sonhos', progresso: 2, feito: false, sequencia: 3, baseMoedas: 0 } };
+  const dMigrado = Desafio.estado(salvoAntigo);
+  ok(!!dMigrado && dMigrado.dificuldade === 'normal' && dMigrado.recompensa === 25 && dMigrado.id === 'entregas-5' && dMigrado.progresso === 2 && dMigrado.sequencia === 3,
+    `migração: Normal/25 ⭐, desafio e progresso preservados (dificuldade=${dMigrado && dMigrado.dificuldade}, recompensa=${dMigrado && dMigrado.recompensa}, progresso=${dMigrado && dMigrado.progresso})`);
   teste.simularData(null); // volta a data real
 }
 
