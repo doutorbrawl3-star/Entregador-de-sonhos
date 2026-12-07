@@ -1389,6 +1389,16 @@ const CELEBRACAO = {
   explosaoQtd: 40,
   estrelasIntervalo: 380,
   contagemBase: 500, contagemPorMoeda: 4, contagemMax: 1600,
+  // 🎉 Grande Final da Noite 4: a última noite da campanha termina com
+  // festa maior — dura o dobro (4,5s) e solta 3 fogos dourados em
+  // sequência ao redor do jogador (o 1º na hora, os demais a cada
+  // 800ms, em desvios espalhados no céu); no último fogo a fanfarra
+  // toca de novo, o "bis" do final da campanha. A festa normal (Noites
+  // 1–3) continua com 1 fogo, 2,2s e 1 fanfarra.
+  duracaoFinal: 4500,
+  fogosFinal: 3,
+  fogosIntervalo: 800,
+  fogosDesvios: [[0, 1, 0], [4, 3, -3], [-4, 3, 3]],
 };
 
 const TITULOS = [
