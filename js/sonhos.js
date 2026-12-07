@@ -496,6 +496,31 @@ const VOO = {
   olharFrente: 5, olharPorVelocidade: 0.35, olharMax: 11,
 };
 
+// 💨 Vento e velocidade visíveis (física/game feel): o ar passa pelo
+// jogador conforme a velocidade — traços claros que correm para trás,
+// para o voo rápido PARECER rápido (antes só o FOV mudava e voar a 13
+// u/s parecia igual a voar a 3 u/s). Pool reciclado de traços, sem
+// alocação por frame, no mesmo padrão da chuva (LineSegments com o grupo
+// centrado no jogador). qtd = traços no pool · velMin = abaixo disso o
+// ar parece parado e não há traço nenhum (parado não polui a tela) ·
+// velMax = turbo no talo, opacidade máxima · comprimento = quanto o
+// traço estica com a velocidade · frente/lado/altura = a caixa ao redor
+// do jogador onde os traços nascem (sempre à frente, para virem de
+// encontro a ele) · opacidadeMax = teto propositalmente baixo — sutil,
+// para não poluir a tela em paisagem · cor = azul-claro frio da paleta
+// da noite (a escuridão é azul, nunca preta; o brilho é magia, mas aqui
+// o vento é ar, não sonho — por isso quase não brilha). Com sombras
+// desligadas (baixo desempenho) o vento some: é o botão de qualidade
+// que já existe, e o Redmi Note 8 Pro agradece.
+const VENTO = {
+  qtd: 64,
+  velMin: 5, velMax: 23,
+  comprimento: 1.8,
+  frente: 26, lado: 12, altura: 8,
+  opacidadeMax: 0.32,
+  cor: 0xcfe0ff,
+};
+
 // Tutorial de voo: dicas vivas na tela nos primeiros segundos da Noite 1,
 // só para quem ainda não completou nenhuma noite — ensina a pilotar na
 // prática, sem pausar o jogo e sem bloquear nada. Cada passo some quando
