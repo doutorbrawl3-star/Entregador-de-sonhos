@@ -63,7 +63,7 @@ jogando no celular dele.
 
 - **Código:** `js/jogo.js` ~7.031 linhas, `js/sonhos.js` ~937, `js/loja.js` ~173,
   `js/save.js` ~130, `js/album.js` ~55, `js/desafio.js` ~145, `js/oficina.js`
-  ~115, `js/titulos.js` ~73, `teste-fumaca.js` ~4.852 linhas (1.419 verificações). Total ~13.236 linhas.
+  ~115, `js/titulos.js` ~73, `teste-fumaca.js` ~4.852 linhas (1.448 verificações). Total ~13.236 linhas.
 - **Campanha:** 4 noites (3→8 entregas), Noite Infinita com ondas, 3 vidas, recorde.
 - **Sonhos:** 7 tipos (Voar, Mar, Praia, Jovem, Festa, Tesouro, Aventura) + Dourado
   (triplo, 50%/noite) + Relâmpago (cronômetro 20s, +5 ⭐).
@@ -80,19 +80,35 @@ jogando no celular dele.
   números flutuantes "+N ⭐", som de entrega que sobe com o combo,
   Pedidos Especiais dos Moradores (1–2 por noite, +8 ⭐, morador agradece).
 - **Versões:** hospedada (artifact), arquivos locais (index/standalone/offline)
-  e GitHub (main no commit b9890b9 em 2026-12-07, ciclo da Luz do
-  Sonho). Publicação via token
+  e GitHub (main no commit 0a8aa29 em 2026-12-07, ciclo do Pirilampo
+  fareja segredos). Publicação via token
   (branch dev → main), sem cartão de aprovação.
 
 ## Pontos fracos encontrados (por prioridade)
 
 ### P1 — Bugs e robustez
 - Teste da chuva tem flakiness conhecido (gota reiniciando no topo falhou 1x).
-- Flake do cenário das Nuvens de Névoa: a perseguição às vezes não recomeça
-  ao sair da nuvem e a cascata quebra o teste de pausa e a 2ª fuga —
-  reapareceu em 2026-12-06 no ciclo do céu (3 checks em 1 de 70 rodadas,
-  ~1/23, igual ao documentado no próprio teste) e de novo no ciclo dos
-  Segredos (3 checks em 1 de 20 rodadas). Não relacionado a nenhum ciclo.
+- ✅ RESOLVIDO em 2026-12-07 (ciclo da Chuva de Meteoros, de quebra):
+  os dois flakes do cenário das Nuvens de Névoa, com os mecanismos
+  confirmados por reprodução instrumentada em 30 rodadas — o jogo
+  estava certo nos dois casos, o teste é que media errado. (A) A
+  mensagem da fuga ("☁️ Escondido na névoa…") vive na linha única de
+  #msg, que vários sistemas escrevem: um Comedor apagando um poste no
+  mesmo instante, ou o aviso do Pirilampo quando o Comedor cruza 26u,
+  cobre a mensagem 1 frame depois de ela aparecer, e o teste lia a
+  tela a cada 2 frames e perdia (~1/25). Correção: o teste agora usa
+  um diário de mensagens (diarioMsg) que registra tudo que foi escrito
+  na linha, mesmo coberto no frame seguinte. (B) O procedimento de
+  saída da nuvem move o jogador +12u em x por nuvem encontrada; com
+  1 desvio ele já fica a 22u do Comedor, fora do gatilho de
+  perseguição de 20u — a perseguição não recomeçava mesmo com o
+  jogador visível (~1/30, cascata de 3 checks). Correção: depois de
+  sair da nuvem, o teste traz o Comedor de volta para 10u antes de
+  verificar a reaquisição (a saída da nuvem já foi verificada pelo
+  `dentro`). Antes da correção, a amostra de 25 rodadas do teste
+  completo teve 23/25 OK (rodada 6: corrente na Infinita; rodada 12:
+  flake A da névoa — a mecânica passou toda, só a mensagem não foi
+  vista). Depois da correção: 12/12 rodadas OK no teste completo.
 - ✅ RESOLVIDO em 2026-12-07 (ciclo da Coruja do bairro, de quebra):
   o cenário da parede do teste da colisão falha ~1 em 7 rodadas (2
   checks: "a parede para o jogador" e "a velocidade para dentro some
@@ -322,7 +338,36 @@ jogando no celular dele.
   fim do teste dos arquivos (a luz soma só 1 mesh — a poça; o halo é
   um sprite e não conta) e 884 visíveis na hospedada em jogo — o teto
   de 900 está a 16 meshes na hospedada; ciclos visuais continuam
-  precisando contar antes de adicionar.
+  precisando contar antes de adicionar. Atualizado em 2026-12-07
+  (ciclo do Pirilampo fareja segredos): 862 meshes no fim do teste dos
+  arquivos e 870 visíveis na hospedada em jogo — o farejo não soma
+  nenhuma malha (só modula o corpo, o halo, a luz e as asinhas que já
+  existiam), então o teto segue em 900 com a mesma folga. Atualizado em
+  2026-12-07 (ciclo da Chuva de Meteoros): 862 meshes no fim do teste
+  dos arquivos — os meteoros somam 1 LineSegments (não conta como mesh)
+  e no máximo 10 meshes de fragmentos, só durante o evento (~872 no
+  pico). ⚠️ Achado do builder na hospedada (2026-12-07): no estado
+  medido pelo harness, a Noite 3 já tinha 921 malhas visíveis ANTES do
+  evento — acima do teto de referência 900 (as medições anteriores
+  eram 870–884 em outros estados de jogo). A pegada do evento em si é
+  exata e determinística (5 malhas — 1 núcleo por fragmento, o halo é
+  sprite — + 1 LineSegments), então o excedente não veio deste ciclo;
+  fica para investigar se é diferença de estado de medição (Noite 3
+  tem mais casas/objetos que os estados medidos antes) ou crescimento
+  real das últimas adições. A hospedada precisa de uma medição
+  padronizada (mesma noite, mesmo estado) antes do próximo ciclo
+  visual. ⚠️
+  DIVERGÊNCIA NOVA (adaptação legítima, exposta pelo builder no ciclo
+  do farejo, 2026-12-07): na hospedada o halo calmo do Pirilampo tem
+  base 0,65, não 0,18 como nos arquivos — o pulso do farejo entra
+  misturado pela própria proximidade (em cima do segredo vale a
+  fórmula do pedido integralmente), para não haver um escurecimento
+  brusco ao cruzar a borda do raio. Aplicar 0,18 lá deixaria o
+  Pirilampo mais escuro quando animado, ao contrário do efeito — a
+  mistura é o comportamento certo nas regras da hospedada. Fica como
+  item de unificação futura junto com o id `juventude`, o gatilho
+  16u vs 20u e a cor da Festa (#ff6bd5 nos arquivos × #b78bff na
+  hospedada).
 
 ## Top 3 para os próximos ciclos (ordem de prioridade)
 
@@ -365,7 +410,15 @@ jogando no celular dele.
    está unificado; trocar o id órfão o Álbum salvo, por isso ficou para
    quando as versões forem unificadas). Flake raro a observar: 1 vez em
    ~30 rodadas a corrente da Noite Infinita não somou +2 nos pontos —
-   reapareceu no ciclo da Oficina (2026-12-06) sem relação com a mudança.
+   reapareceu no ciclo da Oficina (2026-12-06) sem relação com a mudança;
+   reapareceu na amostra de 25 rodadas do ciclo da Chuva de Meteoros
+   (2026-12-07, 1 ocorrência — "corrente na Infinita soma +2 nos pontos
+   (pontos 0 -> 0)") e NÃO reapareceu em nenhuma das 38 rodadas de
+   validação do mesmo ciclo. Verificado que iniciarInfinito →
+   novaOndaInfinita → comecarNoite recria correntes frescas, então não
+   é `usada` herdada; a hipótese do vento (INFINITO.vento: 6 u/s²)
+   foi considerada fraca (deriva ~0,4u em 0,6s com arrasto 5,5).
+   Mecanismo continua aberto.
 - Flake observado no ciclo da Luz do Sonho (2026-12-07, 1 de 6 rodadas):
   na seção de Eventos/Chuva de Estrelas, uma estrela a mais foi coletada
   sem voar até ela (coletadas=2, esperado 1; a chuva pagou +4 ⭐ em vez
@@ -375,6 +428,12 @@ jogando no celular dele.
   isola a medição dos outros colecionáveis. Não relacionado à Luz do
   Sonho (a luz não coleta nada e não toca em estrelas, eventos,
   fragmentos ou segredos).
+  ✅ RESOLVIDO em 2026-12-07 (ciclo da Chuva de Meteoros, de quebra):
+  mecanismo confirmado — as estrelas caem de y 18–24 até y<3, passando
+  por y=5, a altura do jogador parado na Agência; uma estrela cuja
+  queda cruza o jogador é coletada (o jogo está certo). A coleta da
+  chuva agora é medida pelo delta (coletadas/ganhas antes de voar até
+  a estrela, +1/+2 depois), não por "zero absoluto".
    ✅ RESOLVIDO em 2026-12-06 (ciclo da música): o teste do Desafio
    Diário dependia do fuso da máquina — depois das 21h em São Paulo já
    é o dia seguinte em UTC e o "amanhã" fixo do teste (2026-12-07)
