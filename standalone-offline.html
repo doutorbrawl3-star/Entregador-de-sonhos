@@ -835,6 +835,31 @@ const VOO = {
   olharFrente: 5, olharPorVelocidade: 0.35, olharMax: 11,
 };
 
+// 💨 Vento e velocidade visíveis (física/game feel): o ar passa pelo
+// jogador conforme a velocidade — traços claros que correm para trás,
+// para o voo rápido PARECER rápido (antes só o FOV mudava e voar a 13
+// u/s parecia igual a voar a 3 u/s). Pool reciclado de traços, sem
+// alocação por frame, no mesmo padrão da chuva (LineSegments com o grupo
+// centrado no jogador). qtd = traços no pool · velMin = abaixo disso o
+// ar parece parado e não há traço nenhum (parado não polui a tela) ·
+// velMax = turbo no talo, opacidade máxima · comprimento = quanto o
+// traço estica com a velocidade · frente/lado/altura = a caixa ao redor
+// do jogador onde os traços nascem (sempre à frente, para virem de
+// encontro a ele) · opacidadeMax = teto propositalmente baixo — sutil,
+// para não poluir a tela em paisagem · cor = azul-claro frio da paleta
+// da noite (a escuridão é azul, nunca preta; o brilho é magia, mas aqui
+// o vento é ar, não sonho — por isso quase não brilha). Com sombras
+// desligadas (baixo desempenho) o vento some: é o botão de qualidade
+// que já existe, e o Redmi Note 8 Pro agradece.
+const VENTO = {
+  qtd: 64,
+  velMin: 5, velMax: 23,
+  comprimento: 1.8,
+  frente: 26, lado: 12, altura: 8,
+  opacidadeMax: 0.32,
+  cor: 0xcfe0ff,
+};
+
 // Tutorial de voo: dicas vivas na tela nos primeiros segundos da Noite 1,
 // só para quem ainda não completou nenhuma noite — ensina a pilotar na
 // prática, sem pausar o jogo e sem bloquear nada. Cada passo some quando
@@ -1546,6 +1571,9 @@ document.addEventListener('DOMContentLoaded', () => {
     let ultimoFatorFragmento = 1;
     // último fator de tom do anel (1 = tom base; sobe com a cadeia)
     let ultimoFatorAnel = 1;
+    // último ganho pedido ao vento do voo (0 = parado ou sons
+    // desligados; o teste lê sem AudioContext — mesmo padrão dos tons)
+    let ultimoVento = 0;
     // 🎵 Música reativa: nível atual da tensão (0 calmo, 1 alerta, 2
     // perseguição), tempo acumulado desde o último pulso e pulsos
     // tocados. A contagem roda em JS puro, então o teste verifica o
@@ -1596,7 +1624,16 @@ document.addEventListener('DOMContentLoaded', () => {
     return {
       iniciar(c) { cfg = c; if (!garantir()) return; if (cfg.musica && !musicaTimer) { tocarAcorde(); musicaTimer = setInterval(tocarAcorde, 4000); } },
       setConfig(c) { cfg = c; if (!c.musica && musicaTimer) { clearInterval(musicaTimer); musicaTimer = null; } if (c.musica && ctx && !musicaTimer) { tocarAcorde(); musicaTimer = setInterval(tocarAcorde, 4000); } },
-      vento(v) { if (ventoGain && ctx) ventoGain.gain.setTargetAtTime(Math.min(0.06, v * 0.004), ctx.currentTime, 0.2); },
+      vento(v) {
+        // 💨 o vento do voo cresce com a velocidade — mas respeita
+        // "sons desligados" (antes ignorava o cfg.sons e o ruído ficava
+        // tocando mesmo com os sons off) e zera na pausa/menu/fim de
+        // noite, quando o loop para de chamar com a velocidade
+        ultimoVento = cfg.sons ? Math.min(0.06, v * 0.004) : 0;
+        if (ventoGain && ctx) ventoGain.gain.setTargetAtTime(ultimoVento, ctx.currentTime, 0.2);
+      },
+      // último ganho pedido ao vento (só para o teste)
+      ventoAlvo() { return ultimoVento; },
       // chuva: intensidade 0 = sem chuva; 0.6 leve, 1 mais presente. Sem AudioContext, não faz nada.
       chuva(i) {
         if (!chuvaGain || !ctx) return;
@@ -1869,6 +1906,11 @@ document.addEventListener('DOMContentLoaded', () => {
   // chuva: pingos em linhas, poças no asfalto e rua molhada (noites 2 e 3)
   let chuvaPts = null, chuvaGotas = [], chuvaIntensidade = 0;
   let pocas = [], ruaMat = null;
+  // 💨 vento e velocidade visíveis: traços que correm para trás conforme
+  // a velocidade — o pool é reciclado, como a chuva (nada de alocar por
+  // frame); cada traço guarda sua posição RELATIVA ao jogador, e o grupo
+  // fica centrado nele (igual à chuva)
+  let ventoPts = null, ventoTracos = [];
 
   const mat = (cor, opts = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: cor, roughness: 0.85, metalness: 0.05 }, opts));
 
@@ -2168,6 +2210,7 @@ document.addEventListener('DOMContentLoaded', () => {
     criarAgencia();
     criarCasas();
     criarChuva();
+    criarVentoVisual();
     relogio = new THREE.Clock();
     addEventListener('resize', () => {
       const c2 = document.getElementById('gl');
@@ -2247,6 +2290,91 @@ document.addEventListener('DOMContentLoaded', () => {
       arr[i * 6 + 3] = g.x - 0.18; arr[i * 6 + 4] = g.y + 0.85; arr[i * 6 + 5] = g.z;
     }
     chuvaPts.geometry.attributes.position.needsUpdate = true;
+  }
+
+  // ================= VENTO E VELOCIDADE VISÍVEIS =================
+  // Traços de vento que correm para trás conforme a velocidade — o voo
+  // rápido passa a PARECER rápido (antes só o FOV mudava). Segue o mesmo
+  // padrão da chuva: um LineSegments só, com o grupo centrado no jogador
+  // e um pool reciclado de traços (nada de alocar por frame, para não
+  // pesar no celular). Os traços nascem sempre à frente do jogador e
+  // correm para trás na direção contrária à velocidade — o ar passa por
+  // ele, não o contrário. Abaixo de VENTO.velMin não há traço nenhum
+  // (parado, o ar parece parado e a tela fica limpa); a opacidade e o
+  // comprimento crescem com a velocidade, e o turbo deixa o vento no
+  // máximo. Cor azul-clara e opacidade com teto baixo de propósito: o
+  // vento é ar, não sonho — sutil, para não poluir a tela em paisagem.
+  function criarVentoVisual() {
+    const pos = new Float32Array(VENTO.qtd * 2 * 3);
+    ventoTracos = [];
+    for (let i = 0; i < VENTO.qtd; i++) ventoTracos.push(nascerTracoVento(true));
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    ventoPts = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
+      color: VENTO.cor, transparent: true, opacity: 0,
+    }));
+    ventoPts.visible = false;
+    ventoPts.frustumCulled = false; // os traços se movem com o jogador
+    scene.add(ventoPts);
+  }
+  // Um traço novo nasce à frente do jogador, numa caixa (frente/lado/
+  // altura) — sempre de encontro a ele, para correr para trás. No boot
+  // os traços já nascem espalhados pela caixa (primeiro = true), para o
+  // vento não começar vazio; no voo, nascem só na borda da frente.
+  function nascerTracoVento(espalhado) {
+    const fx = Math.sin(rumo), fz = Math.cos(rumo);
+    const d = espalhado
+      ? (Math.random() * 1.4 - 0.4) * VENTO.frente // -10..26u à frente
+      : VENTO.frente * (0.85 + Math.random() * 0.15); // 22..26u à frente
+    const lat = (Math.random() - 0.5) * 2 * VENTO.lado;
+    return {
+      x: fx * d + (-fz) * lat,
+      y: (Math.random() - 0.5) * 2 * VENTO.altura,
+      z: fz * d + fx * lat,
+    };
+  }
+  // Esconde o vento (pausa, modo foto, fim de noite, menu): o ar parado
+  // não deixa traço congelado na tela — o próximo frame de voo mostra
+  // de novo, se houver velocidade.
+  function esconderVentoVisual() { if (ventoPts) ventoPts.visible = false; }
+  // Move os traços contra a velocidade e escreve os dois vértices de
+  // cada um (cabeça e cauda, ao longo da direção do voo). Só é chamada
+  // dentro do bloco jogando && !pausado do loop — congela na pausa e
+  // no modo foto, como o rastro e os Comedores.
+  function atualizarVentoVisual(dt, rapidez) {
+    if (!ventoPts || !player) return;
+    // baixo desempenho (sombras desligadas): o vento some — é o botão
+    // de qualidade que já existe, e o efeito é puro colírio, não regra
+    const ativo = save.config.sombras !== false && rapidez > VENTO.velMin;
+    if (!ativo) { ventoPts.visible = false; ventoPts.material.opacity = 0; return; }
+    ventoPts.visible = true;
+    ventoPts.position.copy(player.position);
+    // opacidade cresce com a velocidade (0 no mínimo, teto no turbo)
+    const f = Math.min(1, (rapidez - VENTO.velMin) / (VENTO.velMax - VENTO.velMin));
+    ventoPts.material.opacity = f * VENTO.opacidadeMax;
+    // o traço estica com a velocidade — mais rápido, mais comprido
+    const comp = 0.4 + f * VENTO.comprimento;
+    const inv = 1 / rapidez; // rapidez > velMin aqui, nunca zero
+    const dirX = vel.x * inv, dirY = vel.y * inv, dirZ = vel.z * inv;
+    const fx = Math.sin(rumo), fz = Math.cos(rumo);
+    const arr = ventoPts.geometry.attributes.position.array;
+    for (let i = 0; i < ventoTracos.length; i++) {
+      const tr = ventoTracos[i];
+      // o ar passa pelo jogador: o traço corre no sentido contrário
+      // à velocidade (para trás, em relação a ele)
+      tr.x -= vel.x * dt; tr.y -= vel.y * dt; tr.z -= vel.z * dt;
+      // ficou para trás ou saiu da caixa de lado: renasce à frente
+      const proj = tr.x * fx + tr.z * fz;
+      if (proj < -10 || Math.abs(tr.x) > 30 || Math.abs(tr.z) > 30 || Math.abs(tr.y) > 12) {
+        const novo = nascerTracoVento(false);
+        tr.x = novo.x; tr.y = novo.y; tr.z = novo.z;
+      }
+      // cabeça e cauda: a cauda fica para o lado do movimento (como o
+      // pingo de chuva, que tem a cauda para cima, contra a queda)
+      arr[i * 6] = tr.x; arr[i * 6 + 1] = tr.y; arr[i * 6 + 2] = tr.z;
+      arr[i * 6 + 3] = tr.x + dirX * comp; arr[i * 6 + 4] = tr.y + dirY * comp; arr[i * 6 + 5] = tr.z + dirZ * comp;
+    }
+    ventoPts.geometry.attributes.position.needsUpdate = true;
   }
   // Gancho para o teste de fumaça (node teste-fumaca.js) verificar a chuva sem navegador.
   window.__jogoTeste = {
@@ -3009,6 +3137,29 @@ document.addEventListener('DOMContentLoaded', () => {
       olhar: { x: olharSuave.x, y: olharSuave.y, z: olharSuave.z },
       stamina,
     }),
+    // 💨 Vento e velocidade visíveis: estado dos traços de vento (só
+    // para o teste) — proj0 = projeção do traço 0 na direção do rumo
+    // (diminui quando o traço corre para trás, em relação ao jogador)
+    estadoVento: () => {
+      if (!ventoPts) return null;
+      const fx = Math.sin(rumo), fz = Math.cos(rumo);
+      const t0 = ventoTracos[0] || null;
+      return {
+        visivel: ventoPts.visible,
+        tracos: ventoTracos.length,
+        opacidade: ventoPts.material.opacity,
+        ventoSonoro: Audio3.ventoAlvo(),
+        proj0: t0 ? t0.x * fx + t0.z * fz : null,
+        traco0: t0 ? { x: t0.x, y: t0.y, z: t0.z } : null,
+        // comprimento do traço 0 (distância cabeça-cauda no buffer):
+        // cresce com a velocidade — o vento "estica" no turbo
+        comp0: (() => {
+          const a = ventoPts.geometry.attributes.position.array;
+          const dx = a[3] - a[0], dy = a[4] - a[1], dz = a[5] - a[2];
+          return Math.sqrt(dx * dx + dy * dy + dz * dz);
+        })(),
+      };
+    },
     estadoTutorial: () => ({
       ativo: tutorial.ativo, passo: tutorial.passo,
       texto: document.getElementById('dica-voo').textContent,
@@ -5979,7 +6130,7 @@ document.addEventListener('DOMContentLoaded', () => {
     registrarDesafio('po', 1);
   }
 
-  function pausar() { if (!jogando || pausado) return; pausado = true; $('tela-pausa').style.display = 'flex'; tocarSom('clique'); }
+  function pausar() { if (!jogando || pausado) return; pausado = true; $('tela-pausa').style.display = 'flex'; esconderVentoVisual(); Audio3.vento(0); tocarSom('clique'); }
   function retomar() { pausado = false; $('tela-pausa').style.display = 'none'; }
 
   // ================= MODO FOTO =================
@@ -5988,6 +6139,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function entrarModoFoto() {
     if (!jogando || pausado) return;
     modoFoto = true; pausado = true; // congela tempo, Comedores e voo
+    esconderVentoVisual(); Audio3.vento(0); // o vento some do print e cala
     $('hud').style.display = 'none';
     $('controles').style.display = 'none';
     $('msg').style.display = 'none';
@@ -6028,6 +6180,8 @@ document.addEventListener('DOMContentLoaded', () => {
     esconderSegredos(); // os segredos não ficam no céu do menu
     esconderVagalume(); // o Pirilampo não fica no céu do menu
     esconderMoradores(); // ninguém fica acenando na janela do menu
+    esconderVentoVisual(); // o vento não fica no céu do menu
+    Audio3.vento(0); // o vento cala no menu (antes ficava no último ganho)
     limparRelampago(); // o relâmpago não fica no menu
     limparEspeciais(); // os pedidos especiais não ficam no menu
     encerrarEvento('fim'); // o evento não fica no menu (a névoa abre de novo)
@@ -6059,6 +6213,7 @@ document.addEventListener('DOMContentLoaded', () => {
     esconderSegredos(); // a noite acabou: os segredos saem do céu
     esconderVagalume(); // a noite acabou: o Pirilampo volta para a Agência
     esconderMoradores(); // a noite acabou: ninguém fica na janela
+    esconderVentoVisual(); // a noite acabou: o vento some com ela
     limparRelampago(); // a noite acabou: o relâmpago expira junto
     limparEspeciais(); // a noite acabou: os pedidos especiais expiram junto
     encerrarEvento('fim'); // a noite acabou: o evento termina sem bônus de fuga
@@ -6155,6 +6310,7 @@ document.addEventListener('DOMContentLoaded', () => {
     esconderSegredos(); // a corrida acabou: os segredos saem do céu
     esconderVagalume(); // a corrida acabou: o Pirilampo volta para a Agência
     esconderMoradores(); // a corrida acabou: ninguém fica na janela
+    esconderVentoVisual(); // a corrida acabou: o vento some com ela
     limparRelampago(); // a corrida acabou: o relâmpago expira junto
     limparEspeciais(); // a corrida acabou: os pedidos especiais expiram junto
     encerrarEvento('fim'); // a corrida acabou: o evento termina sem bônus de fuga
@@ -6473,6 +6629,9 @@ document.addEventListener('DOMContentLoaded', () => {
       player.position.y = Math.max(LIM.yMin, Math.min(LIM.yMax, player.position.y));
       player.position.y += Math.sin(t * 2.2) * dt * 0.35; // flutuação idle
       Audio3.vento(rapidez);
+      // 💨 vento e velocidade visíveis: os traços correm para trás
+      // conforme a velocidade — o voo rápido passa a parecer rápido
+      atualizarVentoVisual(dt, rapidez);
 
       // --- rumo e inclinação ---
       if (desejo.length() > 0.15) rumoAlvo = Math.atan2(desejo.x, desejo.z);
