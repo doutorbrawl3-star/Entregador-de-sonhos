@@ -66,6 +66,10 @@
     // padrão do raspão — contagem em JS puro, para o teste verificar
     // sem AudioContext).
     let cadeiaSom = 0;
+    // 🕊️ mergulho: quantos "fius" de mergulho já tocaram (mesmo padrão
+    // do raspão — contagem em JS puro, para o teste verificar sem
+    // AudioContext).
+    let mergulhosSom = 0;
     // 😖 Reação ao roubo: quantos sons de roubo já tocaram (mesmo
     // padrão do raspão — contagem em JS puro, para o teste verificar
     // sem AudioContext; conta mesmo com a mochila vazia).
@@ -303,6 +307,14 @@
       rasante() { if (cfg.sons) rasantesSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(587.3, t, 0.18, 'sine', 0.08); nota(880, t + 0.09, 0.25, 'sine', 0.08); },
       // quantos sons de rasante já tocaram (só para o teste)
       rasantesSom() { return rasantesSom; },
+      // 🕊️ mergulho engatado: "fiu" rápido e descendente — o espelho do
+      // assobio do rasante (que sobe): o mergulho desce, então o som
+      // desce junto. A contagem roda mesmo sem AudioContext, para o
+      // teste verificar que o som respeita "sons desligados" (mesmo
+      // padrão do raspão). Toca uma vez por mergulho, não a cada frame.
+      mergulho() { if (cfg.sons) mergulhosSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(880, t, 0.18, 'sine', 0.08); nota(587.3, t + 0.09, 0.25, 'sine', 0.08); },
+      // quantos "fius" de mergulho já tocaram (só para o teste)
+      mergulhosSom() { return mergulhosSom; },
       // entrega relâmpago a tempo: "zap" rápido e agudo — recompensa a pressa
       relampago() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [2093, 1568, 2093, 2637].forEach((f, i) => nota(f, t + i * 0.05, 0.4, 'square', 0.07)); },
       // pedido especial entregue: sino quente e carinhoso — o morador
@@ -657,6 +669,10 @@
   const joy = { ativo: false, dx: 0, dy: 0, id: null, cx: 0, cy: 0 };
   const botoesVoo = { cima: false, baixo: false, turbo: false };
   let stamina = 1;
+  // 🕊️ mergulho: quanto do teto extra de velocidade o jogador tem no
+  // momento (0 a MERGULHO.extraMax) e se o "fiu" do mergulho atual já
+  // tocou — o orçamento enche mergulhando e esvazia nivelado/subindo.
+  let mergulhoExtra = 0, mergulhoAtivo = false;
   let pausado = false;
   // modo foto: interface escondida e jogo congelado para tirar print
   let modoFoto = false;
@@ -2761,6 +2777,10 @@
     // para o teste verificar a física nova sem navegador.
     estadoVoo: () => ({
       vel: vel.length(), velX: vel.x, velY: vel.y, velZ: vel.z,
+      // 🕊️ mergulho: orçamento extra de velocidade no momento, se o
+      // jogador está mergulhando e se o "fiu" deste mergulho já tocou
+      mergulhoExtra, mergulhando: vel.y < MERGULHO.velYMin, mergulhoAtivo,
+      mergulhosSom: Audio3.mergulhosSom(),
       fov: camera ? camera.fov : null,
       fovBase: camera ? fovBase() : null,
       aspecto: camera ? camera.aspect : null,
@@ -2820,7 +2840,7 @@
     // a intro num modo, redefinir as guias e voltar a ser jogador novo
     // (só para o teste)
     estadoGuias: () => ({
-      guias: save.guias ? { intro: save.guias.intro, turbo: save.guias.turbo, comedor: save.guias.comedor } : null,
+      guias: save.guias ? { intro: save.guias.intro, turbo: save.guias.turbo, comedor: save.guias.comedor, mergulho: save.guias.mergulho } : null,
       guiaAtiva,
       texto: document.getElementById('dica-guia').textContent,
       visivel: document.getElementById('dica-guia').style.display,
@@ -2834,8 +2854,8 @@
       jogadorNovo: ehJogadorNovo(),
     }),
     mostrarIntro: modo => { mostrarIntro(modo); return document.getElementById('tela-intro').style.display; },
-    redefinirGuias: () => { save.guias = { intro: false, turbo: false, comedor: false }; Save.save(save); esconderGuia(); return true; },
-    redefinirJogadorNovo: () => { save.estatisticas.noites = 0; save.noite = 1; save.guias = { intro: false, turbo: false, comedor: false }; Save.save(save); esconderGuia(); return true; },
+    redefinirGuias: () => { save.guias = { intro: false, turbo: false, comedor: false, mergulho: false }; Save.save(save); esconderGuia(); return true; },
+    redefinirJogadorNovo: () => { save.estatisticas.noites = 0; save.noite = 1; save.guias = { intro: false, turbo: false, comedor: false, mergulho: false }; Save.save(save); esconderGuia(); return true; },
     esconderGuia: () => { esconderGuia(); return true; },
     posAgencia: () => agenciaPos ? { x: agenciaPos.x, y: agenciaPos.y, z: agenciaPos.z } : null,
     zonaMorta: (dx, dy) => aplicarZonaMorta(dx, dy),
@@ -7047,6 +7067,7 @@
     aplicarBolha(); // a Bolha de Sonho comprada vale já nesta noite
     aplicarAsaEquipada(); // a asa equipada na loja vale já nesta noite
     stamina = 1;
+    mergulhoExtra = 0; mergulhoAtivo = false; // 🕊️ o mergulho recomeça zerado a cada noite
     congeladoAte = 0; invulneravelAte = 0; animEntregaAte = 0;
     resetarGesto(); // 🎉 noite nova começa com o entregador em repouso
     resetarReacaoRoubo(); // 😖 e sem o susto do roubo anterior
@@ -8419,12 +8440,42 @@
       // vento da noite empurra o voo de lado (o arrasto abaixo limita a deriva)
       vel.x += ventoAtual.x * dt;
       vel.z += ventoAtual.z * dt;
+      // 🕊️ mergulho: descer em picada troca altura por velocidade — a
+      // gravidade alimenta o voo ao longo da direção em que ele já vai
+      // (só enquanto vel.y está abaixo do limiar; a corrente empurra para
+      // cima, então dentro dela não há mergulho, e a flutuação idle não
+      // chega nem perto do limiar)
+      if (vel.y < MERGULHO.velYMin) {
+        const sp = vel.length();
+        if (sp > 1) vel.addScaledVector(vel, MERGULHO.gravidade * dt / sp);
+      }
       // arrasto (sensação de peso): com entrada, voo solto; sem entrada,
       // freio aerodinâmico — soltar o joystick é frear
       const arrasto = Math.exp(-dt * (temEntrada ? VOO.arrasto : VOO.arrastoFreio));
       vel.multiplyScalar(arrasto);
+      // 🕊️ o orçamento do mergulho: enche mergulhando, esvazia nivelado
+      // e esvazia 2x mais rápido subindo forte — altura e velocidade são
+      // um orçamento só (a subida "paga" a velocidade que o mergulho
+      // "ganhou"). O teto de velocidade sobe junto com o orçamento, e o
+      // embalo sobrevive ~1,7s depois da saída do mergulho — o bastante
+      // para o "slingshot" (mergulhar e sair voando baixo e rápido, por
+      // exemplo direto para o rasante), curto o bastante para não virar
+      // velocidade grátis permanente.
+      const mergulhando = vel.y < MERGULHO.velYMin;
+      const subindoForte = vel.y > MERGULHO.velYSubida;
+      if (mergulhando) {
+        mergulhoExtra = Math.min(MERGULHO.extraMax, mergulhoExtra + MERGULHO.crescimento * dt);
+        if (!mergulhoAtivo && mergulhoExtra >= 1) {
+          mergulhoAtivo = true;
+          Audio3.mergulho(); // o "fiu" do mergulho, uma vez por mergulho
+          mostrarGuia('mergulho'); // ensina uma só vez por save
+        }
+      } else {
+        mergulhoExtra = Math.max(0, mergulhoExtra - (subindoForte ? MERGULHO.decaimentoSubida : MERGULHO.decaimento) * dt);
+        if (mergulhoExtra <= 0) mergulhoAtivo = false;
+      }
       const rapidez = vel.length();
-      if (rapidez > velMax) vel.multiplyScalar(velMax / rapidez);
+      if (rapidez > velMax + mergulhoExtra) vel.multiplyScalar((velMax + mergulhoExtra) / rapidez);
       player.position.addScaledVector(vel, dt);
       player.position.x = Math.max(-LIM.x, Math.min(LIM.x, player.position.x));
       player.position.z = Math.max(-LIM.z, Math.min(LIM.z, player.position.z));
