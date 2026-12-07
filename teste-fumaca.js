@@ -76,7 +76,7 @@ function rodarFrames(n) {
 }
 
 // ---------- carrega os arquivos do jogo na ordem ----------
-for (const nome of ['sonhos', 'save', 'desafio', 'album', 'oficina', 'loja', 'jogo']) {
+for (const nome of ['sonhos', 'save', 'desafio', 'album', 'titulos', 'oficina', 'loja', 'jogo']) {
   vm.runInThisContext(fs.readFileSync(path.join(BASE, 'js', `${nome}.js`), 'utf-8'), { filename: `${nome}.js` });
 }
 
@@ -3832,14 +3832,14 @@ ok(blocoCss('.tela').includes('animation: entra-tela .3s ease-out')
   && cssSemComent.includes('@keyframes entra-tela'),
   'telas entram com fade suave (entra-tela)');
 // painéis: uma só linguagem — gradiente índigo, borda e sombra dos tokens
-const paineis = ['.loja-card', '.desafio-card', '.album-card', '.estat-linha', '.intro-passo', '.painel'];
+const paineis = ['.loja-card', '.desafio-card', '.album-card', '.titulo-card', '.estat-linha', '.intro-passo', '.painel'];
 const paineisSem = paineis.filter(s => {
   const b = blocoCss(s);
   return !(b.includes('var(--painel)') && b.includes('var(--borda)'));
 });
 ok(paineisSem.length === 0, `painéis com a linguagem única (${paineis.length} conferidos${paineisSem.length ? `, fora: ${paineisSem.join(', ')}` : ''})`);
-// cartões de destaque (desafio, álbum) e passos da introdução: borda dourada
-ok(blocoCss('.desafio-card, .album-card, .intro-passo').includes('border-color: var(--borda-dourada)'),
+// cartões de destaque (desafio, álbum, título) e passos da introdução: borda dourada
+ok(blocoCss('.desafio-card, .album-card, .titulo-card, .intro-passo').includes('border-color: var(--borda-dourada)'),
   'cartões de destaque: borda dourada');
 // loja: botão dourado, desativado cinza, card equipado com borda dourada
 ok(blocoCss('.btn-loja {').includes('background: var(--dourado)'), 'botão da loja: dourado');
@@ -4327,6 +4327,112 @@ if (teste) {
   let meshesJardinsFim = 0;
   ultimaCena.traverse(o => { if (o.isMesh) meshesJardinsFim++; });
   ok(meshesJardinsFim < 900, `meshes na cena com as histórias: ${meshesJardinsFim} (< 900)`);
+}
+
+// ---------- 🏅 Títulos de Entregador: a carreira do entregador ----------
+// (F/P5 — progressão de longo prazo: cada entrega conta para sempre, o
+// título atual aparece no menu com a barra até o próximo, e subir de
+// título paga um bônus em ⭐ uma única vez. Pesquisa: gtstu.com —
+// combinar recompensas rápidas com metas de longo prazo e mostrar a
+// barra de progresso e o próximo marco direto no menu principal;
+// productgrowth.in — barras de progresso e marcos no painel principal
+// dão uma sensação contínua de conquista.)
+{
+  // --- a tabela: 7 títulos, marcos e bônus crescentes, nomes únicos ---
+  ok(TITULOS.length === 7, `títulos: ${TITULOS.length} (esperado 7)`);
+  ok(TITULOS[0].entregas === 0 && TITULOS[0].bonus === 0 && TITULOS[0].nome === 'Aprendiz de Sonhos',
+    `primeiro título: ${TITULOS[0].nome} (0 entregas, +0 ⭐)`);
+  ok(TITULOS.map(t => t.entregas).join(',') === '0,10,25,50,100,200,400',
+    `marcos: ${TITULOS.map(t => t.entregas).join(',')} (esperado 0,10,25,50,100,200,400)`);
+  ok(TITULOS.map(t => t.bonus).join(',') === '0,10,25,50,100,200,400',
+    `bônus: ${TITULOS.map(t => t.bonus).join(',')} ⭐ (esperado 0,10,25,50,100,200,400)`);
+  ok(new Set(TITULOS.map(t => t.nome)).size === 7, 'nomes dos títulos únicos');
+  ok(new Set(TITULOS.map(t => t.icone)).size === 7, 'ícones dos títulos únicos');
+  // --- indicePara: puro, nos marcos exatos (antes e depois de cada um) ---
+  const casosTitulo = [[0, 0], [9, 0], [10, 1], [24, 1], [25, 2], [49, 2], [50, 3], [99, 3], [100, 4], [199, 4], [200, 5], [399, 5], [400, 6], [10000, 6]];
+  let indiceOk = true;
+  casosTitulo.forEach(([e, i]) => { if (Titulos.indicePara(e) !== i) indiceOk = false; });
+  ok(indiceOk, 'indicePara nos marcos (0→0, 9→0, 10→1, 25→2, 50→3, 100→4, 200→5, 400→6, 10000→6)');
+  // --- migração: save novo nasce com titulo 0; save antigo sem titulo ganha 0 ---
+  ok(Save.padrao().titulo === 0, 'save novo nasce com titulo 0 (Aprendiz)');
+  localStorage.setItem('entregadorSonhosSaveV2', JSON.stringify({ moedas: 5, noite: 2 }));
+  ok(Save.load().titulo === 0, 'save antigo sem titulo migra para 0');
+  // --- verificar: não paga sem subir, paga uma só vez, soma os pulos ---
+  const fake0 = { moedas: 0, titulo: 0, estatisticas: { entregas: 9 } };
+  const r0 = Titulos.verificar(fake0);
+  ok(!r0.subiu && r0.bonus === 0 && fake0.moedas === 0 && fake0.titulo === 0,
+    '9 entregas não sobem de título nem pagam');
+  fake0.estatisticas.entregas = 10;
+  const r1 = Titulos.verificar(fake0);
+  ok(r1.subiu && r1.titulo.nome === 'Mensageiro da Noite' && r1.bonus === 10 && fake0.moedas === 10 && fake0.titulo === 1,
+    '10 entregas sobem para Mensageiro da Noite (+10 ⭐)');
+  const r1b = Titulos.verificar(fake0);
+  ok(!r1b.subiu && r1b.bonus === 0 && fake0.moedas === 10,
+    'o mesmo título não paga duas vezes');
+  const fakeSalto = { moedas: 0, titulo: 0, estatisticas: { entregas: 250 } };
+  const rS = Titulos.verificar(fakeSalto);
+  ok(rS.subiu && rS.titulo.nome === 'Mestre dos Sonhos' && rS.bonus === 385 && fakeSalto.moedas === 385 && fakeSalto.titulo === 5,
+    'salto de 0 para 250 entregas paga a soma dos bônus (10+25+50+100+200=385 ⭐)');
+  const fakeMax = { moedas: 0, titulo: 0, estatisticas: { entregas: 10000 } };
+  const rM = Titulos.verificar(fakeMax);
+  ok(rM.subiu && rM.titulo.nome === 'Lenda da Noite' && rM.bonus === 785 && fakeMax.titulo === 6,
+    '10000 entregas chegam a Lenda da Noite com 785 ⭐ no total da carreira');
+  // --- estado: próximo título, faltas e máximo ---
+  const e9 = Titulos.estado({ titulo: 0, estatisticas: { entregas: 9 } });
+  ok(e9.indice === 0 && e9.proximo.nome === 'Mensageiro da Noite' && e9.proximo.faltam === 1 && e9.proximo.bonus === 10 && !e9.maximo,
+    'estado com 9 entregas: próximo Mensageiro, falta 1, +10 ⭐');
+  const eMax = Titulos.estado({ titulo: 6, estatisticas: { entregas: 400 } });
+  ok(eMax.maximo && eMax.proximo === null,
+    'estado no máximo: sem próximo título');
+  // --- integração: entregar cruzando o marco sobe de título no jogo ---
+  // o desafio do dia é forçado para 'onda-1' (só completa na Noite
+  // Infinita): sem isso, um desafio que concluísse nesta entrega
+  // cobriria a mensagem do título com o aviso dele — o mesmo motivo
+  // pelo qual as outras seções forçam o desafio antes de entregar
+  teste.forcarDesafio('onda-1');
+  teste.definirEntregas(9);
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const moedasAntesT = teste.moedas();
+  const gT = teste.entregarPrimeira(); // a 10ª entrega: cruza o marco
+  rodarFrames(2);
+  const t1 = teste.estadoTitulos();
+  ok(!!gT && gT.entregue === true, 'a 10ª entrega foi entregue no jogo');
+  ok(t1.indice === 1 && t1.nome === 'Mensageiro da Noite' && t1.tituloSalvo === 1,
+    `título subiu para Mensageiro da Noite (indice=${t1.indice}, salvo=${t1.tituloSalvo})`);
+  ok(t1.moedas - moedasAntesT >= (gT && gT.ganho) + 10,
+    `moedas: +${t1.moedas - moedasAntesT} (ganho ${(gT && gT.ganho)} + 10 do título; o Desafio Diário pode somar)`);
+  ok(t1.msg.includes('Novo título') && t1.msg.includes('Mensageiro da Noite') && t1.msg.includes('+10 ⭐'),
+    `mensagem anuncia o título novo (msg=${t1.msg})`);
+  // --- o cartão do menu mostra o título e a barra até o próximo ---
+  const cardT = teste.mostrarTituloMenu();
+  ok(elementos['titulo-menu'].style.display === 'block',
+    `cartão do título visível no menu (display=${elementos['titulo-menu'].style.display})`);
+  ok(cardT.includes('Mensageiro da Noite') && cardT.includes('10/25'),
+    `cartão mostra o título e o progresso 10/25 (innerHTML=${cardT})`);
+  ok(cardT.includes('width:40%'),
+    `barra do cartão em 40% (10/25) (innerHTML=${cardT})`);
+  ok(cardT.includes('Portador de Sonhos') && cardT.includes('+25 ⭐'),
+    `cartão mostra o próximo título e o bônus (innerHTML=${cardT})`);
+  // --- a tela de estatísticas mostra o título ---
+  elementos['btn-estatisticas'].click();
+  ok(String(elementos['estat-titulo'].textContent).includes('Mensageiro da Noite'),
+    `estatísticas mostram o título (estat-titulo=${elementos['estat-titulo'].textContent})`);
+  elementos['btn-estatisticas-voltar'].click();
+  // --- o resumo do fim de noite anuncia o título novo ---
+  for (let k = 0; k < 2; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  rodarFrames(3);
+  ok(String(elementos['fim-detalhe'].textContent).includes('Novo título: 🕯️ Mensageiro da Noite'),
+    `tela de fim de noite anuncia o título (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
+  // --- título máximo: o cartão muda para o texto de topo ---
+  teste.definirEntregas(400);
+  const cardMax = teste.mostrarTituloMenu();
+  ok(cardMax.includes('Lenda da Noite') && cardMax.includes('maior título'),
+    `cartão no máximo mostra Lenda da Noite (innerHTML=${cardMax})`);
+  // regressão: meshes continuam abaixo do teto (os títulos não criam mesh)
+  let meshesTitulosFim = 0;
+  ultimaCena.traverse(o => { if (o.isMesh) meshesTitulosFim++; });
+  ok(meshesTitulosFim < 900, `meshes na cena com os títulos: ${meshesTitulosFim} (< 900)`);
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
