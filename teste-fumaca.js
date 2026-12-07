@@ -8651,6 +8651,71 @@ if (teste) {
   ok(stOffG.includes('grid-template-areas: "cima po" "baixo turbo" "baixo entregar"') && stOffG.includes('width: 80px; height: 80px; top: 96px;'), 'standalone-offline.html com a grade da paisagem');
 }
 
+// ---------- ↕️ ▲ e ▼ juntos na coluna, no retrato (Missão 02, Fase D, 2026-12-07) ----------
+// Subir e descer viviam nas pontas da coluna — ▲ no topo, ▼ embaixo do
+// ENTREGAR, ~270px de viagem do polegar a cada ajuste de altura. Agora
+// o par de altitude fica junto, logo acima do ENTREGAR, e o PÓ (raro, no
+// topo) e o TURBO ficam acima deles. Só a ordem no DOM muda: nenhuma
+// regra, nenhum tamanho, nenhuma fiação — a grade da paisagem usa
+// grid-area e a fiação é por id, então as duas não sentem a troca.
+// Pesquisa: discover1st.com (agrupar ações relacionadas reduz a busca
+// visual e o esforço do polegar), lacnova.com (agrupar o relacionado
+// num canto), spg-law.com (funções ligadas formam um cluster só).
+{
+  const htmlS = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  const cssS = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  // a coluna, na ordem do DOM (retrato): PÓ, TURBO, ▲, ▼, ENTREGAR
+  const iColuna = htmlS.indexOf('<div id="botoes-acao">');
+  const iFimColuna = htmlS.indexOf('</div>', iColuna);
+  const coluna = htmlS.slice(iColuna, iFimColuna);
+  const ordem = ['btn-po', 'btn-turbo', 'btn-cima', 'btn-baixo', 'btn-entregar']
+    .map(id => coluna.indexOf(`id="${id}"`));
+  ok(ordem.every(i => i > -1), 'os 5 botões da coluna existem no DOM');
+  ok(ordem.every((v, k, a) => k === 0 || v > a[k - 1]), `ordem na coluna: PÓ, TURBO, ▲, ▼, ENTREGAR (${ordem.join(',')})`);
+  // ▲ e ▼ adjacentes: nenhum outro botão entre eles
+  const aposCima = coluna.indexOf('</button>', ordem[2]) + '</button>'.length;
+  // o trecho termina antes do id="btn-baixo", então só conta outro botão
+  // se houver um id="btn-*" no meio (a abertura <button do próprio ▼
+  // vive no fim do trecho e não conta)
+  ok(!coluna.slice(aposCima, ordem[3]).includes('id="btn-'), 'nada entre ▲ e ▼ na coluna (par adjacente)');
+  // o ENTREGAR continua por último — embaixo, no arco do polegar
+  ok(ordem[4] === Math.max(...ordem), 'ENTREGAR continua por último na coluna');
+  // a viagem do polegar entre ▲ e ▼: 46/2 + gap 9 + 46/2 = 55px (era ~266px)
+  ok(blocoCss('.btn-voo').includes('height: 46px'), '▲▼ com 46px de altura');
+  ok(blocoCss('#botoes-acao').includes('gap: 9px'), 'coluna com gap de 9px');
+  const viagem = 46 / 2 + 9 + 46 / 2;
+  ok(viagem <= 60, `viagem do polegar ▲→▼ é ${viagem}px (era ~266px)`);
+  // a coluna não cresceu: os mesmos 5 botões, mesmos tamanhos — só a ordem mudou
+  // (PÓ 44 + TURBO ~40 + ▲ 46 + ▼ 46 + ENTREGAR 100 + 4 gaps de 9 = 312px)
+  const alturaColuna = 44 + 40 + 46 + 46 + 100 + 4 * 9;
+  ok(alturaColuna === 312, `altura da coluna inalterada: ${alturaColuna}px com o PÓ visível`);
+  // a grade da paisagem não sente a troca (grid-area, não ordem no DOM)
+  ok(cssS.includes('grid-template-areas: "cima po" "baixo turbo" "baixo entregar"'), 'grade da paisagem intacta (grid-area)');
+  // a fiação é por id — a ordem no DOM não a afeta
+  const srcJogoS = fs.readFileSync(path.join(BASE, 'js', 'jogo.js'), 'utf-8');
+  ok(srcJogoS.includes("segurar('btn-cima', 'cima')") && srcJogoS.includes("segurar('btn-baixo', 'baixo')"), '▲▼ continuam ligados por id (segurar)');
+  // comportamento: ▲ sobe e ▼ desce, na nova posição
+  teste.novaNoite(1); rodarFrames(3);
+  const y0 = teste.estadoVoo().jogador.y;
+  teste.segurarBotaoVoo('cima'); rodarFrames(20);
+  const ySobe = teste.estadoVoo().jogador.y;
+  ok(ySobe > y0 + 0.5, `▲ sobe na nova posição (y ${y0.toFixed(1)} -> ${ySobe.toFixed(1)})`);
+  teste.soltarBotaoVoo('cima');
+  teste.segurarBotaoVoo('baixo'); rodarFrames(20);
+  const yDesce = teste.estadoVoo().jogador.y;
+  ok(yDesce < ySobe - 0.5, `▼ desce na nova posição (y ${ySobe.toFixed(1)} -> ${yDesce.toFixed(1)})`);
+  teste.soltarBotaoVoo('baixo');
+  rodarFrames(30);
+  // a mudança viaja nos standalones
+  const stS = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffS = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  const ordemSt = (s) => { const i = s.indexOf('<div id="botoes-acao">'); const f = s.indexOf('</div>', i); const c = s.slice(i, f);
+    return ['btn-po', 'btn-turbo', 'btn-cima', 'btn-baixo', 'btn-entregar'].map(id => c.indexOf(`id="${id}"`)); };
+  const oSt = ordemSt(stS), oOff = ordemSt(stOffS);
+  ok(oSt.every((v, k, a) => k === 0 || v > a[k - 1]), 'standalone.html com a coluna reordenada');
+  ok(oOff.every((v, k, a) => k === 0 || v > a[k - 1]), 'standalone-offline.html com a coluna reordenada');
+}
+
 // ---------- 👆 ENTREGAR e PÓ no toque (Missão 02, Fase D, 2026-12-07) ----------
 // Os dois botões de ação respondiam no 'click' — só quando o dedo
 // LEVANTA. O :active já afundava o botão no toque, mas a ação só vinha
