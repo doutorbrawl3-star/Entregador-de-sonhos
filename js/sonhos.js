@@ -382,6 +382,36 @@ const VAGALUME = {
   cor: '#a8ff6a', corAlerta: '#ff5e3a',
 };
 
+// 🧚 Personagens com vida (direção artística, item nº 2): personagem,
+// Pirilampo e Comedores com animação própria — o cachecol esvoaça, os
+// olhos piscam, o vaga-lume bate as asinhas e o Comedor mostra quando
+// está caçando. Só movimento e proporção do que já existe: nenhuma luz
+// nova, nenhuma regra nova, nenhum som novo.
+// cachecol: a ponta do cachecol é uma cauda de 3 segmentos encadeados —
+// a onda viaja de segmento em segmento (defasagem), com amplitude que
+// cresce com a velocidade; rápido, o cachecol estica para trás
+// (caimento cai de 0,25 para 0,05). segmentos = elos da cauda · comp =
+// comprimento de cada elo (u) · freq = oscilações por segundo ·
+// defasagem = atraso da onda entre elos (rad) · ampBase/ampVel =
+// amplitude parado e o quanto a velocidade soma · velRef = velocidade
+// em que a amplitude chega ao máximo.
+// piscar: os olhos do jogador fecham por 0,12s a cada 2,5–5,5s
+// (sorteio por piscar, para não parecer metrônomo) — um rosto que
+// nunca pisca parece boneco.
+// vagalume: duas asinhas translúcidas que batem rápido (30x/s) e dois
+// olhinhos — ele olha para onde voa e respira (o corpo pulsa de leve
+// quando calmo, e incha um pouco em alerta).
+// comedor: em perseguição os olhos inflam (escala e brilho) e o corpo
+// estica para a frente — a ameaça se LÊ de longe, antes do rugido; ao
+// começar a perseguição ele dá um tremor curto (o rugido ganha corpo)
+// e as asas batem quase 2x mais rápido.
+const PERSONAGENS = {
+  cachecol: { segmentos: 3, comp: 0.34, freq: 6, defasagem: 1.1, ampBase: 0.12, ampVel: 0.35, velRef: 14 },
+  piscar: { duracao: 0.12, min: 2.5, max: 5.5 },
+  vagalume: { asaComprimento: 0.4, batida: 30, olho: 0.05, respiro: 0.06 },
+  comedor: { olhoEscala: 1.35, emissivaCaca: 3.2, emissivaNormal: 2.4, esticar: 1.15, achatar: 0.92, tremorDuracao: 0.4, tremorAmp: 0.06, batidaCaca: 11, batidaPatrulha: 6 },
+};
+
 // 🎵 Música reativa à perseguição: o loop de acordes ganha uma camada
 // de tensão que segue o perigo — calmo (só os acordes), alerta (um
 // Comedor perto, sem perseguir) e perseguição (o pulso acelera e fica
