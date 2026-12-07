@@ -851,8 +851,40 @@ const PERSONAGENS = {
 const MUSICA_REATIVA = {
   raioAlerta: 26,
   pulsoAlerta: 1.1, pulsoPerseguicao: 0.55,
+  // notas = o pulso na Noite 1 (Lá e Mi, raízes dos acordes em 220 Hz) —
+  // nas outras noites o pulso é transposto pela raiz do tema da noite
+  // (MUSICA_NOITES), para a tensão continuar no tom da música.
   notas: [55, 82.41],
   volumeAlerta: 0.05, volumePerseguicao: 0.09,
+};
+
+// 🎵 Música por noite (2026-12-07): cada noite tem seu tema — a mesma
+// progressão de 4 acordes do loop que já existe (Lá menor, em 220 Hz),
+// transposta para a raiz da noite, com andamento e volume próprios, e
+// um sino agudo por cima só na lua cheia. Ideia da pesquisa de música
+// adaptativa por área (Temtem, gamedeveloper.com: cada lugar tem seu
+// tema, com uma intro curta na chegada e melodias alternadas sobre a
+// mesma progressão, para a música não cansar sem virar outra música;
+// Meltwise, itch.io: cada área com seu som — antes era um só tema
+// tocado mais alto e mais rápido; Spore: as regras escrevem as notas
+// dentro de escalas e modos, e a fase muda o instrumento e o tom): o
+// tema é o mesmo motor, não uma música nova — por isso o pulso da
+// tensão (MUSICA_REATIVA) transpõe junto, pela mesma raiz, e nunca sai
+// do tom. A Noite 1 é o tema de hoje, intacto (o tema de casa, que
+// volta no menu) — as outras noites são variações dele: a Noite 2
+// desce um tom e fica mais lenta e baixa sob a chuva; a Noite 3 sobe
+// e acelera; a Noite 4 (lua cheia) é a mais rápida e ganha o brilho;
+// a Infinita desce e empurra sem parar. raiz = a tônica do tema (Hz;
+// a razão raiz/220 transpõe o loop inteiro) · intervalo = milissegundos
+// entre um acorde e o próximo (o andamento da noite) · volume = volume
+// por nota do acorde (a oitava abaixo usa 2/3 dele) · brilho = um sino
+// agudo (a nota mais alta do acorde ×2) por cima de cada acorde.
+const MUSICA_NOITES = {
+  1: { nome: 'Primeira Noite', raiz: 220, intervalo: 4000, volume: 0.045, brilho: false },
+  2: { nome: 'Noite de Chuva', raiz: 196, intervalo: 4600, volume: 0.038, brilho: false },
+  3: { nome: 'Noite de Vento', raiz: 246.94, intervalo: 3600, volume: 0.045, brilho: false },
+  4: { nome: 'Noite de Lua Cheia', raiz: 220, intervalo: 3400, volume: 0.05, brilho: true },
+  infinito: { nome: 'Noite Infinita', raiz: 174.61, intervalo: 3200, volume: 0.05, brilho: false },
 };
 
 // 🌙 Sons da noite: a paisagem sonora da noite — uma cama de grilos
