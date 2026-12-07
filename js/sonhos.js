@@ -227,6 +227,38 @@ const SEGREDOS = {
   brilhoPerto: 15,
 };
 
+// 🌠 Eventos Noturnos Imprevisíveis: a partir da Noite 2, cada noite
+// sorteia um evento no meio — Chuva de Estrelas, Comedor Alfa ou
+// Nevoeiro Espesso — para nenhuma noite se repetir. Ideia 3 da análise
+// de game design (2026-12-06): o segundo ponto fraco do jogo era as
+// noites se parecerem; o evento muda o meio da noite e obriga o jogador
+// a adaptar o plano. Regra de ouro: os eventos recompensam, nunca
+// punem — a Chuva paga por coletar, o Alfa paga por escapar sem roubo e
+// o Nevoeiro paga por entregar no escuro; o Alfa rouba pelas regras
+// normais (Pó do Sono, névoa e Bolha valem contra ele) e o nevoeiro
+// nunca tira a seta-guia — pelo contrário, ela brilha mais.
+// aPartirDeNoite/aPartirDeOnda = quando os eventos começam a sortear
+// (campanha e Noite Infinita) · inicioFrac = fração do tempo da noite
+// que falta quando o evento começa (0,55 = 45% da noite já passou) ·
+// chuva: duracao = segundos de chuva · intervalo = segundos entre uma
+// estrela cadente pequena e a próxima · recompensa = ⭐ por estrela
+// coletada · velocidade = u/s da queda · altura = faixa de altura do
+// nascimento (o jogador voa até y=20 e o raio de coleta é 4, então
+// sempre dá para alcançar) · alfa: duracao = segundos que o Alfa fica
+// no céu · escala = quanto ele é maior que um Comedor normal · vel =
+// multiplicador da velocidade dele (perseguição e patrulha) · bonus =
+// ⭐ por escapar dele sem nenhum roubo · nevoeiro: duracao = segundos
+// de névoa fechada · bonus = ⭐ extras por entrega feita no nevoeiro ·
+// nevoaPerto/nevoaLonge = a névoa fecha para esses valores (normal é
+// 55/150 sem chuva e 40/115 com chuva).
+const EVENTOS = {
+  aPartirDeNoite: 2, aPartirDeOnda: 2, inicioFrac: 0.55,
+  tipos: ['chuva', 'alfa', 'nevoeiro'],
+  chuva: { duracao: 25, intervalo: 3, recompensa: 2, raioColeta: 4, velocidade: 6, cor: '#ffe27a', altura: [20, 24] },
+  alfa: { duracao: 35, escala: 1.35, vel: 1.2, bonus: 6 },
+  nevoeiro: { duracao: 30, bonus: 3, nevoaPerto: 10, nevoaLonge: 45 },
+};
+
 // Nuvens de Névoa: nuvens fofas no céu da noite onde o jogador pode se
 // esconder dos Comedores. Ideia da pesquisa de esconderijos e furtividade
 // (Ace Combat 8: a nuvem quebra a linha de visão e o perseguidor perde o
