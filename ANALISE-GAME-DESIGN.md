@@ -863,3 +863,91 @@ Imprevisíveis) continuam no backlog como próximas oportunidades.
   872 em jogo e a contagem bruta incluindo reservatórios escondidos já
   era 929 antes desta mudança) — os próximos ciclos visuais precisam
   continuar contando, e vale alinhar o que se conta nas duas versões.
+
+## Análise de oportunidades — ciclo 2026-12-07 (🏅 Títulos de Entregador, F/P5)
+- Diagnóstico: o backlog estava vazio; o ponto fraco aberto há mais
+  tempo na auditoria era a progressão de longo prazo (P5): depois de
+  comprar tudo na loja e na Oficina, resta só a Infinita e o Desafio
+  Diário — nenhuma meta visível de carreira, nenhum motivo para
+  continuar entregando depois que a loja esgota. O jogador experiente
+  não tem para onde crescer e o casual de 5 minutos não vê o próximo
+  passo. Três pontos em categorias diferentes, por prioridade do Isaac:
+  (1) F/P5 — a progressão de longo prazo rasa (sem meta depois da
+  loja); (2) G/P6 — poucos sons ambientes variados (a noite soa igual
+  toda noite: loop de acordes + vento + chuva, sem grilos, coruja ou
+  brisa nas árvores); (3) P1/I — os flakes conhecidos (névoa ~1/23,
+  corrente da Infinita 1 em ~30 — sem mecanismo, só observar).
+- Pesquisa: progressão de longo prazo (gtstu.com, "Game Progression
+  System": combinar recompensas rápidas (30–90s) com metas de
+  multi-dias, e mostrar a barra de progresso e o próximo marco direto
+  no painel principal — é a visão do progresso que faz o jogador
+  voltar; o que separa uma boa progressão de um grind é cada camada dar
+  um motivo claro para a próxima ação; productgrowth.in: barras de
+  progresso, insígnias de nível e marcos de XP no painel principal dão
+  uma sensação contínua de conquista; funmogrifier.com: insígnias dão
+  ao jogador um símbolo tangível das conquistas e um motivo de orgulho
+  — desde que sejam significativas e relevantes ao jogo); ambiência
+  noturna (sonusgearflow.com: camadas de ambiência — cama de base +
+  eventos semi-aleatórios — com variação para o ouvido não detectar
+  repetição; frekans.studio: numa noite de verão os grilos lideram, a
+  coruja e a brisa ficam ao fundo; atomikfalconstudios.com: à noite o
+  volume geral cai e os sons sutis — grilos, coruja distante, folhas —
+  ganham destaque).
+- Cinco ideias avaliadas nos 7 critérios (diversão, experiência,
+  universo, novidade, custo, desempenho, risco):
+  1. 🏅 Títulos de Entregador (F/P5) — ESCOLHIDA: 7 títulos por
+     entregas totais (Aprendiz → Lenda da Noite), cartão no menu com
+     barra até o próximo e bônus finito em ⭐ a cada subida. Diversão:
+     média-alta (meta de longo prazo que não depende da loja).
+     Experiência: alta (o progresso é visível em toda sessão, no menu
+     e no resumo da noite). Universo: perfeita (a carreira do
+     entregador). Novidade: média (títulos existem em outros jogos,
+     mas são novos aqui). Custo: baixo-médio (só lógica + interface,
+     sem mesh). Desempenho: zero. Risco: baixo (não toca o laço base;
+     o bônus é finito e pago uma só vez).
+  2. 🌙 Sons da noite (G/P6) — paisagem sonora noturna sintetizada:
+     grilos como cama de base, coruja distante de tempos em tempos e
+     brisa nas árvores, baixos sob a música. Diversão: baixa-média.
+     Experiência: média-alta (a noite passa a soar viva — a ambiência
+     se sente mais do que se percebe). Universo: perfeita. Novidade:
+     média. Custo: médio (síntese em WebAudio + agendamento aleatório
+     + testes). Desempenho: desprezível. Risco: baixo-médio (alto ou
+     repetitivo demais irrita — mitigado com volume baixo e variação).
+     Fica no backlog: é a próxima oportunidade de áudio/imersão.
+  3. 🌠 Chuva de Meteoros (C/G) — fica no backlog: repete a fórmula
+     dos Eventos Noturnos Imprevisíveis (um 4º evento).
+  4. 🔦 Sonho carregado ilumina o caminho (B/H) — fica no backlog: a
+     seta e o minimapa já resolvem achar a casa; só vale com brilho
+     de proximidade.
+  5. 🌙 Modo Noturno Silencioso (G) — fica no backlog: toggle de
+     nicho, pouco percebido pela maioria dos jogadores.
+- Decisão: a Ideia 1 — ataca o ponto fraco documentado mais antigo que
+  ainda estava aberto (P5), categoria F (rotação após os ciclos A, D,
+  A, D, H; a progressão nunca tinha tido um ciclo próprio), custo e
+  risco baixos, e o progresso visível no menu é o padrão nº 1 da
+  pesquisa de retenção. A Ideia 2 entra no backlog como próxima
+  oportunidade de áudio.
+
+## Implementação do ciclo 2026-12-07 — 🏅 Títulos de Entregador (F/P5)
+- FEITO 2026-12-07: TITULOS em js/sonhos.js (7 títulos, marcos
+  0/10/25/50/100/200/400, bônus 0/10/25/50/100/200/400 ⭐) e js/titulos.js
+  novo (Titulos.garantir/indicePara/estado/verificar — verificar paga a
+  soma dos bônus de todos os títulos novos, uma só vez cada); save com
+  titulo:0 e migração; gancho na entrega (a subida anuncia na mensagem,
+  com som de vitória, e no resumo do fim de noite e da Infinita);
+  cartão no menu com título atual, X/Y entregas e barra até o próximo
+  (no máximo, a frase do maior título sem barra); linha nas
+  estatísticas e linha na ajuda do menu. Nenhuma regra mudou — só a
+  carreira do jogador ganhou uma meta visível. Teste de fumaça com 1332
+  verificações OK em 11/12 rodadas (28 novas dos títulos); GitHub main
+  6d34a8d; hospedada com harness 117/117. O que mudou para o jogador:
+  cada entrega agora conta para um título — o menu mostra onde ele está
+  na carreira e quanto falta para o próximo, e subir de título paga ⭐
+  na hora.
+- Próximas oportunidades (do diagnóstico do ciclo): Sons da noite (G),
+  Chuva de Meteoros (C/G), sonho carregado ilumina o caminho (B/H),
+  Modo Noturno Silencioso (G). Atenção: a mensagem de subida de título
+  pode ser coberta pela conclusão do Desafio Diário na mesma entrega —
+  o anúncio durável fica no resumo do fim de noite; o orçamento de
+  meshes segue apertado (717 no fim deste teste, teto 900) e os títulos
+  não criam mesh nenhuma.
