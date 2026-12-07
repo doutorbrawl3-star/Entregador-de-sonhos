@@ -50,7 +50,22 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 #gl, #gl canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 
 #hud { position: absolute; top: 0; left: 0; right: 0; padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px; display: flex; flex-direction: column; gap: 4px; color: #fff; pointer-events: none; z-index: 4; }
-.hud-linha { display: flex; gap: 16px; font-weight: 800; font-size: 15px; text-shadow: 0 1px 4px #000; }
+.hud-linha { display: flex; gap: 16px; font-weight: 800; font-size: 15px; text-shadow: 0 1px 4px #000; align-items: center; }
+/* HUD enxugado (Missão 02, Fase B, 2026-12-07): a linha principal é
+   curta e fixa — só o vital da noite — e o espaço elástico empurra os
+   botões de foto/pausa para a direita, para eles nunca saírem da tela
+   numa noite cheia de chips. A linha contextual é menor, mais
+   apertada e QUEBRA de linha: os chips do momento descem em vez de
+   empurrar o resto para fora da tela (a linha única sem quebra era o
+   "excesso de informações" da auditoria da Missão 02). */
+.hud-espaco { flex: 1; }
+.hud-contexto { gap: 6px; font-size: 13px; flex-wrap: wrap; }
+/* o chip que aparece entra com um fade curto (só opacidade, barato no
+   celular) em vez de piscar na tela — a animação roda quando o display
+   vira inline e não recomeça enquanto o chip fica visível, porque o
+   JS escreve o mesmo valor a cada frame */
+.hud-contexto span { animation: chip-entra .3s ease-out; }
+@keyframes chip-entra { from { opacity: 0; } to { opacity: 1; } }
 #hud-tempo { color: var(--dourado-claro); }
 #hud-vento { color: var(--azul-claro); }
 #tempo-bar { height: 8px; background: rgba(255,255,255,.18); border-radius: 6px; overflow: hidden; max-width: 430px; }
@@ -59,7 +74,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 /* Chips de estado do HUD (combo, bolha, evento...): pílula de vidro
    escuro para ler por cima do céu claro — a linha principal (noite,
    tempo, moedas, entregas) continua nua, para não pesar a tela */
-#hud-combo, #hud-bolha, #hud-corrente, #hud-anel, #hud-segredo, #hud-nuvem, #hud-lua, #hud-relampago, #hud-especial, #hud-evento, #hud-vidas, #hud-vento { background: rgba(5,10,25,.65); border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: 1px 8px; }
+#hud-combo, #hud-bolha, #hud-corrente, #hud-rasante, #hud-anel, #hud-segredo, #hud-nuvem, #hud-lua, #hud-relampago, #hud-especial, #hud-evento, #hud-vidas, #hud-vento { background: rgba(5,10,25,.65); border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: 1px 8px; }
 #msg { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); background: rgba(5,10,25,.9); border: 1px solid var(--borda-dourada); color: var(--dourado-claro); padding: 8px 16px; border-radius: 20px; font-size: 14px; font-weight: 700; opacity: 0; transition: opacity .25s; pointer-events: none; text-align: center; max-width: 90%; z-index: 6; }
 #dica-entregar { position: absolute; bottom: 190px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, var(--verde-claro), var(--verde)); color: var(--verde-escuro); font-weight: 900; padding: 7px 18px; border-radius: 18px; font-size: 14px; z-index: 5; pointer-events: none; animation: pula .6s infinite alternate; box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 2px 10px rgba(0,0,0,.4); }
 @keyframes pula { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.09); } }
@@ -165,6 +180,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 #hud-combo { color: var(--dourado-escuro); }
 #hud-bolha { color: #9fe8ff; }
 #hud-corrente { color: #ffd97a; }
+#hud-rasante { color: #7fb8ff; }
 #hud-anel { color: var(--ouro); }
 #hud-nuvem { color: #dfe9ff; }
 #hud-relampago { color: #ff8a5c; font-weight: 800; }
