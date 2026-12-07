@@ -5140,6 +5140,118 @@ if (teste) {
   rodarFrames(20);
 }
 
+// ---------- 🎉 Gesto de alegria na entrega ----------
+// (direção artística: o entregador não reagia ao entregar — o giro já
+// existia, mas os braços não subiam e o corpo não pulava. Agora o
+// entregador comemora: braços para cima em "V", pulinho e esticada,
+// com faíscas douradas ao redor dele. O gesto é maior nas entregas
+// especiais. Só visual: não mexe na física nem nas regras.)
+if (teste) {
+  ok(!!PERSONAGENS && PERSONAGENS.gesto.duracao === 0.9 && PERSONAGENS.gesto.duracaoGrande === 1.3,
+    `PERSONAGENS gesto: ${PERSONAGENS && PERSONAGENS.gesto.duracao}s normal, ${PERSONAGENS && PERSONAGENS.gesto.duracaoGrande}s grande`);
+  ok(PERSONAGENS.gesto.bracoZ === 1.15 && PERSONAGENS.gesto.pulso === 0.3 && PERSONAGENS.gesto.esticar === 0.06,
+    `PERSONAGENS gesto: braço ${PERSONAGENS.gesto.bracoZ} rad, pulso ${PERSONAGENS.gesto.pulso}u, esticar ${PERSONAGENS.gesto.esticar}`);
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const g0 = teste.estadoPersonagens();
+  ok(!!g0 && g0.bracos === 2, `jogador com 2 pivôs de braço (bracos=${g0 && g0.bracos})`);
+  ok(!!g0 && g0.gestoAtivo === false && g0.gestoBracoZ === 0 && g0.gestoModeloY === 0 && g0.gestoEscalaY === 1,
+    `sem gesto antes de entregar (ativo=${g0 && g0.gestoAtivo}, bracoZ=${g0 && g0.gestoBracoZ}, modeloY=${g0 && g0.gestoModeloY}, escalaY=${g0 && g0.gestoEscalaY})`);
+  // regressão: a lanterna continua na mão direita — o pivô do braço a
+  // carrega, e a posição de repouso dela é a mesma de antes (0,95, 0,12)
+  ok(!!g0 && g0.luzPaiBraco === true, `luz do jogador dentro do pivô do braço direito (paiBraco=${g0 && g0.luzPaiBraco})`);
+  ok(!!g0 && g0.luzRepouso && g0.luzRepouso[0] === 0.95 && g0.luzRepouso[1] === 0.12,
+    `lanterna no lugar em repouso (repouso=${g0 && g0.luzRepouso})`);
+  // a entrega dispara o gesto: o nível é 1 na entrega normal e 2 na
+  // especial — e a 1ª casa da noite pode ser o pedido especial, o
+  // dourado ou o relâmpago, então o teste não assume qual é: só que o
+  // gesto dispara e que o nível casa com a duração (1,3s no grande)
+  const ent = teste.entregarPrimeira();
+  ok(!!ent && ent.ganho > 0, `entrega dispara o gesto (ganho=${ent && ent.ganho})`);
+  const g1 = teste.estadoPersonagens();
+  ok(!!g1 && g1.gestoAtivo === true && g1.gestoDuracao === (g1.gestoNivel === 2 ? 1.3 : 0.9),
+    `gesto após a entrega (ativo=${g1 && g1.gestoAtivo}, nivel=${g1 && g1.gestoNivel}, duracao=${g1 && g1.gestoDuracao})`);
+  // mede o auge do gesto em 20 frames (o seno chega no meio: o braço
+  // passa de 1,0 rad e o pulinho de 0,2u)
+  let picoBraco = 0, picoModelo = 0, picoEscala = 1;
+  for (let f = 0; f < 20; f++) {
+    rodarFrames(1);
+    const g = teste.estadoPersonagens();
+    if (g.gestoBracoZ > picoBraco) picoBraco = g.gestoBracoZ;
+    if (g.gestoModeloY > picoModelo) picoModelo = g.gestoModeloY;
+    if (g.gestoEscalaY > picoEscala) picoEscala = g.gestoEscalaY;
+  }
+  ok(picoBraco > 1.0, `braços sobem no gesto (pico=${picoBraco.toFixed(2)} rad > 1,0)`);
+  ok(picoModelo > 0.2, `corpo pula no gesto (pico=${picoModelo.toFixed(2)}u > 0,2)`);
+  ok(picoEscala > 1.04, `corpo estica no gesto (pico=${picoEscala.toFixed(3)} > 1,04)`);
+  // o gesto acaba sozinho: espera (poll) até 80 frames e confere o repouso
+  let acabou = false;
+  for (let f = 0; f < 80 && !acabou; f++) { rodarFrames(1); if (!teste.estadoPersonagens().gestoAtivo) acabou = true; }
+  const g2 = teste.estadoPersonagens();
+  ok(acabou, 'gesto normal acaba sozinho');
+  ok(!!g2 && g2.gestoBracoZ === 0 && g2.gestoModeloY === 0 && g2.gestoEscalaY === 1,
+    `pose de voo volta ao repouso (bracoZ=${g2 && g2.gestoBracoZ}, modeloY=${g2 && g2.gestoModeloY}, escalaY=${g2 && g2.gestoEscalaY})`);
+  // o gesto nível 1, forçado: dura 0,9s e levanta os braços até ~1,15 rad
+  ok(teste.forcarGesto(1), 'forcarGesto(1) dispara o gesto normal');
+  const gn1 = teste.estadoPersonagens();
+  ok(!!gn1 && gn1.gestoAtivo === true && gn1.gestoNivel === 1 && gn1.gestoDuracao === 0.9,
+    `gesto nível 1 (ativo=${gn1 && gn1.gestoAtivo}, nivel=${gn1 && gn1.gestoNivel}, duracao=${gn1 && gn1.gestoDuracao})`);
+  let picoBraco1 = 0;
+  for (let f = 0; f < 20; f++) {
+    rodarFrames(1);
+    const g = teste.estadoPersonagens();
+    if (g.gestoBracoZ > picoBraco1) picoBraco1 = g.gestoBracoZ;
+  }
+  ok(picoBraco1 > 1.0 && picoBraco1 < 1.3, `gesto normal levanta até ~1,15 rad (pico=${picoBraco1.toFixed(2)})`);
+  // o gesto grande (nível 2) dura mais e levanta mais os braços — mede
+  // o auge e a duração com o mesmo relógio, sem contar frames fixos
+  ok(teste.forcarGesto(2), 'forcarGesto(2) dispara o gesto grande');
+  const g3 = teste.estadoPersonagens();
+  ok(!!g3 && g3.gestoAtivo === true && g3.gestoNivel === 2 && g3.gestoDuracao === 1.3,
+    `gesto nível 2 (ativo=${g3 && g3.gestoAtivo}, nivel=${g3 && g3.gestoNivel}, duracao=${g3 && g3.gestoDuracao})`);
+  let picoBraco2 = 0;
+  for (let f = 0; f < 20; f++) {
+    rodarFrames(1);
+    const g = teste.estadoPersonagens();
+    if (g.gestoBracoZ > picoBraco2) picoBraco2 = g.gestoBracoZ;
+  }
+  ok(picoBraco2 > picoBraco1, `gesto grande levanta mais os braços (pico ${picoBraco2.toFixed(2)} > ${picoBraco1.toFixed(2)})`);
+  ok(teste.estadoPersonagens().gestoAtivo === true, 'gesto grande ainda ativo depois de 20 frames');
+  // a pausa congela o gesto: o relógio não anda pausado e volta ao retomar
+  const rAntes = teste.estadoPersonagens().gestoRestante;
+  elementos['btn-pausa'].onclick();
+  rodarFrames(10);
+  const rPausa = teste.estadoPersonagens().gestoRestante;
+  ok(rPausa === rAntes, `gesto congela na pausa (restante=${rPausa} = ${rAntes})`);
+  elementos['btn-pausa-continuar'].onclick();
+  let acabou2 = false;
+  for (let f = 0; f < 80 && !acabou2; f++) { rodarFrames(1); if (!teste.estadoPersonagens().gestoAtivo) acabou2 = true; }
+  ok(acabou2, 'gesto grande acaba após retomar');
+  // retrigger: uma entrega no meio do gesto recomeça o relógio
+  ok(teste.forcarGesto(1), 'forcarGesto(1) recomeça o gesto');
+  rodarFrames(5);
+  const rMeio = teste.estadoPersonagens().gestoRestante;
+  ok(teste.forcarGesto(1), 'segundo forcarGesto(1) retrigger');
+  const rDeNovo = teste.estadoPersonagens().gestoRestante;
+  ok(rDeNovo > rMeio, `retrigger recomeça o relógio (restante ${rMeio && rMeio.toFixed(2)} -> ${rDeNovo && rDeNovo.toFixed(2)})`);
+  // noite nova zera o gesto e a pose (o entregador nunca fica com os
+  // braços para cima fora da festa)
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const g4 = teste.estadoPersonagens();
+  ok(!!g4 && g4.gestoAtivo === false && g4.gestoBracoZ === 0 && g4.gestoModeloY === 0,
+    `noite nova zera o gesto (ativo=${g4 && g4.gestoAtivo}, bracoZ=${g4 && g4.gestoBracoZ}, modeloY=${g4 && g4.gestoModeloY})`);
+  // a entrega dourada dispara o gesto grande de verdade (não só o gancho)
+  teste.forcarDourado();
+  const dour = teste.entregarDourada();
+  ok(!!dour && dour.ganho > 0, `entrega dourada de verdade (ganho=${dour && dour.ganho})`);
+  const g5 = teste.estadoPersonagens();
+  ok(!!g5 && g5.gestoAtivo === true && g5.gestoNivel === 2,
+    `entrega dourada dispara o gesto grande (ativo=${g5 && g5.gestoAtivo}, nivel=${g5 && g5.gestoNivel})`);
+  teste.definirJoy(0, 0);
+  rodarFrames(10);
+}
+
 // ---------- Linguagem visual da interface (ciclo 2026-12-07) ----------
 // O CSS é estático: lê style.css e confere a linguagem "Noite
 // Acolhedora" — paleta centralizada em :root, botões com hierarquia
