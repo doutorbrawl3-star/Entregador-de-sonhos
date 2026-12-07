@@ -636,3 +636,230 @@ Imprevisíveis) continuam no backlog como próximas oportunidades.
   (A/P2), IA dos Comedores menos previsível (D), sonho carregado ilumina
   o caminho (B/H), histórias sem texto nos jardins (H), Noite de Chuva
   de Meteoros (C/G).
+
+## Análise de oportunidades — ciclo 2026-12-07 (🛣️ Chão e ruas com vida, A/P2)
+- Diagnóstico: o backlog estava vazio; o ponto fraco mais visível era o
+  chão — o jogador voa olhando para baixo a noite toda e o solo era um
+  plano liso (grama #1d3320 e asfalto #232733 sem textura, rua
+  transversal sem faixas nem calçadas). Três pontos em categorias
+  diferentes, por prioridade do Isaac: (1) P2/A — o chão liso (o que o
+  jogador mais vê); (2) P3/B — o sonho carregado não ilumina nada (a
+  seta e o minimapa já resolvem a navegação); (3) P1/I — os flakes
+  conhecidos (névoa ~1/23, corrente da Infinita 1 em ~30 — sem
+  mecanismo, só observar).
+- Cinco ideias avaliadas nos 7 critérios (diversão, experiência,
+  universo, novidade, custo, desempenho, risco):
+  1. 🛣️ Chão e ruas com vida (A/P2) — ESCOLHIDA: maior impacto
+     perceptível (o chão ocupa a tela o voo inteiro), custo e risco
+     baixos, sem tocar em regra nenhuma; próximo passo visual da
+     auditoria.
+  2. 🔦 Sonho carregado ilumina o caminho (B/H) — descartada neste
+     ciclo: a seta e o minimapa já resolvem; um brilho de proximidade
+     seria sutil demais para um ciclo inteiro.
+  3. 🧭 IA dos Comedores menos previsível (D) — fica no backlog: repete
+     a categoria D do ciclo anterior e mexe no equilíbrio da perseguição
+     (risco alto).
+  4. 🌱 Histórias sem texto nos jardins (H) — fica no backlog: objetos
+     pequenos vistos do alto teriam pouca percepção; os jardins acabaram
+     de ganhar identidade.
+  5. 🌠 Chuva de Meteoros (C/G) — fica no backlog: repete a fórmula dos
+     Eventos Noturnos Imprevisíveis.
+  6. 🌙 Modo Noturno Silencioso (G) — fica no backlog: toggle de nicho,
+     pouco percebido pela maioria dos jogadores.
+- Decisão: a Ideia 1 — o chão é o que o jogador mais vê voando, e a
+  textura + os vaga-lumes fazem o bairro parecer habitado sem roubar a
+  atenção dos marcadores (brilho = magia, e o bairro inteiro brilha um
+  pouco à noite). Pesquisa: luz como guia (Journey, Fable II, Shadow of
+  the Tomb Raider, Monster Hunter, Dead Space).
+
+## Implementação do ciclo 2026-12-07 — 🛣️ Chão e ruas com vida (A/P2)
+- FEITO 2026-12-07: grama com textura procedural (manchas + 500
+  pintinhas, repeat 6x4) e asfalto com textura (grão, remendos,
+  rachaduras; principal 10x1, transversal 1x8), rua transversal com 12
+  faixas e calçadas em 4 trechos, faixa de pedestres com 6 listras no
+  cruzamento, 36 vaga-lumes do bairro (um só THREE.Points, dançando e
+  piscando baixo, y 0,6–2,6, nunca dentro de casas ou da Agência) e
+  chuva molhando as duas ruas juntas. Só visual: nenhuma regra mudou.
+  Teste de fumaça com 1252 verificações OK em 6/6 rodadas (29 novas
+  das ruas); GitHub main 720958d; hospedada em 2 rodadas (harness 39/39
+  + 48/48 — a 2ª resolveu com evidência que a faixa e as calçadas já
+  existiam na geometria hospedada; só as faixas passaram a pular o
+  centro do cruzamento). O que mudou para o jogador: o chão deixou de
+  ser um plano liso e o bairro ganhou vida no nível do solo — a vista
+  de cima do voo agora tem textura, marcação e luz se mexendo.
+- Próximas oportunidades (do diagnóstico do ciclo): IA dos Comedores
+  menos previsível (D), histórias sem texto nos jardins (H), sonho
+  carregado ilumina o caminho (B/H), Noite de Chuva de Meteoros (C/G).
+  Atenção nova: o orçamento de meshes está apertando (677 no boot,
+  ~814 no fim do teste, teto 900).
+
+## Análise de oportunidades — ciclo 2026-12-07 (🧭 IA dos Comedores menos previsível, D/P3)
+- Diagnóstico: o backlog estava vazio; o ponto fraco aberto há mais tempo
+  era a IA — a auditoria (P3) listava desde o início "patrulha/
+  perseguição simples; escapável, mas previsível", e três ciclos seguidos
+  tinham adiado o item (mexer no equilíbrio da perseguição é o risco).
+  O jogador aprende o padrão em uma noite: o Comedor anda em linha reta
+  até um ponto sorteado, vira, anda de novo; quando persegue, vai sempre
+  direto à posição atual do jogador — fugir é sempre a mesma manobra.
+  Três pontos em categorias diferentes, por prioridade do Isaac: (1) P3/D
+  — a IA previsível (o inimigo não surpreende); (2) P5/H — os jardins
+  não contam nada sobre quem mora ali (narrativa de cenário, já adiada
+  duas vezes porque objetos pequenos vistos do alto têm pouca percepção);
+  (3) P6/G — Modo Noturno Silencioso (toggle de nicho, pouco percebido).
+- Cinco ideias avaliadas nos 7 critérios (diversão, experiência,
+  universo, novidade, custo, desempenho, risco):
+  1. 🧭 IA menos previsível: farejo + pinça (D) — ESCOLHIDA: a
+     perseguição é o coração do desafio e agora tem leitura e surpresa
+     (o Comedor para e olha ao redor; dois Comedores se dividem, um
+     atrás e um à frente), sem mudar velocidade, gatilho ou roubo —
+     custo baixo, risco baixo-médio, sem mesh nova.
+  2. 🌱 Histórias sem texto nos jardins (H) — fica no backlog: narrativa
+     de cenário, que merece um ciclo só para ela depois que o chão e as
+     ruas ganharem vida — e eles acabaram de ganhar.
+  3. 🔦 Sonho carregado ilumina o caminho (B/H) — fica no backlog: a
+     seta e o minimapa já resolvem achar a casa; só vale se for mais
+     que direção (brilho de proximidade).
+  4. 🌠 Chuva de Meteoros (C/G) — fica no backlog: repete a fórmula dos
+     Eventos Noturnos Imprevisíveis.
+  5. 🌙 Modo Noturno Silencioso (G) — fica no backlog: toggle de nicho.
+- Pesquisa: steering behaviors (perseguição pura vs. interceptação com
+  previsão do alvo — mirar onde o alvo VAI estar, com teto de
+  antecipação para não virar armadilha perfeita), FSM com pausa de
+  patrulha (o guarda para, olha ao redor e só então escolhe o próximo
+  ponto) e personalidades de perseguidor estilo Pac-Man (um persegue
+  direto, outro corta o caminho à frente). A lição comum: o inimigo
+  fica menos previsível quando tem estados legíveis (parado farejando,
+  cortando o caminho) em vez de só andar mais rápido — a dificuldade
+  justa vem da leitura, não da velocidade.
+- Decisão: a Ideia 1 — ataca o ponto fraco mais antigo da auditoria
+  (P3), categoria D (rotação após o ciclo A do chão; a IA não tinha
+  ciclo próprio desde o Pirilampo), e a pinça só aparece quando há 2+
+  Comedores perseguindo — ou seja, a dificuldade nova chega junto com
+  a progressão (Noite 3 em diante), não no colo do novato.
+
+## Implementação do ciclo 2026-12-07 — 🧭 IA dos Comedores menos previsível (D/P3)
+- FEITO 2026-12-07: farejo (45% de chance ao chegar ao ponto, pausa de
+  1,2–2,5s pairando e girando a 0,9 rad/s; a perseguição é decidida
+  antes da pausa, então farejar nunca cega; a caçada cancela o farejo)
+  e pinça (só o Comedor de menor índice entre os que perseguem vai
+  direto ao jogador; os outros miram o ponto previsto — posição +
+  velocidade do jogador × antecipação com teto de 0,9s, presa aos
+  limites do voo; virar quebra a previsão). Com 1 Comedor perseguindo,
+  nada mudou. Teste de fumaça com 1287 verificações OK em 6/6 rodadas
+  (35 novas da IA); GitHub main 71d5b5e; hospedada com harness 39/39
+  em 3 execuções. O que mudou para o jogador: os Comedores deixaram
+  de ser previsíveis — eles param, olham ao redor e, quando vêm em
+  dois, um corta o seu caminho em vez de só correr atrás. Nada mudou
+  nas regras de entrega, sonho, Pó, Bolha ou progressão.
+- Divergência nova: na hospedada o gatilho da perseguição é 16u, nos
+  arquivos é 20u — lá, o farejo "não cega" só vale até 16u. Afinação
+  pré-existente entre as versões, registrada na AUDITORIA.md como item
+  de unificação futura (alinhar o gatilho muda a dificuldade da
+  hospedada). A pinça com 3+ Comedores e com o Alfa interceptando ficou
+  só no código — vale exercitar num ciclo futuro.
+- Próximas oportunidades (do diagnóstico do ciclo): histórias sem texto
+  nos jardins (H), sonho carregado ilumina o caminho (B/H), Chuva de
+  Meteoros (C/G), Modo Noturno Silencioso (G). Atenção: o orçamento de
+  meshes segue apertado (818 no fim do teste, teto 900) — a IA não criou
+  mesh nenhuma, mas os próximos ciclos visuais precisam continuar
+  contando.
+
+## Análise de oportunidades — ciclo 2026-12-07 (🌱 Histórias sem texto nos jardins, H)
+- Diagnóstico: o backlog estava vazio; a IA deixou de ser previsível e
+  o chão ganhou vida, mas os jardins continuam mudos: o jogador voa
+  sobre 8 jardins com identidade (flores, pedras, arbustos, lanternas,
+  cerca) e nenhum deles conta nada sobre quem mora ali fora do nome na
+  placa do pedido especial. É o fio aberto do diagnóstico original
+  ("pequenas histórias contadas pelo cenário") e da ideia Média do
+  MUSE 2.0, adiada duas vezes com a nota de que merecia um ciclo só
+  para ela depois que o chão e as ruas ganhassem vida — e eles acabaram
+  de ganhar. Três pontos em categorias diferentes, por prioridade do
+  Isaac: (1) H/P5 — os jardins não contam nada sobre quem mora ali;
+  (2) C/P5 — as noites se parecem (um 4º evento ajudaria, mas repete a
+  fórmula dos Eventos); (3) G/P6 — Modo Noturno Silencioso (toggle de
+  nicho, pouco percebido).
+- Pesquisa: environmental storytelling (learn.sharebox.app,
+  "Storytelling in Games 2.2": o jogador como detetive — o designer
+  coloca os efeitos e o jogador deduz a causa; as camadas "uma vida"
+  — quem mora aqui e como — e "presente" — o que está acontecendo
+  agora; a técnica do tableau e da justaposição); orelon.ai ("one
+  incongruous prop beats a wall of debris. Random clutter reads as
+  texture. A single deliberate object reads as intent."); Gone Home
+  (uma casa conta um ano de vida por objetos e arrumação) e What
+  Remains of Edith Finch (cada cômodo é um diorama da vida de um
+  morador). A lição comum: UM objeto deliberado por lugar, não um
+  monte de enfeite — e algo se mexendo (a camada "presente") é o que
+  o olho pega de longe.
+- Cinco ideias avaliadas nos 7 critérios (diversão, experiência,
+  universo, novidade, custo, desempenho, risco):
+  1. 🌱 Histórias sem texto nos jardins (H) — ESCOLHIDA: um objeto
+     por jardim, amarrado ao morador, no jardim da frente (por onde
+     passa toda aproximação de entrega), e três animados (pipa voando,
+     cadeira balançando, telescópio varrendo o céu). Diversão: média
+     (não muda o que se faz, muda como se sente — o bairro vira
+     lugar). Experiência: alta (cada jardim conta quem mora ali sem
+     uma palavra; a pipa se vê do outro lado do bairro). Universo:
+     perfeita (objetos de gente comum numa noite mágica). Novidade:
+     média (polimento do que existe, não sistema novo). Custo: baixo
+     (33 malhas, primitivas simples). Desempenho: desprezível (sem
+     luz, som ou textura nova). Risco: baixo (filhos do grupo da
+     casa, sem tocar em regra nenhuma).
+  2. 🌠 Chuva de Meteoros (C/G) — um 4º evento noturno (meteoros
+     caem do céu e deixam fragmentos). Diversão: média-alta.
+     Experiência: média (só aparece quando sorteado, 1 noite em 4).
+     Universo: boa. Novidade: média-baixa (outro evento, como os 3
+     que já existem). Custo: médio. Desempenho: baixo. Risco: baixo.
+     Fica no backlog: os eventos já dão variedade; um quarto repete
+     a fórmula.
+  3. 🔦 Sonho carregado ilumina o caminho (B/H) — o sonho na
+     mochila brilha mais perto da casa certa. Diversão: baixa-média.
+     Experiência: média (menos procura pela casa). Universo: ótima.
+     Novidade: média. Custo: baixo. Desempenho: desprezível. Risco:
+     baixo. Fica no backlog: a seta-guia e o minimapa já resolvem
+     achar a casa — o brilho seria um terceiro sinal para o mesmo
+     problema.
+  4. 🌙 Modo Noturno Silencioso (G) — noite sem música, só sons da
+     noite (grilos, vento). Diversão: baixa. Experiência: média
+     (imersão para quem gosta). Universo: boa. Novidade: baixa.
+     Custo: baixo. Desempenho: zero. Risco: baixo. Fica no backlog:
+     toggle de nicho, pouco percebido pela maioria.
+  5. 🧚 Pirilampo fareja segredos (D/C) — o vaga-lume aponta o
+     segredo mais próximo quando o jogador paira. Diversão: média.
+     Experiência: média. Universo: ótima (dois sistemas
+     conversando). Novidade: alta. Custo: médio-baixo. Desempenho:
+     desprezível. Risco: médio (mexe na regra dos segredos, que é
+     "sem ajuda"). Fica no backlog: enfraqueceria o mistério dos
+     segredos, que é o coração deles.
+- Decisão: a Ideia 1 — maior benefício em experiência + universo por
+  custo e risco baixos, H (rotação após o ciclo D da IA; nenhuma
+  categoria de design/criatividade tinha ciclo próprio há tempos), e
+  fecha o fio aberto do diagnóstico original (o bairro como lugar com
+  histórias, não cenário). A objeção antiga — "objetos pequenos vistos
+  do alto têm pouca percepção" — foi respondida no desenho: um objeto
+  por jardim (não enfeite espalhado), no jardim da frente (toda
+  entrega passa por ali) e três deles animados (o movimento é o que o
+  olho pega de longe; a pipa voa no céu, não no chão).
+
+## Implementação do ciclo 2026-12-07 — 🌱 Histórias sem texto nos jardins (H)
+- FEITO 2026-12-07: casinha de passarinho da Dona Lúcia, banco do Seu
+  Tonho, cadeira de balanço da Vovó Nina (balança de leve, rotação.x
+  senoidal), bicicleta do Beto, regador da Dona Cida, vara de pescar e
+  balde do Seu Zé, telescópio da Luna (varre o céu devagar, rotação.y
+  senoidal) e a pipa rosa do Theo voando a ~3,4u com corda esticada
+  até a estaca a cada frame. Posições locais por casa, fora das
+  varandas, caminhos, flores, arbustos, lanternas e cercas; sem luz,
+  som, textura ou colisor novo; animações congelam na pausa e no modo
+  foto; linha 🌱 na ajuda do menu. Teste de fumaça com 1304
+  verificações OK em 6/6 rodadas (17 novas dos jardins); GitHub main
+  a486021; hospedada com harness 50/50. O que mudou para o jogador: os
+  jardins deixaram de ser só o tipo de chão da casa — cada um agora
+  conta quem mora ali, e a pipa, a cadeira e o telescópio se mexem, então
+  o bairro parece habitado mesmo sem ninguém na rua. Nada mudou nas
+  regras de entrega, sonho, Pó, Bolha ou progressão.
+- Próximas oportunidades (do diagnóstico do ciclo): Chuva de Meteoros
+  (C/G), sonho carregado ilumina o caminho (B/H), Modo Noturno
+  Silencioso (G). Atenção: o orçamento de meshes segue apertando (847
+  no fim do teste dos arquivos, teto 900; na hospedada as visíveis são
+  872 em jogo e a contagem bruta incluindo reservatórios escondidos já
+  era 929 antes desta mudança) — os próximos ciclos visuais precisam
+  continuar contando, e vale alinhar o que se conta nas duas versões.
