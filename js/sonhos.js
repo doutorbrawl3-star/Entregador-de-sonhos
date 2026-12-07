@@ -703,6 +703,20 @@ const PERSONAGENS = {
   // quanto o ombro gira para cima (rad) · pulso = a altura do pulinho
   // (u) · esticar = o quanto o corpo estica no auge (fração da escala).
   gesto: { duracao: 0.9, duracaoGrande: 1.3, bracoZ: 1.15, pulso: 0.3, esticar: 0.06 },
+  // 😖 Reação ao roubo: o entregador SENTE quando perde o sonho — o
+  // espelho do gesto de alegria (que celebra a entrega). Braços caem,
+  // corpo afunda e achata (squash), com um tremor curto; o sonho
+  // roubado escapa como um sopro lilás ao redor dele e o som é um
+  // "tum" grave sob as notas descendentes que já existiam. Só visual e
+  // sonoro: não mexe na física, nas regras nem no voo — o roubo já
+  // pune (sonho, combo, ❤), a reação só mostra que doeu. Não tira o
+  // controle (flinch, não stagger: o golpe aparece no corpo sem parar
+  // a ação — spielerando.com). duracao = segundos da reação ·
+  // bracoZ = o quanto o ombro cai (rad, negativo = para baixo) ·
+  // afundar = o quanto o corpo desce (u) · achatar = o quanto o corpo
+  // achata no auge (fração da escala) · tremor = a amplitude do
+  // tremor lateral (u) · tremorHz = a frequência do tremor.
+  reacaoRoubo: { duracao: 1.0, bracoZ: -0.9, afundar: 0.14, achatar: 0.10, tremor: 0.05, tremorHz: 34 },
   vagalume: { asaComprimento: 0.4, batida: 30, olho: 0.05, respiro: 0.06 },
   comedor: { olhoEscala: 1.35, emissivaCaca: 3.2, emissivaNormal: 2.4, esticar: 1.15, achatar: 0.92, tremorDuracao: 0.4, tremorAmp: 0.06, batidaCaca: 11, batidaPatrulha: 6 },
 };
