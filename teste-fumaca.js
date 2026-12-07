@@ -1844,10 +1844,13 @@ if (teste) {
   const fragCorr = teste.estadoFragmentos().posicoes;
   ok(!!c0 && c0.posicoes.every(p => fragCorr.every(f => Math.hypot(p.x - f.x, p.z - f.z) > 7)),
     `correntes longe dos fragmentos (sem coleta na cavalgada)`);
-  // o minimapa mostra as 3 correntes como pontinhos dourados e o HUD mostra 0/3
+  // o minimapa mostra as 3 correntes como pontinhos dourados e o HUD
+  // NÃO mostra o chip em 0/3 — o contador só aparece depois da
+  // primeira cavalgada (HUD enxugado, Missão 02 Fase B: o "🌬️ 0/3"
+  // permanente era ruído no começo da noite)
   ok(teste.estadoMinimapa().correntes === 3, `minimapa mostra as 3 correntes (correntes=${teste.estadoMinimapa().correntes})`);
-  ok(!!c0 && c0.hud === 'inline' && c0.hudTexto === '🌬️ 0/3',
-    `chip do HUD mostra 0/3 no início (hud=${c0 && c0.hud}, texto=${c0 && c0.hudTexto})`);
+  ok(!!c0 && c0.hud === 'none',
+    `chip da corrente escondido com 0 aproveitadas (hud=${c0 && c0.hud})`);
   // 🌬️ Correntes à deriva (2026-12-07): cada corrente vaga devagar ao
   // redor da âncora (órbita de até 4u, uma volta em ~50s) — o céu muda
   // de noite para noite e cavalgar vira pilotagem ativa, não ponto
@@ -1924,7 +1927,7 @@ if (teste) {
   const pqC = teste.estadoPopup();
   ok(!!pqC && pqC.ultimo && pqC.ultimo.texto === '+2 ⭐', `popup da corrente \"+2 ⭐\" (texto=${pqC && pqC.ultimo && pqC.ultimo.texto})`);
   ok(!!pqC && pqC.ultimo && pqC.ultimo.classe === 'corrente', `popup da corrente tem classe corrente (classe=${pqC && pqC.ultimo && pqC.ultimo.classe})`);
-  ok(!!c1 && c1.hudTexto === '🌬️ 1/3', `chip do HUD vira 1/3 (texto=${c1 && c1.hudTexto})`);
+  ok(!!c1 && c1.hud === 'inline' && c1.hudTexto === '🌬️ 1/3', `chip do HUD aparece com 1/3 (hud=${c1 && c1.hud}, texto=${c1 && c1.hudTexto})`);
   // a corrente empurra o jogador para cima sem tocar em nada, e ficar
   // dentro da mesma corrente não paga de novo
   ok(teste.forcarCorrente(), 'forcarCorrente cria uma corrente nova no jogador');
@@ -3057,10 +3060,12 @@ if (teste) {
     `anéis longe das correntes (sem coleta no meio da cavalgada)`);
   ok(!!a0 && a0.posicoes.every(p => nuvPos.every(n => Math.hypot(p.x - n.x, p.z - n.z) > 8)),
     `anéis longe das nuvens (sem coleta ao se esconder)`);
-  // o minimapa mostra os 4 anéis como argolinhas douradas e o HUD mostra 💍 0
+  // o minimapa mostra os 4 anéis como argolinhas douradas e o HUD NÃO
+  // mostra o chip em 💍 0 — o contador só aparece depois do primeiro
+  // anel atravessado (HUD enxugado, Missão 02 Fase B)
   ok(teste.estadoMinimapa().aneis === 4, `minimapa mostra os 4 anéis (aneis=${teste.estadoMinimapa().aneis})`);
-  ok(!!a0 && a0.hud === 'inline' && a0.hudTexto === '💍 0',
-    `chip do HUD mostra 💍 0 no início (hud=${a0 && a0.hud}, texto=${a0 && a0.hudTexto})`);
+  ok(!!a0 && a0.hud === 'none',
+    `chip do anel escondido com 0 coletados (hud=${a0 && a0.hud})`);
   // atravessar um anel: +2 ⭐, popup dourado, turbo cheio e chip vira 💍 1
   teste.definirStamina(0.2);
   const moedasAntes = teste.estadoAneis().moedas;
@@ -3076,7 +3081,7 @@ if (teste) {
   ok(!!pqA && pqA.ultimo && pqA.ultimo.classe === 'anel', `popup do anel tem classe anel (classe=${pqA && pqA.ultimo && pqA.ultimo.classe})`);
   ok(String(elementos['msg'].textContent).includes('Anel de sonho') && String(elementos['msg'].textContent).includes('turbo cheio'),
     `mensagem do anel fala do turbo cheio (msg=${elementos['msg'].textContent})`);
-  ok(!!a1 && a1.hudTexto === '💍 1', `chip do HUD vira 💍 1 (texto=${a1 && a1.hudTexto})`);
+  ok(!!a1 && a1.hud === 'inline' && a1.hudTexto === '💍 1', `chip do HUD aparece com 💍 1 (hud=${a1 && a1.hud}, texto=${a1 && a1.hudTexto})`);
   // o anel coletado some e outro renasce em outro lugar do céu após 8–12s
   ok(!!a1 && a1.ativos === 3, `anel some ao ser atravessado (ativos=${a1 && a1.ativos})`);
   ok(!!a1 && a1.proximoEm >= 7000 && a1.proximoEm <= 12000,
@@ -4283,10 +4288,13 @@ if (teste) {
   ok(dCorr.every(d => d > 8), `segredos longe das correntes (distâncias ${dCorr.map(d => d.toFixed(1)).join(', ')})`);
   const dNuv = s1.posicoes.map(p => Math.min(...teste.estadoNuvens().posicoes.map(n => Math.hypot(p.x - n.x, p.y - n.y, p.z - n.z))));
   ok(dNuv.every(d => d > 8), `segredos longe das nuvens (distâncias ${dNuv.map(d => d.toFixed(1)).join(', ')})`);
-  // o minimapa NÃO revela os segredos — são segredos!
+  // o minimapa NÃO revela os segredos — são segredos! E o HUD também
+  // não mostra o chip em 0/3: o contador só aparece depois do primeiro
+  // segredo encontrado (HUD enxugado, Missão 02 Fase B — a abertura da
+  // noite já avisa que há segredos escondidos)
   ok(teste.estadoMinimapa().segredos === undefined, 'o minimapa não revela os segredos');
-  ok(!!s1 && s1.hud === 'inline' && String(s1.hudTexto).includes('🔍') && String(s1.hudTexto).includes('0/3'),
-    `chip 🔍 no HUD (display=${s1 && s1.hud}, texto="${s1 && s1.hudTexto}")`);
+  ok(!!s1 && s1.hud === 'none',
+    `chip 🔍 escondido com 0 segredos (display=${s1 && s1.hud})`);
   // o brilho "acende" de perto: a 10u do jogador o halo fica mais forte
   teste.forcarSegredo(10, 0, 0);
   rodarFrames(3);
@@ -7780,6 +7788,90 @@ if (teste) {
   ok(standalone.includes('cdnjs'), 'standalone.html: continua com o CDN (arquivo único portátil)');
   const offline = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
   ok(offline.includes('Three.js r128 embutido'), 'standalone-offline.html: embute o Three.js');
+}
+
+// ---------- HUD enxugado (Missão 02, Fase B, 2026-12-07) ----------
+// A linha única do HUD não quebrava: numa noite cheia (lua cheia,
+// vento, evento, especial, corrente, anel, segredo, combo, bolha...)
+// a soma dos chips passava da largura do celular e os botões de
+// foto/pausa — os últimos da fila — saíam da tela. Agora o HUD tem
+// duas fileiras com prioridade: a principal só com o vital da noite e
+// os botões sempre ao alcance; a contextual só com os chips do
+// momento, quebrando de linha em vez de empurrar o resto para fora.
+// E os contadores de progresso (corrente, anel, segredo) só aparecem
+// depois da primeira coleta — o "0/3" permanente era ruído.
+{
+  const htmlHud = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  const iPrin = htmlHud.indexOf('hud-linha hud-principal');
+  const iCtx = htmlHud.indexOf('hud-linha hud-contexto');
+  const iTempoBar = htmlHud.indexOf('id="tempo-bar"');
+  ok(iPrin > 0 && iCtx > iPrin, 'HUD tem duas fileiras: principal antes da contextual');
+  const principal = htmlHud.slice(iPrin, iCtx);
+  const contexto = htmlHud.slice(iCtx, iTempoBar);
+  // a principal só tem o vital da noite + os botões — nenhum chip contextual
+  for (const id of ['hud-noite', 'hud-tempo', 'hud-moedas', 'hud-entregas', 'hud-vidas', 'btn-foto', 'btn-pausa'])
+    ok(principal.includes(`id="${id}"`), `linha principal tem ${id}`);
+  for (const id of ['hud-combo', 'hud-bolha', 'hud-corrente', 'hud-rasante', 'hud-anel', 'hud-segredo', 'hud-nuvem', 'hud-lua', 'hud-relampago', 'hud-especial', 'hud-evento', 'hud-vento'])
+    ok(!principal.includes(`id="${id}"`), `linha principal NÃO tem ${id}`);
+  // a contextual tem os 12 chips do momento — e nenhum botão nem vital
+  for (const id of ['hud-combo', 'hud-bolha', 'hud-corrente', 'hud-rasante', 'hud-anel', 'hud-segredo', 'hud-nuvem', 'hud-lua', 'hud-relampago', 'hud-especial', 'hud-evento', 'hud-vento'])
+    ok(contexto.includes(`id="${id}"`), `linha contextual tem ${id}`);
+  for (const id of ['hud-noite', 'hud-tempo', 'hud-moedas', 'hud-entregas', 'btn-foto', 'btn-pausa'])
+    ok(!contexto.includes(`id="${id}"`), `linha contextual NÃO tem ${id}`);
+  ok(principal.includes('hud-espaco'), 'linha principal tem o espaço elástico que empurra os botões para a direita');
+  const cssHud = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  ok(/\.hud-contexto\s*\{[^}]*flex-wrap:\s*wrap/.test(cssHud),
+    'CSS: a linha contextual quebra de linha (flex-wrap: wrap)');
+  ok(/\.hud-espaco\s*\{[^}]*flex:\s*1/.test(cssHud),
+    'CSS: o espaço elástico ocupa o resto da linha (flex: 1)');
+  ok(cssHud.includes('#hud-rasante, #hud-anel'),
+    'CSS: o chip do rasante ganhou a pílula de vidro como os outros');
+  ok(cssHud.includes('#hud-rasante { color: #7fb8ff; }'),
+    'CSS: o chip do rasante tem cor própria (azul, como o popup do rasante)');
+  ok(cssHud.includes('@keyframes chip-entra') && /\.hud-contexto span\s*\{[^}]*animation:\s*chip-entra/.test(cssHud),
+    'CSS: o chip que aparece entra com fade (chip-entra, só opacidade)');
+  // comportamento: a noite nova começa com os 3 contadores escondidos
+  // e a linha principal visível; cada um aparece na primeira coleta e
+  // o do segredo some de novo quando não há mais nenhum no céu
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const h0 = { c: teste.estadoCorrentes(), a: teste.estadoAneis(), s: teste.estadoSegredos() };
+  ok(!!h0.c && h0.c.hud === 'none' && h0.c.aproveitadas === 0, `corrente escondida no início (hud=${h0.c && h0.c.hud})`);
+  ok(!!h0.a && h0.a.hud === 'none' && h0.a.coletados === 0, `anel escondido no início (hud=${h0.a && h0.a.hud})`);
+  ok(!!h0.s && h0.s.hud === 'none' && h0.s.coletados === 0, `segredo escondido no início (hud=${h0.s && h0.s.hud})`);
+  for (const id of ['hud-noite', 'hud-tempo', 'hud-moedas', 'hud-entregas'])
+    ok(elementos[id].style.display !== 'none', `linha principal: ${id} visível durante a noite`);
+  ok(elementos['btn-foto'].style.display !== 'none' && elementos['btn-pausa'].style.display !== 'none',
+    'botões de foto e pausa visíveis durante a noite');
+  // encontrar o primeiro segredo acende o chip 🔍 1/3; coletar os 3
+  // apaga o chip de novo (não há mais nenhum no céu)
+  ok(teste.voarAteSegredo(), 'voarAteSegredo leva o jogador até o segredo');
+  rodarFrames(3);
+  const h3 = teste.estadoSegredos();
+  ok(!!h3 && h3.coletados === 1 && h3.hud === 'inline' && String(h3.hudTexto).includes('1/3'),
+    `segredo aparece com 1/3 (hud=${h3 && h3.hud}, texto="${h3 && h3.hudTexto}")`);
+  for (let k = 0; k < 2; k++) { teste.forcarSegredo(2, 0, 0); rodarFrames(3); }
+  const h4 = teste.estadoSegredos();
+  ok(!!h4 && h4.coletados === 3 && h4.ativos === 0 && h4.hud === 'none',
+    `segredo some com os 3 coletados (hud=${h4 && h4.hud})`);
+  // noite nova: os 3 contadores zeram e os chips somem de novo
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const h5 = { c: teste.estadoCorrentes(), a: teste.estadoAneis(), s: teste.estadoSegredos() };
+  ok(!!h5.c && h5.c.hud === 'none' && !!h5.a && h5.a.hud === 'none' && !!h5.s && h5.s.hud === 'none',
+    'noite nova: os 3 contadores escondidos de novo');
+  // atravessar o primeiro anel acende o chip 💍 1
+  ok(teste.voarAteAnel(), 'voarAteAnel leva o jogador para dentro do anel');
+  rodarFrames(5);
+  const h2 = teste.estadoAneis();
+  ok(!!h2 && h2.coletados === 1 && h2.hud === 'inline' && h2.hudTexto === '💍 1',
+    `anel aparece com 💍 1 (hud=${h2 && h2.hud}, texto=${h2 && h2.hudTexto})`);
+  // cavalgar a primeira corrente acende o chip 🌬️ 1/3
+  ok(teste.voarAteCorrente(), 'voarAteCorrente leva o jogador para dentro da corrente');
+  rodarFrames(40);
+  const h1 = teste.estadoCorrentes();
+  ok(!!h1 && h1.aproveitadas === 1 && h1.hud === 'inline' && h1.hudTexto === '🌬️ 1/3',
+    `corrente aparece com 1/3 (hud=${h1 && h1.hud}, texto=${h1 && h1.hudTexto})`);
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
