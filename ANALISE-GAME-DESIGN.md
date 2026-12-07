@@ -232,3 +232,114 @@ Imprevisíveis) continuam no backlog como próximas oportunidades.
   C (rotação após o ciclo A do Morador), e fecha o segundo ponto
   fraco do diagnóstico original. A Ideia 2 segue em observação; a
   Ideia 3 entra no backlog como próxima oportunidade de áudio/imersão.
+
+## Diagnóstico do ciclo — 2026-12-06 (🎵 Música reativa à perseguição, categoria G)
+
+- O que mudou desde a última análise: as três ideias originais de game
+  design estão implementadas (Pedidos Especiais, Segredos, Eventos) e o
+  bairro já é um lugar vivo — mas o ouvido do jogador ainda não sabe o
+  que o olho não vê: um Comedor pode estar atrás do jogador, fora da
+  câmera, e a única coisa que avisa é o Pirilampo (visual) e o rugido
+  (quando a perseguição já começou). A música é um loop calmo que não
+  muda nunca — a perseguição, o momento de maior tensão do jogo, soa
+  igual a um voo tranquilo.
+- Pesquisa: música adaptativa em jogos (gamedeveloper.com, "Building a
+  gameplay driven soundtrack": em Ocarina of Time o volume de uma trilha
+  extra sobe conforme o inimigo se aproxima — a música vira consciência
+  espacial e avisa do perigo atrás do jogador; mowjera.com, "Stealth
+  Game Music: Build Tension with Adaptive Audio": três estados —
+  despercebido, suspeito e alerta — troca nas fronteiras musicais, mesma
+  tonalidade e andamento, a mudança vem da densidade e não de uma música
+  nova, e o silêncio também é ferramenta).
+- Três ideias avaliadas (7 critérios) neste ciclo:
+  1. **🎵 Música reativa à perseguição (ESCOLHIDA)** — o loop de
+     acordes ganha uma camada de tensão: calmo (só os acordes), alerta
+     (um Comedor perto, sem perseguir — pulso grave e lento) e
+     perseguição (pulso rápido e mais forte, como um coração). Mesma
+     tonalidade e andamento dos acordes (notas Lá e Mi, raízes dos
+     acordes), a densidade muda e a melodia não. Diversão: média-alta
+     (a perseguição ganha tensão audível). Experiência: alta (o ouvido
+     avisa o perigo antes do olho, inclusive atrás da câmera).
+     Universo: perfeita (som suave e grave, nada de susto — o jogo é
+     de sonhos). Novidade: média (polimento do áudio que existe).
+     Custo: baixo (uma camada de pulso no Audio3, sem arquivo novo).
+     Desempenho: desprezível (2 osciladores curtos por pulso, sem loop
+     novo). Risco: baixo (não toca o laço base; congela na pausa e no
+     modo foto; respeita "música desligada"; o Pó do Sono acalma a
+     batida porque os Comedores param).
+  2. **🔧 Investigar o flake da corrente na Infinita (P1/I)** — 1 vez
+     em ~30 rodadas a corrente não soma +2 nos pontos; mecanismo ainda
+     não encontrado. Diversão: nula (é robustez). Experiência: baixa
+     (raro e invisível). Custo: incerto. Risco de mexer: médio. Segue
+     em observação: só vale um ciclo próprio se o mecanismo for
+     encontrado.
+  3. **✨ Orbes de sonho com identidade por tipo (A/P2)** — os orbes
+     dos marcadores são esferas simples; o brilho deveria contar a
+     diferença entre os 7 tipos de sonho (cor, forma do brilho, ritmo
+     do pulso). Diversão: média. Experiência: média-alta (legibilidade
+     dos tipos de longe, sem ler a placa). Universo: ótima (brilho =
+     magia, e cada sonho brilha do seu jeito). Novidade: média. Custo:
+     médio (7 variações de orbe). Desempenho: baixo. Risco: baixo-médio
+     (mexe nos marcadores, que todo o resto usa). Fica no backlog:
+     é o próximo passo visual depois das casas com identidade, que é
+     o ciclo de arte seguinte.
+- Decisão: a Ideia 1 — maior benefício em experiência por custo e risco
+  baixos, P6/G (topo do backlog e da auditoria), categoria G (rotação
+  após o ciclo C dos Eventos; áudio não tinha ciclo próprio desde os
+  números flutuantes), e fecha o fio aberto pelo Pirilampo (o aviso
+  visual agora tem um equivalente sonoro contínuo). A Ideia 2 segue em
+  observação; a Ideia 3 entra no backlog.
+
+## Diagnóstico do ciclo — 2026-12-06 (🏠 Casas com identidade, categoria A)
+
+- O que mudou desde a última análise: a música reativa fechou o fio do
+  ouvido (o perigo agora se ouve antes de se ver), e o Morador na janela
+  deu rosto às casas — mas as casas em si continuam iguais: o mesmo
+  modelo (telhado piramidal, chaminé, varanda, jardim) repetido 8 vezes,
+  só com a cor da parede e um pouco o tamanho mudando. A auditoria (P2)
+  lista exatamente isto como o ponto fraco visual nº 1: "caixas com
+  telhado prismático — todas parecidas". O jogador navega pela seta e
+  pelo minimapa, não pelo bairro: nenhuma casa serve de referência
+  visual ("a casa da Luna é a do torreão", "a do Beto é a da caixa
+  d'água"). É o primeiro ciclo de direção artística, e a DIRECAO-ARTISTICA.md
+  escolhe este item como o de maior impacto visual.
+- Três ideias avaliadas (7 critérios) neste ciclo:
+  1. **🏠 Casas com identidade (ESCOLHIDA)** — cada casa ganha um
+     arquétipo próprio: 5 tipos de telhado (pirâmide, duas águas,
+     uma água, plano com caixa d'água, torreão com janela redonda),
+     4 varandas (padrão, corrida, sacada, toldo), 5 jardins (flores,
+     pedras, arbustos, lanternas, cerca branca) e 4 chaminés
+     (esquerda, direita, dupla, nenhuma) — 8 combinações todas
+     diferentes, amarradas ao morador. Diversão: média (não muda o
+     que se faz, muda como se sente — o bairro vira lugar). Experiência:
+     alta (cada casa reconhecível de longe; navegação por referência
+     visual, não só pela seta). Universo: perfeita (casas de moradores,
+     cada uma com a cara do dono). Novidade: média (polimento do que
+     existe). Custo: médio (refatoração do criarCasas + ~90 meshes).
+     Desempenho: baixo (geometria simples, materiais partilhados, sem
+     luz nova, sem textura nova). Risco: baixo-médio (mexe no criarCasas,
+     que tudo usa — mitigado com regressão completa no teste: janelas
+     20/6/6, moradores, marcadores, minimapa).
+  2. **✨ Orbes de sonho com identidade por tipo (A/P2)** — os orbes
+     dos marcadores são esferas simples; o brilho deveria contar a
+     diferença entre os 7 tipos de sonho (cor, forma do brilho, ritmo
+     do pulso). Diversão: média. Experiência: média-alta (legibilidade
+     dos tipos de longe, sem ler a placa). Universo: ótima (brilho =
+     magia, e cada sonho brilha do seu jeito). Novidade: média. Custo:
+     médio (7 variações de orbe). Desempenho: baixo. Risco: baixo-médio
+     (mexe nos marcadores, que todo o resto usa). Fica no backlog: é
+     o próximo passo visual depois das casas.
+  3. **🧚 Personagens com vida (A/P2)** — personagem, Pirilampo e
+     Comedores com silhueta, material e animação próprios (cachecol ao
+     vento, asas com penas, olhos e reações). Diversão: média.
+     Experiência: alta (o voo e os encontros ganham vida). Universo:
+     perfeita. Novidade: média. Custo: alto (animação por frame de
+     vários modelos). Desempenho: médio (animação contínua). Risco:
+     médio (animação errada piora o que hoje está parado mas certo).
+     Fica no backlog: o swing maior de personagens, que merece um ciclo
+     só para ele.
+- Decisão: a Ideia 1 — maior impacto perceptível por custo e risco
+  baixos, P2 (a segunda prioridade do Isaac), categoria A (primeiro
+  ciclo de direção artística; rotação após o ciclo G da música), e ataca
+  o ponto fraco nº 1 da auditoria visual (casas todas parecidas). A Ideia 2
+  segue como próxima oportunidade visual; a Ideia 3 entra no backlog.
