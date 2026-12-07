@@ -1038,6 +1038,31 @@ if (teste) {
     'standalone.html com o combo pagando');
   ok(stOffCombo.includes('porNivel: 2') && stOffCombo.includes('comboBonusNoite'),
     'standalone-offline.html com o combo pagando');
+  // 🔥 Combo mostra o valor real: o bônus entra na base e é
+  // multiplicado junto (lua cheia, Oficina, lapidado, Lua Vermelha) —
+  // o popup e o resumo mostravam o valor BRUTO (+2/+4/+6) e o jogador
+  // não via o que o combo pagou de verdade. Agora o número é a
+  // diferença real: ganho com o bônus menos ganho sem ele, refazendo a
+  // cadeia de multiplicadores (os bônus fixos cancelam na diferença).
+  // lua cheia (Noite 4): 1ª 23, 2ª 26 — o combo pagou +3, não +2
+  teste.novaNoite(4);
+  rodarFrames(5);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  const gLC1 = teste.entregarPrimeira();
+  ok(!!gLC1 && gLC1.ganho === 23, `lua cheia: 1ª entrega vale 23 ⭐ (ganho=${gLC1 && gLC1.ganho}, esperado 15 × 1,5)`);
+  const popAntesLC = teste.estadoPopup().ativos;
+  const gLC2 = teste.entregarPrimeira();
+  rodarFrames(2);
+  const pqLC = teste.estadoPopup();
+  ok(!!gLC2 && gLC2.ganho === 26, `lua cheia: 2ª entrega vale 26 ⭐ (ganho=${gLC2 && gLC2.ganho}, esperado (15 + 2) × 1,5)`);
+  ok(!!pqLC && pqLC.lista.slice(popAntesLC).some(p => p.texto === '+26 ⭐ 🔥 x2 (+3 ⭐)' && p.classe === 'combo'),
+    `popup em lua cheia mostra o valor real "+26 ⭐ 🔥 x2 (+3 ⭐)" (novos=${JSON.stringify(pqLC && pqLC.lista.slice(popAntesLC))})`);
+  const rLC = teste.estadoResumo();
+  ok(!!rLC && rLC.comboBonus === 3 && rLC.melhorCombo === 2,
+    `resumo em lua cheia conta +3 de combo (comboBonus=${rLC && rLC.comboBonus}, melhor=${rLC && rLC.melhorCombo}, esperado 3 e 2)`);
+  // a ajuda explica que o número é o valor real (multiplicado junto)
+  ok(htmlCombo.includes('o número que aparece é o que o combo pagou de verdade'),
+    'a ajuda do menu explica que o combo mostra o valor real');
 }
 
 // ---------- Modo foto: esconde a interface e congela o jogo ----------
@@ -1326,19 +1351,32 @@ if (teste) {
   teste.novaNoite(2);
   rodarFrames(5);
   const moedasAntes = teste.moedas();
+  const titAntesDes = teste.estadoTitulos();
+  const albumAntesDes = teste.estadoAlbum();
   let ganhos = 0;
   for (let k = 0; k < 5; k++) { const g = teste.entregarPrimeira(); ganhos += (g && g.ganho) || 0; rodarFrames(2); }
   esperarFimNoite(); // 🌅 a festa da vitória atrasa o fim da noite
   const dEnt = teste.estadoDesafio();
   const moedasDepois = teste.moedas();
+  const titDepoisDes = teste.estadoTitulos();
+  const albumDepoisDes = teste.estadoAlbum();
   ok(!!dEnt && dEnt.feito === true, `desafio de entregas concluído (feito=${dEnt && dEnt.feito})`);
   ok(!!dEnt && dEnt.sequencia === 1, `sequência começa em 1 dia (sequencia=${dEnt && dEnt.sequencia})`);
   // ganhos das entregas + 25 do desafio + 20 do bônus de completar a
   // noite (o fim da noite agora é esperado de verdade, então o bônus
   // de 20 ⭐ já está nas moedas — antes ele ficava de fora porque o
-  // fim era lido antes da festa da vitória)
-  ok(moedasDepois - moedasAntes === ganhos + 25 + 20,
-    `moedas: +${moedasDepois - moedasAntes} (ganhos ${ganhos} + 25 do desafio + 20 da noite)`);
+  // fim era lido antes da festa da vitória). Um título pode subir no
+  // meio da sequência (o bônus dele entra nas moedas, mas não nos
+  // ganhos das entregas) e o álbum pode fechar (também +50 ⭐, uma só
+  // vez) — os dois são pagamentos legítimos e entram na conta, para a
+  // checagem não depender de quantas entregas as seções anteriores
+  // fizeram na sessão (o ciclo do combo real soma 2 entregas na Noite 4
+  // antes daqui e empurra o título de 50 entregas para dentro da janela).
+  let bonusExtraDes = 0;
+  for (let k = titAntesDes.tituloSalvo + 1; k <= titDepoisDes.tituloSalvo; k++) bonusExtraDes += TITULOS[k].bonus;
+  if (!albumAntesDes.recompensaPaga && albumDepoisDes.recompensaPaga) bonusExtraDes += Album.RECOMPENSA;
+  ok(moedasDepois - moedasAntes === ganhos + 25 + 20 + bonusExtraDes,
+    `moedas: +${moedasDepois - moedasAntes} (ganhos ${ganhos} + 25 do desafio + 20 da noite${bonusExtraDes ? ` + ${bonusExtraDes} de título/álbum` : ''})`);
   ok(String(elementos['fim-detalhe'].textContent).includes('Desafio do dia concluído'),
     `tela de fim de noite anuncia o desafio de entregas (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
   // sequência: no dia seguinte o desafio é outro, a sequência continua
@@ -4248,10 +4286,39 @@ ok(OFICINA.custoLapidar === 20 && OFICINA.multLapidado === 2, `oficina: lapidar 
     ok(!!marc2 && marc2.lapidado === true, 'marcador do lapidado tem a marca 💎');
     teste.recarregar();
     ok(String(elementos['hud-mochila'].textContent).includes('💎 Voar'), `mochila mostra o lapidado ("${elementos['hud-mochila'].textContent}")`);
+    const popAntesLap = teste.estadoPopup().ativos;
     const entLap = teste.entregarTipo('voar');
     ok(!!entLap && entLap.ganho === 51, `entrega lapidada Nv.3: +${entLap && entLap.ganho} ⭐ (esperado 51 = (15 + 2 de combo) × 1,5 × 2)`);
-    ok(teste.estadoOficina().lapidado === null, 'o lapidado some depois de entregue');
+    // 🔥 Combo mostra o valor real na lapidada: sem combo a entrega
+    // valeria 45 (15 × 1,5 × 2), com combo 51 — o combo pagou +6, não +2
+    rodarFrames(2);
+    const pqLap = teste.estadoPopup();
+    ok(!!pqLap && pqLap.lista.slice(popAntesLap).some(p => p.texto === '+51 ⭐ 🔥 x2 (+6 ⭐)' && p.classe === 'lapidado'),
+      `popup da lapidada mostra o valor real "+51 ⭐ 🔥 x2 (+6 ⭐)" (novos=${JSON.stringify(pqLap && pqLap.lista.slice(popAntesLap))})`);
+    const rLap = teste.estadoResumo();
+    ok(!!rLap && rLap.comboBonus === 6 && rLap.melhorCombo === 2,
+      `resumo da lapidada conta +6 de combo (comboBonus=${rLap && rLap.comboBonus}, melhor=${rLap && rLap.melhorCombo}, esperado 6 e 2)`);
+    // a mensagem da entrega cita o lapidado — lida aqui, antes da 3ª
+    // entrega sobrescrever a linha única de #msg
     ok(String(elementos['msg'].textContent).includes('Lapidado'), `mensagem da entrega cita o lapidado ("${elementos['msg'].textContent}")`);
+    // 3ª entrega seguida, Nv.3 sem lapidado: (15 + 4) × 1,5 = 29 — o
+    // combo pagou +6 de verdade (29 contra 23 sem combo), não +4; a
+    // noite fecha com ela (3/3), então a festa é esperada antes de seguir
+    const alvo3 = teste.forcarPedido('voar');
+    ok(!!alvo3, 'terceiro pedido de Voar forçado (Nv.3)');
+    teste.recarregar();
+    const popAntesNv3 = teste.estadoPopup().ativos;
+    const entNv3 = teste.entregarTipo('voar');
+    rodarFrames(2);
+    const pqNv3 = teste.estadoPopup();
+    ok(!!entNv3 && entNv3.ganho === 29, `Nv.3: 3ª entrega vale 29 ⭐ (ganho=${entNv3 && entNv3.ganho}, esperado (15 + 4) × 1,5)`);
+    ok(!!pqNv3 && pqNv3.lista.slice(popAntesNv3).some(p => p.texto === '+29 ⭐ 🔥 x3 (+6 ⭐)' && p.classe === 'combo'),
+      `popup Nv.3 mostra o valor real "+29 ⭐ 🔥 x3 (+6 ⭐)" (novos=${JSON.stringify(pqNv3 && pqNv3.lista.slice(popAntesNv3))})`);
+    const rNv3 = teste.estadoResumo();
+    ok(!!rNv3 && rNv3.comboBonus === 12 && rNv3.melhorCombo === 3,
+      `resumo Nv.3 conta +12 de combo (comboBonus=${rNv3 && rNv3.comboBonus}, melhor=${rNv3 && rNv3.melhorCombo}, esperado 12 = 0 + 6 + 6 e 3)`);
+    esperarFimNoite(); // 🌅 a festa da vitória atrasa o fim da noite
+    ok(teste.estadoOficina().lapidado === null, 'o lapidado some depois de entregue');
     // fim de noite de verdade registra as entregas por tipo: nova
     // Noite 1, entrega os 3 pedidos — a Oficina guarda 1 de cada tipo
     teste.novaNoite(1);
@@ -4264,6 +4331,30 @@ ok(OFICINA.custoLapidar === 20 && OFICINA.multLapidado === 2, `oficina: lapidar 
       `fim de noite registra 1 entrega de cada tipo (${JSON.stringify(fim.ultimaNoite)})`);
     ok(fim.tipos.every(t => t.podeLapidar === false),
       'com 1 entrega de cada tipo, nada pode ser lapidado ainda');
+    // 🌕 Lua Vermelha com Oficina Nv.3: 1ª 35, 2ª 39 — o combo pagou
+    // +4 de verdade (39 contra 35 sem combo), não +2
+    teste.novaNoite(2);
+    rodarFrames(3);
+    teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+    ok(teste.forcarEvento('luaVermelha'), 'forcarEvento(luaVermelha) para o combo real');
+    const alvoLV1 = teste.forcarPedido('voar');
+    ok(!!alvoLV1, 'pedido de Voar forçado na lua vermelha');
+    teste.recarregar();
+    const gLV1 = teste.entregarTipo('voar');
+    ok(!!gLV1 && gLV1.ganho === 35, `lua vermelha Nv.3: 1ª entrega vale 35 ⭐ (ganho=${gLV1 && gLV1.ganho}, esperado 15 × 1,5 + 50%)`);
+    const alvoLV2 = teste.forcarPedido('voar');
+    ok(!!alvoLV2, 'segundo pedido de Voar forçado na lua vermelha');
+    teste.recarregar();
+    const popAntesLV = teste.estadoPopup().ativos;
+    const gLV2 = teste.entregarTipo('voar');
+    rodarFrames(2);
+    const pqLV = teste.estadoPopup();
+    ok(!!gLV2 && gLV2.ganho === 39, `lua vermelha Nv.3: 2ª entrega vale 39 ⭐ (ganho=${gLV2 && gLV2.ganho}, esperado (15 + 2) × 1,5 + 50%)`);
+    ok(!!pqLV && pqLV.lista.slice(popAntesLV).some(p => p.texto === '+39 ⭐ 🔥 x2 (+4 ⭐)' && p.classe === 'combo'),
+      `popup na lua vermelha mostra o valor real "+39 ⭐ 🔥 x2 (+4 ⭐)" (novos=${JSON.stringify(pqLV && pqLV.lista.slice(popAntesLV))})`);
+    const rLV = teste.estadoResumo();
+    ok(!!rLV && rLV.comboBonus === 4 && rLV.melhorCombo === 2,
+      `resumo na lua vermelha conta +4 de combo (comboBonus=${rLV && rLV.comboBonus}, melhor=${rLV && rLV.melhorCombo}, esperado 4 e 2)`);
   }
   // HTML e CSS batem com o JS novo
   const html3 = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
