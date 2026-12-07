@@ -58,6 +58,10 @@
     // investida já tocaram (mesmo padrão do raspão — contagem em JS
     // puro, para o teste verificar sem AudioContext).
     let alfaMirarSom = 0, alfaInvestidaSom = 0;
+    // 🔗 Entregas em cadeia: quantos sinos de cadeia já tocaram (mesmo
+    // padrão do raspão — contagem em JS puro, para o teste verificar
+    // sem AudioContext).
+    let cadeiaSom = 0;
     let cfg = { musica: true, sons: true };
     const ACORDES = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 196, 246.9]];
     function garantir() {
@@ -274,6 +278,12 @@
       // pedido especial entregue: sino quente e carinhoso — o morador
       // agradece (duas notas ascendentes suaves, como a lua cheia)
       especial() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(659.3, t, 0.4, 'sine', 0.08); nota(880, t + 0.16, 0.6, 'sine', 0.08); },
+      // 🔗 Entregas em cadeia: sino claro e ascendente — o vizinho
+      // "ouviu o sino" e pede um sonho também (duas notas suaves, uma
+      // oitava acima do sino do especial, para soar como um eco dele)
+      cadeia() { if (cfg.sons) cadeiaSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(1046.5, t, 0.4, 'sine', 0.08); nota(1318.5, t + 0.14, 0.55, 'sine', 0.08); },
+      // quantos sinos de cadeia já tocaram (só para o teste)
+      cadeiaSom() { return cadeiaSom; },
       // morador na janela: dois sinos suaves e agudos — o morador acena
       // e agradece (baixo, para não brigar com o som da entrega que já
       // tocou por cima do combo)
@@ -391,6 +401,11 @@
   // do fim de noite). O especial vive na casa (c.especial), não numa
   // variável própria: o morador quer o tipo do pedido da casa dele.
   let especiaisNoite = 0, especiaisBonusNoite = 0;
+  // 🔗 Entregas em cadeia: quantas cadeias foram entregues nesta
+  // noite/onda e quantos ⭐ de bônus elas pagaram (para o resumo do
+  // fim de noite). A cadeia vive na casa (c.cadeia), como o especial:
+  // é um pedido extra, opcional, que não conta nos pedidos da noite.
+  let cadeiasNoite = 0, cadeiasBonusNoite = 0;
   // Estrela Cadente: evento-surpresa do céu — grupo 3D da estrela ativa
   // (null = nenhuma no céu), quando a próxima nasce (performance.now) e
   // quantas foram coletadas nesta noite (para o resumo do fim de noite)
@@ -1677,6 +1692,47 @@
       atualizarHUD();
       return limpou;
     },
+    // 🔗 Entregas em cadeia: estado das cadeias da noite atual (só
+    // para o teste) — quantas há, quem quer o quê e o sino.
+    estadoCadeias: () => ({
+      quantidade: casas3d.filter(c => c.cadeia).length,
+      restantes: casas3d.filter(c => c.cadeia && !c.entregue).length,
+      lista: casas3d.filter(c => c.cadeia).map(c => ({
+        indice: casas3d.indexOf(c),
+        morador: (MORADORES[casas3d.indexOf(c)] || {}).nome || null,
+        curto: (MORADORES[casas3d.indexOf(c)] || {}).curto || null,
+        tipo: c.pedido ? c.pedido.id : null,
+        entregue: !!c.entregue,
+        placa: c.marcador ? c.marcador.userData.placa : null,
+        marcadorMenta: !!c.marcador && c.marcador.userData.cadeia === true
+          && c.marcador.userData.orbe.material.color.getHex() === 0x8affd1,
+        // a cadeia nunca é dourada, relâmpago nem especial ao mesmo tempo
+        dourado: !!c.marcador && !!c.marcador.userData.dourado,
+        relampago: !!c.marcador && !!c.marcador.userData.relampago,
+        especial: !!c.marcador && !!c.marcador.userData.especial,
+      })),
+      entreguesNoite: cadeiasNoite,
+      bonusNoite: cadeiasBonusNoite,
+      total: save.estatisticas.cadeias || 0,
+      som: Audio3.cadeiaSom(),
+    }),
+    // Teletransporta o jogador para a Agência (recarrega a mochila),
+    // depois para a janela da casa da cadeia e entrega — devolve o
+    // ganho, quantos pedidos restam na noite e quantas cadeias já
+    // foram entregues no total.
+    entregarCadeia: () => {
+      const alvo = casas3d.find(c => c.cadeia && !c.entregue);
+      if (!alvo || !jogando) return null;
+      const antes = moedasNoite;
+      const restantesAntes = pedidosRestantes;
+      player.position.set(agenciaPos.x, 5, agenciaPos.z);
+      tentarRecarregar();
+      if (!mochila.includes(alvo.pedido.id)) return { ganho: null, motivo: 'sonho da cadeia não entrou na mochila' };
+      player.position.copy(alvo.janelaPos);
+      casaPerto = alvo;
+      tentarEntregar();
+      return { ganho: moedasNoite - antes, cadeiaEntregue: alvo.entregue, cadeias: save.estatisticas.cadeias || 0, restantesAntes, restantesDepois: pedidosRestantes, msg: document.getElementById('msg').textContent };
+    },
     // Teletransporta o jogador para a Agência (recarrega a mochila),
     // depois para a janela da casa do pedido especial e entrega —
     // devolve o ganho e quantos especiais já foram entregues no total.
@@ -1743,7 +1799,11 @@
     // janela e entrega — usa o mesmo caminho de tentarEntregar() do jogo.
     entregarPrimeira: () => {
       if (!jogando) return null;
-      const alvo = casas3d.find(c => c.pedido && !c.entregue);
+      // 🔗 a cadeia é um pedido extra e opcional — o helper entrega os
+      // pedidos da noite (os testes contam entregas fixas por noite,
+      // e a cadeia não pode ocupar o lugar de um deles nem travar o
+      // fim da noite; a cadeia tem o gancho próprio entregarCadeia)
+      const alvo = casas3d.find(c => c.pedido && !c.entregue && !c.cadeia);
       if (!alvo) return null;
       const antes = moedasNoite;
       player.position.set(agenciaPos.x, 5, agenciaPos.z);
@@ -1808,6 +1868,7 @@
       dourado: minimapaUltimo ? minimapaUltimo.dourado : false,
       relampago: minimapaUltimo ? minimapaUltimo.relampago : false,
       especiais: minimapaUltimo ? minimapaUltimo.especiais : 0,
+      cadeias: minimapaUltimo ? minimapaUltimo.cadeias : 0,
       rumo,
     }),
     definirMinimapa: on => { save.config.minimapa = !!on; Save.save(save); atualizarVisibilidadeMinimapa(); },
@@ -3991,6 +4052,11 @@
     // marcador fica rosa, com a placa do morador (nunca é dourado nem
     // relâmpago ao mesmo tempo: os bônus não se misturam)
     const especial = !!casa.especial;
+    // 🔗 Entrega em cadeia: a casa vizinha também quer um sonho — o
+    // marcador fica verde-menta, com a placa do morador (nunca é
+    // dourado, relâmpago nem especial ao mesmo tempo: a cadeia nasce
+    // de um especial já entregue, numa casa sem pedido pendente)
+    const cadeia = !!casa.cadeia;
     const morador = MORADORES[casas3d.indexOf(casa)] || MORADORES[0];
     // Oficina de Sonhos: o nível do tipo deixa o orbe maior e mais
     // brilhante (o jogador vê de longe o sonho que vale mais), e o
@@ -4003,21 +4069,22 @@
     // de longe, sem ler a placa. O dourado, o relâmpago e o especial
     // mantêm o tamanho e a inclinação próprios deles (o estado grita
     // mais alto que o tipo), mas o especial herda o ritmo do tipo —
-    // o jogador vê de longe QUAL sonho o morador quer
+    // o jogador vê de longe QUAL sonho o morador quer. A cadeia é igual
+    // ao especial (cor e tamanho próprios, ritmo do tipo).
     const perfil = ORBES[sonho.id] || ORBES.voar;
-    const cor = dourado ? DOURADO.cor : relampago ? RELAMPAGO.cor : especial ? ESPECIAIS.cor : sonho.cor;
+    const cor = dourado ? DOURADO.cor : relampago ? RELAMPAGO.cor : especial ? ESPECIAIS.cor : cadeia ? CADEIA.cor : sonho.cor;
     const g = new THREE.Group();
-    const orbe = new THREE.Mesh(new THREE.SphereGeometry((dourado ? 0.85 : relampago || especial ? 0.75 : 0.62 * perfil.tamanho) * esc, 16, 16),
-      new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: (dourado ? 2.6 : relampago || especial ? 2.2 : 1.5) + 0.4 * (nv - 1) + (lapidado ? 0.5 : 0), transparent: true, opacity: 0.95 }));
+    const orbe = new THREE.Mesh(new THREE.SphereGeometry((dourado ? 0.85 : relampago || especial || cadeia ? 0.75 : 0.62 * perfil.tamanho) * esc, 16, 16),
+      new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: (dourado ? 2.6 : relampago || especial || cadeia ? 2.2 : 1.5) + 0.4 * (nv - 1) + (lapidado ? 0.5 : 0), transparent: true, opacity: 0.95 }));
     g.add(orbe);
-    const anel = new THREE.Mesh(new THREE.TorusGeometry((dourado ? 1.3 : relampago || especial ? 1.15 : 1.0) * esc, dourado ? 0.14 : relampago || especial ? 0.12 : 0.09, 8, 24),
-      new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: dourado ? 1.8 : relampago || especial ? 1.5 : 1 }));
-    anel.rotation.x = dourado || relampago || especial ? Math.PI / 2.4 : perfil.inclinacao; g.add(anel);
-    const textoPlaca = dourado ? `✦ ${sonho.nome.toUpperCase()} ✦` : relampago ? `⚡ ${sonho.nome.toUpperCase()} ⚡` : especial ? `💗 ${morador.curto} · ${sonho.nome.toUpperCase()}` : lapidado ? `💎 ${sonho.nome.toUpperCase()} 💎` : sonho.nome.toUpperCase() + (nv > 1 ? ' ' + '★'.repeat(nv - 1) : '');
+    const anel = new THREE.Mesh(new THREE.TorusGeometry((dourado ? 1.3 : relampago || especial || cadeia ? 1.15 : 1.0) * esc, dourado ? 0.14 : relampago || especial || cadeia ? 0.12 : 0.09, 8, 24),
+      new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: dourado ? 1.8 : relampago || especial || cadeia ? 1.5 : 1 }));
+    anel.rotation.x = dourado || relampago || especial || cadeia ? Math.PI / 2.4 : perfil.inclinacao; g.add(anel);
+    const textoPlaca = dourado ? `✦ ${sonho.nome.toUpperCase()} ✦` : relampago ? `⚡ ${sonho.nome.toUpperCase()} ⚡` : especial ? `💗 ${morador.curto} · ${sonho.nome.toUpperCase()}` : cadeia ? `🔗 ${morador.curto} · ${sonho.nome.toUpperCase()}` : lapidado ? `💎 ${sonho.nome.toUpperCase()} 💎` : sonho.nome.toUpperCase() + (nv > 1 ? ' ' + '★'.repeat(nv - 1) : '');
     const placa = textoSprite(textoPlaca,
-      dourado ? '#8a6d00' : relampago ? '#3d0a00' : '#10162e', dourado ? 44 : relampago || especial ? 48 : 52);
+      dourado ? '#8a6d00' : relampago ? '#3d0a00' : '#10162e', dourado ? 44 : relampago || especial || cadeia ? 48 : 52);
     placa.position.y = 1.7; placa.scale.set(6.4, 1.6, 1); g.add(placa);
-    const luz = new THREE.PointLight(cor, dourado ? 1.5 : relampago || especial ? 1.2 : 0.8, dourado ? 16 : relampago || especial ? 14 : 11); g.add(luz);
+    const luz = new THREE.PointLight(cor, dourado ? 1.5 : relampago || especial || cadeia ? 1.2 : 0.8, dourado ? 16 : relampago || especial || cadeia ? 14 : 11); g.add(luz);
     // faíscas douradas: pontinhos que orbitam o orbe (só no dourado)
     let faiscas = null;
     if (dourado) {
@@ -4034,7 +4101,7 @@
       g.add(faiscas);
     }
     g.position.set(casa.x, casa.altura + 4.6, casa.z);
-    g.userData = { orbe, anel, baseY: casa.altura + 4.6, dourado, relampago, especial, placa: textoPlaca, faiscas, nivel: nv, lapidado, tipo: sonho.id, perfil };
+    g.userData = { orbe, anel, baseY: casa.altura + 4.6, dourado, relampago, especial, cadeia, placa: textoPlaca, faiscas, nivel: nv, lapidado, tipo: sonho.id, perfil };
     scene.add(g);
     return g;
   }
@@ -4114,6 +4181,15 @@
     casas3d.forEach(c => { c.especial = false; });
     const he = $('hud-especial');
     if (he) he.style.display = 'none';
+  }
+
+  // Limpa as entregas em cadeia da noite (fim de noite, menu, nova
+  // noite): as casas perdem a marca verde-menta. Os contadores da
+  // noite (cadeiasNoite) não são zerados aqui — o resumo do fim de
+  // noite lê eles depois da limpeza. Os marcadores são refeitos no
+  // início da próxima noite, como os dos especiais.
+  function limparCadeias() {
+    casas3d.forEach(c => { c.cadeia = false; });
   }
 
   // Cronômetro do pedido relâmpago: só anda com o jogo rodando (o loop
@@ -6036,13 +6112,13 @@
     return { casa: null, dist: player.position.distanceTo(agenciaPos) };
   }
   // A cor da luz é a do marcador da casa-alvo (dourado, relâmpago,
-  // especial ou o tipo do sonho); sem casa, a do primeiro sonho da
-  // mochila — o dourado carregado continua dourado.
+  // especial, cadeia ou o tipo do sonho); sem casa, a do primeiro sonho
+  // da mochila — o dourado carregado continua dourado.
   function corLuzSonho(alvo) {
     if (alvo.casa) {
       const c = alvo.casa;
       return c.dourado ? DOURADO.cor : c.relampago ? RELAMPAGO.cor
-        : c.especial ? ESPECIAIS.cor : c.pedido.cor;
+        : c.especial ? ESPECIAIS.cor : c.cadeia ? CADEIA.cor : c.pedido.cor;
     }
     const id = mochila[0];
     if (id === douradoId) return DOURADO.cor;
@@ -6346,7 +6422,9 @@
         const nv = Oficina.nivel(save, id);
         // o sonho do pedido especial carregado aparece com 💗 na mochila
         const ehEspecial = casas3d.some(c => c.especial && c.pedido && c.pedido.id === id);
-        const pre = (ehEspecial ? '💗 ' : '') + (id === douradoId ? '✦ ' : '') + (save.oficina && save.oficina.lapidado === id ? '💎 ' : '');
+        // 🔗 o sonho da cadeia carregado aparece com 🔗 na mochila
+        const ehCadeia = casas3d.some(c => c.cadeia && c.pedido && c.pedido.id === id);
+        const pre = (ehEspecial ? '💗 ' : '') + (ehCadeia ? '🔗 ' : '') + (id === douradoId ? '✦ ' : '') + (save.oficina && save.oficina.lapidado === id ? '💎 ' : '');
         return pre + s.nome + (nv > 1 ? ' ' + '★'.repeat(nv - 1) : '');
       }).join(' · ')
       : 'vazia — vá à AGÊNCIA');
@@ -6394,6 +6472,7 @@
       const cor = !temPedido ? '#5a6a85'
         : casa.dourado ? DOURADO.cor
         : casa.relampago ? RELAMPAGO.cor
+        : casa.cadeia ? CADEIA.cor
         : casa.pedido.cor;
       if (casa.dourado) { // halo dourado ao redor da casa do sonho dourado
         g.fillStyle = 'rgba(255, 215, 0, 0.35)';
@@ -6401,6 +6480,10 @@
       }
       if (casa.especial && temPedido) { // anel rosa ao redor da casa do pedido especial
         g.strokeStyle = ESPECIAIS.cor; g.lineWidth = 2;
+        g.beginPath(); g.arc(px(casa.x), py(casa.z), 7.5, 0, Math.PI * 2); g.stroke();
+      }
+      if (casa.cadeia && temPedido) { // anel verde-menta ao redor da casa da entrega em cadeia
+        g.strokeStyle = CADEIA.cor; g.lineWidth = 2;
         g.beginPath(); g.arc(px(casa.x), py(casa.z), 7.5, 0, Math.PI * 2); g.stroke();
       }
       const raio = casa.relampago ? 4.5 + Math.sin(t * 6) * 1.5 : temPedido ? 4.5 : 3.5;
@@ -6480,7 +6563,7 @@
     g.beginPath(); g.arc(c, c, c - 1, 0, Math.PI * 2); g.stroke();
     g.fillStyle = '#ffffff'; g.font = 'bold 11px system-ui, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('N', c, 11);
-    minimapaUltimo = { jogador: { x: Math.round(jx), y: Math.round(jy) }, casas: casas3d.length, pedidos, comedores, estrela, dourado, relampago, especiais: casas3d.filter(c => c.especial && !c.entregue).length, fragmentos, correntes, nuvens, aneis, meteoros,
+    minimapaUltimo = { jogador: { x: Math.round(jx), y: Math.round(jy) }, casas: casas3d.length, pedidos, comedores, estrela, dourado, relampago, especiais: casas3d.filter(c => c.especial && !c.entregue).length, cadeias: casas3d.filter(c => c.cadeia && !c.entregue).length, fragmentos, correntes, nuvens, aneis, meteoros,
       // 🌬️ deriva: as posições vivas das correntes, para o pontinho
       // dourado do mapa acompanhar o tubo quando ele vaga.
       correntesPos: correntes3d.map(c => ({ x: Math.round(c.grupo.position.x * 10) / 10, z: Math.round(c.grupo.position.z * 10) / 10 })) };
@@ -6768,6 +6851,7 @@
       c.dourado = false;
       c.relampago = false;
       c.especial = false;
+      c.cadeia = false; // 🔗 noite nova começa sem nenhuma cadeia pendente
     });
     // sonho dourado raro: com chance por noite, um pedido vira dourado
     // (vale o triplo e brilha). Só vale um tipo que aparece uma só vez
@@ -6801,6 +6885,7 @@
     // entregar o pedido certo paga +8 ⭐ e o morador agradece. Nunca é a
     // casa dourada nem a relâmpago, para os bônus não se misturarem.
     especiaisNoite = 0; especiaisBonusNoite = 0;
+    cadeiasNoite = 0; cadeiasBonusNoite = 0; // 🔗 os contadores de cadeia são por noite/onda, como os especiais
     const qtdEspeciais = modoInfinito ? ESPECIAIS.infinito : (ESPECIAIS.porNoite[noiteAtual - 1] || 1);
     const candidatasE = comPedido.filter(c => c !== douradoCasa && c !== relampagoCasa);
     candidatasE.sort(() => Math.random() - 0.5);
@@ -6905,7 +6990,16 @@
       return;
     }
     mochila.splice(idx, 1);
-    c.entregue = true; entregasFeitas++; pedidosRestantes--;
+    // 🔗 Entrega em cadeia: é uma entrega de verdade (vale ganho, combo
+    // e estatísticas), mas NÃO é um pedido da noite — não conta no
+    // contador 🎁 nem nos pedidos restantes, para a noite nunca depender
+    // dela: a cadeia é bônus opcional, nunca obrigação.
+    const eraCadeia = !!c.cadeia;
+    c.entregue = true;
+    if (eraCadeia) {
+      cadeiasNoite++; cadeiasBonusNoite += CADEIA.bonus;
+      save.estatisticas.cadeias = (save.estatisticas.cadeias || 0) + 1;
+    } else { entregasFeitas++; pedidosRestantes--; }
     const eraDourado = !!c.dourado;
     if (eraDourado) { douradoId = null; douradoCasa = null; }
     // Entrega Relâmpago: entregar a tempo paga +5 ⭐ de bônus (somado
@@ -6918,10 +7012,11 @@
     const eraEspecial = !!c.especial;
     const morador = MORADORES[casas3d.indexOf(c)] || MORADORES[0];
     if (eraEspecial) { c.especial = false; }
+    if (eraCadeia) { c.cadeia = false; }
     if (c.marcador) { scene.remove(c.marcador); c.marcador = null; }
     animEntregaAte = performance.now() + 850; // animação especial de entrega
     if (navigator.vibrate) navigator.vibrate(eraDourado ? [40, 40, 40, 40, 80] : eraRelampago ? [30, 30, 60] : 30);
-    vooMagico(player.position.clone(), c.janelaPos.clone(), eraDourado ? DOURADO.cor : eraRelampago ? RELAMPAGO.cor : c.pedido.cor);
+    vooMagico(player.position.clone(), c.janelaPos.clone(), eraDourado ? DOURADO.cor : eraRelampago ? RELAMPAGO.cor : eraCadeia ? CADEIA.cor : c.pedido.cor);
     // 🪟 Morador na janela: o morador da casa aparece na janela de cima
     // e acena para agradecer (brilho rosa e mais tempo no pedido especial)
     mostrarMorador(c, eraEspecial);
@@ -6930,6 +7025,10 @@
     // Pedido Especial: o som da entrega toca normal (o tom sobe com o
     // combo, como sempre) e o sino do agradecimento toca por cima
     else if (eraEspecial) { explosaoMagica(c.janelaPos.clone(), 0xff7ab8, 30, 5); Audio3.entrega(comboAtual); Audio3.especial(); }
+    // 🔗 Entrega em cadeia: explosão verde-menta e o som normal da
+    // entrega (o sino da cadeia já tocou quando ela nasceu, na entrega
+    // do especial — tocar de novo seria repetir o anúncio)
+    else if (eraCadeia) { explosaoMagica(c.janelaPos.clone(), 0x8affd1, 30, 5); Audio3.entrega(comboAtual); }
     // o som da entrega sobe um semitom por entrega seguida: comboAtual
     // ainda é o combo antes desta entrega (o incremento vem abaixo)
     else Audio3.entrega(comboAtual);
@@ -6947,6 +7046,7 @@
     if (eraLapidado) save.oficina.lapidado = null;
     if (eraRelampago) ganho += RELAMPAGO.bonus; // bônus do relâmpago: +5 ⭐ fixos
     if (eraEspecial) ganho += ESPECIAIS.bonus; // bônus do pedido especial: +8 ⭐ fixos
+    if (eraCadeia) ganho += CADEIA.bonus; // bônus da cadeia: +4 ⭐ fixos (além do ganho normal)
     // Nevoeiro Espesso: entregar no escuro paga +3 ⭐ de bônus (fixos,
     // fora dos multiplicadores, como o relâmpago e o especial) — o
     // nevoeiro é risco, e o jogo paga por enfrentá-lo
@@ -6971,6 +7071,12 @@
       especiaisNoite++; especiaisBonusNoite += ESPECIAIS.bonus;
       save.estatisticas.especiais = (save.estatisticas.especiais || 0) + 1;
     }
+    // 🔗 Entregas em cadeia: entregar um especial faz o vizinho mais
+    // próximo sem pedido pendente querer um sonho também — só se a
+    // noite continua (se este especial fechou a noite, a cadeia
+    // nasceria e expiraria no mesmo instante, sem ninguém ver).
+    let cadeiaCriada = null;
+    if (eraEspecial && pedidosRestantes > 0) cadeiaCriada = tentarCadeia(c);
     // 🏅 Títulos de Entregador: a entrega pode subir de título — o
     // bônus entra junto no save (como o Álbum) e o resumo do fim de
     // noite anuncia a subida (tituloSubiuNoite)
@@ -6987,22 +7093,29 @@
     // o ganho, sem o "!")
     // Pedido Especial: o coração vai junto no número flutuante (um só
     // popup por entrega — o último popup continua sendo o "+N ⭐", como
-    // o teste do combo espera) e a classe rosa marca o especial
-    mostrarPopupPontos(`+${ganho} ⭐` + (eraEspecial ? ' 💗' : '') + (comboAtual >= 2 ? ` 🔥 x${comboAtual}` : ''),
-      c.janelaPos, eraDourado ? 'dourado' : eraRelampago ? 'relampago' : eraLapidado ? 'lapidado' : eraEspecial ? 'especial' : (comboAtual >= 2 ? 'combo' : ''));
+    // o teste do combo espera) e a classe rosa marca o especial.
+    // 🔗 Entrega em cadeia: o elo vai junto no número flutuante, com a
+    // classe verde-menta marcando a cadeia.
+    mostrarPopupPontos(`+${ganho} ⭐` + (eraEspecial ? ' 💗' : '') + (eraCadeia ? ' 🔗' : '') + (comboAtual >= 2 ? ` 🔥 x${comboAtual}` : ''),
+      c.janelaPos, eraDourado ? 'dourado' : eraRelampago ? 'relampago' : eraLapidado ? 'lapidado' : eraEspecial ? 'especial' : eraCadeia ? 'cadeia' : (comboAtual >= 2 ? 'combo' : ''));
     const textoAlbum = rAlbum.recompensa > 0
       ? ` 🎉 Álbum completo! +${rAlbum.recompensa} ⭐`
       : rAlbum.novo ? ` 📖 Álbum: ${c.pedido.nome} (${Album.estado(save).coletados}/7)!` : '';
     const textoLua = luaCheia ? ' 🌕 Lua Cheia!' : '';
     const textoLapidado = eraLapidado ? ' 💎 Sonho Lapidado!' : '';
     const textoEspecial = eraEspecial ? ` 💗 ${morador.nome} agradece! (inclui +${ESPECIAIS.bonus} ⭐ de bônus!)` : '';
+    // 🔗 Entrega em cadeia: o texto conta o bônus da cadeia; quando a
+    // entrega do especial criou uma cadeia, o texto anuncia o vizinho
+    // que também quer um sonho (o jogador decide se desvia para lá)
+    const textoCadeia = eraCadeia ? ` 🔗 Entrega em cadeia! (inclui +${CADEIA.bonus} ⭐ de bônus!)` : '';
+    const textoCadeiaNova = cadeiaCriada ? ` 🔗 ${(MORADORES[casas3d.indexOf(cadeiaCriada)] || {}).nome || 'Um vizinho'} também quer ${cadeiaCriada.pedido.nome}! (+${CADEIA.bonus} ⭐)` : '';
     const textoNevoeiro = eraNevoeiro ? ` 🌫️ Entrega no nevoeiro! (inclui +${EVENTOS.nevoeiro.bonus} ⭐ de bônus!)` : '';
     // 🏅 Título novo: a subida de título vai no texto da entrega, como
     // o Álbum — o jogador vê o título e o bônus na hora em que ganha
     const textoTitulo = rTitulo.subiu ? ` 🏅 Novo título: ${rTitulo.titulo.icone} ${rTitulo.titulo.nome}! +${rTitulo.bonus} ⭐` : '';
     msg((eraDourado ? `✦ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)`
       : eraRelampago ? `⚡ ENTREGA RELÂMPAGO! +${ganho} ⭐ (inclui +${RELAMPAGO.bonus} de bônus!)`
-      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoLua + textoLapidado + textoEspecial + textoNevoeiro + textoTitulo);
+      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoLua + textoLapidado + textoEspecial + textoCadeia + textoCadeiaNova + textoNevoeiro + textoTitulo);
     if (rAlbum.recompensa > 0 || rTitulo.subiu) Audio3.vitoria();
     atualizarHUD();
     // Desafio Diário: a entrega conta para o desafio do dia (entregas,
@@ -7025,6 +7138,56 @@
     }
     // noite continua (ou nova onda): avisa a conclusão do desafio do dia
     if (rDesafio && rDesafio.concluiu && (modoInfinito || pedidosRestantes > 0)) avisarDesafioConcluido(rDesafio);
+  }
+
+  // 🔗 Entregas em cadeia: ao entregar um pedido especial, a casa
+  // vizinha mais próxima sem pedido pendente também quer um sonho — o
+  // morador "ouviu o sino" e pede também. O alvo é o vizinho de
+  // verdade (a casa mais perto, em XZ): sem vizinho livre (Noite 4 no
+  // começo, com as 8 casas ocupadas), não há cadeia — a fofoca não
+  // acontece, sem aviso e sem punição. A cadeia nunca encadeia a
+  // cadeia (uma casa com cadeia não ganha outra) e nunca é a casa que
+  // acabou de entregar (a distância dela é zero, então ela seria
+  // sempre a "mais próxima" — o vizinho tem que ser outro).
+  // O sonho da cadeia é um que o jogador ainda carrega na mochila,
+  // para a entrega poder acontecer na hora, sem voltar à Agência —
+  // mas nunca o dourado nem o relâmpago: a cadeia não pode roubar o
+  // triplo nem o bônus com cronômetro. Sem sonho elegível na mochila
+  // (a entrega do especial era o último sonho), sorteia um tipo novo
+  // — de preferência um que ninguém pediu ainda nesta noite, para a
+  // cadeia não disputar um sonho com outra casa; se todos os tipos
+  // já estiverem pedidos (Noite 4), vale qualquer tipo elegível. A
+  // recarga na Agência carrega o tipo novo, como qualquer pedido.
+  // Devolve a casa da cadeia (ou null, se não houve vizinho livre).
+  function tentarCadeia(casaOrigem) {
+    let alvo = null, melhorD = 1e9;
+    for (const h of casas3d) {
+      if (h === casaOrigem || h.cadeia) continue;
+      if (h.pedido && !h.entregue) continue; // já tem um pedido esperando
+      const d = Math.hypot(h.x - casaOrigem.x, h.z - casaOrigem.z);
+      if (d < melhorD) { melhorD = d; alvo = h; }
+    }
+    if (!alvo) return null;
+    const proibidos = new Set([douradoId, relampagoCasa ? relampagoCasa.pedido.id : null]);
+    const naMochila = mochila.filter(id => !proibidos.has(id));
+    let tipoId;
+    if (naMochila.length) tipoId = naMochila[Math.floor(Math.random() * naMochila.length)];
+    else {
+      const pendentes = new Set(casas3d.filter(c => c.pedido && !c.entregue).map(c => c.pedido.id));
+      const livres = SONHOS.filter(s => !proibidos.has(s.id) && !pendentes.has(s.id));
+      const pool = livres.length ? livres : SONHOS.filter(s => !proibidos.has(s.id));
+      tipoId = pool[Math.floor(Math.random() * pool.length)].id;
+    }
+    const tipo = SONHOS.find(s => s.id === tipoId);
+    alvo.pedido = tipo;
+    alvo.entregue = false;
+    alvo.cadeia = true;
+    alvo.dourado = false; alvo.relampago = false; alvo.especial = false;
+    if (alvo.marcador) scene.remove(alvo.marcador);
+    alvo.marcador = criarMarcador(alvo);
+    Audio3.cadeia();
+    atualizarHUD();
+    return alvo;
   }
 
   function usarPo() {
@@ -7099,6 +7262,7 @@
     Audio3.zerarAmbiente(); // os grilos e a coruja não ficam no menu
     limparRelampago(); // o relâmpago não fica no menu
     limparEspeciais(); // os pedidos especiais não ficam no menu
+    limparCadeias(); // 🔗 as cadeias também não ficam no menu
     encerrarEvento('fim'); // o evento não fica no menu (a névoa abre de novo)
     luaCheia = false; aplicarLuaCheia(); // a lua volta ao normal no menu
     configurarChuva(0); Audio3.chuva(0);
@@ -7137,6 +7301,7 @@
     acenderPostes(); // 💡 a noite acabou: os postes voltam a acender
     limparRelampago(); // a noite acabou: o relâmpago expira junto
     limparEspeciais(); // a noite acabou: os pedidos especiais expiram junto
+    limparCadeias(); // 🔗 a noite acabou: as cadeias expiram junto
     encerrarEvento('fim'); // a noite acabou: o evento termina sem bônus de fuga
     Audio3.vento(0);
     Audio3.chuva(0);
@@ -7186,6 +7351,8 @@
       const textoAnel = aneisNoite > 0 ? ` · 💍 ${aneisNoite} anel${aneisNoite > 1 ? 'is' : ''} de sonho` : '';
       // pedidos especiais entregues nesta noite entram no resumo
       const textoEspecial = especiaisNoite > 0 ? ` · 💗 ${especiaisNoite} pedido${especiaisNoite > 1 ? 's' : ''} especial${especiaisNoite > 1 ? 'is' : ''} (+${especiaisBonusNoite} ⭐)` : '';
+      // 🔗 entregas em cadeia nesta noite entram no resumo
+      const textoCadeia = cadeiasNoite > 0 ? ` · 🔗 ${cadeiasNoite} entrega${cadeiasNoite > 1 ? 's' : ''} em cadeia (+${cadeiasBonusNoite} ⭐)` : '';
       // segredos do bairro encontrados nesta noite entram no resumo
       const textoSegredo = segredosNoite > 0 ? ` · 🔍 ${segredosNoite} segredo${segredosNoite > 1 ? 's' : ''} do bairro` : '';
       // moradores que acenaram na janela nesta noite entram no resumo
@@ -7211,7 +7378,7 @@
       Save.save(save);
       Audio3.vitoria();
       $('fim-titulo').textContent = `Noite ${noiteAtual} completa!`;
-      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoRasante}${textoNuvem}${textoAnel}${textoEspecial}${textoSegredo}${textoAceno}${textoPoste}${textoLua}${textoEvento}${textoInvestida}${textoTitulo}${textoDesbloqueio}${textoDesafio}`;
+      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoRasante}${textoNuvem}${textoAnel}${textoEspecial}${textoCadeia}${textoSegredo}${textoAceno}${textoPoste}${textoLua}${textoEvento}${textoInvestida}${textoTitulo}${textoDesbloqueio}${textoDesafio}`;
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
     } else {
       Save.save(save);
@@ -7252,6 +7419,7 @@
     acenderPostes(); // 💡 a corrida acabou: os postes voltam a acender
     limparRelampago(); // a corrida acabou: o relâmpago expira junto
     limparEspeciais(); // a corrida acabou: os pedidos especiais expiram junto
+    limparCadeias(); // 🔗 a corrida acabou: as cadeias expiram junto
     encerrarEvento('fim'); // a corrida acabou: o evento termina sem bônus de fuga
     Audio3.vento(0);
     Audio3.chuva(0);
@@ -7272,6 +7440,7 @@
     const textoNuvemInf = nuvensNoite > 0 ? ` · ☁️ ${nuvensNoite}` : '';
     const textoAnelInf = aneisNoite > 0 ? ` · 💍 ${aneisNoite}` : '';
     const textoEspecialInf = especiaisNoite > 0 ? ` · 💗 ${especiaisNoite} (+${especiaisBonusNoite} ⭐)` : '';
+    const textoCadeiaInf = cadeiasNoite > 0 ? ` · 🔗 ${cadeiasNoite} (+${cadeiasBonusNoite} ⭐)` : '';
     const textoSegredoInf = segredosNoite > 0 ? ` · 🔍 ${segredosNoite}` : '';
     const textoAcenoInf = acenosNoite > 0 ? ` · 👋 ${acenosNoite}` : '';
     const textoPosteInf = postesNoite > 0 ? ` · 💡 ${postesNoite}` : '';
@@ -7288,7 +7457,7 @@
     const textoTituloInf = tituloSubiuNoite ? ` · 🏅 ${tituloSubiuNoite.icone} ${tituloSubiuNoite.nome}` : '';
     // 👹 investidas do Alfa desviadas nesta corrida entram no resumo
     const textoInvestidaInf = investidasNoite > 0 ? ` · 👹 ${investidasNoite}` : '';
-    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoRasanteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoSegredoInf}${textoAcenoInf}${textoPosteInf}${textoLuaInf}${textoEventoInf}${textoInvestidaInf}${textoTituloInf}`
+    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoRasanteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoCadeiaInf}${textoSegredoInf}${textoAcenoInf}${textoPosteInf}${textoLuaInf}${textoEventoInf}${textoInvestidaInf}${textoTituloInf}`
       + (recorde ? ' — NOVO RECORDE! 🌙' : ` · recorde: ${save.estatisticas.melhorInfinito} ⭐`);
     $('btn-fim-acao').textContent = '🌙 DE NOVO';
     $('btn-fim-menu').style.display = 'block';
@@ -7933,11 +8102,12 @@
         if (d < menor) { menor = d; casaPerto = c; }
       }
       $('dica-entregar').style.display = casaPerto ? 'block' : 'none';
-      if (casaPerto) $('dica-entregar').textContent = casaPerto.dourado ? 'ENTREGAR ✦ DOURADO' : casaPerto.relampago ? 'ENTREGAR ⚡ RELÂMPAGO' : 'ENTREGAR';
-      // botão dourado quando a casa perto é a do sonho dourado, vermelho quando é relâmpago
+      if (casaPerto) $('dica-entregar').textContent = casaPerto.dourado ? 'ENTREGAR ✦ DOURADO' : casaPerto.relampago ? 'ENTREGAR ⚡ RELÂMPAGO' : casaPerto.cadeia ? 'ENTREGAR 🔗 CADEIA' : 'ENTREGAR';
+      // botão dourado quando a casa perto é a do sonho dourado, vermelho quando é relâmpago, verde-menta quando é cadeia
       $('btn-entregar').style.background = !casaPerto ? 'linear-gradient(180deg,#5effa2,#28c76f)'
         : casaPerto.dourado ? 'linear-gradient(180deg,#fff3a0,#ffd700)'
         : casaPerto.relampago ? 'linear-gradient(180deg,#ffb08a,#ff5e3a)'
+        : casaPerto.cadeia ? 'linear-gradient(180deg,#b8ffd9,#3ddc97)'
         : 'linear-gradient(180deg,#ffe27a,#ffb02e)';
 
       atualizarComedores(dt, agora);
@@ -8209,6 +8379,7 @@
       $('estat-nuvens').textContent = e.nuvens || 0;
       $('estat-luas').textContent = e.luasCheias || 0;
       $('estat-especiais').textContent = e.especiais || 0;
+      $('estat-cadeias').textContent = e.cadeias || 0; // 🔗 quantas entregas em cadeia você já fez
       $('estat-segredos').textContent = e.segredos || 0;
       $('estat-acenos').textContent = e.acenos || 0;
       $('estat-eventos').textContent = e.eventos || 0;
