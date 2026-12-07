@@ -1713,6 +1713,47 @@
       c.grupo.position.set(player.position.x + dist, player.position.y, player.position.z);
       return true;
     },
+    // 🧭 IA menos previsível: estado dos Comedores (farejo, pinça,
+    // ponto previsto), forçar um farejo, mover um Comedor por índice
+    // e teletransportar um Comedor para um ponto (só para o teste).
+    // farejando = parado farejando agora · previsto* = o ponto para
+    // onde o interceptador está voando (só vale com interceptando).
+    estadoIA: () => ({
+      comedores: comedores3d.map(c => ({
+        perseguindo: c.perseguindo,
+        interceptando: c.interceptando,
+        farejando: performance.now() < c.pausaAte,
+        pausaAte: c.pausaAte,
+        rotY: c.grupo.rotation.y,
+        x: c.grupo.position.x, y: c.grupo.position.y, z: c.grupo.position.z,
+        alvoX: c.alvo.x, alvoY: c.alvo.y, alvoZ: c.alvo.z,
+        previstoX: c.alvoPrevisto.x, previstoY: c.alvoPrevisto.y, previstoZ: c.alvoPrevisto.z,
+      })),
+      jogador: player ? { x: player.position.x, y: player.position.y, z: player.position.z } : null,
+      velJogador: vel ? { x: vel.x, y: vel.y, z: vel.z } : null,
+    }),
+    forcarFarejo: (ms = 5000) => {
+      if (!comedores3d.length) return false;
+      comedores3d[0].pausaAte = performance.now() + ms;
+      return true;
+    },
+    moverComedorIndice: (i, dist) => {
+      if (!comedores3d[i] || !player) return false;
+      const c = comedores3d[i];
+      c.grupo.position.set(player.position.x + dist, player.position.y, player.position.z);
+      return true;
+    },
+    moverComedorPara: (i, x, y, z) => {
+      if (!comedores3d[i]) return false;
+      comedores3d[i].grupo.position.set(x, y, z);
+      return true;
+    },
+    // muda o alvo da patrulha do primeiro Comedor (só para o teste)
+    definirAlvoPatrulha: (x, y, z) => {
+      if (!comedores3d.length) return false;
+      comedores3d[0].alvo.set(x, y, z);
+      return true;
+    },
     // 🧚 Personagens com vida: estado do cachecol, do piscar, das
     // asinhas do Pirilampo e da reação de caça do Comedor (só para o
     // teste). cachecolZ0 = ângulo do 1º elo (a onda e o caimento
@@ -2877,6 +2918,11 @@
       // 🧚 tremor do rugido: até quando (ms) o Comedor treme ao começar
       // a perseguição (0 = sem tremor agora)
       tremorAte: 0,
+      // 🧭 farejo e pinça: até quando (ms) o Comedor fareja parado no
+      // ponto de patrulha (0 = sem pausa) · se está interceptando em
+      // vez de perseguir direto · o ponto previsto do jogador,
+      // reutilizado sem alocar um vetor novo a cada frame
+      pausaAte: 0, interceptando: false, alvoPrevisto: new THREE.Vector3(),
       // Nuvens de Névoa: onde o Comedor viu o jogador pela última vez
       // (null = não está procurando) e quando começou a procurar
       ultimoVisto: null, perdeuDesde: 0,
@@ -5525,6 +5571,23 @@
     // uma nova fuga.
     const escondido = !!nuvemSobJogador();
     if (!escondido) nuvemFugaContada = false;
+    // 🧭 destino da patrulha com farejo: ao chegar ao ponto de
+    // patrulha, o Comedor às vezes para e fareja o ar (fica parado
+    // girando devagar, olhando ao redor) antes de escolher o próximo
+    // ponto — a patrulha deixa de ser uma linha reta sem fim e o
+    // jogador ganha janelas legíveis para passar. A pausa nunca cega:
+    // a perseguição é decidida fora daqui, antes, e começa na hora.
+    function destinoPatrulha(c, agora, multAlfa) {
+      if (agora < c.pausaAte) return { destino: c.grupo.position, velocidade: 0 };
+      if (c.grupo.position.distanceTo(c.alvo) < 3) {
+        if (Math.random() < IA_COMEDORES.farejoChance) {
+          c.pausaAte = agora + (IA_COMEDORES.farejoMin + Math.random() * (IA_COMEDORES.farejoMax - IA_COMEDORES.farejoMin)) * 1000;
+          return { destino: c.grupo.position, velocidade: 0 };
+        }
+        c.alvo.set((Math.random() - 0.5) * 120, 6 + Math.random() * 7, (Math.random() - 0.5) * 76);
+      }
+      return { destino: c.alvo, velocidade: velPatrulha * multAlfa };
+    }
     for (const c of comedores3d) {
       const pos = c.grupo.position;
       // 🧚 em perseguição as asas batem quase 2x mais rápido — o voo
@@ -5569,14 +5632,12 @@
         // vez e voa até lá em velocidade de patrulha — sem o "cheiro"
         // fresco, ele não corre mais atrás do jogador
         if (!c.ultimoVisto) { c.ultimoVisto = player.position.clone(); c.perdeuDesde = agora; }
-        destino = c.ultimoVisto; velocidade = velPatrulha * multAlfa;
+        destino = c.ultimoVisto; velocidade = velPatrulha * multAlfa; c.interceptando = false;
       } else if (escondido) {
         // em patrulha e sem enxergar o jogador escondido: continua a
-        // ronda sem começar perseguição
-        destino = c.alvo; velocidade = velPatrulha * multAlfa;
-        if (pos.distanceTo(c.alvo) < 3) {
-          c.alvo.set((Math.random() - 0.5) * 120, 6 + Math.random() * 7, (Math.random() - 0.5) * 76);
-        }
+        // ronda sem começar perseguição (com farejo, como em céu aberto)
+        const pat = destinoPatrulha(c, agora, multAlfa);
+        destino = pat.destino; velocidade = pat.velocidade; c.interceptando = false;
       } else {
         // céu aberto: o rastro guardado não vale mais (o jogador está visível)
         c.ultimoVisto = null; c.perdeuDesde = 0;
@@ -5590,12 +5651,36 @@
         // quando o som toca (o rugido tem 5s de espera entre um e outro)
         if (perseguindo && !c.perseguindo) c.tremorAte = agora + PERSONAGENS.comedor.tremorDuracao * 1000;
         c.perseguindo = perseguindo;
-        if (perseguindo) { destino = player.position; velocidade = velPerseguicao * multAlfa; }
-        else {
-          destino = c.alvo; velocidade = velPatrulha * multAlfa;
-          if (pos.distanceTo(c.alvo) < 3) {
-            c.alvo.set((Math.random() - 0.5) * 120, 6 + Math.random() * 7, (Math.random() - 0.5) * 76);
+        if (perseguindo) {
+          // 🧭 a caçada cancela o farejo — o Comedor não para no meio
+          // da perseguição para cheirar o ar
+          c.pausaAte = 0;
+          // 🧭 pinça: entre os Comedores que perseguem, só o primeiro
+          // (menor índice) vai direto ao jogador — os outros cortam o
+          // caminho dele, mirando onde ele vai estar (posição +
+          // velocidade × antecipação, presa aos limites do bairro).
+          // O papel é estável enquanto os mesmos perseguem (não pisca
+          // a cada frame) e passa para o próximo se o primeiro
+          // desistir. A previsão é recalculada a cada frame e tem
+          // teto curto, então virar de repente quebra a interceptação
+          // e a fuga continua justa.
+          const souPrimeiro = comedores3d.findIndex(o => o.perseguindo) === comedores3d.indexOf(c);
+          if (!souPrimeiro) {
+            const t = Math.min(distJogador / velPerseguicao, IA_COMEDORES.pincaAntecipacaoMax);
+            const L = IA_COMEDORES.pincaLimite;
+            c.alvoPrevisto.set(
+              Math.max(-L.x, Math.min(L.x, player.position.x + vel.x * t)),
+              Math.max(L.yMin, Math.min(L.yMax, player.position.y + vel.y * t)),
+              Math.max(-L.z, Math.min(L.z, player.position.z + vel.z * t)));
+            destino = c.alvoPrevisto; c.interceptando = true;
+          } else {
+            destino = player.position; c.interceptando = false;
           }
+          velocidade = velPerseguicao * multAlfa;
+        } else {
+          c.interceptando = false;
+          const pat = destinoPatrulha(c, agora, multAlfa);
+          destino = pat.destino; velocidade = pat.velocidade;
         }
       }
       const dir = destino.clone().sub(pos); dir.y *= 0.7;
@@ -5606,6 +5691,10 @@
         const alvoRumo = Math.atan2(dir.x, dir.z) - Math.PI / 2;
         c.grupo.rotation.y += ((alvoRumo - c.grupo.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * Math.min(1, dt * 4);
       }
+      // 🧭 farejando, o Comedor gira devagar olhando ao redor — é o
+      // sinal legível de que ele parou para cheirar o ar (o balanço
+      // de flutuação continua, então ele paira, não congela)
+      if (agora < c.pausaAte) c.grupo.rotation.y += IA_COMEDORES.farejoGiro * dt;
       pos.y += Math.sin(c.fase * 0.7) * dt * 1.2;
       // 💡 o Comedor apaga o poste por onde passa: a luz da rua some
       // onde o perigo esteve — mas um Comedor só apaga um poste a cada
