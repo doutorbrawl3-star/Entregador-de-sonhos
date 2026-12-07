@@ -3827,8 +3827,8 @@ if (teste) {
   const css = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
   ok(css.includes('@media (orientation: landscape) and (max-height: 500px)'), 'CSS tem regra de paisagem (orientation: landscape, max-height 500px)');
   ok(css.includes('#dica-voo'), 'CSS tem o estilo da dica de voo (#dica-voo)');
-  ok(css.includes('width: 84px') && css.includes('width: 112px'), 'CSS encolhe ENTREGAR (84px) e o joystick (112px) em paisagem');
-  ok(css.includes('width: 92px') && css.includes('#minimapa'), 'CSS encolhe o minimapa em paisagem (92px)');
+  ok(css.includes('width: 76px') && css.includes('width: 112px'), 'CSS encolhe ENTREGAR (76px) e o joystick (112px) em paisagem');
+  ok(css.includes('width: 80px') && css.includes('#minimapa'), 'CSS encolhe o minimapa em paisagem (80px)');
   const html = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
   ok(html.includes('id="dica-voo"'), 'index.html tem o elemento da dica de voo');
   ok(html.includes('A história te apresenta'), 'menu avisa que a história apresenta o jogo');
@@ -8373,6 +8373,49 @@ if (teste) {
   const stOffM = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
   ok(stM.includes('t.identifier === joy.id') && stM.includes("'touchcancel', fimJoy"), 'standalone.html com o multi-toque do joystick');
   ok(stOffM.includes('t.identifier === joy.id') && stOffM.includes("'touchcancel', fimJoy"), 'standalone-offline.html com o multi-toque do joystick');
+}
+
+// ---------- 🗺️ Coluna de ações em grade na paisagem (Missão 02, Fase D, 2026-12-07) ----------
+// A pilha única cobria o minimapa em tela baixa: a coluna começava em
+// H−271, por cima do mapa (top 96px, 92px de altura, termina em 188px).
+// Em paisagem a coluna vira grade 2×3 e o mapa encolhe — a conta da
+// folga está nos comentários do CSS e é refeita aqui com os limites
+// superiores de cada linha, para o teste quebrar se alguém engordar
+// um botão sem olhar a conta.
+{
+  const css = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  // a grade só existe na media query de paisagem — retrato não muda
+  const nGrade = css.split('grid-template-areas').length - 1;
+  ok(nGrade === 1, `grade da coluna aparece 1 vez no CSS (${nGrade})`);
+  ok(css.includes('grid-template-areas: "cima po" "baixo turbo" "baixo entregar"'), 'grade 2×3: cima/po, baixo/turbo, baixo/entregar');
+  ok(css.includes('#btn-cima { grid-area: cima; }') && css.includes('#btn-baixo { grid-area: baixo; }'), '▲ e ▼ têm área na grade (cima/baixo)');
+  ok(css.includes('#btn-po { grid-area: po;') && css.includes('#btn-turbo { grid-area: turbo;') && css.includes('#btn-entregar { grid-area: entregar;'), 'PÓ, TURBO e ENTREGAR têm área na grade');
+  ok(css.includes('#botoes-acao { right: 14px;') && css.includes('display: grid;'), 'coluna vira grid em paisagem (display: grid)');
+  ok(css.includes('#minimapa { width: 80px; height: 80px; top: 96px; }'), 'mapa em 80px em paisagem (termina em 176px)');
+  ok(css.includes('#btn-entregar { grid-area: entregar; width: 76px; height: 76px;'), 'ENTREGAR em 76px na grade');
+  // a base continua flex em coluna — só a paisagem vira grade
+  const baseCss = css.slice(0, css.indexOf('@media (orientation: landscape)'));
+  ok(baseCss.includes('#botoes-acao') && baseCss.includes('display: flex; flex-direction: column;'), 'base da coluna continua flex em coluna (retrato intacto)');
+  // folga em 360px de altura: linhas ≤ 40 + 40 + 76 com gaps 6+6 = 168px
+  // (a linha do meio é o TURBO, ~33px — o limite 40px é folga); a coluna
+  // começa em 360−12−168 = 180px e o mapa termina em 96+80 = 176px
+  const topoColuna360 = 360 - 12 - (40 + 6 + 40 + 6 + 76);
+  const baseMapa360 = 96 + 80;
+  ok(topoColuna360 >= baseMapa360, `folga em 360px: coluna começa em ${topoColuna360}px, mapa termina em ${baseMapa360}px (folga ${topoColuna360 - baseMapa360}px)`);
+  // nível extra (≤380px): mapa 64px em top 92px (termina em 156px);
+  // linhas ≤ 36 + 32 + 68 com gaps 5+5 = 146px; a coluna começa em
+  // 320−12−146 = 162px
+  ok(css.includes('@media (orientation: landscape) and (max-height: 380px)'), 'CSS tem nível extra de paisagem muito baixa (max-height 380px)');
+  ok(css.includes('#minimapa { width: 64px; height: 64px; top: 92px; }'), 'mapa em 64px no nível extra (termina em 156px)');
+  ok(css.includes('#btn-entregar { width: 68px; height: 68px; }'), 'ENTREGAR em 68px no nível extra');
+  const topoColuna320 = 320 - 12 - (36 + 5 + 32 + 5 + 68);
+  const baseMapa320 = 92 + 64;
+  ok(topoColuna320 >= baseMapa320, `folga em 320px: coluna começa em ${topoColuna320}px, mapa termina em ${baseMapa320}px (folga ${topoColuna320 - baseMapa320}px)`);
+  // a mudança viaja nos standalones
+  const stG = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffG = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stG.includes('grid-template-areas: "cima po" "baixo turbo" "baixo entregar"') && stG.includes('width: 80px; height: 80px; top: 96px;'), 'standalone.html com a grade da paisagem');
+  ok(stOffG.includes('grid-template-areas: "cima po" "baixo turbo" "baixo entregar"') && stOffG.includes('width: 80px; height: 80px; top: 96px;'), 'standalone-offline.html com a grade da paisagem');
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
