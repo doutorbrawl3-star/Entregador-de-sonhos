@@ -2573,6 +2573,13 @@
         farejoSinal: c.farejoSinal.visible,
         pincaSinal: c.pincaSinal.visible,
         alfa: !!c.alfa,
+        // 👹 personalidade do Comedor ('cacador' | 'emboscador' |
+        // 'voluvel' | 'timido') · medo = o Tímido está fugindo agora ·
+        // olhoCor = a cor dos olhos (a identidade visual da
+        // personalidade, em hex minúsculo com '#')
+        personalidade: c.personalidade,
+        medo: performance.now() < (c.medoAte || 0),
+        olhoCor: c.olhosC.length ? '#' + c.olhosC[0].material.color.getHexString() : null,
         inclinacao: c.grupo.rotation.z,
         pausaAte: c.pausaAte,
         rotY: c.grupo.rotation.y,
@@ -2603,6 +2610,18 @@
     definirAlvoPatrulha: (x, y, z) => {
       if (!comedores3d.length) return false;
       comedores3d[0].alvo.set(x, y, z);
+      return true;
+    },
+    // 👹 Personalidades: troca a personalidade de um Comedor (só para
+    // o teste — a noite sorteia pela ordem) e recolore os olhos e os
+    // chifres para o visual acompanhar o comportamento
+    definirPersonalidade: (i, id) => {
+      if (!comedores3d[i] || !PERSONALIDADES[id]) return false;
+      const c = comedores3d[i];
+      c.personalidade = id;
+      const P = PERSONALIDADES[id];
+      c.olhosC.forEach(o => { o.material.color.setHex(P.corOlho); o.material.emissive.setHex(P.corOlho); });
+      c.chifresC.forEach(ch => ch.material.color.setHex(P.corChifre));
       return true;
     },
     // 🧚 Personagens com vida: estado do cachecol, do piscar, das
@@ -4141,23 +4160,33 @@
   }
 
   // ================= COMEDORES =================
-  function criarComedor() {
+  // 👹 Personalidades dos Comedores: cada Comedor nasce com um jeito
+  // próprio de caçar (PERSONALIDADES, em sonhos.js) e a personalidade
+  // se LÊ na cor dos olhos e dos chifres — o jogador aprende quem é
+  // quem sem ler nada (Pac-Man: a cor do fantasma É a personalidade).
+  // O Caçador mantém o vermelho de sempre; o Alfa também é Caçador
+  // (o padrão quando nenhuma personalidade é passada).
+  function criarComedor(personalidadeId = 'cacador') {
+    const P = PERSONALIDADES[personalidadeId] || PERSONALIDADES.cacador;
+    const personalidade = PERSONALIDADES[personalidadeId] ? personalidadeId : 'cacador';
     const g = new THREE.Group();
     const corpoMat = new THREE.MeshStandardMaterial({ color: 0x2a2438, roughness: 0.6, emissive: 0x120a24, emissiveIntensity: 0.7 });
     const corpo = new THREE.Mesh(new THREE.SphereGeometry(1.05, 16, 16), corpoMat);
     corpo.castShadow = true; g.add(corpo);
-    // chifres
+    // chifres na cor da personalidade (guardados para o gancho de
+    // teste trocar a personalidade e o visual acompanhar o comportamento)
+    const chifresC = [];
     [-0.55, 0.55].forEach(z => {
-      const ch = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.9, 8), mat(0x8a7fd0));
-      ch.position.set(0, 1.05, z); ch.rotation.x = z > 0 ? 0.3 : -0.3; g.add(ch);
+      const ch = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.9, 8), mat(P.corChifre));
+      ch.position.set(0, 1.05, z); ch.rotation.x = z > 0 ? 0.3 : -0.3; g.add(ch); chifresC.push(ch);
     });
-    // olhos vermelhos brilhantes
+    // olhos na cor da personalidade, brilhantes
     // 🧚 Personagens com vida: os olhos ficam guardados para a reação
     // de caça (inflam e brilham mais em perseguição)
     const olhosC = [];
     [-0.38, 0.38].forEach(z => {
       const olho = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10),
-        new THREE.MeshStandardMaterial({ color: 0xff2233, emissive: 0xff2233, emissiveIntensity: 2.4 }));
+        new THREE.MeshStandardMaterial({ color: P.corOlho, emissive: P.corOlho, emissiveIntensity: 2.4 }));
       olho.position.set(0.92, 0.25, z); g.add(olho); olhosC.push(olho);
     });
     // boca com dentes
@@ -4218,7 +4247,12 @@
     pincaSinal.visible = false; g.add(pincaSinal);
     scene.add(g);
     return {
-      grupo: g, asasC, corpo, olhosC, corpoMat, sinal, farejoSinal, pincaSinal, velPatrulha: 5.5,
+      grupo: g, asasC, corpo, olhosC, chifresC, corpoMat, sinal, farejoSinal, pincaSinal, velPatrulha: 5.5,
+      // 👹 personalidade do Comedor ('cacador' | 'emboscador' |
+      // 'voluvel' | 'timido') — decide o papel dele na caçada ·
+      // medoAte = até quando (ms) o Tímido está fugindo · medoProximoAte
+      // = a partir de quando (ms) ele pode se assustar de novo
+      personalidade, medoAte: 0, medoProximoAte: 0,
       alvo: new THREE.Vector3((Math.random() - 0.5) * 80, 7 + Math.random() * 5, (Math.random() - 0.5) * 50),
       perseguindo: false, rugiuEm: 0, fase: Math.random() * 6,
       // 🧚 tremor do rugido: até quando (ms) o Comedor treme ao começar
@@ -7303,7 +7337,11 @@
     comedores3d.forEach(c => scene.remove(c.grupo));
     comedores3d = [];
     for (let i = 0; i < cfg.comedores; i++) {
-      const c = criarComedor();
+      // 👹 cada Comedor nasce com a sua personalidade, na ordem da
+      // tabela (Noite 2: Caçador · Noite 3: + Emboscador · Noite 4:
+      // + Volúvel · Infinita: + Tímido e 2º Caçador) — o jogador
+      // aprende quem é quem pela cor dos olhos e dos chifres
+      const c = criarComedor(PERSONALIDADES.ordem[i % PERSONALIDADES.ordem.length]);
       c.grupo.position.set(20 + i * 22, 8 + i * 2, i % 2 ? 14 : -14);
       c.velPatrulha = cfg.velComedor; // reutiliza o campo como velocidade base
       comedores3d.push(c);
@@ -8166,6 +8204,20 @@
       }
       return { destino: c.alvo, velocidade: velPatrulha * multAlfa * multLV };
     }
+    // 👹 ponto previsto do jogador (posição + velocidade × antecipação,
+    // presa aos limites do voo): para onde o Emboscador — e o Volúvel
+    // sem Caçador para espelhar — miram quando cortam o caminho. A
+    // previsão é recalculada a cada frame e tem teto curto, então
+    // virar de repente quebra a interceptação e a fuga continua justa.
+    function pontoPrevisto(c, distJogador, multLV) {
+      const t = Math.min(distJogador / (velPerseguicao * multLV), IA_COMEDORES.pincaAntecipacaoMax);
+      const L = IA_COMEDORES.pincaLimite;
+      c.alvoPrevisto.set(
+        Math.max(-L.x, Math.min(L.x, player.position.x + vel.x * t)),
+        Math.max(L.yMin, Math.min(L.yMax, player.position.y + vel.y * t)),
+        Math.max(-L.z, Math.min(L.z, player.position.z + vel.z * t)));
+      return c.alvoPrevisto;
+    }
     for (const c of comedores3d) {
       const pos = c.grupo.position;
       // 🧚 em perseguição as asas batem quase 2x mais rápido — o voo
@@ -8247,15 +8299,15 @@
       const pertoFarejo = distJogador <= IA_COMEDORES.sinalFarejo.somAlcance;
       if (farejando && pertoFarejo && !c.farejoSomTocou && !congelado) { Audio3.farejoComedor(); c.farejoSomTocou = true; }
       if (!farejando || !pertoFarejo) c.farejoSomTocou = false;
-      // 🐾 sinal da pinça: o interceptador precisa se LER — sem
-      // sinal, os dois Comedores perseguindo parecem iguais e o
-      // jogador só percebe que está sendo cercado quando o segundo
+      // 🐾 sinal da pinça: o interceptador (e o flanqueador) precisa
+      // se LER — sem sinal, os Comedores perseguindo parecem iguais e
+      // o jogador só percebe que está sendo cercado quando o segundo
       // aparece na frente dele (datafield.dev, cap. 27: "role
       // assignment" — engager vs flanker — e "show the player what
       // the AI sees"). "!" laranja acima da cabeça enquanto ele
-      // corta o caminho (mirando o ponto previsto, não o jogador),
-      // com o mesmo pulso suave do "?". Sem regra nova: o papel é
-      // decidido pela pinça, o sinal só o mostra. Congelado pelo Pó,
+      // corta o caminho (mirando o ponto previsto ou o flanco, não o
+      // jogador), com o mesmo pulso suave do "?". Sem regra nova: o
+      // papel é decidido pela personalidade, o sinal só o mostra. Congelado pelo Pó,
       // o sinal fica como estava (como o "?" e os olhos da caçada) —
       // este bloco vem antes do "continue" de propósito. O "!" nunca
       // aparece junto com o "?" (a caçada cancela o farejo) e some
@@ -8317,28 +8369,68 @@
           // 🧭 a caçada cancela o farejo — o Comedor não para no meio
           // da perseguição para cheirar o ar
           c.pausaAte = 0;
-          // 🧭 pinça: entre os Comedores que perseguem, só o primeiro
-          // (menor índice) vai direto ao jogador — os outros cortam o
-          // caminho dele, mirando onde ele vai estar (posição +
-          // velocidade × antecipação, presa aos limites do bairro).
-          // O papel é estável enquanto os mesmos perseguem (não pisca
-          // a cada frame) e passa para o próximo se o primeiro
-          // desistir. A previsão é recalculada a cada frame e tem
-          // teto curto, então virar de repente quebra a interceptação
-          // e a fuga continua justa.
-          const souPrimeiro = comedores3d.findIndex(o => o.perseguindo) === comedores3d.indexOf(c);
-          if (!souPrimeiro) {
-            const t = Math.min(distJogador / (velPerseguicao * multLV), IA_COMEDORES.pincaAntecipacaoMax);
-            const L = IA_COMEDORES.pincaLimite;
-            c.alvoPrevisto.set(
-              Math.max(-L.x, Math.min(L.x, player.position.x + vel.x * t)),
-              Math.max(L.yMin, Math.min(L.yMax, player.position.y + vel.y * t)),
-              Math.max(-L.z, Math.min(L.z, player.position.z + vel.z * t)));
-            destino = c.alvoPrevisto; c.interceptando = true;
-          } else {
-            destino = player.position; c.interceptando = false;
+          // 👹 personalidades: o papel na caçada é da personalidade,
+          // não do índice entre os que perseguem (Pac-Man: cada
+          // fantasma tem um jeito próprio — o Caçador vai direto, o
+          // Emboscador corta o caminho, o Volúvel flanqueia pelo
+          // outro lado do Caçador e o Tímido recua quando chega
+          // perto demais). O papel não muda no meio da caçada: o
+          // "!" do interceptador e do flanqueador fica aceso
+          // enquanto eles cortam o caminho, e o Alfa (Caçador)
+          // nunca intercepta — a investida dele vale sempre que
+          // ele caça. Antes, o papel vinha do índice (o 1º ia
+          // direto, os outros interceptavam) e mudava quando o 1º
+          // desistia — agora quem é quem se lê na cor dos olhos.
+          const P = PERSONALIDADES[c.personalidade] || PERSONALIDADES.cacador;
+          const L = IA_COMEDORES.pincaLimite;
+          if (c.personalidade === 'timido' && distJogador < P.medoDist && agora >= (c.medoProximoAte || 0)) {
+            c.medoAte = agora + P.medoDuracao * 1000;
+            c.medoProximoAte = agora + (P.medoDuracao + P.medoRecarga) * 1000;
           }
-          velocidade = velPerseguicao * multAlfa * multLV;
+          if (c.personalidade === 'timido' && agora < (c.medoAte || 0)) {
+            // com medo: foge do jogador (15u para longe, preso aos
+            // limites do voo) em velocidade de patrulha — não rouba
+            // nem intercepta enquanto recua; o destino é recalculado
+            // a cada frame, então ele foge de verdade, não para num ponto
+            const afastar = pos.clone().sub(player.position); afastar.y = 0;
+            if (afastar.lengthSq() < 0.01) afastar.set(1, 0, 0);
+            afastar.normalize();
+            c.alvoPrevisto.set(
+              Math.max(-L.x, Math.min(L.x, pos.x + afastar.x * 15)),
+              Math.max(L.yMin, Math.min(L.yMax, pos.y)),
+              Math.max(-L.z, Math.min(L.z, pos.z + afastar.z * 15)));
+            destino = c.alvoPrevisto; velocidade = velPatrulha * multAlfa * multLV; c.interceptando = false;
+          } else if (c.personalidade === 'emboscador') {
+            // corta o caminho: mira onde o jogador vai estar
+            destino = pontoPrevisto(c, distJogador, multLV);
+            velocidade = velPerseguicao * multAlfa * multLV; c.interceptando = true;
+          } else if (c.personalidade === 'voluvel') {
+            // flanqueia: mira o espelho do Caçador em relação ao
+            // jogador — o ponto do outro lado, a flancoDist — para
+            // vir de onde o jogador não está olhando (Inky: o alvo
+            // dele nasce da posição do Blinky). Sem Caçador caçando,
+            // corta o caminho como o Emboscador.
+            const cac = comedores3d.find(o => o !== c && o.personalidade === 'cacador' && o.perseguindo);
+            if (cac) {
+              const espelho = player.position.clone().sub(cac.grupo.position); espelho.y = 0;
+              if (espelho.lengthSq() < 1) {
+                destino = pontoPrevisto(c, distJogador, multLV);
+              } else {
+                espelho.normalize();
+                c.alvoPrevisto.set(
+                  Math.max(-L.x, Math.min(L.x, player.position.x + espelho.x * P.flancoDist)),
+                  Math.max(L.yMin, Math.min(L.yMax, player.position.y)),
+                  Math.max(-L.z, Math.min(L.z, player.position.z + espelho.z * P.flancoDist)));
+                destino = c.alvoPrevisto;
+              }
+            } else {
+              destino = pontoPrevisto(c, distJogador, multLV);
+            }
+            velocidade = velPerseguicao * multAlfa * multLV; c.interceptando = true;
+          } else {
+            // Caçador (e o Alfa): vai direto ao jogador
+            destino = player.position; velocidade = velPerseguicao * multAlfa * multLV; c.interceptando = false;
+          }
         } else {
           c.interceptando = false;
           const pat = destinoPatrulha(c, agora, multAlfa);
