@@ -6,17 +6,17 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 ## Arquitetura do código (arquivos)
 - `index.html` (~184 linhas): telas, HUD, controles, minimapa.
 - `style.css` (~139 linhas): tema noturno, botões, painéis, HUD.
-- `js/sonhos.js` (~469 linhas): dados — 7 tipos de sonho, noites, loja, asas,
+- `js/sonhos.js` (~483 linhas): dados — 7 tipos de sonho, noites, loja, asas,
   rastros, relâmpago, dourado, lua cheia, estrela cadente, fragmentos,
   correntes, anéis, nuvens, vagalume, minimapa, infinito, oficina, visual,
-  segredos.
-- `js/jogo.js` (~4.670 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
+  segredos, eventos.
+- `js/jogo.js` (~4.900 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
 - `js/loja.js` (~173 linhas): compras e equipamentos.
 - `js/save.js` (~125 linhas): save com migração de versões antigas.
 - `js/album.js` (~55 linhas): Álbum de Sonhos.
 - `js/desafio.js` (~145 linhas): Desafio Diário (sorteio por data).
 - `js/oficina.js` (~115 linhas): Oficina de Sonhos (níveis e lapidação).
-- `teste-fumaca.js` (~2.800 linhas): 912 verificações de lógica em Node.
+- `teste-fumaca.js` (~3.050 linhas): 985 verificações de lógica em Node.
 
 ## Sistemas e mecânicas
 - Céu e luz: tone mapping ACES (exposição 1.15), céu em gradiente com domo
@@ -52,6 +52,14 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   escapáveis com empurrão; Pirilampo avisa quando um chega perto.
 - Clima e mundo: chuva (noites 2–3), vento (Noite 4), lua cheia (Noite 4 e
   a cada 4 ondas), nuvens de névoa, névoa, estrelas cadentes no céu.
+- Eventos Noturnos Imprevisíveis: a partir da Noite 2 (onda 2 na
+  Infinita), cada noite sorteia um evento no meio (quando faltam 55% do
+  tempo): Chuva de Estrelas (25s, estrelas caem a 6 u/s, +2 ⭐ cada),
+  Comedor Alfa (35s, 1,35x maior, coroa dourada, 20% mais rápido,
+  +6 ⭐ por escapar sem roubo) ou Nevoeiro Espesso (30s, névoa 10/45,
+  seta dourada pulsante, +3 ⭐ por entrega). Chip no HUD com contagem,
+  anúncio com som, estatística "🌠 Eventos noturnos" e linha no resumo
+  do fim de noite e da Infinita. Congelam na pausa/modo foto.
 
 ## Personagens e mundo
 - Entregador: modelo com corpo, rosto, cachecol, asas com penas, mochila.
