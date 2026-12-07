@@ -70,6 +70,12 @@ de uma vez.
   hospedada com harness 38/38.
 - **Alta — Sonho que ilumina o caminho** (B/H): o sonho carregado na
   mochila brilha e ilumina levemente o caminho até a casa certa.
+  ✅ FEITO em 2026-12-07: halo na cor do sonho ao redor do jogador +
+  poça de luz no chão abaixo dele, com a força da proximidade
+  (1 − dist/60, respiração ±6%) — presença e "quente/frio" sem texto,
+  não uma terceira seta; a cor segue o marcador da casa-alvo e, sem
+  casa, o alvo é a Agência; sem PointLight nova, 1 mesh a mais;
+  GitHub main b9890b9, hospedada com harness 62/62 em 3 execuções.
 - **Média — Pirilampo fareja segredos** (D/C): o Pirilampo voa na direção
   do segredo mais próximo quando o jogador fica parado olhando o bairro.
 - **Média — Histórias sem texto** (H): objetos nos jardins contam a
