@@ -8226,5 +8226,92 @@ if (teste) {
     'standalone-offline.html com a pausa unificada e o RECARREGAR');
 }
 
+// ---------- 📦 ENTREGAR legível: o botão diz o que falta antes do toque (Missão 02, Fase C, 2026-12-07) ----------
+// Auditoria da Fase C: a dica e o botão ENTREGAR acendiam perto de
+// QUALQUER casa com pedido pendente, mesmo sem o sonho na mochila — o
+// jogador voava até a casa e só descobria que faltava o sonho ao
+// apertar (falsa affordance: o botão verde e pulsante prometia uma
+// entrega que não podia acontecer). Agora, sem o sonho, a dica nomeia
+// o sonho que falta e manda voltar à Agência, e o botão fica apagado;
+// com o sonho, tudo como era. Nenhuma regra muda: o toque continua
+// mostrando a mensagem de sempre. Pesquisa: affordances (alehhaiko.com
+// — "não apresente elementos como interativos se eles não respondem à
+// ação"; "opções indisponíveis precisam ser reconhecíveis"), Nielsen
+// (jakobnielsenphd — botão sempre clicável com feedback claro do que
+// falta e como recuperar em um passo) e Ready HUD 1.3 (estado
+// "blocked" com o motivo da indisponibilidade).
+{
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  const alvo = teste.forcarPedido('voar');
+  ok(!!alvo, 'pedido de Voar forçado para o teste do ENTREGAR legível');
+  const pertoJanela = casa => teste.moverJogador(casa.janelaPos.x, casa.janelaPos.y, casa.janelaPos.z + casa.frente * 3);
+  // com o sonho na mochila: a dica convida e o botão brilha como antes
+  const moch = teste.recarregar();
+  ok(moch.includes('voar'), 'mochila recarregada com Voar');
+  pertoJanela(alvo); rodarFrames(3);
+  ok(elementos['dica-entregar'].style.display === 'block', 'com o sonho, a dica aparece perto da janela');
+  ok(elementos['dica-entregar'].textContent === 'ENTREGAR',
+    `com o sonho, a dica é ENTREGAR ("${elementos['dica-entregar'].textContent}")`);
+  ok(String(elementos['btn-entregar'].style.background).includes('#ffe27a'),
+    `com o sonho, o botão é o dourado-amarelo de sempre (${elementos['btn-entregar'].style.background})`);
+  ok(elementos['btn-entregar'].style.opacity === '' || elementos['btn-entregar'].style.opacity === undefined,
+    'com o sonho, o botão sem opacidade apagada');
+  ok(elementos['dica-entregar'].style.animation === '' || elementos['dica-entregar'].style.animation === undefined,
+    'com o sonho, a dica pula como antes');
+  // sem o sonho na mochila: a dica nomeia o que falta e o botão apaga
+  teste.esvaziarMochila();
+  pertoJanela(alvo); rodarFrames(3);
+  ok(elementos['dica-entregar'].textContent.includes('Falta o sonho de Voar')
+    && elementos['dica-entregar'].textContent.includes('Agência'),
+    `sem o sonho, a dica nomeia o sonho e a Agência ("${elementos['dica-entregar'].textContent}")`);
+  ok(String(elementos['btn-entregar'].style.background).includes('#7b8aa8'),
+    `sem o sonho, o botão fica cinza-azulado (${elementos['btn-entregar'].style.background})`);
+  ok(elementos['btn-entregar'].style.opacity === '0.7' || elementos['btn-entregar'].style.opacity === 0.7,
+    `sem o sonho, o botão com opacidade 0.7 (${elementos['btn-entregar'].style.opacity})`);
+  ok(elementos['dica-entregar'].style.animation === 'none', 'sem o sonho, a dica para de pular');
+  ok(String(elementos['dica-entregar'].style.background).includes('#5a6a8c'),
+    'sem o sonho, a dica fica cinza-azulada');
+  // o toque continua valendo: apertar sem o sonho mostra a mensagem de
+  // sempre (e não entrega nada)
+  const msgAntes = diarioMsg.length;
+  elementos['btn-entregar'].click();
+  rodarFrames(2);
+  ok(alvo.entregue === false, 'apertar sem o sonho não entrega');
+  ok(diarioMsg.slice(msgAntes).some(m => String(m.texto).includes('não tem o sonho')),
+    'apertar sem o sonho mostra a mensagem de sempre');
+  // recarregou na Agência e voltou: o estado acompanha a mochila
+  teste.recarregar();
+  pertoJanela(alvo); rodarFrames(3);
+  ok(elementos['dica-entregar'].textContent === 'ENTREGAR',
+    `depois de recarregar, a dica volta a ENTREGAR ("${elementos['dica-entregar'].textContent}")`);
+  ok(elementos['dica-entregar'].style.animation === '' || elementos['dica-entregar'].style.animation === undefined,
+    'depois de recarregar, a dica volta a pular');
+  ok(String(elementos['btn-entregar'].style.background).includes('#ffe27a'),
+    'depois de recarregar, o botão volta ao dourado-amarelo');
+  // longe de qualquer casa: a dica some e o botão volta ao verde padrão
+  teste.moverJogador(0, 20, 0); rodarFrames(3);
+  ok(elementos['dica-entregar'].style.display === 'none', 'longe das casas, a dica some');
+  ok(String(elementos['btn-entregar'].style.background).includes('#5effa2'),
+    'longe das casas, o botão volta ao verde padrão');
+  // dourado sem o sonho: a dica continua nomeando o que falta (nunca o
+  // 'ENTREGAR ✦ DOURADO' — o dourado não muda o fato de faltar o sonho)
+  const alvoD = teste.forcarDourado();
+  ok(!!alvoD, 'dourado forçado para o teste');
+  teste.esvaziarMochila();
+  pertoJanela(alvoD); rodarFrames(3);
+  ok(elementos['dica-entregar'].textContent.includes('Falta o sonho de')
+    && !elementos['dica-entregar'].textContent.includes('ENTREGAR ✦ DOURADO'),
+    `dourado sem o sonho: a dica nomeia o que falta ("${elementos['dica-entregar'].textContent}")`);
+  ok(String(elementos['btn-entregar'].style.background).includes('#7b8aa8'),
+    'dourado sem o sonho: o botão também fica apagado');
+  // a mudança viaja nos standalones
+  const stE = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffE = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stE.includes('Falta o sonho de') && stE.includes('#7b8aa8'), 'standalone.html com o ENTREGAR legível');
+  ok(stOffE.includes('Falta o sonho de') && stOffE.includes('#7b8aa8'), 'standalone-offline.html com o ENTREGAR legível');
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
