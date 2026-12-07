@@ -1766,15 +1766,31 @@
       return mochila.slice();
     },
     // Estado do marcador de um tipo: nível, lapidado e tamanho do orbe
-    // (só para o teste verificar o visual da Oficina no céu)
+    // (só para o teste verificar o visual da Oficina no céu) — mais a
+    // identidade do orbe (tipo, pulso, anel, balanço, inclinação) e a
+    // rotação atual do anel, para o teste verificar que cada tipo gira
+    // no seu ritmo
     estadoMarcador: tipoId => {
       const c = casas3d.find(x => x.pedido && x.pedido.id === tipoId && !x.entregue);
       if (!c || !c.marcador) return null;
       const m = c.marcador;
+      const p = m.userData.perfil || ORBES.voar;
       return {
         nivel: m.userData.nivel, lapidado: !!m.userData.lapidado,
         raioOrbe: m.userData.orbe.geometry.parameters.radius,
+        tipo: m.userData.tipo, freq: p.freq, forma: p.forma,
+        anel: p.anel, balanco: p.balanco, tamanho: p.tamanho,
+        inclinacao: m.userData.anel.rotation.x, anelZ: m.userData.anel.rotation.z,
+        escalaOrbe: m.userData.orbe.scale.x,
       };
+    },
+    // Pulso do orbe de um tipo num instante t (escala do orbe, sem a
+    // fase da casa): puro, para o teste comparar os 7 tipos sem rodar
+    // a cena — espelha a fórmula do loop principal
+    pulsoOrbe: (tipoId, t) => {
+      const p = ORBES[tipoId];
+      if (!p) return null;
+      return 1 + p.amp * (2 * ondaOrbe(p.forma, t * p.freq * Math.PI * 2) - 1);
     },
   };
 
@@ -2452,14 +2468,21 @@
     const nv = Oficina.nivel(save, sonho.id);
     const lapidado = !!(save.oficina && save.oficina.lapidado === sonho.id);
     const esc = (1 + 0.14 * (nv - 1)) * (lapidado ? 1.2 : 1);
+    // Orbes com identidade: cada tipo tem pulso, anel, balanço, tamanho
+    // e inclinação próprios (ORBES em sonhos.js) — o sonho se reconhece
+    // de longe, sem ler a placa. O dourado, o relâmpago e o especial
+    // mantêm o tamanho e a inclinação próprios deles (o estado grita
+    // mais alto que o tipo), mas o especial herda o ritmo do tipo —
+    // o jogador vê de longe QUAL sonho o morador quer
+    const perfil = ORBES[sonho.id] || ORBES.voar;
     const cor = dourado ? DOURADO.cor : relampago ? RELAMPAGO.cor : especial ? ESPECIAIS.cor : sonho.cor;
     const g = new THREE.Group();
-    const orbe = new THREE.Mesh(new THREE.SphereGeometry((dourado ? 0.85 : relampago || especial ? 0.75 : 0.62) * esc, 16, 16),
+    const orbe = new THREE.Mesh(new THREE.SphereGeometry((dourado ? 0.85 : relampago || especial ? 0.75 : 0.62 * perfil.tamanho) * esc, 16, 16),
       new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: (dourado ? 2.6 : relampago || especial ? 2.2 : 1.5) + 0.4 * (nv - 1) + (lapidado ? 0.5 : 0), transparent: true, opacity: 0.95 }));
     g.add(orbe);
     const anel = new THREE.Mesh(new THREE.TorusGeometry((dourado ? 1.3 : relampago || especial ? 1.15 : 1.0) * esc, dourado ? 0.14 : relampago || especial ? 0.12 : 0.09, 8, 24),
       new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: dourado ? 1.8 : relampago || especial ? 1.5 : 1 }));
-    anel.rotation.x = Math.PI / 2.4; g.add(anel);
+    anel.rotation.x = dourado || relampago || especial ? Math.PI / 2.4 : perfil.inclinacao; g.add(anel);
     const textoPlaca = dourado ? `✦ ${sonho.nome.toUpperCase()} ✦` : relampago ? `⚡ ${sonho.nome.toUpperCase()} ⚡` : especial ? `💗 ${morador.curto} · ${sonho.nome.toUpperCase()}` : lapidado ? `💎 ${sonho.nome.toUpperCase()} 💎` : sonho.nome.toUpperCase() + (nv > 1 ? ' ' + '★'.repeat(nv - 1) : '');
     const placa = textoSprite(textoPlaca,
       dourado ? '#8a6d00' : relampago ? '#3d0a00' : '#10162e', dourado ? 44 : relampago || especial ? 48 : 52);
@@ -2481,7 +2504,7 @@
       g.add(faiscas);
     }
     g.position.set(casa.x, casa.altura + 4.6, casa.z);
-    g.userData = { orbe, anel, baseY: casa.altura + 4.6, dourado, relampago, especial, placa: textoPlaca, faiscas, nivel: nv, lapidado };
+    g.userData = { orbe, anel, baseY: casa.altura + 4.6, dourado, relampago, especial, placa: textoPlaca, faiscas, nivel: nv, lapidado, tipo: sonho.id, perfil };
     scene.add(g);
     return g;
   }
@@ -4978,19 +5001,24 @@
     // 🌌 estrelas cintilando: as duas camadas respiram fora de fase
     if (estrelasMatA) estrelasMatA.opacity = 0.55 + 0.3 * Math.sin(t * 0.7);
     if (estrelasMatB) estrelasMatB.opacity = 0.65 + 0.3 * Math.sin(t * 1.1 + 2);
-    // marcadores pulsando
+    // marcadores pulsando: cada tipo de sonho brilha do seu jeito — o
+    // pulso, o balanço e o anel contam o tipo de longe, sem ler a placa.
+    // O dourado e o relâmpago mantêm o pulso próprio deles (o estado
+    // grita mais alto que o tipo); o especial usa o ritmo do tipo dele
     for (const c of casas3d) {
       if (c.marcador) {
-        c.marcador.position.y = c.marcador.userData.baseY + Math.sin(t * 2 + c.x) * 0.45;
-        c.marcador.userData.anel.rotation.z += dt * 1.4;
+        const u = c.marcador.userData;
+        const p = u.perfil || ORBES.voar;
+        const ehDourado = u.dourado, ehRelampago = u.relampago;
+        c.marcador.position.y = u.baseY + Math.sin(t * 2 + c.x) * (ehDourado || ehRelampago ? 0.45 : p.balanco);
+        u.anel.rotation.z += dt * (ehDourado || ehRelampago ? 1.4 : p.anel);
         // o dourado pulsa mais forte e as faíscas orbitam o orbe; o
         // relâmpago pulsa ainda mais rápido, para gritar "pressa!"
-        const ehDourado = c.marcador.userData.dourado;
-        const ehRelampago = c.marcador.userData.relampago;
-        const freq = ehRelampago ? 5 : 3;
-        const s = (ehDourado ? 1.12 : ehRelampago ? 1.08 : 1) + Math.sin(t * freq + c.x) * (ehDourado ? 0.18 : ehRelampago ? 0.22 : 0.1);
-        c.marcador.userData.orbe.scale.set(s, s, s);
-        if (c.marcador.userData.faiscas) c.marcador.userData.faiscas.rotation.y += dt * 1.6;
+        const s = ehDourado ? 1.12 + Math.sin(t * 3 + c.x) * 0.18
+          : ehRelampago ? 1.08 + Math.sin(t * 5 + c.x) * 0.22
+          : 1 + p.amp * (2 * ondaOrbe(p.forma, t * p.freq * Math.PI * 2 + c.x) - 1);
+        u.orbe.scale.set(s, s, s);
+        if (u.faiscas) u.faiscas.rotation.y += dt * 1.6;
       }
     }
     atualizarParticulas(dt);
