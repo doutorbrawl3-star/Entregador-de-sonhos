@@ -61,9 +61,9 @@ jogando no celular dele.
 
 ## Inventário do que já existe (verificado no código)
 
-- **Código:** `js/jogo.js` ~5.811 linhas, `js/sonhos.js` ~721, `js/loja.js` ~173,
+- **Código:** `js/jogo.js` ~5.975 linhas, `js/sonhos.js` ~742, `js/loja.js` ~173,
   `js/save.js` ~125, `js/album.js` ~55, `js/desafio.js` ~145, `js/oficina.js`
-  ~115, `teste-fumaca.js` ~3.879 linhas (1.181 verificações). Total ~11.100 linhas.
+  ~115, `teste-fumaca.js` ~4.062 linhas (1.227 verificações). Total ~11.800 linhas.
 - **Campanha:** 4 noites (3→8 entregas), Noite Infinita com ondas, 3 vidas, recorde.
 - **Sonhos:** 7 tipos (Voar, Mar, Praia, Jovem, Festa, Tesouro, Aventura) + Dourado
   (triplo, 50%/noite) + Relâmpago (cronômetro 20s, +5 ⭐).
@@ -78,8 +78,8 @@ jogando no celular dele.
   números flutuantes "+N ⭐", som de entrega que sobe com o combo,
   Pedidos Especiais dos Moradores (1–2 por noite, +8 ⭐, morador agradece).
 - **Versões:** hospedada (artifact), arquivos locais (index/standalone/offline)
-  e GitHub (main no commit fbfcb58 em 2026-12-07, ciclo da Linguagem visual
-  da interface). Publicação via token
+  e GitHub (main no commit a3f34a9 em 2026-12-07, ciclo dos Comedores
+  apagam postes). Publicação via token
   (branch dev → main), sem cartão de aprovação.
 
 ## Pontos fracos encontrados (por prioridade)
@@ -188,6 +188,13 @@ jogando no celular dele.
   verificações no teste de fumaça, 6/6 rodadas OK, GitHub main ea02656.
   Falta o veredito do Isaac jogando no celular dele.
 - IA dos Comedores é patrulha/perseguição simples; escapável, mas previsível.
+  ✅ PARCIALMENTE RESOLVIDO em 2026-12-07 (Comedores apagam postes): os
+  Comedores agora interagem com o bairro — apagam a luz dos postes por
+  onde passam (1 a cada 8s por Comedor, nunca congelados pelo Pó) e o
+  jogador reacende voando perto (+1 ⭐ na 1ª vez por poste por noite/
+  corrida); a noite muda durante a partida e a luz apagada conta onde o
+  perigo esteve — 1227 verificações no teste de fumaça, GitHub main
+  a3f34a9. A patrulha em si continua simples (sem pausas nem fintas).
 
 ### P4 — Menus e interface
 - ✅ RESOLVIDO em 2026-12-07 (Linguagem visual da interface, item nº 3
@@ -252,7 +259,11 @@ jogando no celular dele.
    em 2026-12-07 (36 tokens, botão principal dourado, títulos com
    gradiente, painéis unificados — 1181 verificações, GitHub main
    fbfcb58). O próximo passo visual agora é o chão e as ruas (asfalto
-   sem reflexo, sem textura e vida no solo).
+   sem reflexo, sem textura e vida no solo). ✅ PARCIALMENTE RESOLVIDO
+   em 2026-12-07 (Comedores apagam postes, D/H): a luz da rua agora muda
+   durante a noite — os Comedores apagam os postes por onde passam e o
+   jogador reacende voando perto (+1 ⭐ na 1ª vez por poste) — 1227
+   verificações, GitHub main a3f34a9. O chão em si continua liso.
    ✅ RESOLVIDO em 2026-12-06 (Casas com identidade): o ponto
    fraco nº 1 da auditoria visual (casas todas parecidas) foi resolvido
    — 5 telhados, 4 varandas, 5 jardins, 4 chaminés, 8 combinações únicas.
