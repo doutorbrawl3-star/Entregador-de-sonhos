@@ -9,7 +9,7 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   paleta em 36 tokens em :root, botões com hierarquia ouro/vidro,
   títulos com gradiente dourado, painéis unificados, chips do HUD em
   pílula, telas com fade de entrada; só CSS, sem regra nova.
-- `js/sonhos.js` (~995 linhas): dados — 7 tipos de sonho, noites, loja, asas,
+- `js/sonhos.js` (~1.132 linhas): dados — 7 tipos de sonho, noites, loja, asas,
   rastros, relâmpago, dourado, lua cheia, estrela cadente, fragmentos,
   correntes, anéis, nuvens, vagalume, minimapa, infinito, oficina, visual,
   segredos, eventos, casas com identidade (CASAS), vento e velocidade (VENTO),
@@ -26,8 +26,11 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   halo e poça de luz na cor do sonho, mais fortes perto da casa certa),
   farejo de segredos do Pirilampo (VAGALUME.farejo: raio 30, halo e luz
   mais fortes perto do segredo, sino uma vez por segredo por noite,
-  mensagem de texto uma só vez por sessão, após 5s de noite).
-- `js/jogo.js` (~7.603 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
+  mensagem de texto uma só vez por sessão, após 5s de noite),
+  janelas que escurecem com o perigo (JANELAS_PERIGO: raio 14, fator
+  0,25, fade 3 — as janelas acesas/mornas de cada casa têm materiais
+  próprios e escurecem perto de um Comedor caçando).
+- `js/jogo.js` (~8.500 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
 - `js/loja.js` (~173 linhas): compras e equipamentos.
 - `js/save.js` (~130 linhas): save com migração de versões antigas.
 - `js/album.js` (~55 linhas): Álbum de Sonhos.
@@ -35,13 +38,15 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 - `js/oficina.js` (~115 linhas): Oficina de Sonhos (níveis e lapidação).
 - `js/titulos.js` (~73 linhas): Títulos de Entregador (garantir/indicePara/
   estado/verificar — sobe de título e paga o bônus uma só vez).
-- `teste-fumaca.js` (~5.323 linhas): 1552 verificações de lógica em Node.
+- `teste-fumaca.js` (~6.394 linhas): 1783 verificações de lógica em Node.
 
 ## Sistemas e mecânicas
 - Céu e luz: tone mapping ACES (exposição 1.15), céu em gradiente com domo
   (3 paradas por modo: noite, lua cheia, alvorada), lua com crateras e halo
   em sprite, estrelas em 2 camadas que cintilam, janelas com variação de
   luz (20 acesas, 6 mornas, 6 apagadas), poças de luz sob os postes,
+  reflexos na rua molhada (na chuva, um risco quente sob cada poste,
+  na medida da chuva, que some junto com a lâmpada apagada),
   névoa na cor do horizonte, luz hemisfério base 0.65.
 - Campanha: 4 noites (3, 5, 6 e 8 entregas), timer por noite, estrelas por tempo.
 - Orçamento de meshes (2026-12-07): geometria estática fundida com
@@ -49,7 +54,8 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   separadas, com material próprio), faixas da rua 35→1, calçadas 6→1,
   nuvens decorativas ~37→9; censo padronizado no teste de fumaça
   (gancho estadoMeshes: total e visíveis no início das Noites 1–4 —
-  Noite 4: 781/734, tudo abaixo do teto de 900; na hospedada 850/768).
+  Noite 4: 797/750, tudo abaixo do teto de 900; na hospedada 862/780).
+  Os reflexos somam 16 malhas nos arquivos (12 na hospedada).
   As casas (470 malhas) ficaram fora da fusão.
 - Noite Infinita: ondas de 8 entregas, 3 vidas, dificuldade crescente, recorde.
 - Sonhos: 7 tipos + Dourado (50%/noite, triplo) + Relâmpago (20s, +5 ⭐).
@@ -60,7 +66,10 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   ritmo do tipo; a Oficina deixa o orbe maior e mais brilhante por
   nível e o lapidado maior ainda.
 - Coleta: estrelas douradas no voo (+2), Estrela Cadente (+10 ⭐),
-  Fragmentos de Sonho, Correntes de Sonho (colunas douradas, +2 ⭐ e turbo),
+  Fragmentos de Sonho, Correntes de Sonho (colunas douradas, +2 ⭐ e turbo —
+  cada uma vaga devagar ao redor da âncora, órbita de até 4u, volta em ~50s;
+  o nascimento escolhe a melhor âncora entre 40 sorteios e os alvos do céu
+  nascem longe da órbita inteira, não só da posição atual),
   Anéis de Sonho (cadeia até +6 ⭐), Segredos do Bairro (3 estrelas
   escondidas por noite, +5 ⭐ cada, sem renascer, 1 por onda na Infinita).
 - Loja: Mochila (3→5→8), Asa (velocidade), Pó do Sono (congela Comedores),
@@ -80,6 +89,17 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   acena (pijama e cabelo na cor dele, brilho quente na janela — rosa e
   mais tempo no pedido especial), com sino suave e contagem de acenos
   nas estatísticas.
+- Entregas em cadeia: ao entregar um pedido especial (com a noite em
+  andamento), a casa vizinha mais próxima sem pedido pendente também
+  quer um sonho — o tipo que o jogador ainda carrega na mochila (ou um
+  tipo novo, se a mochila estiver vazia) — valendo +4 ⭐ fixos além do
+  ganho normal; marcador verde-menta #8affd1 (orbe 0,75 com o pulso do
+  tipo, placa "🔗 CURTO · TIPO", anel no minimapa), sino de duas notas
+  (1046,5→1318,5 Hz), botão "ENTREGAR 🔗 CADEIA", popup verde-menta;
+  bônus opcional — não conta nos pedidos da noite, nunca encadeia a
+  cadeia, expira ao amanhecer e nunca rouba o tipo dourado nem o
+  relâmpago; estatísticas vitalícias (com migração), contadores da
+  noite e linha no resumo do fim de noite e da Infinita.
 - Voo: física com aceleração/freio, banking, arfagem, turbo com stamina,
   joystick + botões, WASD/setas + Espaço no PC, câmera com FOV dinâmico
   e antecipação vertical (o olhar sobe ao subir e desce ao mergulhar,
@@ -90,6 +110,15 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   e comprimento crescendo com ela, somem em baixo desempenho/pausa/modo
   foto/menu); o som do vento cresce com a velocidade, respeita sons
   desligados e cala na pausa/modo foto/menu.
+- Voo Rasante: voar a ≤3,5u de altura e ≥12 u/s paga +1 ⭐ a cada 2s
+  (histerese: sai só acima de 4,0u ou abaixo de 10,5 u/s, zerando o
+  relógio sem pagar), com teto de +10 ⭐ por noite — por corrida no
+  Modo Infinito, sem zerar entre ondas e somando nos pontos; um raspão
+  de verdade na parede ou um roubo de verdade quebra o rasante (a Bolha
+  bloqueando o roubo não quebra); chip '🛫 X.Xs'/'🛫 MAX' no HUD, popup
+  '+1 ⭐ 🛫' azul, assobio ascendente, explosão azul e vibração de 15ms;
+  contagem de rasantes nas estatísticas (com migração) e nos resumos de
+  fim de noite ('· 🛫 N rasante(s) (+X ⭐)') e da Infinita ('· 🛫 N').
 - Colisão suave com casas e árvores: o bairro é sólido — 61 colisores
   (8 caixas de casa com topo por arquétipo, torreão da Luna, 26 copas e
   26 troncos); empurrão para fora + cancelamento da velocidade para
@@ -103,7 +132,8 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   principal e a faixa de pedestres marca o cruzamento; 36 vaga-lumes do
   bairro dançam baixo sobre jardins e ruas (verde-dourado claro, piscando
   cada um no seu ritmo — só visual, sem coleta); a chuva molha as duas
-  ruas juntas (rugosidade 0,25, volta a 1 sem chuva).
+  ruas juntas (rugosidade 0,25, volta a 1 sem chuva) e acende os
+  reflexos: a luz quente de cada poste se espalha no asfalto molhado.
 - Histórias sem texto nos jardins: cada jardim tem um objeto do morador
   no jardim da frente (casinha de passarinho da Dona Lúcia, banco do Seu
   Tonho, cadeira de balanço da Vovó Nina, bicicleta do Beto, regador da
@@ -129,11 +159,26 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   nunca congelados pelo Pó): a lâmpada escurece e a poça de luz some; voar
   perto reacende e paga +1 ⭐ na primeira vez de cada poste por noite
   (por corrida na Infinita) — com contagem nas estatísticas e no resumo.
+  🪟 Janelas que escurecem com o perigo (2026-12-07): quando um Comedor
+  caça, as janelas acesas e mornas das casas a até 14u XZ dele escurecem
+  para 25% do brilho (fade ~0,5s) e voltam quando a caçada passa; a casa
+  do pedido atual e a do morador acenando ficam acesas, e a Agência nunca
+  escurece. Cada casa tem os próprios materiais de janela (acesa 1,1 e
+  morna 0,45 por casa; a apagada continua partilhada); congela na pausa/
+  modo foto, some no menu e no fim de noite/corrida, volta na noite nova
+  e na Infinita; 0 meshes, 0 luzes, 0 sons, nenhuma regra nova.
   ⚠️ Divergência entre as versões: na hospedada o gatilho da perseguição
   é 16u, nos arquivos é 20u (afinação pré-existente, ver AUDITORIA.md).
 - Personagens com vida: o cachecol do jogador é uma cauda de 3 elos que
   esvoaça com a velocidade; os olhos dele piscam a cada 2,5–5,5s; o
   Pirilampo tem 2 asinhas (30/s) e 2 olhos, olha para onde voa e respira.
+  🎉 Gesto de alegria na entrega (2026-12-07): a cada entrega o Jovem
+  comemora — os braços (em pivôs nos ombros) sobem em "V", o corpo dá
+  um pulinho e estica, com faíscas douradas; 0,9s na entrega normal,
+  1,3s nas especiais (dourado, relâmpago, especial, cadeia ou combo
+  x3+), com os braços subindo mais no grande; a lanterninha e a luz
+  moram no pivô do braço direito; congela na pausa/modo foto, zera na
+  noite nova e no menu; 0 meshes novas, sem regra nova.
 - Coruja do bairro (2026-12-07): uma coruja pousa num telhado por noite
   (poleiro por arquétipo, medido na geometria de criarCasas); ela é o
   corpo do pio dos Sons da noite — inclina a cabeça e abre o bico junto
@@ -161,7 +206,13 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   Infinita), cada noite sorteia um evento no meio (quando faltam 55% do
   tempo): Chuva de Estrelas (25s, estrelas caem a 6 u/s, +2 ⭐ cada),
   Comedor Alfa (35s, 1,35x maior, coroa dourada, 20% mais rápido,
-  +6 ⭐ por escapar sem roubo), Nevoeiro Espesso (30s, névoa 10/45,
+  +6 ⭐ por escapar sem roubo) — e, desde 2026-12-07, com a Investida:
+  mira 0,8s (brilho roxo pulsante, olhos inflamados, corpo recuado,
+  rugido grave), investe a 26 u/s em linha reta travada para o ponto
+  previsto do jogador, recupera o fôlego 1,2s, recarga de 7s; só como
+  perseguidor direto, nunca interceptando na pinça; desvio conta nas
+  estatísticas ("Investidas desviadas"), na noite e no resumo;
+  Nevoeiro Espesso (30s, névoa 10/45,
   seta dourada pulsante, +3 ⭐ por entrega) ou Chuva de Meteoros
   (25s, 40 rastros laranja no céu, fragmentos caem nas ruas, no
   máximo 5 no chão, +3 ⭐ cada para coletar voando baixo). Chip no HUD
@@ -171,6 +222,8 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 
 ## Personagens e mundo
 - Entregador: modelo com corpo, rosto, cachecol, asas com penas, mochila.
+  Os braços vivem em pivôs nos ombros (o gesto de alegria os levanta);
+  a lanterninha e a luz do jogador moram no pivô do braço direito.
 - Pirilampo: vaga-lume companheiro verde-dourado, orbita e avisa perigo.
   🔥 Farejo de segredos (2026-12-07): com um segredo não coletado a até
   30u, o Pirilampo fica animado na medida da proximidade (1 − dist/30)
