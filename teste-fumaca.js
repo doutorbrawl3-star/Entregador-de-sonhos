@@ -4260,5 +4260,74 @@ if (teste) {
   ok(meshesIA < 900, `meshes na cena com a IA nova: ${meshesIA} (< 900)`);
 }
 
+// ---------- 🌱 Histórias sem texto nos jardins: um objeto por morador ----------
+// (um objeto deliberado por jardim lê-se como intenção; três deles se
+// mexem para o olho pegar de longe; sem luz, som ou textura nova)
+ok(!!HISTORIAS_JARDIM, 'config HISTORIAS_JARDIM existe em sonhos.js');
+ok(HISTORIAS_JARDIM.length === 8, `HISTORIAS_JARDIM: ${HISTORIAS_JARDIM && HISTORIAS_JARDIM.length} casas (esperado 8)`);
+ok(new Set(HISTORIAS_JARDIM.map(h => h.tipo)).size === 8, `HISTORIAS_JARDIM: 8 tipos únicos (${HISTORIAS_JARDIM.map(h => h.tipo).join(', ')})`);
+ok(HISTORIAS_JARDIM.filter(h => h.anim).length === 3, `HISTORIAS_JARDIM: 3 animados (${HISTORIAS_JARDIM.filter(h => h.anim).map(h => h.anim).join(', ')})`);
+if (teste) {
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const j0 = teste.estadoJardins();
+  ok(!!j0 && j0.total === 8, `8 histórias no bairro (total=${j0 && j0.total})`);
+  // cada casa tem o seu objeto, com o morador certo, no jardim (fora da parede)
+  const casasJ = teste.estadoCasas();
+  const moradoresJ = ['Dona Lúcia', 'Seu Tonho', 'Vovó Nina', 'Beto', 'Dona Cida', 'Seu Zé', 'Luna', 'Theo'];
+  let moradorCerto = true, foraDaParede = true, posFinita = true;
+  j0.historias.forEach(h => {
+    const c = casasJ[h.casa];
+    if (h.morador !== moradoresJ[h.casa]) moradorCerto = false;
+    if (!(Math.abs(h.x - c.x) > 5.0 || Math.abs(h.z - c.z) > 4.5)) foraDaParede = false;
+    if (![h.x, h.y, h.z].every(Number.isFinite)) posFinita = false;
+  });
+  ok(moradorCerto, 'cada história pertence ao morador da casa');
+  ok(foraDaParede, 'todos os objetos fora da caixa da casa (no jardim, não na parede)');
+  ok(posFinita, 'posições das histórias finitas (sem NaN)');
+  // cada objeto tem pelo menos 2 malhas e o total cabe no orçamento
+  const meshesJardins = j0.historias.reduce((n, h) => n + h.meshes, 0);
+  ok(j0.historias.every(h => h.meshes >= 2), `malhas por história: ${j0.historias.map(h => h.meshes).join(', ')} (>= 2 cada)`);
+  ok(meshesJardins >= 28 && meshesJardins <= 40, `malhas das histórias: ${meshesJardins} (esperado 28–40)`);
+  // a pipa do Theo voa sobre o jardim (no céu, não no chão) com a corda esticada
+  const pipa = j0.historias.find(h => h.tipo === 'pipa');
+  ok(!!pipa && pipa.y > 3.0 && pipa.y < 3.8, `pipa voando a ${pipa && pipa.y.toFixed(2)}u (esperado 3,0–3,8)`);
+  const casaPipa = casasJ[pipa.casa];
+  const distCorda = Math.hypot(pipa.x - (casaPipa.x + pipa.dx), pipa.y - 0.15);
+  ok(!!pipa && pipa.corda !== null && Math.abs(pipa.corda - distCorda) < 0.05,
+    `corda esticada até a pipa (corda=${pipa && pipa.corda && pipa.corda.toFixed(2)}u, distância=${distCorda.toFixed(2)}u)`);
+  // --- os três animados se mexem (amplitude medida em 300 frames) ---
+  const amostrarJardins = () => {
+    const j = teste.estadoJardins();
+    const balanco = j.historias.find(h => h.tipo === 'balanco');
+    const telescopio = j.historias.find(h => h.tipo === 'telescopio');
+    const pipaA = j.historias.find(h => h.tipo === 'pipa');
+    return { balanco: balanco.rotX, telescopio: telescopio.rotY, pipaY: pipaA.y };
+  };
+  let minB = Infinity, maxB = -Infinity, minT = Infinity, maxT = -Infinity, minP = Infinity, maxP = -Infinity;
+  for (let f = 0; f < 300; f++) {
+    rodarFrames(1);
+    const a = amostrarJardins();
+    minB = Math.min(minB, a.balanco); maxB = Math.max(maxB, a.balanco);
+    minT = Math.min(minT, a.telescopio); maxT = Math.max(maxT, a.telescopio);
+    minP = Math.min(minP, a.pipaY); maxP = Math.max(maxP, a.pipaY);
+  }
+  ok(maxB - minB > 0.02, `cadeira balança (amplitude rotX=${(maxB - minB).toFixed(3)} rad em 300 frames, esperado > 0,02)`);
+  ok(maxT - minT > 0.02, `telescópio varre o céu (amplitude rotY=${(maxT - minT).toFixed(3)} rad em 300 frames, esperado > 0,02)`);
+  ok(maxP - minP > 0.2, `pipa voa balançando (amplitude y=${(maxP - minP).toFixed(2)}u em 300 frames, esperado > 0,2)`);
+  // --- a pausa congela as histórias (nada se mexe pausado) ---
+  const antesJ = amostrarJardins();
+  elementos['btn-pausa'].onclick();
+  rodarFrames(30);
+  const pausadoJ = amostrarJardins();
+  ok(pausadoJ.balanco === antesJ.balanco && pausadoJ.telescopio === antesJ.telescopio && pausadoJ.pipaY === antesJ.pipaY,
+    `histórias congeladas na pausa (balanço ${antesJ.balanco} -> ${pausadoJ.balanco}, telescópio ${antesJ.telescopio} -> ${pausadoJ.telescopio}, pipa ${antesJ.pipaY} -> ${pausadoJ.pipaY})`);
+  elementos['btn-pausa-continuar'].onclick();
+  // regressão: meshes continuam abaixo do teto (as histórias somam ~33)
+  let meshesJardinsFim = 0;
+  ultimaCena.traverse(o => { if (o.isMesh) meshesJardinsFim++; });
+  ok(meshesJardinsFim < 900, `meshes na cena com as histórias: ${meshesJardinsFim} (< 900)`);
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
