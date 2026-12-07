@@ -1257,3 +1257,5 @@ igualmente importante.
   toque especial na vitória da Noite 4 (E/H — momento raro), 🌙 Noite 5
   (C/F — mais do mesmo, a Infinita já é o "depois da Noite 4"). O
   veredito do Isaac jogando no celular dele continua pendente para tudo.
+
+- 2026-12-07 — 📲 PWA instalável (Missão 02, Fase A, implementação direta): o jogo agora é instalável no Android — manifest, service worker com cache versionado e ícones próprios desenhados por código. O index.html deixou de depender do CDN (Three.js local em vendor/). Teste de fumaça 2134 verificações OK. GitHub main 893d92e; Pages verificado (manifest/sw/ícone com 200). Falta o teste real: instalar no celular do Isaac e abrir offline.
