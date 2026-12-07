@@ -22,9 +22,14 @@ jogador novo precisa conseguir voar bem de primeira. O que foi feito:
   quando ele testar e conseguir pilotar bem de primeira — pedir o veredito
   dele no próximo contato (ainda não houve teste real no celular dele).
 
-Próximos na fila (ordem do backlog): ✨ Orbes de sonho com identidade
-por tipo (ideia nova da análise de game design) — o brilho do orbe
-deveria contar a diferença entre os 7 tipos de sonho. O ciclo de arte
+Próximos na fila (ordem do backlog): 🧱 Colisão suave com casas e
+árvores (física/game feel, item nº 1 da FISICA-GAMEFEEL.md). ✅
+RESOLVIDO em 2026-12-06 (Orbes de sonho com identidade por tipo): cada
+tipo brilha do seu jeito — pulso, anel, balanço, tamanho e inclinação
+próprios; dourado/relâmpago mantêm o pulso deles; especial rosa com o
+ritmo do tipo — 1068 verificações no teste de fumaça, GitHub main
+50363b4. Falta o veredito do Isaac vendo rodar no celular dele (o teste
+é de código). O ciclo de arte
 🏠 Casas com identidade foi concluído em 2026-12-06 (primeiro ciclo de
 direção artística — 5 telhados, 4 varandas, 5 jardins, 4 chaminés, 8
 combinações únicas, 1029 verificações no teste de fumaça). A 🎵 Música reativa à perseguição
@@ -44,9 +49,9 @@ jogando no celular dele.
 
 ## Inventário do que já existe (verificado no código)
 
-- **Código:** `js/jogo.js` ~4.050 linhas, `js/sonhos.js` ~430, `js/loja.js` ~173,
+- **Código:** `js/jogo.js` ~5.416 linhas, `js/sonhos.js` ~649, `js/loja.js` ~173,
   `js/save.js` ~125, `js/album.js` ~55, `js/desafio.js` ~145, `js/oficina.js`
-  ~115, `teste-fumaca.js` ~2.450 linhas (794 verificações). Total ~7.500 linhas.
+  ~115, `teste-fumaca.js` ~3.442 linhas (1.068 verificações). Total ~10.400 linhas.
 - **Campanha:** 4 noites (3→8 entregas), Noite Infinita com ondas, 3 vidas, recorde.
 - **Sonhos:** 7 tipos (Voar, Mar, Praia, Jovem, Festa, Tesouro, Aventura) + Dourado
   (triplo, 50%/noite) + Relâmpago (cronômetro 20s, +5 ⭐).
@@ -61,7 +66,8 @@ jogando no celular dele.
   números flutuantes "+N ⭐", som de entrega que sobe com o combo,
   Pedidos Especiais dos Moradores (1–2 por noite, +8 ⭐, morador agradece).
 - **Versões:** hospedada (artifact), arquivos locais (index/standalone/offline)
-  e GitHub (main no commit 31d576f em 2026-12-06, ciclo dos Pedidos Especiais). Publicação via token
+  e GitHub (main no commit 50363b4 em 2026-12-06, ciclo dos Orbes de sonho
+  com identidade por tipo). Publicação via token
   (branch dev → main), sem cartão de aprovação.
 
 ## Pontos fracos encontrados (por prioridade)
@@ -82,6 +88,16 @@ jogando no celular dele.
   posições (eram 10).
 - Deriva entre hospedada e arquivos: id interno do tipo Jovem é `juventude`
   na hospedada e `jovem` nos arquivos (nome visível já unificado).
+- ✅ INVESTIGADO em 2026-12-06 (ciclo dos Orbes): Pó do Sono Nv.1 com 0
+  usos — veredito: design intencional, não bug. A loja mostra "Sem pó
+  ainda" e o próximo nível ("Congela Comedores 3s · 1 uso/noite"), o
+  botão PÓ só aparece com usos, nenhum ⭐ é desperdiçado (o Nv.1 é o
+  nível inicial, não comprado) e nenhum progresso é bloqueado; a Bolha
+  usa o mesmo padrão. O risco real era outro — novos sistemas assumirem
+  usos no Nv.1 — e já estava mitigado pelo gancho definirPo (ciclo dos
+  Eventos). Item retirado da lista de erros do MUSE 2.0 com este
+  veredito; se o Isaac quiser o Pó experimentável de graça, a mudança é
+  uma edição de 2 linhas nos dados (valor [1,2,3]).
 - Nenhuma verificação real de jogo rodando num navegador: todos os testes são
   de código/Node. Nada garante FPS nem que nada quebrou visualmente.
 
@@ -119,6 +135,14 @@ jogando no celular dele.
   apagadas), poças de luz sob os postes e névoa na cor do horizonte —
   826 verificações no teste de fumaça, GitHub main ec1609a. Falta o
   veredito do Isaac vendo rodar no celular dele (o teste é de código).
+  ✅ RESOLVIDO em 2026-12-06 (Orbes de sonho com identidade por tipo):
+  os 7 tipos de sonho agora se reconhecem de longe sem ler a placa —
+  cada um com pulso (ritmo + desenho da onda), anel no seu ritmo,
+  balanço, tamanho e inclinação próprios; dourado e relâmpago mantêm o
+  pulso deles e o especial usa o ritmo do tipo; sem luz, mesh ou textura
+  nova — 1068 verificações no teste de fumaça, GitHub main 50363b4.
+  Falta o veredito do Isaac vendo rodar no celular dele (o teste é de
+  código).
 
 ### P3 — Jogabilidade e sensação de voo
 - ✅ RESOLVIDO em 2026-12-06 (ciclo de voo): aceleração 40, freio ao soltar,
@@ -180,10 +204,13 @@ jogando no celular dele.
 
 ## Top 3 para os próximos ciclos (ordem de prioridade)
 
-1. **A/P2 — Visual/legibilidade:** ✨ Orbes de sonho com identidade por
-   tipo (ideia nova da análise) — o brilho do orbe conta a diferença
-   entre os 7 tipos de sonho, para reconhecer o tipo de longe sem ler a
-   placa. ✅ RESOLVIDO em 2026-12-06 (Casas com identidade): o ponto
+1. **A/P2 — Visual/legibilidade:** ✅ RESOLVIDO em 2026-12-06 (Orbes de
+   sonho com identidade por tipo): cada tipo brilha do seu jeito — pulso,
+   anel, balanço, tamanho e inclinação próprios — para reconhecer o tipo
+   de longe sem ler a placa (1068 verificações no teste de fumaça,
+   GitHub main 50363b4). O próximo passo visual é 🧚 Personagens com
+   vida (direção artística — cachecol ao vento, asas com penas, olhos e
+   reações). ✅ RESOLVIDO em 2026-12-06 (Casas com identidade): o ponto
    fraco nº 1 da auditoria visual (casas todas parecidas) foi resolvido
    — 5 telhados, 4 varandas, 5 jardins, 4 chaminés, 8 combinações únicas.
 2. **P1 — Robustez:** unificar o id do tipo Jovem nas duas versões
