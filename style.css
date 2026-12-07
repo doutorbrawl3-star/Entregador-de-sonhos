@@ -113,6 +113,14 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 @keyframes sobe-pontos { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 12% { opacity: 1; transform: translate(-50%, -70%) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1); } }
 
 #controles { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+/* 🎯 Joystick flutuante (Missão 02, Fase D, 2026-12-07): a zona onde o
+   polegar pousa para pilotar — metade esquerda, abaixo do HUD (topo
+   120px), sem visual nenhum; a base aparece no ponto do toque. Fica
+   antes da base e dos botões no DOM, para um toque num botão continuar
+   caindo no botão, não na zona; a zona só existe enquanto os controles
+   estão visíveis (o #controles some nos menus, na pausa, no modo foto
+   e na festa). */
+#joy-zona { position: absolute; left: 0; top: 120px; width: 50%; height: calc(100% - 120px); pointer-events: auto; touch-action: none; }
 #joy-base { position: absolute; left: 20px; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); width: 124px; height: 124px; border-radius: 50%; background: rgba(255,255,255,.10); border: 2px solid rgba(255,255,255,.35); pointer-events: auto; touch-action: none; }
 #joy-knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.45); transform: translate(-50%, -50%); }
 #botoes-acao { position: absolute; right: 20px; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); display: flex; flex-direction: column; gap: 9px; align-items: center; pointer-events: auto; }
