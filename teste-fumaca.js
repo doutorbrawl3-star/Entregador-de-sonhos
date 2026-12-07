@@ -3875,5 +3875,188 @@ ok(cssSemComent.includes('@media (orientation: landscape) and (max-height: 500px
 ok(blocoCss('#btn-entregar').includes('width: 100px') && blocoCss('#joy-base').includes('width: 124px'),
   'tamanhos dos controles de voo intactos');
 
+
+// ---------- 💡 Comedores apagam postes: a luz da rua some onde o perigo passou ----------
+// constantes de tuning: apagar a 4u da lâmpada, reacender a 6u, 1 Comedor
+// só apaga 1 poste a cada 8s, +1 ⭐ na primeira vez de cada poste por noite
+ok(!!POSTES, 'config POSTES existe em sonhos.js');
+ok(POSTES.apagarDist === 4, `POSTES: apagarDist=${POSTES && POSTES.apagarDist}u (esperado 4)`);
+ok(POSTES.reacenderDist === 6, `POSTES: reacenderDist=${POSTES && POSTES.reacenderDist}u (esperado 6)`);
+ok(POSTES.apagarRecarga === 8000, `POSTES: apagarRecarga=${POSTES && POSTES.apagarRecarga}ms (esperado 8000)`);
+ok(POSTES.recompensa === 1, `POSTES: recompensa=${POSTES && POSTES.recompensa} ⭐ (esperado 1)`);
+ok(POSTES.fade === 0.5, `POSTES: fade=${POSTES && POSTES.fade}s (esperado 0.5)`);
+ok(POSTES.lampadaApagada === 0.05, `POSTES: lampadaApagada=${POSTES && POSTES.lampadaApagada} (esperado 0.05)`);
+ok(Save.padrao().estatisticas.postes === 0, 'save padrão: postes zerado');
+{
+  // save antigo sem postes: a migração completa sem perder as moedas
+  localStorage.setItem('entregadorSonhosSaveV2', JSON.stringify({ moedas: 7, noite: 2 }));
+  const antigo = Save.load();
+  ok(antigo.estatisticas.postes === 0 && antigo.moedas === 7,
+    `migração: save antigo ganha postes zerado sem perder moedas (moedas=${antigo.moedas})`);
+}
+if (teste) {
+  teste.zerarEstatisticas();
+  // Noite 1: 16 postes, todos acesos — lâmpada com brilho 1,6 e poça 0,10
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const pt0 = teste.estadoPostes();
+  ok(!!pt0 && pt0.total === 16, `16 postes no bairro (total=${pt0 && pt0.total})`);
+  ok(!!pt0 && pt0.acesos === 16 && pt0.apagados === 0, `todos acesos no início da noite (acesos=${pt0 && pt0.acesos}, apagados=${pt0 && pt0.apagados})`);
+  ok(!!pt0 && pt0.postes.every(p => p.emissiva === 1.6 && p.poca === 0.10 && p.pocaVisivel),
+    'lâmpada 1,6 e poça 0,10 em todos os postes');
+  ok(!!pt0 && pt0.postes.every(p => p.nivel === 1 && p.pago === false), 'fade no máximo e nada pago no início');
+  ok(teste.estadoCeu().pocasLuz === 16, `o contador de poças de luz continua 16 (pocasLuz=${teste.estadoCeu().pocasLuz})`);
+  // Noite 2: 1 Comedor — ele apaga o poste por onde passa (o poste 15,
+  // no canto (64, 9.5), longe do jogador, para o Comedor patrulhar e
+  // não perseguir o jogador no meio do teste)
+  teste.novaNoite(2);
+  rodarFrames(5);
+  const ptN2 = teste.estadoPostes();
+  ok(!!ptN2 && ptN2.comedores.length === 1, `Noite 2 tem 1 Comedor (comedores=${ptN2 && ptN2.comedores.length})`);
+  // o som de apagar é acumulado desde o boot (os Comedores das seções
+  // anteriores já apagaram postes patrulhando) — mede o delta, não o total
+  const apagouAntes = teste.estadoPostes().sons.apagou;
+  teste.moverComedorPertoPoste(0, 15);
+  rodarFrames(2);
+  const pt1 = teste.estadoPostes();
+  ok(!!pt1 && pt1.apagados === 1 && !pt1.postes[15].aceso, `Comedor apagou o poste 15 (apagados=${pt1 && pt1.apagados})`);
+  ok(!!pt1 && pt1.sons.apagou === apagouAntes + 1, `som de apagar tocou 1x (apagou ${apagouAntes} -> ${pt1 && pt1.sons.apagou})`);
+  ok(String(pt1.msg).includes('apagou um poste'), `aviso do poste apagado (msg="${pt1 && pt1.msg}")`);
+  // o fade: a lâmpada escurece e a poça some junto — roda frames até o fade terminar
+  rodarFrames(40);
+  const pt1b = teste.estadoPostes();
+  ok(!!pt1b && pt1b.postes[15].emissiva === POSTES.lampadaApagada, `lâmpada apagada: emissiva ${pt1b && pt1b.postes[15].emissiva} (esperado ${POSTES.lampadaApagada})`);
+  ok(!!pt1b && pt1b.postes[15].nivel === 0 && pt1b.postes[15].poca === 0 && pt1b.postes[15].pocaVisivel === false,
+    `poça some no fade (nivel=${pt1b && pt1b.postes[15].nivel}, poca=${pt1b && pt1b.postes[15].poca}, visivel=${pt1b && pt1b.postes[15].pocaVisivel})`);
+  // os outros 15 continuam acesos — apagar um não apaga os outros
+  ok(!!pt1b && pt1b.postes.filter((p, i) => i !== 15).every(p => p.aceso && p.emissiva === 1.6 && p.poca === 0.10),
+    'os outros 15 postes continuam acesos');
+  // recarga: o mesmo Comedor não apaga outro poste antes de 8s
+  teste.moverComedorPertoPoste(0, 14);
+  rodarFrames(5);
+  const pt2 = teste.estadoPostes();
+  ok(!!pt2 && pt2.apagados === 1 && pt2.postes[14].aceso, `recarga: poste 14 continua aceso (apagados=${pt2 && pt2.apagados})`);
+  ok(!!pt2 && pt2.comedores[0].apagouEm > 0, `o Comedor guarda quando apagou (apagouEm=${pt2 && pt2.comedores[0].apagouEm})`);
+  // ...depois de 8s, o mesmo Comedor apaga de novo: o Pó congela o
+  // Comedor enquanto o tempo passa (3 usos de 3s, com definirPo entre
+  // eles), para ele não apagar outro poste patrulhando no meio da espera
+  for (let k = 0; k < 3; k++) { teste.definirPo(3); elementos['btn-po'].click(); rodarFrames(100); }
+  teste.moverComedorPertoPoste(0, 14);
+  rodarFrames(2);
+  const pt3 = teste.estadoPostes();
+  ok(!!pt3 && pt3.apagados === 2 && !pt3.postes[14].aceso, `recarga expirou: poste 14 apagou (apagados=${pt3 && pt3.apagados})`);
+  // reacender: voar até o poste apagado paga +1 ⭐ na primeira vez
+  // (o som de reacender também é acumulado desde o boot — mede o delta)
+  const moedasAntesPt = teste.estadoPostes().moedas;
+  const reacendeuAntes = teste.estadoPostes().sons.reacendeu;
+  const popAntesPt = teste.estadoPopup().ativos;
+  teste.voarAtePoste(15);
+  rodarFrames(2);
+  const pt4 = teste.estadoPostes();
+  ok(!!pt4 && pt4.postes[15].aceso, 'poste reacendido ao voar perto');
+  ok(!!pt4 && pt4.moedas === moedasAntesPt + POSTES.recompensa && pt4.moedasNoite === POSTES.recompensa,
+    `reacender paga +${POSTES.recompensa} ⭐ exato (moedas ${moedasAntesPt} -> ${pt4 && pt4.moedas}, noite ${pt4 && pt4.moedasNoite})`);
+  ok(!!pt4 && pt4.reacendidos === 1 && pt4.totalEstatisticas === 1, `estatística conta 1 poste (reacendidos=${pt4 && pt4.reacendidos}, total=${pt4 && pt4.totalEstatisticas})`);
+  ok(!!pt4 && pt4.sons.reacendeu === reacendeuAntes + 1, `som de reacender tocou 1x (reacendeu ${reacendeuAntes} -> ${pt4 && pt4.sons.reacendeu})`);
+  const pqPt = teste.estadoPopup();
+  ok(!!pqPt && pqPt.lista.slice(popAntesPt).some(p => p.texto === `+${POSTES.recompensa} ⭐ 💡` && p.classe === 'poste'),
+    `popup "+${POSTES.recompensa} ⭐ 💡" (novos=${JSON.stringify(pqPt && pqPt.lista.slice(popAntesPt))})`);
+  // o mesmo poste não paga de novo na mesma noite (nada de fazenda de ⭐):
+  // primeiro afasta o jogador do poste (ele está parado em cima da
+  // lâmpada e reacenderia na hora), apaga de novo e só então voa até ele
+  teste.voarAtePoste(0);
+  rodarFrames(2);
+  teste.apagarPosteTeste(15);
+  rodarFrames(40);
+  teste.voarAtePoste(15);
+  rodarFrames(2);
+  const pt5 = teste.estadoPostes();
+  ok(!!pt5 && pt5.postes[15].aceso && pt5.moedas === moedasAntesPt + POSTES.recompensa,
+    `2º reacender do mesmo poste não paga (moedas=${pt5 && pt5.moedas})`);
+  ok(!!pt5 && pt5.reacendidos === 1, `contador da noite não sobe no 2º reacender (reacendidos=${pt5 && pt5.reacendidos})`);
+  // o Comedor congelado pelo Pó não apaga: noite nova, Pó, Comedor
+  // colado no poste — o poste continua aceso
+  teste.novaNoite(2);
+  rodarFrames(3);
+  teste.definirPo(3);
+  elementos['btn-po'].click();
+  teste.moverComedorPertoPoste(0, 15);
+  rodarFrames(5);
+  const pt6 = teste.estadoPostes();
+  ok(!!pt6 && pt6.apagados === 0 && pt6.postes[15].aceso, `Comedor congelado não apaga (apagados=${pt6 && pt6.apagados})`);
+  // a pausa congela o fade do poste (a lâmpada não escurece parado)
+  teste.apagarPosteTeste(0);
+  const nivelPausa = teste.estadoPostes().postes[0].nivel;
+  elementos['btn-pausa'].onclick();
+  rodarFrames(10);
+  const ptPausa = teste.estadoPostes();
+  ok(!!ptPausa && ptPausa.postes[0].nivel === nivelPausa, `fade congelado na pausa (nivel=${ptPausa && ptPausa.postes[0].nivel})`);
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(40);
+  const ptPausa2 = teste.estadoPostes();
+  ok(!!ptPausa2 && ptPausa2.postes[0].nivel === 0, `fade retoma ao continuar (nivel=${ptPausa2 && ptPausa2.postes[0].nivel})`);
+  // Noite Infinita: o reacender soma nos pontos da corrida e o pago
+  // não zera entre as ondas (a corrida é uma só)
+  teste.iniciarInfinito();
+  rodarFrames(5);
+  const ptInf0 = teste.estadoPostes();
+  ok(!!ptInf0 && ptInf0.acesos === 16 && ptInf0.reacendidos === 0, `onda 1 começa com a rua acesa (acesos=${ptInf0 && ptInf0.acesos})`);
+  const pontosAntesPt = teste.estadoInfinito().pontos;
+  teste.apagarPosteTeste(15);
+  rodarFrames(40);
+  teste.voarAtePoste(15);
+  rodarFrames(2);
+  const ptInf = teste.estadoPostes();
+  ok(!!ptInf && ptInf.moedasNoite === POSTES.recompensa && teste.estadoInfinito().pontos === pontosAntesPt + POSTES.recompensa,
+    `reacender na Infinita soma +${POSTES.recompensa} nos pontos (pontos ${pontosAntesPt} -> ${teste.estadoInfinito().pontos})`);
+  teste.irParaOndaInfinita(2);
+  rodarFrames(5);
+  const ptOnda2 = teste.estadoPostes();
+  ok(!!ptOnda2 && ptOnda2.acesos === 16, `onda 2 começa com a rua acesa (acesos=${ptOnda2 && ptOnda2.acesos})`);
+  teste.apagarPosteTeste(15);
+  rodarFrames(40);
+  const moedasOnda2 = teste.estadoPostes().moedas;
+  teste.voarAtePoste(15);
+  rodarFrames(2);
+  const ptOnda2b = teste.estadoPostes();
+  ok(!!ptOnda2b && ptOnda2b.moedas === moedasOnda2, `onda 2: poste já pago não paga de novo (moedas=${ptOnda2b && ptOnda2b.moedas})`);
+  // fim de noite de verdade: reacender 1 poste e entregar os 3 pedidos
+  // da Noite 1 — o resumo cita os postes e a noite nova zera o contador
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.apagarPosteTeste(3);
+  rodarFrames(40);
+  teste.voarAtePoste(3);
+  rodarFrames(2);
+  teste.limparDourado(); teste.limparRelampago();
+  for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  ok(String(elementos['fim-detalhe'].textContent).includes('💡') && String(elementos['fim-detalhe'].textContent).includes('poste'),
+    `resumo do fim de noite cita os postes ("${elementos['fim-detalhe'].textContent}")`);
+  ok(teste.estadoPostes().acesos === 16, `postes voltam a acender no fim da noite (acesos=${teste.estadoPostes().acesos})`);
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const ptNovo = teste.estadoPostes();
+  ok(!!ptNovo && ptNovo.acesos === 16 && ptNovo.reacendidos === 0 && ptNovo.postes.every(p => p.pago === false),
+    `noite nova: rua acesa, contador zerado e pago zerado (acesos=${ptNovo && ptNovo.acesos})`);
+  // voltar ao menu: a rua volta a ficar acesa e as estatísticas mostram os postes
+  teste.apagarPosteTeste(5);
+  rodarFrames(40);
+  elementos['btn-pausa'].onclick();
+  elementos['btn-pausa-menu'].onclick();
+  rodarFrames(3);
+  ok(teste.estadoPostes().acesos === 16, `postes acesos no menu (acesos=${teste.estadoPostes().acesos})`);
+  const totalPt = teste.estadoPostes().totalEstatisticas;
+  elementos['btn-estatisticas'].click();
+  ok(String(elementos['estat-postes'].textContent) === String(totalPt),
+    `estat-postes: ${elementos['estat-postes'].textContent} (esperado ${totalPt})`);
+  elementos['btn-estatisticas-voltar'].click();
+  // HTML e CSS batem com o JS novo
+  const htmlPt = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(htmlPt.includes('id="estat-postes"'), 'index.html tem a linha de postes nas estatísticas');
+  ok(htmlPt.includes('reacendê-lo'), 'index.html explica os postes no menu');
+  const cssPt = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  ok(cssPt.includes('.popup-pontos.poste'), 'CSS tem o popup do poste (.popup-pontos.poste)');
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
