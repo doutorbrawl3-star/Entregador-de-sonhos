@@ -412,10 +412,24 @@ const FRAGMENTOS = {
 // roubado duas vezes). Um empurrão de roubo (6u) tira o jogador da
 // coluna no meio da cavalgada — sem tolerância, o roubo levava o sonho
 // E os 600ms; com ela, voltar em até 1,5s mantém o que já foi cavalgado.
+// deriva = a corrente vaga devagar ao redor da âncora (órbita circular,
+// raioMax 4u, uma volta em ~50s — ~0,5 u/s, devagar o bastante para o
+// jogador acompanhar voando e rápido o bastante para o céu mudar de
+// noite para noite; pesquisa 2026-12-07 — Windmancer: "See the air —
+// gold where air rises"; gamecrew.ai: térmicas se leem no céu e o
+// jogador aprende a ler o ar em vez de decorar o mapa; Project
+// Feathers: "Thermals gave the landscape invisible structure"). A
+// órbita é validada no nascimento (8 amostras livres de colisão, de
+// janelas, da Agência e das outras correntes) e encolhe até 0 quando
+// não há céu livre — uma corrente sem espaço para vagar fica parada,
+// nunca atravessa uma casa. Cavalgar continua igual: a coluna empurra
+// para cima e paga +2 ⭐, só que agora o jogador precisa acompanhar o
+// tubo dourado — e o minimapa mostra o pontinho se movendo.
 const CORRENTES = {
   quantidade: 3, recompensa: 2, raio: 5,
   altura: [2, 20], elevacao: 26, recargaTurbo: 1.2,
   cor: '#ffd97a', pontos: 12, dwell: 600, tolerancia: 1500,
+  deriva: { raioMax: 4, periodo: 50 },
 };
 
 // 🛫 Voo Rasante: voar baixo e rápido paga ⭐ — o voo bem pilotado
