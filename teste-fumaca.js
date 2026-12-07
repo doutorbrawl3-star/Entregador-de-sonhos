@@ -1978,10 +1978,16 @@ if (teste) {
   // o jogador para fora do rasante — o mesmo flake do teste da
   // colisão) e os segredos também (voar perto de um acenderia o farejo
   // do Pirilampo e consumiria a mensagem única por sessão que a seção
-  // do farejo verifica depois).
+  // do farejo verifica depois). Os fragmentos também: um fragmento a
+  // y=5 fica a 1,5u do voo a y=3 — dentro do raio de coleta de 3u — e
+  // a coleta pagaria +1 ⭐ junto com o rasante, poluindo a conta (o
+  // mesmo flake que o ciclo da festa já tinha endurecido no cenário
+  // do teto; o respawn é de 6–10s e a janela do teste é ~5s, então
+  // nada renasce dentro dela).
   teste.moverComedorPara(0, 60, 10, 40);
   teste.limparCorrentes();
   teste.limparSegredos();
+  teste.limparFragmentos();
   teste.moverJogador(-40, 3, 0);
   teste.definirRumo(Math.PI / 2);
   teste.definirJoy(0, -1);
@@ -2370,9 +2376,18 @@ if (teste) {
     `proximidade 1 - d/30 (prox=${f1 && f1.farejoProx && f1.farejoProx.toFixed(2)}, esperado ~0,33)`);
   ok(!!f1 && f1.luzInt > 0.55 && f1.luzInt < 0.8,
     `luz mais forte no farejo (luz=${f1 && f1.luzInt && f1.luzInt.toFixed(2)}, calmo 0,55)`);
-  // o aviso (som + mensagem) toca uma só vez por segredo por noite
-  ok(String(elementos['msg'].textContent).includes('farejou'),
-    `mensagem do farejo (msg="${elementos['msg'].textContent}")`);
+  // o aviso (som + mensagem) toca uma só vez por segredo por noite.
+  // A mensagem de texto é tutorial e aparece uma só vez por SESSÃO:
+  // se uma seção anterior já a consumiu (um segredo natural a menos
+  // de 30u do jogador com a noite já andando — ~1 em 8 rodadas), ela
+  // não reaparece aqui e a #msg mostra a última mensagem escrita
+  // ("Mochila carregada na Agência!", do início da noite — o msg()
+  // só apaga a opacidade, o texto fica). O diário prova que a mensagem
+  // existe e dispara quando o Pirilampo fareja; o sino (por segredo
+  // por noite, não por sessão) prova que o gatilho funcionou NESTA
+  // seção. Mesmo padrão do diário usado na névoa e na investida.
+  ok(diarioMsg.some(m => m.texto.includes('farejou')),
+    `mensagem do farejo apareceu na sessão (última msg="${elementos['msg'].textContent}")`);
   const avisos1 = teste.estadoVagalume().farejoAvisos;
   ok(avisos1 >= 1, `som do farejo tocou (avisos=${avisos1})`);
   rodarFrames(60);
@@ -4440,15 +4455,20 @@ if (teste) {
 // faltam 55% do tempo) — Chuva de Estrelas (estrelas caem do céu, +2 ⭐
 // cada), Comedor Alfa (maior e mais rápido por 35s; escapar sem roubo
 // paga +6 ⭐), Nevoeiro Espesso (a névoa fecha, a seta brilha mais e
-// cada entrega vale +3 ⭐) ou Chuva de Meteoros (o céu risca e os
-// fragmentos caem nas ruas, +3 ⭐ cada, para coletar voando baixo).
+// cada entrega vale +3 ⭐), Chuva de Meteoros (o céu risca e os
+// fragmentos caem nas ruas, +3 ⭐ cada, para coletar voando baixo) ou
+// Lua Vermelha (a lua sangra por 30s, os Comedores voam 30% mais
+// rápido e cada entrega vale +50% — o primeiro evento com custo, e o
+// jogador escolhe entre entregar valendo mais ou se esconder).
 // Regra de ouro: os eventos recompensam, nunca punem — o Alfa rouba
-// pelas regras normais e a Bolha/Pó/névoa valem contra ele. Para deixar
-// os ganhos determinísticos, a seção começa apagando o save (oficina no
-// Nv.1, nada lapidado) — é a última seção.
+// pelas regras normais e a Bolha/Pó/névoa valem contra ele. A Lua
+// Vermelha é a exceção anunciada: ela sobe o risco E a recompensa, e o
+// jogador pode se esconder até passar. Para deixar os ganhos
+// determinísticos, a seção começa apagando o save (oficina no Nv.1,
+// nada lapidado) — é a última seção.
 ok(!!EVENTOS, 'config EVENTOS existe em sonhos.js');
-ok(!!EVENTOS && JSON.stringify(EVENTOS.tipos) === '["chuva","alfa","nevoeiro","meteoros"]',
-  `EVENTOS: tipos=${EVENTOS && JSON.stringify(EVENTOS.tipos)} (esperado chuva, alfa, nevoeiro, meteoros)`);
+ok(!!EVENTOS && JSON.stringify(EVENTOS.tipos) === '["chuva","alfa","nevoeiro","meteoros","luaVermelha"]',
+  `EVENTOS: tipos=${EVENTOS && JSON.stringify(EVENTOS.tipos)} (esperado chuva, alfa, nevoeiro, meteoros, luaVermelha)`);
 ok(!!EVENTOS && EVENTOS.aPartirDeNoite === 2 && EVENTOS.aPartirDeOnda === 2,
   `EVENTOS: a partir da Noite ${EVENTOS && EVENTOS.aPartirDeNoite} e da onda ${EVENTOS && EVENTOS.aPartirDeOnda}`);
 ok(!!EVENTOS && EVENTOS.inicioFrac === 0.55, `EVENTOS: inicioFrac=${EVENTOS && EVENTOS.inicioFrac} (esperado 0.55, no meio da noite)`);
@@ -4495,7 +4515,7 @@ if (teste) {
   const evComeco = teste.estadoEventos();
   ok(!!evComeco && evComeco.ativo === evComeco.sorteado,
     `evento começa no meio da noite (ativo=${evComeco && evComeco.ativo})`);
-  ok(!!evComeco && ['🌠', '👹', '🌫️', '☄️'].some(e => String(evComeco.msg).includes(e)),
+  ok(!!evComeco && ['🌠', '👹', '🌫️', '☄️', '🌕'].some(e => String(evComeco.msg).includes(e)),
     `o evento é anunciado com mensagem ("${evComeco && evComeco.msg}")`);
   rodarFrames(2);
   const evComeco2 = teste.estadoEventos();
@@ -4949,6 +4969,142 @@ if (teste) {
   const cssEv = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
   ok(cssEv.includes('#hud-evento'), 'CSS tem a cor do chip do evento (#hud-evento)');
   ok(cssEv.includes('.popup-pontos.chuva'), 'CSS tem o popup da chuva (.popup-pontos.chuva)');
+  // --- 🌕 Lua Vermelha: a lua sangra — os Comedores voam mais rápido e cada entrega vale +50% ---
+  // Pesquisa: Terraria (a lua de sangue traz inimigos mais agressivos e
+  // exclusivos, e é a hora de farmar o que só ela dá), Hyrule Warriors:
+  // Age of Calamity (a Blood Moon deixa a fase mais difícil e paga
+  // armas melhores) e Moonscars ("enemies get harder... the game
+  // compensates by giving you more — a cool risk/reward system that
+  // incentivizes staying in the more difficult mode"). É o 5º evento e
+  // o primeiro com custo: o risco é o preço da recompensa, e o jogador
+  // escolhe — entregar valendo mais ou se esconder até os 30s passarem.
+  // config do 5º evento (30s · Comedores ×1,3 · entregas ×1,5)
+  ok(!!EVENTOS && EVENTOS.tipos.length === 5 && EVENTOS.tipos.includes('luaVermelha')
+    && EVENTOS.luaVermelha.duracao === 30 && EVENTOS.luaVermelha.velComedor === 1.3 && EVENTOS.luaVermelha.multGanho === 1.5,
+    `EVENTOS.luaVermelha: tipos=${EVENTOS.tipos.join(',')}, duracao=${EVENTOS.luaVermelha.duracao}s, vel=${EVENTOS.luaVermelha.velComedor}x, ganho=${EVENTOS.luaVermelha.multGanho}x`);
+  // os Comedores voam mais rápido de verdade: a mesma cena, sem e com
+  // o evento — a distância fechada em 20 frames tem que ser ~1,3x maior
+  // (a medida relativa cancela o dt do relógio falso do teste, e o
+  // Comedor é recolocado a 15u entre as medidas para não haver roubo)
+  const distComedorLV = () => {
+    const ia = teste.estadoIA();
+    const c = ia.comedores[0], j = ia.jogador;
+    return Math.hypot(c.x - j.x, c.y - j.y, c.z - j.z);
+  };
+  teste.novaNoite(2);
+  rodarFrames(3);
+  teste.moverJogador(0, 8, 0);
+  teste.moverComedorPara(0, 15, 8, 0);
+  rodarFrames(2);
+  ok(teste.estadoIA().comedores[0].perseguindo, 'Comedor perseguindo a 15u (sem lua vermelha)');
+  const dSemLV0 = distComedorLV();
+  rodarFrames(20);
+  const dSemLV1 = distComedorLV();
+  const fechadoSemLV = dSemLV0 - dSemLV1;
+  ok(fechadoSemLV > 3, `Comedor fecha a distância sem o evento (${dSemLV0.toFixed(1)} -> ${dSemLV1.toFixed(1)}u em 20 frames)`);
+  // a noite fica vermelha: céu, lua, halo e luz da lua
+  const meshesAntesLV = teste.estadoMeshes();
+  const gongoAntesLV = teste.estadoEventos().luaVermelhaSom;
+  ok(teste.forcarEvento('luaVermelha'), 'forcarEvento(luaVermelha) começa a Lua Vermelha');
+  const evLV = teste.estadoEventos();
+  ok(!!evLV && evLV.ativo === 'luaVermelha' && evLV.restante > 20 && evLV.restante <= 30,
+    `lua vermelha ativa com ~30s (restante=${evLV && evLV.restante})`);
+  ok(!!evLV && String(evLV.hudTexto).includes('Lua Vermelha'), `chip da lua vermelha no HUD ("${evLV && evLV.hudTexto}")`);
+  ok(!!evLV && String(evLV.msg).includes('Lua Vermelha') && String(evLV.msg).includes('mais rápido') && String(evLV.msg).includes('+50%'),
+    `anúncio diz o risco e a recompensa ("${evLV && evLV.msg}")`);
+  // o céu só é copiado para os uniforms no loop (atualizarCeu roda a
+  // cada frame) — 2 frames depois de forçar, o vermelho já está lá
+  rodarFrames(2);
+  const ceuLV = teste.estadoCeu();
+  ok(!!ceuLV && ceuLV.ceuHorizonte === '#7a2a30' && ceuLV.ceuMeio === '#3a1626' && ceuLV.ceuTopo === '#140a24',
+    `céu vermelho (topo=${ceuLV && ceuLV.ceuTopo}, meio=${ceuLV && ceuLV.ceuMeio}, horizonte=${ceuLV && ceuLV.ceuHorizonte})`);
+  ok(!!ceuLV && ceuLV.nevoaCor === '#7a2a30', `névoa segue o horizonte vermelho (nevoa=${ceuLV && ceuLV.nevoaCor})`);
+  ok(!!evLV && evLV.luaCor === '#ff6a4a', `lua vermelha (cor=${evLV && evLV.luaCor})`);
+  ok(!!evLV && evLV.luaHaloCor === '#ff5a3c', `halo vermelho (cor=${evLV && evLV.luaHaloCor})`);
+  ok(!!evLV && evLV.luzLuaCor === '#ff9a80', `luz da lua vermelha (cor=${evLV && evLV.luzLuaCor})`);
+  ok(!!evLV && evLV.luaVermelhaSom === gongoAntesLV + 1, `gongo da lua vermelha tocou (sons=${evLV && evLV.luaVermelhaSom})`);
+  // 0 meshes novas: a lua vermelha é só cor (céu, lua, halo e luz já existiam)
+  const meshesLV = teste.estadoMeshes();
+  ok(meshesLV.total === meshesAntesLV.total && meshesLV.visiveis === meshesAntesLV.visiveis,
+    `0 malhas novas na lua vermelha (total ${meshesAntesLV.total} -> ${meshesLV.total})`);
+  // com o evento, o mesmo Comedor fecha ~1,3x mais distância em 20 frames
+  teste.moverComedorPara(0, 15, 8, 0);
+  rodarFrames(2);
+  ok(teste.estadoIA().comedores[0].perseguindo, 'Comedor perseguindo a 15u (na lua vermelha)');
+  const dComLV0 = distComedorLV();
+  rodarFrames(20);
+  const dComLV1 = distComedorLV();
+  const fechadoComLV = dComLV0 - dComLV1;
+  const razaoLV = fechadoComLV / fechadoSemLV;
+  ok(razaoLV > 1.15 && razaoLV < 1.45,
+    `Comedor 1,3x mais rápido na lua vermelha (fechou ${fechadoSemLV.toFixed(1)}u sem e ${fechadoComLV.toFixed(1)}u com o evento, razão ${razaoLV.toFixed(2)})`);
+  ok(!!evLV && evLV.velComedorMult === 1.3, `multiplicador da velocidade é 1,3 (mult=${evLV && evLV.velComedorMult})`);
+  // entrega na lua vermelha: 15 ⭐ da primeira metade + 50% = 23 ⭐
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  const popAntesLV = teste.estadoPopup().lista.length;
+  teste.forcarPedido('voar');
+  const gLV = teste.entregarTipo('voar');
+  ok(!!gLV && gLV.ganho === 23, `entrega na lua vermelha paga 23 ⭐ (ganho=${gLV && gLV.ganho}, esperado 15 + 8)`);
+  const evLV2 = teste.estadoEventos();
+  ok(!!evLV2 && evLV2.luaVermelhaEntregas === 1 && evLV2.luaVermelhaBonus === 8,
+    `lua vermelha conta a entrega e o bônus (entregas=${evLV2 && evLV2.luaVermelhaEntregas}, bonus=${evLV2 && evLV2.luaVermelhaBonus})`);
+  ok(teste.estadoPopup().lista.slice(popAntesLV).some(p => p.texto === '+23 ⭐'),
+    `popup "+23 ⭐" da entrega na lua vermelha (${JSON.stringify(teste.estadoPopup().lista.slice(popAntesLV))})`);
+  // o gongo respeita "sons desligados": com sons off, forçar não conta
+  const gongoOffLV = teste.estadoEventos().luaVermelhaSom;
+  teste.encerrarEventoTeste();
+  teste.definirSons(false);
+  teste.forcarEvento('luaVermelha');
+  rodarFrames(2);
+  ok(teste.estadoEventos().luaVermelhaSom === gongoOffLV,
+    `gongo calado com sons off (sons ${gongoOffLV} -> ${teste.estadoEventos().luaVermelhaSom})`);
+  teste.definirSons(true);
+  teste.forcarEvento('luaVermelha');
+  rodarFrames(2);
+  ok(teste.estadoEventos().luaVermelhaSom === gongoOffLV + 1,
+    `gongo toca com sons ligados (sons ${gongoOffLV} -> ${teste.estadoEventos().luaVermelhaSom})`);
+  // a pausa congela o evento (o cronômetro não anda parado)
+  const restLVPausa = teste.estadoEventos().restante;
+  elementos['btn-pausa'].onclick();
+  rodarFrames(10);
+  ok(Math.abs(teste.estadoEventos().restante - restLVPausa) < 0.001,
+    `evento congelado na pausa (restante ${restLVPausa} -> ${teste.estadoEventos().restante})`);
+  elementos['btn-pausa-continuar'].onclick();
+  // fim natural: com 0,5s restantes, o evento acaba sozinho e a noite volta ao normal
+  teste.definirEventoRestante(0.5);
+  rodarFrames(40);
+  const evLVFim = teste.estadoEventos();
+  ok(!!evLVFim && evLVFim.ativo === null, 'lua vermelha acaba sozinha no fim do tempo');
+  const ceuLVFim = teste.estadoCeu();
+  ok(!!ceuLVFim && ceuLVFim.ceuHorizonte === '#3a2a4a' && ceuLVFim.ceuMeio === '#14264a' && ceuLVFim.ceuTopo === '#0b1030',
+    `céu volta ao normal (horizonte=${ceuLVFim && ceuLVFim.ceuHorizonte})`);
+  ok(!!evLVFim && evLVFim.luaCor === '#ffffff' && evLVFim.luaHaloCor === '#f7e8a0' && evLVFim.luzLuaCor === '#bdd7ff',
+    `lua, halo e luz voltam ao normal (lua=${evLVFim && evLVFim.luaCor}, halo=${evLVFim && evLVFim.luaHaloCor}, luz=${evLVFim && evLVFim.luzLuaCor})`);
+  ok(!!evLVFim && evLVFim.hud === 'none', 'chip do evento some no fim');
+  // Noite Infinita: a entrega na lua vermelha soma +50% nos pontos da corrida
+  teste.iniciarInfinito();
+  rodarFrames(5);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  const pAntesLV = teste.estadoInfinito().pontos;
+  ok(teste.forcarEvento('luaVermelha'), 'forcarEvento(luaVermelha) na Infinita');
+  rodarFrames(2);
+  teste.forcarPedido('voar');
+  const gLVInf = teste.entregarTipo('voar');
+  ok(!!gLVInf && gLVInf.ganho === 23, `entrega na lua vermelha na Infinita paga 23 ⭐ (ganho=${gLVInf && gLVInf.ganho})`);
+  ok(teste.estadoInfinito().pontos === pAntesLV + 23,
+    `lua vermelha na Infinita soma +23 nos pontos (pontos ${pAntesLV} -> ${teste.estadoInfinito().pontos})`);
+  teste.forcarTempo(0.05);
+  rodarFrames(5);
+  // resumo do fim de noite conta as entregas da lua vermelha
+  teste.novaNoite(2);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  ok(teste.forcarEvento('luaVermelha'), 'forcarEvento(luaVermelha) para o resumo');
+  for (let k = 0; k < 5; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  esperarFimNoite(); // 🌅 a festa da vitória atrasa o fim da noite
+  ok(String(elementos['fim-detalhe'].textContent).includes('🌕') && String(elementos['fim-detalhe'].textContent).includes('Lua Vermelha: 5 entregas (+40 ⭐)'),
+    `resumo do fim de noite cita a lua vermelha ("${elementos['fim-detalhe'].textContent}")`);
+  ok(teste.estadoEventos().ativo === null, 'evento termina junto com a noite');
 }
 
 // ---------- 🎵 Música reativa à perseguição: a batida da tensão segue o perigo ----------
