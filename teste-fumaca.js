@@ -1627,6 +1627,111 @@ if (teste) {
   rodarFrames(3);
 }
 
+// ---------- 🔥 Pirilampo fareja segredos: o companheiro sente um segredo por perto ----------
+// ideia Média do MUSE 2.0 (2026-12-06): o Pirilampo ganha um segundo
+// trabalho — sentir segredos. Não aponta direção (isso mataria o
+// mistério, como dois ciclos já decidiram): é "quente/frio" sem texto —
+// o halo pulsa mais rápido e forte, a luz cresce e as asinhas batem mais
+// rápido quanto mais perto do segredo, e o aviso (som + mensagem) toca
+// uma só vez por segredo por noite. Pesquisa: companheiros como guias
+// diegéticos (gdp3) e a dica opcional do Indiana Jones (só quando pedem).
+if (teste) {
+  ok(!!VAGALUME.farejo && VAGALUME.farejo.raio === 30,
+    `config VAGALUME.farejo: raio 30u (raio=${VAGALUME.farejo && VAGALUME.farejo.raio})`);
+  teste.novaNoite(1);
+  rodarFrames(3);
+  // sem segredo por perto: calmo, sem farejo, luz normal — limpa os 3
+  // segredos da noite, porque um deles pode ter nascido a menos de 30u
+  teste.limparSegredos();
+  rodarFrames(3);
+  const f0 = teste.estadoVagalume();
+  ok(!!f0 && !f0.farejo, `sem segredo por perto, sem farejo (farejo=${f0 && f0.farejo})`);
+  ok(!!f0 && Math.abs(f0.luzInt - 0.55) < 0.01, `luz normal sem farejo (luz=${f0 && f0.luzInt})`);
+  // a mensagem de texto do farejo só aparece depois dos 5s iniciais da
+  // noite (a abertura dura 4,2s): espera a noite andar antes de farejar
+  // — o relógio falso do teste avança em ritmo variável, então a espera
+  // é pelo tempo medido (tempoNoite), não por um número fixo de frames
+  for (let k = 0; k < 40 && teste.estadoVagalume().tempoNoite < 6; k++) rodarFrames(20);
+  // segredo a 20u: o Pirilampo fica animado — luz mais forte que o calmo
+  ok(teste.forcarSegredo(20, 0, 0), 'forcarSegredo coloca um segredo a 20u do jogador');
+  rodarFrames(3);
+  const f1 = teste.estadoVagalume();
+  ok(!!f1 && f1.farejo && Math.abs(f1.farejoDist - 20) < 1,
+    `segredo a 20u: farejo ligado (farejo=${f1 && f1.farejo}, dist=${f1 && f1.farejoDist && f1.farejoDist.toFixed(1)}u)`);
+  ok(!!f1 && f1.farejoProx > 0.3 && f1.farejoProx < 0.4,
+    `proximidade 1 - d/30 (prox=${f1 && f1.farejoProx && f1.farejoProx.toFixed(2)}, esperado ~0,33)`);
+  ok(!!f1 && f1.luzInt > 0.55 && f1.luzInt < 0.8,
+    `luz mais forte no farejo (luz=${f1 && f1.luzInt && f1.luzInt.toFixed(2)}, calmo 0,55)`);
+  // o aviso (som + mensagem) toca uma só vez por segredo por noite
+  ok(String(elementos['msg'].textContent).includes('farejou'),
+    `mensagem do farejo (msg="${elementos['msg'].textContent}")`);
+  const avisos1 = teste.estadoVagalume().farejoAvisos;
+  ok(avisos1 >= 1, `som do farejo tocou (avisos=${avisos1})`);
+  rodarFrames(60);
+  ok(teste.estadoVagalume().farejoAvisos === avisos1,
+    `aviso não repete para o mesmo segredo (avisos=${teste.estadoVagalume().farejoAvisos})`);
+  // mais perto = mais forte: segredo a 5u brilha mais que a 20u
+  ok(teste.forcarSegredo(5, 0, 0), 'forcarSegredo coloca um segredo a 5u do jogador');
+  rodarFrames(3);
+  const f2 = teste.estadoVagalume();
+  ok(!!f2 && f2.farejoProx > 0.8,
+    `mais perto, mais forte (prox=${f2 && f2.farejoProx && f2.farejoProx.toFixed(2)}, esperado ~0,83)`);
+  ok(!!f2 && f2.luzInt > f1.luzInt,
+    `luz mais forte a 5u que a 20u (luz ${f2 && f2.luzInt && f2.luzInt.toFixed(2)} > ${f1.luzInt.toFixed(2)})`);
+  // o Pirilampo NÃO voa até o segredo: ele continua orbitando o jogador
+  // (não aponta direção — o mistério continua)
+  const dOrb = f2 ? Math.hypot(f2.x - f2.jogador.x, f2.y - f2.jogador.y, f2.z - f2.jogador.z) : 999;
+  ok(!!f2 && dOrb < 4, `Pirilampo não voa até o segredo, orbita o jogador (dist=${dOrb.toFixed(2)}u)`);
+  // longe do segredo: o farejo desarma e a luz volta ao normal
+  teste.moverJogador(60, 10, 40);
+  rodarFrames(120);
+  const f3 = teste.estadoVagalume();
+  ok(!!f3 && !f3.farejo, `longe do segredo, sem farejo (farejo=${f3 && f3.farejo})`);
+  ok(!!f3 && Math.abs(f3.luzInt - 0.55) < 0.01, `luz volta ao normal longe do segredo (luz=${f3 && f3.luzInt})`);
+  // coletar o segredo apaga o farejo (5u: dentro do farejo, fora do
+  // raio de coleta de 3,5u — a 2u o segredo seria coletado antes da leitura)
+  teste.forcarSegredo(5, 0, 0);
+  rodarFrames(3);
+  ok(teste.estadoVagalume().farejo, 'farejo ligado com segredo a 5u');
+  teste.voarAteSegredo();
+  rodarFrames(3);
+  ok(!teste.estadoVagalume().farejo, 'coletar o segredo apaga o farejo');
+  // o alerta de perigo passa por cima do farejo
+  teste.novaNoite(2);
+  rodarFrames(3);
+  teste.forcarSegredo(20, 0, 0);
+  rodarFrames(3);
+  ok(teste.estadoVagalume().farejo, 'farejo ligado antes do Comedor chegar');
+  ok(teste.moverComedorPerto(15), 'moverComedorPerto coloca um Comedor a 15u');
+  rodarFrames(5);
+  const f4 = teste.estadoVagalume();
+  ok(!!f4 && f4.alerta && !f4.farejo,
+    `alerta passa por cima do farejo (alerta=${f4 && f4.alerta}, farejo=${f4 && f4.farejo})`);
+  ok(!!f4 && f4.corCorpo === '#ff5e3a', `corpo vermelho em alerta, não animado (cor=${f4 && f4.corCorpo})`);
+  // sons desligados: o sino do farejo não conta (a mensagem de texto é
+  // tutorial e aparece uma só vez por sessão — já apareceu no 1º farejo
+  // deste teste, então ela NÃO pode reaparecer aqui)
+  teste.moverComedorPerto(60);
+  rodarFrames(10);
+  ok(teste.definirSons(false) === false, 'definirSons(false) desliga os sons');
+  const avisosOff0 = teste.estadoVagalume().farejoAvisos;
+  teste.forcarSegredo(20, 0, 0); // segredo novo = aviso novo, mas sem som
+  rodarFrames(3);
+  ok(teste.estadoVagalume().farejoAvisos === avisosOff0,
+    `farejo sem som com sons desligados (avisos=${teste.estadoVagalume().farejoAvisos})`);
+  ok(!String(elementos['msg'].textContent).includes('farejou'),
+    'mensagem do farejo não repete (uma só vez por sessão)');
+  ok(teste.definirSons(true) === true, 'definirSons(true) liga os sons de novo');
+  // Pirilampo desligado: sem farejo
+  ok(teste.definirVagalume(false) === false, 'definirVagalume(false) desliga');
+  rodarFrames(3);
+  ok(teste.estadoVagalume().farejo === false, 'sem farejo com o Pirilampo desligado');
+  ok(teste.definirVagalume(true) === true, 'definirVagalume(true) liga');
+  rodarFrames(3);
+  teste.novaNoite(1);
+  rodarFrames(3);
+}
+
 // ---------- Nuvens de Névoa: esconderijo que quebra a perseguição ----------
 // dados: 3 nuvens por noite, raio 6u, centro a y 10–14, o perseguidor
 // perde o rastro após 1,2s sem ver o jogador (ou ao chegar onde viu ele
