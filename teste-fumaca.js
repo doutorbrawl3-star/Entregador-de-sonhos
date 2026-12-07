@@ -4058,5 +4058,78 @@ if (teste) {
   ok(cssPt.includes('.popup-pontos.poste'), 'CSS tem o popup do poste (.popup-pontos.poste)');
 }
 
+// ---------- 🛣️ Chão e ruas com vida: textura no chão, ruas completas e vaga-lumes ----------
+// constantes de tuning: 36 vaga-lumes, voando baixo (0,6–2,6u) sobre
+// jardins e ruas, ponto de luz 0,55u, verde-dourado claro como o Pirilampo
+ok(!!RUAS, 'config RUAS existe em sonhos.js');
+ok(RUAS.vagalumes === 36, `RUAS: vagalumes=${RUAS && RUAS.vagalumes} (esperado 36)`);
+ok(RUAS.vagalumeAltura[0] === 0.6 && RUAS.vagalumeAltura[1] === 2.6, `RUAS: vagalumeAltura=[${RUAS && RUAS.vagalumeAltura}] (esperado [0.6, 2.6])`);
+ok(RUAS.vagalumeTamanho === 0.55, `RUAS: vagalumeTamanho=${RUAS && RUAS.vagalumeTamanho} (esperado 0.55)`);
+ok(RUAS.vagalumeCor === 0xcfe89a, `RUAS: vagalumeCor=#${RUAS && RUAS.vagalumeCor.toString(16)} (esperado #cfe89a)`);
+if (teste) {
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const r0 = teste.estadoRuas();
+  // texturas: grama e asfalto com mapa procedural, com repetição própria por plano
+  ok(!!r0 && r0.texturaGrama, 'grama com textura procedural (map no chaoMat)');
+  ok(!!r0 && r0.texturaAsfalto, 'asfalto com textura nas duas ruas (map em ruaMat e ruaMat2)');
+  ok(!!r0 && r0.repeticaoGrama[0] === 6 && r0.repeticaoGrama[1] === 4, `grama: repeat ${r0 && r0.repeticaoGrama} (esperado 6,4)`);
+  ok(!!r0 && r0.repeticaoAsfalto[0] === 10 && r0.repeticaoAsfalto[1] === 1, `asfalto principal: repeat ${r0 && r0.repeticaoAsfalto} (esperado 10,1)`);
+  ok(!!r0 && r0.repeticaoAsfalto2[0] === 1 && r0.repeticaoAsfalto2[1] === 8, `asfalto transversal: repeat ${r0 && r0.repeticaoAsfalto2} (esperado 1,8)`);
+  // vaga-lumes: 36, visíveis na noite, fora das casas e da Agência, baixos
+  ok(!!r0 && r0.vagalumesTotal === 36, `36 vaga-lumes no bairro (total=${r0 && r0.vagalumesTotal})`);
+  ok(!!r0 && r0.vagalumesVisiveis, 'vaga-lumes visíveis durante a noite');
+  ok(!!r0 && r0.vagalumesDentroDeCasa === 0, 'nenhum vaga-lume dentro de uma casa');
+  ok(!!r0 && r0.vagalumesDentroDaAgencia === 0, 'nenhum vaga-lume dentro da Agência');
+  ok(!!r0 && r0.vagalumesY.every(y => y >= 0.2 && y <= 3.0), `vaga-lumes baixos (y entre ${r0 && Math.min(...r0.vagalumesY).toFixed(2)} e ${r0 && Math.max(...r0.vagalumesY).toFixed(2)}, faixa 0,2–3,0)`);
+  ok(!!r0 && r0.vagalumesBrilho.every(b => b >= 0.1 && b <= 1), 'brilho dos vaga-lumes na faixa 0,1–1 (nunca apagam de vez)');
+  // piscam: o brilho muda com o tempo (ao menos um dos 36 muda em 30 frames)
+  const brilhoAntes = teste.estadoRuas().vagalumesBrilho;
+  rodarFrames(30);
+  const brilhoDepois = teste.estadoRuas().vagalumesBrilho;
+  ok(brilhoAntes.some((b, i) => Math.abs(b - brilhoDepois[i]) > 0.001), 'vaga-lumes piscam (o brilho muda com o tempo)');
+  // dançam: a altura muda com o tempo (ao menos um dos 36 muda em 30 frames)
+  const yAntes = teste.estadoRuas().vagalumesY;
+  rodarFrames(30);
+  const yDepois = teste.estadoRuas().vagalumesY;
+  ok(yAntes.some((y, i) => Math.abs(y - yDepois[i]) > 0.001), 'vaga-lumes dançam (a altura muda com o tempo)');
+  // chuva: as duas ruas molham juntas (rugosidade 0,25 nas duas, volta a 1 sem chuva)
+  teste.configurarChuva(1);
+  rodarFrames(2);
+  ok(teste.estadoChuva().ruaRugosidade === 0.25 && teste.estadoRuas().ruaRugosidade2 === 0.25,
+    `chuva molha as duas ruas (rugosidade ${teste.estadoChuva().ruaRugosidade} / ${teste.estadoRuas().ruaRugosidade2}, esperado 0,25)`);
+  teste.configurarChuva(0);
+  rodarFrames(2);
+  ok(teste.estadoChuva().ruaRugosidade === 1 && teste.estadoRuas().ruaRugosidade2 === 1,
+    `sem chuva as duas ruas secam (rugosidade ${teste.estadoChuva().ruaRugosidade} / ${teste.estadoRuas().ruaRugosidade2}, esperado 1)`);
+  // pausa: os vaga-lumes congelam (brilho e altura idênticos por 10 frames)
+  elementos['btn-pausa'].onclick();
+  rodarFrames(5);
+  const pausaBrilho = teste.estadoRuas().vagalumesBrilho;
+  const pausaY = teste.estadoRuas().vagalumesY;
+  rodarFrames(10);
+  const pausaBrilho2 = teste.estadoRuas().vagalumesBrilho;
+  const pausaY2 = teste.estadoRuas().vagalumesY;
+  ok(pausaBrilho.every((b, i) => b === pausaBrilho2[i]) && pausaY.every((y, i) => y === pausaY2[i]),
+    'pausa congela os vaga-lumes (brilho e altura idênticos por 10 frames)');
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(3);
+  // menu: os vaga-lumes somem e voltam na noite nova
+  elementos['btn-pausa'].onclick();
+  elementos['btn-pausa-menu'].onclick();
+  rodarFrames(3);
+  ok(teste.estadoRuas().vagalumesVisiveis === false, 'vaga-lumes escondidos no menu');
+  teste.novaNoite(1);
+  rodarFrames(5);
+  ok(teste.estadoRuas().vagalumesVisiveis, 'vaga-lumes voltam na noite nova');
+  // regressão: a cena continua abaixo do teto de meshes do celular
+  let meshesDepois = 0;
+  ultimaCena.traverse(o => { if (o.isMesh) meshesDepois++; });
+  ok(meshesDepois < 900, `meshes na cena com as ruas novas: ${meshesDepois} (< 900, sem estourar o celular)`);
+  // HTML bate com o JS novo
+  const htmlRu = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(htmlRu.includes('vaga-lumes dançando'), 'index.html explica os vaga-lumes no menu');
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
