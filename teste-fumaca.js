@@ -4755,6 +4755,95 @@ if (teste) {
   ok(meshesSinal < 900, `meshes na cena com o sinal do farejo: ${meshesSinal} (< 900)`);
 }
 
+// ---------- 🐾 Sinal da pinça: o Comedor interceptador se lê de longe ----------
+// (a pinça existia desde as 02:10, mas o papel do interceptador não se
+// lia: os dois Comedores perseguindo pareciam iguais e o jogador só
+// percebia o cerco quando o segundo aparecia na frente dele. Agora o
+// interceptador mostra "!" laranja acima da cabeça, com o mesmo pulso
+// suave do "?" do farejo — sem regra nova, sem som novo, sem mesh nova.
+// O "!" nunca aparece junto com o "?" (a caçada cancela o farejo) e
+// some na hora quando o papel passa ao próximo Comedor.)
+ok(!!IA_COMEDORES.sinalPinca, 'config IA_COMEDORES.sinalPinca existe em sonhos.js');
+ok(IA_COMEDORES.sinalPinca.cor === '#ff9a3d' && IA_COMEDORES.sinalPinca.altura === 3.2 && IA_COMEDORES.sinalPinca.escala === 1.3,
+  `sinalPinca: cor=${IA_COMEDORES.sinalPinca && IA_COMEDORES.sinalPinca.cor} altura=${IA_COMEDORES.sinalPinca && IA_COMEDORES.sinalPinca.altura} escala=${IA_COMEDORES.sinalPinca && IA_COMEDORES.sinalPinca.escala} (esperado #ff9a3d/3.2/1.3)`);
+if (teste) {
+  // --- 2 perseguindo: o 1º vai direto (sem "!"), o 2º intercepta (com "!") ---
+  teste.novaNoite(3); // exatamente 2 Comedores
+  rodarFrames(5);
+  teste.limparNuvens();
+  teste.moverJogador(0, 8, 0);
+  teste.definirVel(0, 0, 0);
+  ok(teste.moverComedorIndice(0, 15), 'Comedor 0 a 15u do jogador (+x)');
+  ok(teste.moverComedorIndice(1, -15), 'Comedor 1 a 15u do jogador (−x)');
+  rodarFrames(2);
+  let p0 = teste.estadoIA();
+  ok(!!p0 && p0.comedores[0].perseguindo && !p0.comedores[0].interceptando && !p0.comedores[0].pincaSinal,
+    `o 1º persegue direto, sem "!" (perseguindo=${p0 && p0.comedores[0] && p0.comedores[0].perseguindo}, interceptando=${p0 && p0.comedores[0] && p0.comedores[0].interceptando}, pincaSinal=${p0 && p0.comedores[0] && p0.comedores[0].pincaSinal})`);
+  ok(!!p0 && p0.comedores[1].perseguindo && p0.comedores[1].interceptando && p0.comedores[1].pincaSinal,
+    `o 2º intercepta, com "!" (perseguindo=${p0 && p0.comedores[1] && p0.comedores[1].perseguindo}, interceptando=${p0 && p0.comedores[1] && p0.comedores[1].interceptando}, pincaSinal=${p0 && p0.comedores[1] && p0.comedores[1].pincaSinal})`);
+  // --- 3 perseguindo: só o 1º vai direto; o 2º e o 3º interceptam ---
+  // (a pinça com 3+ Comedores estava só no código desde o ciclo da IA)
+  teste.novaNoite(4); // 3 Comedores
+  rodarFrames(5);
+  teste.limparNuvens();
+  teste.moverJogador(0, 8, 0);
+  teste.definirVel(0, 0, 0);
+  ok(teste.moverComedorIndice(0, 15), 'Noite 4: Comedor 0 a 15u');
+  ok(teste.moverComedorIndice(1, -15), 'Noite 4: Comedor 1 a 15u');
+  ok(teste.moverComedorIndice(2, 12), 'Noite 4: Comedor 2 a 12u');
+  rodarFrames(2);
+  let p1 = teste.estadoIA();
+  ok(!!p1 && p1.comedores.length === 3, `Noite 4 tem 3 Comedores (comedores=${p1 && p1.comedores.length})`);
+  ok(!!p1 && p1.comedores[0].perseguindo && !p1.comedores[0].pincaSinal,
+    `com 3, o 1º vai direto sem "!" (pincaSinal=${p1 && p1.comedores[0] && p1.comedores[0].pincaSinal})`);
+  ok(!!p1 && p1.comedores[1].interceptando && p1.comedores[1].pincaSinal,
+    `com 3, o 2º intercepta com "!" (interceptando=${p1 && p1.comedores[1] && p1.comedores[1].interceptando}, pincaSinal=${p1 && p1.comedores[1] && p1.comedores[1].pincaSinal})`);
+  ok(!!p1 && p1.comedores[2].interceptando && p1.comedores[2].pincaSinal,
+    `com 3, o 3º intercepta com "!" (interceptando=${p1 && p1.comedores[2] && p1.comedores[2].interceptando}, pincaSinal=${p1 && p1.comedores[2] && p1.comedores[2].pincaSinal})`);
+  // --- o papel passa: o 1º desiste e o 2º vira o perseguidor direto ---
+  ok(teste.moverComedorIndice(0, 60), 'o 1º se afasta a 60u e desiste');
+  rodarFrames(3);
+  let p2 = teste.estadoIA();
+  ok(!!p2 && !p2.comedores[0].perseguindo && !p2.comedores[0].pincaSinal,
+    `o 1º parou de perseguir e o "!" dele apagou (perseguindo=${p2 && p2.comedores[0] && p2.comedores[0].perseguindo}, pincaSinal=${p2 && p2.comedores[0] && p2.comedores[0].pincaSinal})`);
+  ok(!!p2 && p2.comedores[1].perseguindo && !p2.comedores[1].interceptando && !p2.comedores[1].pincaSinal,
+    `o 2º virou o perseguidor direto e o "!" apagou (perseguindo=${p2 && p2.comedores[1] && p2.comedores[1].perseguindo}, interceptando=${p2 && p2.comedores[1] && p2.comedores[1].interceptando}, pincaSinal=${p2 && p2.comedores[1] && p2.comedores[1].pincaSinal})`);
+  ok(!!p2 && p2.comedores[2].perseguindo && p2.comedores[2].interceptando && p2.comedores[2].pincaSinal,
+    `o 3º continua interceptando com "!" (interceptando=${p2 && p2.comedores[2] && p2.comedores[2].interceptando}, pincaSinal=${p2 && p2.comedores[2] && p2.comedores[2].pincaSinal})`);
+  // --- sozinho, o Comedor persegue direto: sem "!" em ninguém ---
+  teste.novaNoite(2); // 1 Comedor
+  rodarFrames(5);
+  teste.limparNuvens();
+  ok(teste.moverComedorPerto(15), 'Noite 2: Comedor a 15u do jogador');
+  rodarFrames(2);
+  let p3 = teste.estadoIA();
+  ok(!!p3 && p3.comedores[0].perseguindo && !p3.comedores[0].interceptando && !p3.comedores[0].pincaSinal,
+    `sozinho, persegue direto sem "!" (perseguindo=${p3 && p3.comedores[0] && p3.comedores[0].perseguindo}, pincaSinal=${p3 && p3.comedores[0] && p3.comedores[0].pincaSinal})`);
+  // --- o "!" nunca aparece junto com o "?" (a caçada cancela o farejo) ---
+  ok(teste.moverComedorPerto(60), 'afasta o Comedor a 60u para o farejo');
+  ok(teste.forcarFarejo(5000), 'forcarFarejo pausa o Comedor por 5s');
+  rodarFrames(2);
+  let p4 = teste.estadoIA().comedores[0];
+  ok(!!p4 && p4.farejando && p4.farejoSinal && !p4.pincaSinal,
+    `farejando, "?" sim e "!" não (farejoSinal=${p4 && p4.farejoSinal}, pincaSinal=${p4 && p4.pincaSinal})`);
+  // --- o Alfa também intercepta com "!" (a pinça com o Alfa estava só no código) ---
+  ok(teste.forcarEvento('alfa'), 'forcarEvento(alfa) traz o Comedor Alfa');
+  ok(teste.moverComedorPerto(15), 'Comedor comum a 15u do jogador');
+  ok(teste.moverAlfaPerto(15), 'Alfa a 15u do jogador');
+  rodarFrames(2);
+  let p5 = teste.estadoIA();
+  ok(!!p5 && p5.comedores.length === 2, `com o Alfa, são 2 Comedores (comedores=${p5 && p5.comedores.length})`);
+  ok(!!p5 && p5.comedores[1].alfa, `o 2º é o Alfa (alfa=${p5 && p5.comedores[1] && p5.comedores[1].alfa})`);
+  ok(!!p5 && p5.comedores[0].perseguindo && !p5.comedores[0].pincaSinal,
+    `o comum vai direto sem "!" (perseguindo=${p5 && p5.comedores[0] && p5.comedores[0].perseguindo}, pincaSinal=${p5 && p5.comedores[0] && p5.comedores[0].pincaSinal})`);
+  ok(!!p5 && p5.comedores[1].perseguindo && p5.comedores[1].interceptando && p5.comedores[1].pincaSinal,
+    `o Alfa intercepta com "!" (perseguindo=${p5 && p5.comedores[1] && p5.comedores[1].perseguindo}, interceptando=${p5 && p5.comedores[1] && p5.comedores[1].interceptando}, pincaSinal=${p5 && p5.comedores[1] && p5.comedores[1].pincaSinal})`);
+  // regressão: o sinal é sprite, não mesh — o orçamento não se mexe
+  let meshesPinca = 0;
+  ultimaCena.traverse(o => { if (o.isMesh) meshesPinca++; });
+  ok(meshesPinca < 900, `meshes na cena com o sinal da pinça: ${meshesPinca} (< 900)`);
+}
+
 // ---------- 🌱 Histórias sem texto nos jardins: um objeto por morador ----------
 // (um objeto deliberado por jardim lê-se como intenção; três deles se
 // mexem para o olho pegar de longe; sem luz, som ou textura nova)
