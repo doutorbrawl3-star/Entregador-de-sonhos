@@ -2050,10 +2050,16 @@ const GUIAS = {
 // custosNivel = ⭐ do Nv.2 e do Nv.3 · multNivel = multiplicador do
 // ganho da entrega por nível · custoLapidar = ⭐ para lapidar ·
 // multLapidado = multiplicador do ganho da entrega lapidada.
+// O custo de lapidar é 10 ⭐ porque o dobro paga de extra só +10 a +22
+// (base 10/15 × nível, antes de lua cheia/combo): a 20 ⭐ lapidar quase
+// sempre PERDIA ⭐ (Nv.1: −5 na 1ª metade e 0 na 2ª; Nv.2: −1/−8;
+// Nv.3: +2/−5 — só lucrava com combo, lua cheia ou dourado empilhados).
+// A 10 ⭐ nunca perde (a 2ª metade Nv.1 empata) e quase sempre lucra
+// (+5 a +12) — a Oficina deixa de punir quem usa o recurso dela.
 const OFICINA = {
   custosNivel: [40, 90],
   multNivel: [1, 1.25, 1.5],
-  custoLapidar: 20,
+  custoLapidar: 10,
   multLapidado: 2,
 };
 
