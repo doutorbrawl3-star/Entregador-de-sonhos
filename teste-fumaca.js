@@ -171,6 +171,46 @@ ok(ec.every((c, i) => c.telhado === CASAS[i].telhado && c.varanda === CASAS[i].v
 ok(ec.every(c => c.morador), 'toda casa com identidade continua tendo seu morador');
 ok(ec.every(c => c.filhos >= 40), `filhos por casa com identidade: ${ec.map(c => c.filhos).join(', ')} (>= 40 cada)`);
 ok(totalMeshes < 900, `meshes na cena com as casas novas: ${totalMeshes} (< 900, sem estourar o celular)`);
+
+// ---------- 🔍 Orçamento de meshes: censo padronizado por noite ----------
+// (censo 2026-12-07: antes da fusão, a Noite 4 chegava a 910–914 malhas
+// no total e a hospedada media 921 VISÍVEIS na Noite 3 — o teto de 900
+// foi furado sem ninguém perceber porque o teste só media o total em
+// estados leves, e o total varia com a noite: os sistemas da noite —
+// correntes, anéis, névoas, fragmentos, segredos e Comedores — somam
+// ~190 malhas entre a Noite 1 e a Noite 4. O censo mede total E
+// visíveis no início de cada noite, sempre no mesmo estado: logo após
+// novaNoite + 5 frames, antes de qualquer entrega ou coleta. A Noite
+// Infinita não entra aqui porque medir a onda 1 desbloquearia a
+// Infinita antes da seção dela — o censo descartável mediu 769 no
+// total / 722 visíveis na onda 1, dentro do teto.)
+if (teste) {
+  const medirNoite = (n) => { teste.novaNoite(n); rodarFrames(5); return teste.estadoMeshes(); };
+  const censo = {};
+  [1, 2, 3, 4].forEach(n => { censo[n] = medirNoite(n); });
+  [1, 2, 3, 4].forEach(n => {
+    const c = censo[n];
+    ok(!!c && c.total < 900, `censo Noite ${n}: total ${c && c.total} (< 900)`);
+    ok(!!c && c.visiveis < 900, `censo Noite ${n}: visíveis ${c && c.visiveis} (< 900, draw calls)`);
+  });
+  // a fusão da geometria estática está no lugar: 1 malha por sistema
+  // fundido (troncos, copas, postes, faixas, calçadas) e 9 nuvens
+  const f1 = censo[1].fundidos;
+  ok(!!f1 && f1.troncos === 1 && f1.copas === 1 && f1.postes === 1 && f1.faixas === 1 && f1.calcadas === 1 && f1.nuvem === 9,
+    `malhas fundidas: troncos=${f1 && f1.troncos}, copas=${f1 && f1.copas}, postes=${f1 && f1.postes}, faixas=${f1 && f1.faixas}, calçadas=${f1 && f1.calcadas}, nuvens=${f1 && f1.nuvem} (esperado 1/1/1/1/1/9)`);
+  // as casas não foram tocadas pela fusão: continuam as 470 malhas de antes
+  ok(censo[1].casas >= 460 && censo[1].casas <= 480, `casas intactas no censo: ${censo[1].casas} malhas (faixa 460–480)`);
+  // árvores e postes continuam contando como antes (2 malhas fundidas
+  // nas árvores; 1 poste fundido + 1 lâmpada e 1 poça por poste)
+  ok(censo[1].arvores === 2, `árvores fundidas: ${censo[1].arvores} malhas (esperado 2)`);
+  ok(censo[1].postes === 33, `postes no censo: ${censo[1].postes} (1 fundido + 16 lâmpadas + 16 poças)`);
+  // a Noite 4 é a mais pesada da campanha (mais Comedores e mais
+  // sistemas no céu) e continua abaixo do teto com folga
+  ok(censo[4].total >= censo[1].total, `a Noite 4 é a mais pesada: ${censo[4].total} vs Noite 1 ${censo[1].total}`);
+  // volta para a Noite 1: as seções seguintes esperam começar nela
+  teste.novaNoite(1);
+  rodarFrames(3);
+}
 // regressão: as janelas com variação de vida continuam 20 acesas / 6 mornas / 6 apagadas
 const ceuCasas = teste.estadoCeu();
 ok(ceuCasas.janelas.acesa === 20 && ceuCasas.janelas.morna === 6 && ceuCasas.janelas.apagada === 6,
