@@ -96,6 +96,20 @@ const RELAMPAGO = { chance: 0.35, tempo: 20, bonus: 5, cor: '#ff5e3a' };
 
 const DOURADO = { chance: 0.5, multiplicador: 3, cor: '#ffd700' };
 
+// 🔥 Combo: entregas seguidas sem ser pego pagam um bônus que entra na
+// base da entrega — a 2ª seguida +2 ⭐, a 3ª +4, da 4ª em diante +6 (o
+// teto segura o bônus nas noites longas e na Infinita). O bônus é
+// multiplicado como o resto da base (dourado, lua cheia, Oficina):
+// encadear entregas com um sonho dourado na lua cheia vale muito — e
+// o roubo zera o combo, então ele também custa o bônus. A regra já
+// existia na versão hospedada (o ganho de lá inclui o bônus desde
+// sempre); nos arquivos o combo só aparecia no HUD, no popup e nas
+// estatísticas, sem pagar nada — as duas versões divergiam na economia
+// e a análise de game design chegou a afirmar que "o combo já premia
+// a sequência", o que só era verdade na hospedada. porNivel = ⭐ por
+// nível de combo · teto = bônus máximo por entrega.
+const COMBO = { porNivel: 2, teto: 6 };
+
 // Moradores do bairro: cada casa tem um morador com nome — as casas
 // deixam de ser cenário intercambiável e ganham história. O índice é o
 // da casa em casas3d (0..7), fixo: a mesma casa sempre tem o mesmo
