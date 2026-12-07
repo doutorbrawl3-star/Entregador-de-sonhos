@@ -1450,3 +1450,76 @@ Imprevisíveis) continuam no backlog como próximas oportunidades.
   medir "Noite 1" logo após o JOGAR mede a intro, não a noite (592
   vs 729); o censo certo chama novaNoite. E o harness de colisão da
   hospedada lê a cópia exportada antiga — traço pré-existente dele.
+
+## Análise de oportunidades — ciclo 2026-12-07 (🐾 Sinal da pinça dos Comedores, D/G)
+- Diagnóstico: o backlog estava vazio; o ponto fraco era um estado da IA
+  que existia mas não se lia — a pinça (desde as 02:10) divide os
+  Comedores que perseguem em dois papéis (um vai direto, os outros
+  cortam o caminho), mas nada distingue um do outro na tela: o jogador
+  só percebe o cerco quando o segundo Comedor aparece na frente dele.
+  É o mesmo problema que o sinal do farejo resolveu um ciclo antes
+  ("se não se lê na tela, é como se não existisse") — e o próprio ciclo
+  do farejo deixou registrado que a pinça continuava sem sinal próprio.
+  Três pontos em categorias diferentes, por prioridade do Isaac:
+  (1) D/P3 — a pinça não se lê (o cerco chega sem aviso); (2) A/P2 —
+  reflexos na rua molhada (só nas noites de chuva, custo médio para um
+  ganho só visual); (3) I/P1 — o flake da corrente na Infinita (~1/30,
+  sem mecanismo reproduzível — observar, não caçar às cegas).
+- Pesquisa: telegraphing de IA (datafield.dev cap. 27 — "role
+  assignment" engager vs flanker, "show the player what the AI sees",
+  "telegraphing turns AI into conversation"; gamecrew.ai — attack-token
+  director, inimigos que flanqueiam de forma legível em vez de se
+  empilharem; calculator-toolbox.com — "prefer visible intent to hidden
+  optimality", "a guard who shouts 'Flanking left!' and then does it
+  is more fun than one who silently picks the mathematically best
+  cover"). A lição comum: o inimigo que avisa o papel dele antes de
+  agir é justo e divertido; o que age em silêncio parece trapaça.
+- Cinco ideias avaliadas nos 7 critérios (diversão, experiência,
+  universo, novidade, custo, desempenho, risco):
+  1. 🐾 Sinal da pinça (D/G) — ESCOLHIDA: "!" laranja acima do
+     interceptador, mesmo pulso do "?" do farejo; sem regra, som ou
+     mesh nova. Diversão: média-alta (o cerco vira decisão: virar
+     quebra a previsão). Experiência: alta (o jogador lê o perigo
+     antes de sentir). Universo: perfeita (mesma língua do "?").
+     Novidade: média (reaproveita o padrão do sinal). Custo: baixo.
+     Desempenho: desprezível (sprite). Risco: baixo (só mostra o
+     papel que a pinça já decide).
+  2. 👹 Comedor Alfa com reação própria de caça (D/A) — fica no
+     backlog: o Alfa aparece raramente (1 evento em 3 a partir da
+     Noite 2, 35s) — pouca visibilidade por ciclo.
+  3. 🌙 Modo Noturno Silencioso (G) — fica no backlog: toggle de
+     nicho, quase redundante com música desligada.
+  4. 💧 Reflexos na rua molhada (A) — fica no backlog: só nas noites
+     de chuva e o ganho é só visual; a chuva já baixa a rugosidade
+     do asfalto.
+  5. 🔧 Investigar o flake da corrente na Infinita (I/P1) — fica em
+     observação: ~1 em 30 rodadas, mecanismo não reproduzível; só
+     vale um ciclo próprio se o mecanismo for encontrado.
+- Decisão: a Ideia 1 — maior benefício em experiência por custo e risco
+  baixos, D (rotação após o ciclo I do orçamento de meshes), fecha o
+  fio aberto pelo ciclo do farejo e aplica a regra de honestidade da IA
+  a mais um estado interno que afeta o jogador. De quebra, o ciclo
+  exercitou no teste a pinça com 3+ Comedores e com o Alfa
+  interceptando, que estava só no código desde o ciclo da IA.
+
+## Implementação do ciclo 2026-12-07 — 🐾 Sinal da pinça dos Comedores (D/G)
+- FEITO 2026-12-07: "!" laranja (#ff9a3d) em sprite acima da cabeça do
+  interceptador (altura 3,2, escala 1,3, pulso 1 + sin×0,12, opacidade
+  0,75 + sin×0,15 — o mesmo pulso do "?"); o perseguidor direto não
+  mostra nada. O "!" nunca aparece junto com o "?" (a caçada cancela
+  o farejo) e some na hora quando o papel passa ao próximo Comedor
+  (o 1º desiste → o 2º vira o direto e o "!" apaga). Sem som novo: o
+  rugido já avisa quando a perseguição começa. Congelado pelo Pó, o
+  sinal fica como estava (como o "?" e os olhos da caçada). Linha ⚠️
+  na ajuda do menu. Teste de fumaça com 1552 verificações OK em 6/6
+  rodadas (30 novas do sinal); GitHub main 7f59abd; hospedada com
+  harness novo 22/22 (malhas 751 → 751 com o "!" aceso) e regressões
+  OK. O que mudou para o jogador: o cerco agora se lê de longe — dá
+  para ver qual Comedor está cortando o caminho e virar para quebrar
+  a previsão dele. Nada mudou nas regras de entrega, sonho, Pó, Bolha
+  ou progressão.
+- Próximas oportunidades (do diagnóstico do ciclo): Modo Noturno
+  Silencioso (G), Alfa com reação própria de caça (D/A), fundir as
+  casas por material (I), investigar o flake da corrente na Infinita
+  (I/P1 — mecanismo aberto). O veredito do Isaac jogando no celular
+  dele continua pendente para tudo.
