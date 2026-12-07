@@ -62,6 +62,33 @@ const MORADORES = [
 ];
 const ESPECIAIS = { bonus: 8, porNoite: [1, 1, 2, 2], infinito: 1, cor: '#ff7ab8' };
 
+// 🏠 Casas com identidade (direção artística, 2026-12-06): cada casa tem
+// um arquétipo próprio — telhado, varanda, jardim e chaminé — amarrado ao
+// morador, para o jogador reconhecer cada casa de longe sem ler nada. O
+// índice é o da casa em casas3d (0..7), fixo como o do morador.
+// telhado: 'piramide' (o atual, 4 águas) · 'duas-aguas' (cumeeira com
+// frontão) · 'inclinado' (uma água só) · 'plano' (laje + platibanda +
+// caixa d'água) · 'torre' (torreão redondo com telhado cônico e janela
+// redonda, por cima da pirâmide do corpo principal)
+// varanda: 'padrao' (2 colunas + telhadinho) · 'corrida' (largura toda,
+// 4 colunas) · 'sacada' (balcão no andar de cima com grade) · 'toldo'
+// (só um toldo sobre a porta, sem varanda)
+// jardim: 'flores' (canteiro de flores) · 'pedras' (caminho de pedras) ·
+// 'arbusto' (arbustos redondos) · 'lanterna' (lampioezinhos de jardim) ·
+// 'cerca' (cerca branca de ripas)
+// chamine: 'esquerda' · 'direita' · 'dupla' (duas chaminés) · 'nenhuma'
+// As 8 combinações são todas diferentes: nenhuma casa é cópia de outra.
+const CASAS = [
+  { telhado: 'duas-aguas', varanda: 'corrida', jardim: 'flores', chamine: 'esquerda' }, // Dona Lúcia
+  { telhado: 'piramide', varanda: 'padrao', jardim: 'pedras', chamine: 'direita' }, // Seu Tonho
+  { telhado: 'inclinado', varanda: 'toldo', jardim: 'arbusto', chamine: 'dupla' }, // Vovó Nina
+  { telhado: 'plano', varanda: 'sacada', jardim: 'lanterna', chamine: 'nenhuma' }, // Beto
+  { telhado: 'duas-aguas', varanda: 'padrao', jardim: 'cerca', chamine: 'direita' }, // Dona Cida
+  { telhado: 'piramide', varanda: 'corrida', jardim: 'pedras', chamine: 'esquerda' }, // Seu Zé
+  { telhado: 'torre', varanda: 'toldo', jardim: 'lanterna', chamine: 'dupla' }, // Luna
+  { telhado: 'inclinado', varanda: 'sacada', jardim: 'arbusto', chamine: 'nenhuma' }, // Theo
+];
+
 // 🪟 Morador na janela: ao entregar um sonho, o morador da casa aparece
 // na janela de cima, acena e agradece — o agradecimento vira um momento
 // e os moradores finalmente ficam visíveis (até aqui só existiam por
