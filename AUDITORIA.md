@@ -126,6 +126,14 @@ jogando no celular dele.
   câmera com olhar suavizado + FOV por velocidade e orientação, tutorial
   na Noite 1, CSS de paisagem — 679 verificações, 20/20 rodadas OK.
   Falta o veredito do Isaac jogando no celular dele.
+- ✅ RESOLVIDO em 2026-12-06 (ciclo do vento e velocidade visíveis,
+  categoria B): 64 traços de vento que correm para trás conforme a
+  velocidade (invisíveis parado, opacidade 0→0,32 e comprimento
+  0,4→2,2u crescendo com ela, somem em baixo desempenho/pausa/modo
+  foto/menu) + som do vento corrigido (respeita sons desligados, cala
+  na pausa/modo foto/menu) — 1052 verificações no teste de fumaça,
+  6/6 rodadas OK, GitHub main 0b81950. Falta o veredito do Isaac
+  jogando no celular dele.
 - Colisões são por distância; não há colisão real com casas/árvores.
 - IA dos Comedores é patrulha/perseguição simples; escapável, mas previsível.
 
