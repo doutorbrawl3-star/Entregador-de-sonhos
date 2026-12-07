@@ -1597,6 +1597,21 @@
       joyDx: joy.dx, joyDy: joy.dy,
       jogador: player ? { x: player.position.x, y: player.position.y, z: player.position.z } : null,
       olhar: { x: olharSuave.x, y: olharSuave.y, z: olharSuave.z },
+      // 🎥 câmera com antecipação vertical: altura da câmera e rolagem
+      // nas curvas (só para o teste medir a antecipação do olhar e o
+      // amortecimento vertical sem navegador). A rolagem é medida na
+      // orientação real da câmera (ângulo entre o "para cima" dela e o
+      // para cima nivelado ao redor da direção do olhar) — ler
+      // camera.rotation.z não serve, porque o lookAt com arfagem
+      // contamina o z de Euler com a guinada.
+      camY: camera ? camera.position.y : null,
+      rolagem: camera ? (() => {
+        const v = olharSuave.clone().sub(camera.position).normalize();
+        const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+        const ref = new THREE.Vector3(0, 1, 0).addScaledVector(v, -v.y).normalize();
+        const s = new THREE.Vector3().crossVectors(ref, up).dot(v);
+        return Math.atan2(s, THREE.MathUtils.clamp(ref.dot(up), -1, 1));
+      })() : null,
       stamina,
     }),
     // 💨 Vento e velocidade visíveis: estado dos traços de vento (só
@@ -5355,14 +5370,30 @@
       // --- câmera suave atrás do personagem ---
       const tras = new THREE.Vector3(-Math.sin(rumo), 0, -Math.cos(rumo));
       camAlvo.copy(player.position).addScaledVector(tras, 11.5).add(new THREE.Vector3(0, 5.5, 0));
-      camera.position.lerp(camAlvo, 1 - Math.exp(-dt * 3.2));
-      // Olhar à frente: quanto mais rápido, mais longe a câmera olha; o
-      // ponto de olhar é suavizado para não balançar quando o rumo muda.
+      // A altura da câmera segue mais devagar que o plano horizontal: a
+      // flutuação idle e as subidas/descidas curtas não balançam a tela,
+      // e a subida ou o mergulho sustentado é acompanhado sem atraso.
+      const taxaXZ = 1 - Math.exp(-dt * 3.2);
+      const taxaY = 1 - Math.exp(-dt * CAMERA.suavizacaoVertical);
+      camera.position.x += (camAlvo.x - camera.position.x) * taxaXZ;
+      camera.position.z += (camAlvo.z - camera.position.z) * taxaXZ;
+      camera.position.y += (camAlvo.y - camera.position.y) * taxaY;
+      // Olhar à frente: quanto mais rápido, mais longe a câmera olha; e
+      // agora o olhar também antecipa para onde o jogador vai subir ou
+      // descer — subindo, a câmera olha para cima; mergulhando, para
+      // baixo. Antes o olhar era sempre jogador.y + 1: numa subida
+      // brusca o jogador voava para fora do topo da tela, e no mergulho
+      // ele perdia as casas e o chão abaixo de vista.
       const olharDist = Math.min(VOO.olharFrente + rapidez * VOO.olharPorVelocidade, VOO.olharMax);
+      const olharVertical = THREE.MathUtils.clamp(vel.y * CAMERA.antecipacao, -CAMERA.olharVerticalMax, CAMERA.olharVerticalMax);
       olharSuave.lerp(
-        new THREE.Vector3(player.position.x - tras.x * olharDist, player.position.y + 1, player.position.z - tras.z * olharDist),
+        new THREE.Vector3(player.position.x - tras.x * olharDist, player.position.y + 1 + olharVertical, player.position.z - tras.z * olharDist),
         1 - Math.exp(-dt * 4));
       camera.lookAt(olharSuave);
+      // Rolagem nas curvas: a câmera inclina um pouco com a curva, junto
+      // com o corpo — o horizonte gira devagar e a curva "pesa" na tela,
+      // sem enjoar (teto baixo, mesmo sinal do banking).
+      camera.rotateZ(THREE.MathUtils.clamp(-dif * CAMERA.rolagemCurva, -CAMERA.rolagemMax, CAMERA.rolagemMax));
       // FOV por velocidade: abre com a velocidade (e mais com o turbo),
       // devagar para não enjoar — a base depende da orientação (retrato
       // 76°, paisagem 58°), para enxergar para onde se voa nas duas.
