@@ -5368,6 +5368,129 @@ if (teste) {
   rodarFrames(10);
 }
 
+// ---------- 😖 Reação do entregador ao roubo ----------
+// O pior momento do jogo não tinha juice nenhum: o roubo só tirava o
+// sonho, zerava o combo e mostrava uma mensagem — o corpo do jogador
+// não reagia, enquanto a entrega (o melhor momento) tem gesto,
+// faíscas, som ascendente e popup. Agora o susto é o espelho da
+// festa: braços caem, corpo afunda e achata (squash), com um tremor
+// curto, um sopro lilás ao redor do jogador e um "tum" grave sob as
+// notas descendentes. Só visual e sonoro: o voo continua (flinch,
+// não stagger) e a Bolha continua com a festa própria dela, sem susto.
+if (teste) {
+  teste.novaNoite(2); // 5 entregas, 1 Comedor (o roubo precisa dele)
+  rodarFrames(5);
+  ok(!!PERSONAGENS && PERSONAGENS.reacaoRoubo.duracao === 1.0 && PERSONAGENS.reacaoRoubo.bracoZ === -0.9,
+    `PERSONAGENS reacaoRoubo: ${PERSONAGENS && PERSONAGENS.reacaoRoubo.duracao}s, braço ${PERSONAGENS && PERSONAGENS.reacaoRoubo.bracoZ} rad`);
+  ok(PERSONAGENS.reacaoRoubo.afundar === 0.14 && PERSONAGENS.reacaoRoubo.achatar === 0.10 && PERSONAGENS.reacaoRoubo.tremor === 0.05,
+    `PERSONAGENS reacaoRoubo: afunda ${PERSONAGENS.reacaoRoubo.afundar}u, achata ${PERSONAGENS.reacaoRoubo.achatar}, tremor ${PERSONAGENS.reacaoRoubo.tremor}u`);
+  const r0 = teste.estadoPersonagens();
+  ok(!!r0 && r0.reacaoAtiva === false && r0.gestoBracoZ === 0 && r0.gestoModeloY === 0 && r0.gestoEscalaY === 1 && r0.reacaoModeloZ === 0,
+    `sem reação antes do roubo (ativa=${r0 && r0.reacaoAtiva}, bracoZ=${r0 && r0.gestoBracoZ}, modeloY=${r0 && r0.gestoModeloY}, escalaY=${r0 && r0.gestoEscalaY}, modeloZ=${r0 && r0.reacaoModeloZ})`);
+  // a reação forçada: mede o auge em 20 frames (o seno chega no meio)
+  ok(teste.forcarReacaoRoubo(), 'forcarReacaoRoubo dispara a reação');
+  const r1 = teste.estadoPersonagens();
+  ok(!!r1 && r1.reacaoAtiva === true && r1.reacaoDuracao === 1.0,
+    `reação após forçar (ativa=${r1 && r1.reacaoAtiva}, duracao=${r1 && r1.reacaoDuracao})`);
+  let picoBraco = 0, picoAfundar = 0, picoAchatamento = 1, picoAlargar = 1, picoTremor = 0;
+  for (let f = 0; f < 20; f++) {
+    rodarFrames(1);
+    const g = teste.estadoPersonagens();
+    if (g.gestoBracoZ < picoBraco) picoBraco = g.gestoBracoZ;
+    if (g.gestoModeloY < picoAfundar) picoAfundar = g.gestoModeloY;
+    if (g.gestoEscalaY < picoAchatamento) picoAchatamento = g.gestoEscalaY;
+    if (g.reacaoEscalaX > picoAlargar) picoAlargar = g.reacaoEscalaX;
+    if (Math.abs(g.reacaoModeloZ) > picoTremor) picoTremor = Math.abs(g.reacaoModeloZ);
+  }
+  ok(picoBraco < -0.7, `braços caem na reação (pico=${picoBraco.toFixed(2)} rad < -0,7)`);
+  ok(picoAfundar < -0.1, `corpo afunda na reação (pico=${picoAfundar.toFixed(2)}u < -0,1)`);
+  ok(picoAchatamento < 0.95, `corpo achata na reação (pico=${picoAchatamento.toFixed(3)} < 0,95)`);
+  ok(picoAlargar > 1.02, `corpo alarga na reação (pico=${picoAlargar.toFixed(3)} > 1,02)`);
+  ok(picoTremor > 0.02, `corpo treme na reação (pico=${picoTremor.toFixed(3)}u > 0,02)`);
+  // a reação acaba sozinha: espera (poll) até 80 frames e confere o repouso
+  let acabouReacao = false;
+  for (let f = 0; f < 80 && !acabouReacao; f++) { rodarFrames(1); if (!teste.estadoPersonagens().reacaoAtiva) acabouReacao = true; }
+  const r2 = teste.estadoPersonagens();
+  ok(acabouReacao, 'reação acaba sozinha');
+  ok(!!r2 && r2.gestoBracoZ === 0 && r2.gestoModeloY === 0 && r2.gestoEscalaY === 1 && r2.reacaoModeloZ === 0 && r2.reacaoEscalaX === 1,
+    `pose de voo volta ao repouso (bracoZ=${r2 && r2.gestoBracoZ}, modeloY=${r2 && r2.gestoModeloY}, escalaY=${r2 && r2.gestoEscalaY}, modeloZ=${r2 && r2.reacaoModeloZ}, escalaX=${r2 && r2.reacaoEscalaX})`);
+  // o roubo de verdade dispara a reação e o som (com a mochila cheia)
+  // e cancela a festa da entrega anterior — o susto vence a festa
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  const somAntes = teste.estadoPersonagens().roubosSom;
+  const mAntes = teste.estadoMeshes();
+  ok(teste.simularRoubo() === true, 'roubo simulado com a mochila cheia');
+  const r3 = teste.estadoPersonagens();
+  ok(!!r3 && r3.reacaoAtiva === true && r3.gestoAtivo === false,
+    `roubo dispara a reação e cancela o gesto (reacao=${r3 && r3.reacaoAtiva}, gesto=${r3 && r3.gestoAtivo})`);
+  ok(!!r3 && r3.roubosSom === somAntes + 1, `roubo toca o som do susto (roubosSom=${r3 && r3.roubosSom}, antes=${somAntes})`);
+  const mDepois = teste.estadoMeshes();
+  ok(!!mDepois && !!mAntes && mDepois.total === mAntes.total, `reação não soma malhas (total=${mDepois && mDepois.total} = ${mAntes && mAntes.total})`);
+  // esvazia a mochila com mais um roubo e rouba de mochila vazia: a
+  // reação e o som disparam do mesmo jeito (antes o som só tocava
+  // quando havia sonho para roubar)
+  ok(teste.simularRoubo() === true, 'segundo roubo esvazia a mochila');
+  rodarFrames(2);
+  const somVaziaAntes = teste.estadoPersonagens().roubosSom;
+  ok(teste.simularRoubo() === true, 'roubo simulado com a mochila vazia');
+  const r4 = teste.estadoPersonagens();
+  ok(!!r4 && r4.reacaoAtiva === true, `roubo de mochila vazia dispara a reação (ativa=${r4 && r4.reacaoAtiva})`);
+  ok(!!r4 && r4.roubosSom === somVaziaAntes + 1, `roubo de mochila vazia toca o som (roubosSom=${r4 && r4.roubosSom}, antes=${somVaziaAntes})`);
+  // espera a reação acabar antes do teste da bolha, senão a reação
+  // antiga ainda estaria ativa na leitura do bloqueio
+  let acabouReacao2 = false;
+  for (let f = 0; f < 80 && !acabouReacao2; f++) { rodarFrames(1); if (!teste.estadoPersonagens().reacaoAtiva) acabouReacao2 = true; }
+  ok(acabouReacao2, 'reação da mochila vazia acaba antes do teste da bolha');
+  // a Bolha bloqueia o roubo e a reação junto: o bloqueio tem a festa
+  // própria dele (o estouro azul), sem susto e sem som de roubo
+  teste.definirBolha(2);
+  rodarFrames(3);
+  const somBolhaAntes = teste.estadoPersonagens().roubosSom;
+  ok(teste.simularRoubo() === true, 'roubo simulado com a bolha ativa');
+  rodarFrames(2);
+  const r5 = teste.estadoPersonagens();
+  ok(!!r5 && r5.reacaoAtiva === false, `bolha bloqueia a reação (ativa=${r5 && r5.reacaoAtiva})`);
+  ok(!!r5 && r5.roubosSom === somBolhaAntes, `bolha bloqueia o som do susto (roubosSom=${r5 && r5.roubosSom} = ${somBolhaAntes})`);
+  teste.definirBolha(1); // volta ao Nv.1 para os testes seguintes
+  // o último evento vence: o susto cancela a festa e a festa cancela o susto
+  ok(teste.forcarGesto(1), 'forcarGesto(1) para o teste de prioridade');
+  ok(teste.forcarReacaoRoubo(), 'forcarReacaoRoubo cancela o gesto');
+  const r6 = teste.estadoPersonagens();
+  ok(!!r6 && r6.reacaoAtiva === true && r6.gestoAtivo === false,
+    `susto cancela a festa (reacao=${r6 && r6.reacaoAtiva}, gesto=${r6 && r6.gestoAtivo})`);
+  ok(teste.forcarGesto(1), 'forcarGesto(1) cancela a reação');
+  const r7 = teste.estadoPersonagens();
+  ok(!!r7 && r7.gestoAtivo === true && r7.reacaoAtiva === false,
+    `festa cancela o susto (gesto=${r7 && r7.gestoAtivo}, reacao=${r7 && r7.reacaoAtiva})`);
+  // a pausa congela a reação: o relógio não anda pausado e volta ao retomar
+  ok(teste.forcarReacaoRoubo(), 'forcarReacaoRoubo para o teste da pausa');
+  const rpAntes = teste.estadoPersonagens().reacaoRestante;
+  elementos['btn-pausa'].onclick();
+  rodarFrames(10);
+  const rpPausa = teste.estadoPersonagens().reacaoRestante;
+  ok(rpPausa === rpAntes, `reação congela na pausa (restante=${rpPausa} = ${rpAntes})`);
+  elementos['btn-pausa-continuar'].onclick();
+  let acabouReacao3 = false;
+  for (let f = 0; f < 80 && !acabouReacao3; f++) { rodarFrames(1); if (!teste.estadoPersonagens().reacaoAtiva) acabouReacao3 = true; }
+  ok(acabouReacao3, 'reação acaba após retomar');
+  // sons desligados: a reação continua visual, mas o som não conta
+  ok(teste.definirSons(false) === false, 'sons desligados para o teste');
+  const somOffAntes = teste.estadoPersonagens().roubosSom;
+  ok(teste.forcarReacaoRoubo(), 'forcarReacaoRoubo com sons desligados');
+  const r8 = teste.estadoPersonagens();
+  ok(!!r8 && r8.reacaoAtiva === true, `reação visual com sons off (ativa=${r8 && r8.reacaoAtiva})`);
+  ok(!!r8 && r8.roubosSom === somOffAntes, `som não conta com sons off (roubosSom=${r8 && r8.roubosSom} = ${somOffAntes})`);
+  ok(teste.definirSons(true) === true, 'sons ligados de volta');
+  // noite nova zera a reação e a pose (o entregador nunca fica murcho fora do susto)
+  ok(teste.forcarReacaoRoubo(), 'forcarReacaoRoubo para o teste da noite nova');
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const r9 = teste.estadoPersonagens();
+  ok(!!r9 && r9.reacaoAtiva === false && r9.gestoBracoZ === 0 && r9.gestoModeloY === 0 && r9.reacaoModeloZ === 0,
+    `noite nova zera a reação (ativa=${r9 && r9.reacaoAtiva}, bracoZ=${r9 && r9.gestoBracoZ}, modeloY=${r9 && r9.gestoModeloY}, modeloZ=${r9 && r9.reacaoModeloZ})`);
+}
+
 // ---------- Linguagem visual da interface (ciclo 2026-12-07) ----------
 // O CSS é estático: lê style.css e confere a linguagem "Noite
 // Acolhedora" — paleta centralizada em :root, botões com hierarquia
