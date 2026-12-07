@@ -13,6 +13,12 @@ const BASE = __dirname;
 // teste do vento ter dt determinístico (o Clock do Three usa performance.now)
 let tempoFake = 100000;
 global.performance = { now: () => (tempoFake += 16) };
+// diário de mensagens: a linha única de #msg é escrita por vários
+// sistemas (fuga na névoa, aviso do Pirilampo, poste apagado...) e um
+// aviso pode cobrir o anterior 1 frame depois — o teste registra cada
+// escrita com o tempo falso, para verificar avisos transitórios sem
+// depender de ler a tela no frame exato (flake da névoa, 2026-12-07)
+const diarioMsg = [];
 const THREE = require('./vendor/three-r128.min.js');
 global.THREE = THREE;
 
@@ -30,6 +36,15 @@ function elemStub(id) {
     removeEventListener() {},
     click() { ((ouvintes[id] || {}).click || []).forEach(fn => fn({ preventDefault() {} })); },
   };
+  if (id === 'msg') {
+    // o texto da mensagem passa pelo diário (ver o comentário acima):
+    // a leitura continua igual, mas cada escrita fica registrada
+    let _texto = '';
+    Object.defineProperty(el, 'textContent', {
+      get: () => _texto,
+      set: v => { _texto = v; diarioMsg.push({ t: tempoFake, texto: String(v) }); },
+    });
+  }
   return el;
 }
 function ctx2dStub() {
@@ -1788,17 +1803,17 @@ if (teste) {
   ok(!!nCaca && nCaca.comedores.length === 1 && nCaca.comedores[0].perseguindo,
     `Comedor persegue antes da nuvem (perseguindo=${nCaca && nCaca.comedores[0] && nCaca.comedores[0].perseguindo})`);
   ok(teste.voarAteNuvem(), 'voarAteNuvem leva o jogador para a nuvem com o Comedor atrás');
-  // a mensagem da fuga pode ser coberta depois pelo aviso do Pirilampo
-  // (um Comedor perto dispara o aviso a qualquer momento, mesmo com o
-  // jogador escondido) — por isso o teste procura a mensagem frame a
-  // frame durante a perseguição, em vez de ler só no fim; a checagem é
-  // a cada 2 frames (32ms), porque o aviso pode cobrir a mensagem em
-  // menos de 160ms e o teste falhava 1 vez em ~15 rodadas com passos de 10
-  let viuFuga = String(elementos['msg'].textContent).includes('névoa');
-  for (let k = 0; k < 40; k++) {
-    rodarFrames(2);
-    if (String(elementos['msg'].textContent).includes('névoa')) viuFuga = true;
-  }
+  // a mensagem da fuga vive na linha única de #msg, que vários sistemas
+  // escrevem — o aviso do Pirilampo (quando o Comedor volta para dentro
+  // de 26u) ou o aviso do poste apagado (na 1ª vez da noite) podem
+  // cobrir a mensagem 1 frame depois de ela aparecer, e o teste lia a
+  // tela a cada 2 frames e perdia (flake ~1/25, reproduzido em
+  // 2026-12-07: a fuga contou, mas a mensagem nunca foi vista na tela).
+  // Por isso a checagem usa o diário de mensagens — tudo que foi escrito
+  // na linha fica registrado, mesmo coberto no frame seguinte.
+  const diarioAntes = diarioMsg.length;
+  for (let k = 0; k < 40; k++) rodarFrames(2);
+  const viuFuga = diarioMsg.slice(diarioAntes).some(m => m.texto.includes('névoa'));
   const n2 = teste.estadoNuvens();
   ok(!!n2 && n2.comedores.length === 1 && !n2.comedores[0].perseguindo,
     `Comedor perde o rastro dentro da nuvem (perseguindo=${n2 && n2.comedores[0] && n2.comedores[0].perseguindo})`);
@@ -1826,6 +1841,15 @@ if (teste) {
     teste.moverJogador(jj.x + 12, jj.y, jj.z);
     rodarFrames(2);
   }
+  // cada desvio de +12u afasta o jogador do Comedor — com 1 desvio ele
+  // já fica a 22u, fora do gatilho de perseguição de 20u, e a perseguição
+  // não recomeça mesmo com o jogador visível (flake ~1/30, reproduzido
+  // em 2026-12-07: a saída da nuvem passou, mas a perseguição não
+  // voltou). O jogo está certo — o teste é que afastou o jogador
+  // demais: depois de sair da nuvem, o teste traz o Comedor de volta
+  // para 10u, para verificar a reaquisição em si (a saída da nuvem já
+  // foi verificada pelo `dentro` acima).
+  teste.moverComedorPerto(10);
   rodarFrames(3);
   const n4 = teste.estadoNuvens();
   ok(!!n4 && !n4.dentro, 'jogador fora da nuvem após sair dela');
@@ -3155,19 +3179,21 @@ if (teste) {
   ok(!!ceuAlv && ceuAlv.nevoaCor === ceuAlv.ceuHorizonte, 'na alvorada a névoa segue o horizonte quente');
 }
 
-// ---------- 🌠 Eventos Noturnos Imprevisíveis: Chuva de Estrelas, Comedor Alfa e Nevoeiro Espesso ----------
+// ---------- 🌠 Eventos Noturnos Imprevisíveis: Chuva de Estrelas, Comedor Alfa, Nevoeiro Espesso e Chuva de Meteoros ----------
 // constantes de tuning em EVENTOS (sonhos.js); a partir da Noite 2 (e
 // da onda 2 na Infinita), cada noite sorteia um evento no meio (quando
 // faltam 55% do tempo) — Chuva de Estrelas (estrelas caem do céu, +2 ⭐
 // cada), Comedor Alfa (maior e mais rápido por 35s; escapar sem roubo
-// paga +6 ⭐) ou Nevoeiro Espesso (a névoa fecha, a seta brilha mais e
-// cada entrega vale +3 ⭐). Regra de ouro: os eventos recompensam, nunca
-// punem — o Alfa rouba pelas regras normais e a Bolha/Pó/névoa valem
-// contra ele. Para deixar os ganhos determinísticos, a seção começa
-// apagando o save (oficina no Nv.1, nada lapidado) — é a última seção.
+// paga +6 ⭐), Nevoeiro Espesso (a névoa fecha, a seta brilha mais e
+// cada entrega vale +3 ⭐) ou Chuva de Meteoros (o céu risca e os
+// fragmentos caem nas ruas, +3 ⭐ cada, para coletar voando baixo).
+// Regra de ouro: os eventos recompensam, nunca punem — o Alfa rouba
+// pelas regras normais e a Bolha/Pó/névoa valem contra ele. Para deixar
+// os ganhos determinísticos, a seção começa apagando o save (oficina no
+// Nv.1, nada lapidado) — é a última seção.
 ok(!!EVENTOS, 'config EVENTOS existe em sonhos.js');
-ok(!!EVENTOS && JSON.stringify(EVENTOS.tipos) === '["chuva","alfa","nevoeiro"]',
-  `EVENTOS: tipos=${EVENTOS && JSON.stringify(EVENTOS.tipos)} (esperado chuva, alfa, nevoeiro)`);
+ok(!!EVENTOS && JSON.stringify(EVENTOS.tipos) === '["chuva","alfa","nevoeiro","meteoros"]',
+  `EVENTOS: tipos=${EVENTOS && JSON.stringify(EVENTOS.tipos)} (esperado chuva, alfa, nevoeiro, meteoros)`);
 ok(!!EVENTOS && EVENTOS.aPartirDeNoite === 2 && EVENTOS.aPartirDeOnda === 2,
   `EVENTOS: a partir da Noite ${EVENTOS && EVENTOS.aPartirDeNoite} e da onda ${EVENTOS && EVENTOS.aPartirDeOnda}`);
 ok(!!EVENTOS && EVENTOS.inicioFrac === 0.55, `EVENTOS: inicioFrac=${EVENTOS && EVENTOS.inicioFrac} (esperado 0.55, no meio da noite)`);
@@ -3177,6 +3203,8 @@ ok(!!EVENTOS && EVENTOS.alfa.duracao === 35 && EVENTOS.alfa.escala === 1.35 && E
   `EVENTOS.alfa: duracao=${EVENTOS && EVENTOS.alfa.duracao}s, escala=${EVENTOS && EVENTOS.alfa.escala}, bonus=${EVENTOS && EVENTOS.alfa.bonus} ⭐`);
 ok(!!EVENTOS && EVENTOS.nevoeiro.duracao === 30 && EVENTOS.nevoeiro.bonus === 3,
   `EVENTOS.nevoeiro: duracao=${EVENTOS && EVENTOS.nevoeiro.duracao}s, bonus=${EVENTOS && EVENTOS.nevoeiro.bonus} ⭐`);
+ok(!!EVENTOS && EVENTOS.meteoros.duracao === 25 && EVENTOS.meteoros.intervalo === 4 && EVENTOS.meteoros.recompensa === 3 && EVENTOS.meteoros.maxFragmentos === 5 && EVENTOS.meteoros.streaks === 40,
+  `EVENTOS.meteoros: duracao=${EVENTOS && EVENTOS.meteoros.duracao}s, intervalo=${EVENTOS && EVENTOS.meteoros.intervalo}s, recompensa=${EVENTOS && EVENTOS.meteoros.recompensa} ⭐, max=${EVENTOS && EVENTOS.meteoros.maxFragmentos}, rastros=${EVENTOS && EVENTOS.meteoros.streaks}`);
 if (teste) {
   ok(Save.padrao().estatisticas.eventos === 0, 'save padrão: eventos zerado');
   {
@@ -3212,7 +3240,7 @@ if (teste) {
   const evComeco = teste.estadoEventos();
   ok(!!evComeco && evComeco.ativo === evComeco.sorteado,
     `evento começa no meio da noite (ativo=${evComeco && evComeco.ativo})`);
-  ok(!!evComeco && ['🌠', '👹', '🌫️'].some(e => String(evComeco.msg).includes(e)),
+  ok(!!evComeco && ['🌠', '👹', '🌫️', '☄️'].some(e => String(evComeco.msg).includes(e)),
     `o evento é anunciado com mensagem ("${evComeco && evComeco.msg}")`);
   rodarFrames(2);
   const evComeco2 = teste.estadoEventos();
@@ -3233,7 +3261,13 @@ if (teste) {
   rodarFrames(150); // ~5s: a 1ª estrela já caiu e a 2ª nasceu
   const evChuva2 = teste.estadoEventos();
   ok(!!evChuva2 && evChuva2.chuvaAtivas >= 1, `estrelas da chuva no céu (ativas=${evChuva2 && evChuva2.chuvaAtivas})`);
-  ok(!!evChuva2 && evChuva2.chuvaColetadas === 0, 'nenhuma estrela coletada sem voar até ela');
+  // uma estrela pode cair em cima do jogador parado (elas descem de
+  // y 18–24 até y<3, passando por y=5, a altura da Agência) e o jogo
+  // coleta — é o certo, não um bug (flake ~1/37, reproduzido em
+  // 2026-12-07: uma estrela foi coletada sem voar até ela). Por isso a
+  // coleta é medida pelo delta a partir daqui, e não por "zero absoluto"
+  const colAntesChuva = evChuva2.chuvaColetadas;
+  const ganhasAntesChuva = evChuva2.chuvaGanhas;
   // a estrela cai de verdade (o Y diminui entre duas amostras)
   const yChuva1 = teste.estadoEventos().chuvaPrimeira;
   rodarFrames(10);
@@ -3245,8 +3279,8 @@ if (teste) {
   ok(teste.voarAteEstrelaChuva(), 'voarAteEstrelaChuva leva o jogador até a estrela');
   rodarFrames(2);
   const evChuva3 = teste.estadoEventos();
-  ok(!!evChuva3 && evChuva3.chuvaColetadas === 1, `1 estrela coletada (coletadas=${evChuva3 && evChuva3.chuvaColetadas})`);
-  ok(!!evChuva3 && evChuva3.chuvaGanhas === 2, `chuva pagou +2 ⭐ (ganhas=${evChuva3 && evChuva3.chuvaGanhas})`);
+  ok(!!evChuva3 && evChuva3.chuvaColetadas === colAntesChuva + 1, `1 estrela coletada (coletadas=${evChuva3 && evChuva3.chuvaColetadas}, antes=${colAntesChuva})`);
+  ok(!!evChuva3 && evChuva3.chuvaGanhas === ganhasAntesChuva + 2, `chuva pagou +2 ⭐ (ganhas=${evChuva3 && evChuva3.chuvaGanhas}, antes=${ganhasAntesChuva})`);
   ok(teste.estadoPopup().lista.slice(popAntesChuva).some(p => p.texto === '+2 ⭐' && p.classe === 'chuva'),
     `popup "+2 ⭐" da chuva (${JSON.stringify(teste.estadoPopup().lista.slice(popAntesChuva))})`);
   // a pausa congela o evento (o cronômetro não anda parado)
@@ -3263,6 +3297,119 @@ if (teste) {
   ok(!!evChuvaFim && evChuvaFim.ativo === null, 'chuva acaba sozinha no fim do tempo');
   ok(!!evChuvaFim && evChuvaFim.chuvaAtivas === 0, 'estrelas da chuva somem no fim do evento');
   ok(!!evChuvaFim && evChuvaFim.hud === 'none', 'chip do evento some no fim');
+  // --- Chuva de Meteoros: o céu risca, os fragmentos caem nas ruas e dá para coletar +3 ⭐ voando baixo ---
+  teste.novaNoite(2);
+  rodarFrames(3);
+  ok(teste.forcarEvento('meteoros'), 'forcarEvento(meteoros) começa a Chuva de Meteoros');
+  const evMet = teste.estadoEventos();
+  ok(!!evMet && evMet.ativo === 'meteoros' && evMet.restante > 20 && evMet.restante <= 25,
+    `meteoros ativos com ~25s (restante=${evMet && evMet.restante})`);
+  ok(!!evMet && String(evMet.hudTexto).includes('Meteoros'), `chip dos meteoros no HUD ("${evMet && evMet.hudTexto}")`);
+  // o céu risca: os 40 rastros aparecem e caem na diagonal
+  ok(!!evMet && evMet.streaksVisiveis, 'rastros dos meteoros visíveis no céu');
+  ok(!!evMet && evMet.streaksQtd === 40, `40 rastros de meteoro (qtd=${evMet && evMet.streaksQtd})`);
+  // o rastro cai de verdade: em 2 frames ele desce ~1,9u — ou renasce
+  // no topo (y 24–30) se estava no fim da queda (um evento de meteoros
+  // sorteado no início da seção pode ter deixado o rastro 0 quase no
+  // chão; a 1ª versão media 5 frames e falhava ~1/25 quando ele
+  // renascia no meio da janela)
+  const sMet1 = teste.estadoEventos().streaksPrimeiro;
+  rodarFrames(2);
+  const sMet2 = teste.estadoEventos().streaksPrimeiro;
+  ok(!!sMet1 && !!sMet2 && (sMet2.y < sMet1.y - 1 || sMet2.y > 20),
+    `rastro do meteoro caindo (y ${sMet1 && sMet1.y.toFixed(1)} -> ${sMet2 && sMet2.y.toFixed(1)})`);
+  // o primeiro fragmento já cai na abertura do evento (nas ruas, baixo)
+  const evMet2 = teste.estadoEventos();
+  ok(!!evMet2 && evMet2.meteorosAtivos >= 1, `fragmento de meteoro no chão (ativos=${evMet2 && evMet2.meteorosAtivos})`);
+  ok(!!evMet2 && evMet2.meteorosPrimeiro && Math.abs(evMet2.meteorosPrimeiro.y - 0.8) < 0.01,
+    `fragmento pousado na rua (y=${evMet2 && evMet2.meteorosPrimeiro && evMet2.meteorosPrimeiro.y})`);
+  ok(!!evMet2 && evMet2.meteorosPosicoes.every(p => Math.abs(p.x) <= 5.5 || Math.abs(p.z) <= 5.5),
+    'fragmentos caem nas ruas (na principal ou na transversal)');
+  ok(!!evMet2 && evMet2.meteorosPosicoes.every(p => Math.abs(p.x) <= 60 && Math.abs(p.z) <= 40),
+    'fragmentos dentro dos limites do bairro');
+  // o minimapa mostra os fragmentos caídos como pontinhos laranja
+  ok(teste.estadoMinimapa().meteoros === evMet2.meteorosAtivos,
+    `minimapa mostra os meteoros (meteoros=${teste.estadoMinimapa().meteoros})`);
+  // coleta: voar baixo até o fragmento paga +3 ⭐ exatos, com popup laranja
+  const popAntesMet = teste.estadoPopup().lista.length;
+  const moedasAntesMet = evMet2.moedas;
+  ok(teste.voarAteMeteoro(), 'voarAteMeteoro leva o jogador até o fragmento');
+  rodarFrames(2);
+  const evMet3 = teste.estadoEventos();
+  ok(!!evMet3 && evMet3.meteorosColetados === 1, `1 meteoro coletado (coletados=${evMet3 && evMet3.meteorosColetados})`);
+  ok(!!evMet3 && evMet3.meteorosGanhos === 3, `meteoro pagou +3 ⭐ (ganhos=${evMet3 && evMet3.meteorosGanhos})`);
+  ok(!!evMet3 && evMet3.moedas === moedasAntesMet + 3, `moedas somam +3 (moedas ${moedasAntesMet} -> ${evMet3 && evMet3.moedas})`);
+  ok(teste.estadoPopup().lista.slice(popAntesMet).some(p => p.texto === '+3 ⭐' && p.classe === 'meteoro'),
+    `popup "+3 ⭐" do meteoro (${JSON.stringify(teste.estadoPopup().lista.slice(popAntesMet))})`);
+  // os sons respeitam "sons desligados": com sons off, cair e coletar não contam
+  const quedasAntes = teste.estadoEventos().quedasSom;
+  const metsAntes = teste.estadoEventos().meteorosSom;
+  teste.definirSons(false);
+  teste.forcarMeteoro();
+  teste.voarAteMeteoro();
+  rodarFrames(2);
+  ok(teste.estadoEventos().quedasSom === quedasAntes && teste.estadoEventos().meteorosSom === metsAntes,
+    `sons do meteoro calados com sons off (quedas ${quedasAntes}, coletas ${metsAntes})`);
+  teste.definirSons(true);
+  teste.forcarMeteoro();
+  teste.voarAteMeteoro();
+  rodarFrames(2);
+  ok(teste.estadoEventos().quedasSom === quedasAntes + 1 && teste.estadoEventos().meteorosSom === metsAntes + 1,
+    `sons do meteoro tocam com sons ligados (quedas ${quedasAntes + 1}, coletas ${metsAntes + 1})`);
+  // o teto é 5 fragmentos no chão: forçar 7 quedas não passa de 5 (o
+  // jogador vai para o canto do bairro, para não coletar sem querer)
+  teste.moverJogador(60, 10, 40);
+  for (let q = 0; q < 7; q++) teste.forcarMeteoro();
+  rodarFrames(2);
+  ok(teste.estadoEventos().meteorosAtivos === 5,
+    `no máximo 5 fragmentos no chão (ativos=${teste.estadoEventos().meteorosAtivos})`);
+  // a pausa congela o evento (o cronômetro, as quedas e os rastros não andam parados)
+  const restMetPausa = teste.estadoEventos().restante;
+  const metAtivosPausa = teste.estadoEventos().meteorosAtivos;
+  const sMetPausa = teste.estadoEventos().streaksPrimeiro;
+  elementos['btn-pausa'].onclick();
+  rodarFrames(10);
+  ok(Math.abs(teste.estadoEventos().restante - restMetPausa) < 0.001,
+    `evento congelado na pausa (restante ${restMetPausa} -> ${teste.estadoEventos().restante})`);
+  ok(teste.estadoEventos().meteorosAtivos === metAtivosPausa,
+    `nenhuma queda na pausa (ativos ${metAtivosPausa} -> ${teste.estadoEventos().meteorosAtivos})`);
+  ok(!!sMetPausa && teste.estadoEventos().streaksPrimeiro && teste.estadoEventos().streaksPrimeiro.y === sMetPausa.y,
+    `rastros congelados na pausa (y ${sMetPausa && sMetPausa.y})`);
+  elementos['btn-pausa-continuar'].onclick();
+  // fim natural: com 0,5s restantes, o evento acaba sozinho e o céu limpa
+  teste.definirEventoRestante(0.5);
+  rodarFrames(40);
+  const evMetFim = teste.estadoEventos();
+  ok(!!evMetFim && evMetFim.ativo === null, 'meteoros acabam sozinhos no fim do tempo');
+  ok(!!evMetFim && evMetFim.meteorosAtivos === 0, 'fragmentos somem no fim do evento');
+  ok(!!evMetFim && !evMetFim.streaksVisiveis, 'rastros somem no fim do evento');
+  ok(!!evMetFim && evMetFim.hud === 'none', 'chip do evento some no fim');
+  // Noite Infinita: o meteoro também soma +3 nos pontos da corrida
+  teste.iniciarInfinito();
+  rodarFrames(5);
+  const pAntesMet = teste.estadoInfinito().pontos;
+  ok(teste.forcarEvento('meteoros'), 'forcarEvento(meteoros) na Infinita');
+  rodarFrames(2);
+  teste.voarAteMeteoro();
+  rodarFrames(2);
+  const iMet = teste.estadoInfinito();
+  ok(!!iMet && iMet.pontos === pAntesMet + 3, `meteoro na Infinita soma +3 nos pontos (pontos ${pAntesMet} -> ${iMet && iMet.pontos})`);
+  teste.forcarTempo(0.05);
+  rodarFrames(5);
+  // resumo do fim de noite conta os meteoros da noite
+  teste.novaNoite(2);
+  rodarFrames(3);
+  ok(teste.forcarEvento('meteoros'), 'forcarEvento(meteoros) para o resumo');
+  rodarFrames(2);
+  teste.voarAteMeteoro();
+  rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  ok(String(elementos['fim-detalhe'].textContent).includes('☄️') && String(elementos['fim-detalhe'].textContent).includes('Meteoros'),
+    `resumo conta os meteoros (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
   // --- Comedor Alfa: maior, com coroa, mais rápido, e o bônus é por escapar sem roubo ---
   teste.novaNoite(2);
   rodarFrames(3);
