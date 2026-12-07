@@ -61,9 +61,9 @@ jogando no celular dele.
 
 ## Inventário do que já existe (verificado no código)
 
-- **Código:** `js/jogo.js` ~7.547 linhas, `js/sonhos.js` ~983, `js/loja.js` ~173,
+- **Código:** `js/jogo.js` ~7.603 linhas, `js/sonhos.js` ~995, `js/loja.js` ~173,
   `js/save.js` ~130, `js/album.js` ~55, `js/desafio.js` ~145, `js/oficina.js`
-  ~115, `js/titulos.js` ~73, `teste-fumaca.js` ~5.234 linhas (1.522 verificações). Total ~14.872 linhas.
+  ~115, `js/titulos.js` ~73, `teste-fumaca.js` ~5.323 linhas (1.552 verificações). Total ~15.029 linhas.
 - **Campanha:** 4 noites (3→8 entregas), Noite Infinita com ondas, 3 vidas, recorde.
 - **Sonhos:** 7 tipos (Voar, Mar, Praia, Jovem, Festa, Tesouro, Aventura) + Dourado
   (triplo, 50%/noite) + Relâmpago (cronômetro 20s, +5 ⭐).
@@ -80,7 +80,7 @@ jogando no celular dele.
   números flutuantes "+N ⭐", som de entrega que sobe com o combo,
   Pedidos Especiais dos Moradores (1–2 por noite, +8 ⭐, morador agradece).
 - **Versões:** hospedada (artifact), arquivos locais (index/standalone/offline)
-  e GitHub (main no commit 6d3a392 em 2026-12-07, ciclo do Orçamento de meshes). Publicação via token
+  e GitHub (main no commit 7f59abd em 2026-12-07, ciclo do Sinal da pinça). Publicação via token
   (branch dev → main), sem cartão de aprovação.
 
 ## Pontos fracos encontrados (por prioridade)
@@ -241,7 +241,7 @@ jogando no celular dele.
   verificações no teste de fumaça, 6/6 rodadas OK, GitHub main 71d5b5e;
   hospedada com harness 39/39. Falta o veredito do Isaac jogando no
   celular dele — e a pinça com 3+ Comedores e com o Alfa interceptando
-  ficou só no código (o harness testou com 2).
+  foi exercitada no teste no ciclo do Sinal da pinça (2026-12-07).
   ✅ RESOLVIDO em 2026-12-07 (Sinal do farejo, categoria D/G): o farejo
   existia, mas não se lia — agora o Comedor farejando mostra "?" âmbar
   acima da cabeça, inclina o nariz para baixo farejando o chão e faz
@@ -251,6 +251,14 @@ jogando no celular dele.
   12/12 rodadas OK, GitHub main 45905f9; hospedada com harness novo
   21/21 e regressões OK. O que falta agora é o veredito do Isaac
   jogando no celular dele.
+  ✅ RESOLVIDO em 2026-12-07 (Sinal da pinça, categoria D/G): o
+  interceptador mostra "!" laranja acima da cabeça, com o mesmo pulso
+  do "?" do farejo — o cerco agora se lê de longe (o perseguidor
+  direto não mostra nada); o "!" nunca aparece junto com o "?" e some
+  na hora quando o papel passa ao próximo Comedor; sem regra, som ou
+  mesh nova — 1552 verificações no teste de fumaça, 6/6 rodadas OK,
+  GitHub main 7f59abd; hospedada com harness novo 22/22 e regressões
+  OK. Falta o veredito do Isaac jogando no celular dele.
   ✅ PARCIALMENTE RESOLVIDO em 2026-12-07 (Comedores apagam postes): os
   Comedores agora interagem com o bairro — apagam a luz dos postes por
   onde passam (1 a cada 8s por Comedor, nunca congelados pelo Pó) e o
