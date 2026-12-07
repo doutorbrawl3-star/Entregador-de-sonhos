@@ -226,7 +226,6 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
    do dia, álbum) e os passos da introdução usam a borda dourada. */
 .loja-card, .desafio-card, .album-card, .titulo-card, .estat-linha, .intro-passo { background: linear-gradient(180deg, var(--painel-claro), var(--painel)); border: 1px solid var(--borda); box-shadow: var(--sombra-painel); }
 .desafio-card, .album-card, .titulo-card, .intro-passo { border-color: var(--borda-dourada); }
-.painel { background: linear-gradient(180deg, var(--painel-claro), var(--painel)); border: 1px solid var(--borda); border-radius: 20px; padding: 22px 26px; display: flex; flex-direction: column; align-items: center; gap: 12px; box-shadow: var(--sombra-painel); }
 #loja-itens, #loja-asas, #loja-rastros, #oficina-niveis, #oficina-lapidar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 640px; }
 #loja-colecao, #loja-colecao-rastros { color: var(--dourado); font-weight: 800; }
 .loja-card.equipada { border-color: var(--dourado); box-shadow: 0 0 0 1px var(--dourado), var(--brilho-dourado); }
@@ -534,13 +533,17 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
     <button id="btn-config-voltar" class="btn-grande">VOLTAR</button>
   </div>
 
+  <!-- Pausa na mesma linguagem das outras telas (Missão 02, Fase B,
+       2026-12-07): antes ela era a única com cartão interno (.painel)
+       e a única com o título em h2 — agora o título é h1 com filete
+       como nas outras 9 telas, o subtítulo usa .sub e os filhos entram
+       em cascata (o cartão engolia a cascata: só ele animava). -->
   <div id="tela-pausa" class="tela" style="display:none">
-    <div class="painel">
-      <h2>⏸ Pausado</h2>
-      <button id="btn-pausa-continuar" class="btn-grande">▶ CONTINUAR</button>
-      <button id="btn-reiniciar-noite" class="btn-grande secundario">↻ REINICIAR A NOITE</button>
-      <button id="btn-pausa-menu" class="btn-grande secundario">🏠 MENU</button>
-    </div>
+    <h1>⏸ Pausado</h1>
+    <p class="sub">A noite está te esperando — o tempo está congelado.</p>
+    <button id="btn-pausa-continuar" class="btn-grande">▶ CONTINUAR</button>
+    <button id="btn-reiniciar-noite" class="btn-grande secundario">↻ REINICIAR A NOITE</button>
+    <button id="btn-pausa-menu" class="btn-grande secundario">🏠 MENU</button>
   </div>
 
   <div id="tela-fim-noite" class="tela" style="display:none">
@@ -588,9 +591,16 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
     <button id="btn-oficina-voltar" class="btn-grande">VOLTAR AO MENU</button>
   </div>
 
+  <!-- Tela de erro na mesma linguagem das outras (Missão 02, Fase B,
+       2026-12-07): antes ela era a única tela sem ação — o jogador
+       tinha que saber recarregar a página sozinho. Agora termina com
+       o botão primário RECARREGAR, como as outras terminam com a ação
+       principal. A ligação vive no script inline lá embaixo (e não no
+       jogo): quando o motor 3D não carrega, o jogo nem roda. -->
   <div id="tela-erro" class="tela" style="display:none">
     <h1>⚠ Não consegui carregar o 3D</h1>
     <p class="sub">O motor 3D não carregou. Recarregue a página — se o problema continuar, limpe o cache do navegador e tente de novo.</p>
+    <button id="btn-erro-recarregar" class="btn-grande">↻ RECARREGAR</button>
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -12136,6 +12146,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
 </script>
 <script>
+// O botão RECARREGAR da tela de erro vive aqui (e não no jogo): quando
+// o motor 3D não carrega, o IIFE do jogo retorna antes de ligar qualquer
+// botão — então a tela de erro ligaria a nada. O guarda protege o
+// registro do Service Worker se o botão não existir.
+var btnErroRecarregar = document.getElementById('btn-erro-recarregar');
+if (btnErroRecarregar) btnErroRecarregar.addEventListener('click', function () { location.reload(); });
 // Registra o Service Worker (só em http/https: no file:// o navegador
 // bloqueia). Falha silenciosa — o jogo continua normal sem ele.
 if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
