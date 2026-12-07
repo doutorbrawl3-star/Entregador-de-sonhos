@@ -6483,7 +6483,7 @@ ok(blocoCss('.tela').includes('animation: entra-tela .3s ease-out')
   && cssSemComent.includes('@keyframes entra-tela'),
   'telas entram com fade suave (entra-tela)');
 // painéis: uma só linguagem — gradiente índigo, borda e sombra dos tokens
-const paineis = ['.loja-card', '.desafio-card', '.album-card', '.titulo-card', '.estat-linha', '.intro-passo', '.painel'];
+const paineis = ['.loja-card', '.desafio-card', '.album-card', '.titulo-card', '.estat-linha', '.intro-passo'];
 const paineisSem = paineis.filter(s => {
   const b = blocoCss(s);
   return !(b.includes('var(--painel)') && b.includes('var(--borda)'));
@@ -8141,6 +8141,89 @@ if (teste) {
     'standalone.html tem a cascata e o toque');
   ok(stOffV.includes('@keyframes entra-filho') && stOffV.includes('#btn-po:active'),
     'standalone-offline.html tem a cascata e o toque');
+}
+
+
+// ---------- Telas numa só linguagem: pausa e erro alinhadas às demais (Missão 02, Fase B, 2026-12-07) ----------
+// Auditoria: 9 das 10 telas falavam a mesma língua — título h1 com
+// filete dourado, conteúdo direto no véu, ação primária dourada. Duas
+// destoavam: a pausa era a única com cartão interno (.painel) e a única
+// com título h2 (o cartão engolia a cascata: só ele animava); a tela de
+// erro era a única sem ação (beco sem saída — o jogador tinha que saber
+// recarregar sozinho). Agora a pausa é h1 + .sub + 3 botões direto na
+// tela (a cascata vale para ela como para as outras) e o erro termina
+// com RECARREGAR. Pesquisa: kahibaro.com (mesmas cores, fontes e raios
+// em todas as telas; o jogador aprende a língua da UI e carrega de tela
+// em tela), androidexperto.com (a pausa lê-se num instante, mas na mesma
+// linguagem; toda tela tem uma saída clara), trinergydigital.com (botões,
+// fontes e ícones consistentes em todas as telas).
+{
+  const htmlTelas = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  const cssTelas = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  // as 10 telas: inicial, intro, estatísticas, config, pausa, fim de
+  // noite, fim de jogo, loja, oficina, erro
+  const idsTela = [...htmlTelas.matchAll(/<div id="(tela-[a-z-]+)" class="tela"/g)].map(m => m[1]);
+  ok(idsTela.length === 10, `10 telas no jogo (${idsTela.length}: ${idsTela.join(', ')})`);
+  // fatia de cada tela: do seu <div id="tela-..."> até o próximo (ou o fim do #wrap)
+  const fatia = id => {
+    const ini = htmlTelas.indexOf(`<div id="${id}"`);
+    const prox = htmlTelas.indexOf('<div id="tela-', ini + 1);
+    return htmlTelas.slice(ini, prox < 0 ? htmlTelas.indexOf('<script src="vendor') : prox);
+  };
+  // a pausa: sem cartão interno, título h1 com filete, subtítulo .sub,
+  // 5 filhos diretos (h1, p, 3 botões) em cascata como nas outras telas
+  const pausa = fatia('tela-pausa');
+  ok(!pausa.includes('class="painel"'), 'pausa sem cartão interno (.painel só existia nela)');
+  ok(pausa.includes('<h1>⏸ Pausado</h1>'), 'pausa com título h1 (antes era o único h2 de tela)');
+  ok(!pausa.includes('<h2'), 'pausa sem nenhum h2');
+  ok(pausa.includes('<p class="sub">A noite está te esperando — o tempo está congelado.</p>'),
+    'pausa com subtítulo .sub (mesma língua das outras telas)');
+  const ordemPausa = ['<h1>', '<p class="sub">', 'btn-pausa-continuar', 'btn-reiniciar-noite', 'btn-pausa-menu'];
+  ok(ordemPausa.every((s, i, a) => i === 0 || pausa.indexOf(s) > pausa.indexOf(a[i - 1])),
+    'pausa com os 5 filhos diretos em ordem (h1, subtítulo, 3 botões — a cascata vale para ela)');
+  ok((pausa.match(/class="btn-grande"/g) || []).length === 1 && (pausa.match(/class="btn-grande secundario"/g) || []).length === 2,
+    'pausa com 1 ação primária e 2 secundárias (hierarquia das outras telas)');
+  // os únicos h2 do arquivo são as seções da loja/oficina (subtítulos, não telas)
+  const h2s = [...htmlTelas.matchAll(/<h2[^>]*>/g)].map(m => m[0]);
+  ok(h2s.length === 4 && h2s.every(h => h.includes('loja-secao')),
+    `só 4 h2 no arquivo, todos .loja-secao (${h2s.length})`);
+  // o erro: botão primário RECARREGAR, ligado no script inline (o jogo
+  // nem roda quando o 3D falha, então a ligação não pode viver nele)
+  const erro = fatia('tela-erro');
+  ok(erro.includes('<button id="btn-erro-recarregar" class="btn-grande">↻ RECARREGAR</button>'),
+    'erro termina com o botão primário RECARREGAR (antes era a única tela sem ação)');
+  // cada tela tem pelo menos uma ação primária dourada
+  const semPrimaria = idsTela.filter(id => !fatia(id).includes('class="btn-grande"'));
+  ok(semPrimaria.length === 0, `toda tela tem ação primária (${semPrimaria.length ? 'faltando em ' + semPrimaria.join(', ') : '10/10'})`);
+  // CSS: o .painel morreu junto com o único uso dele (nada mais o usa)
+  ok(!/\.painel\s*\{/.test(cssTelas), 'CSS sem a regra .painel (morta com o cartão da pausa)');
+  ok(!htmlTelas.includes('class="painel"'), 'HTML sem nenhum uso de .painel');
+  // o RECARREGAR recarrega de verdade: roda o script inline do index
+  // com location de mentira e clica no botão
+  const inline = [...htmlTelas.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+  ok(inline.length === 1, `um bloco de script inline no index.html (${inline.length})`);
+  let recarregou = 0;
+  global.location = { reload() { recarregou++; } };
+  vm.runInThisContext(inline[0], { filename: 'index-inline.js' });
+  ok(recarregou === 0, 'rodar o inline não recarrega sozinho');
+  elementos['btn-erro-recarregar'].click();
+  ok(recarregou === 1, 'clicar em RECARREGAR recarrega a página (1 vez)');
+  delete global.location;
+  // comportamento: a pausa abre e fecha como antes (só a aparência mudou)
+  teste.novaNoite(1);
+  rodarFrames(3);
+  elementos['btn-pausa'].onclick();
+  rodarFrames(2);
+  ok(elementos['tela-pausa'].style.display === 'flex', 'pausa abre (tela-pausa visível)');
+  elementos['btn-pausa-continuar'].onclick();
+  ok(elementos['tela-pausa'].style.display === 'none', 'CONTINUAR fecha a pausa');
+  // a mudança viaja nos standalones
+  const stT = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffT = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stT.includes('<h1>⏸ Pausado</h1>') && !stT.includes('class="painel"') && stT.includes('btn-erro-recarregar'),
+    'standalone.html com a pausa unificada e o RECARREGAR');
+  ok(stOffT.includes('<h1>⏸ Pausado</h1>') && !stOffT.includes('class="painel"') && stOffT.includes('btn-erro-recarregar'),
+    'standalone-offline.html com a pausa unificada e o RECARREGAR');
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
