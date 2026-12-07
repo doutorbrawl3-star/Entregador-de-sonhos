@@ -390,6 +390,20 @@ jogando no celular dele.
   veredito do Isaac ouvindo no celular dele (o teste é de código — o
   som real nunca foi ouvido, nem no harness da hospedada, que não tem
   AudioContext).
+- ✅ RESOLVIDO em 2026-12-07 (Trovão distante nas noites de chuva,
+  categoria G/A): a tempestade ganhou voz e luz — nas noites de chuva
+  (2, 3, 4 e Infinita) um relâmpago distante ilumina o horizonte (dois
+  pulsos lentos em 0,9s, mais no horizonte ×0,45 que no meio ×0,25 e no
+  topo ×0,12, luz ambiente +0,18, névoa clareando junto) e 1–3s depois
+  um trovão grave rola (ruído branco com passa-baixa em 120 Hz, cauda
+  de 2,5s); intervalos irregulares de 25–60s, primeiro em 12–30s. Só
+  áudio sintetizado em WebAudio e modulação do céu que já existe, sem
+  arquivo, mesh ou luz nova; congela na pausa/modo foto, zera no menu
+  e no fim de noite, respeita "sons desligados" — 1812 verificações no
+  teste de fumaça, GitHub main 678f808. O clarão é suave de propósito
+  (fotossensibilidade: nunca tela branca, nunca estrobo). Falta o
+  veredito do Isaac ouvindo e vendo no celular dele (o teste é de
+  código — o som real nunca foi ouvido, nem o clarão visto rodando).
 
 ### Desempenho (Android)
 - Sem medição real de FPS no aparelho do Isaac (Redmi Note 8 Pro).
