@@ -82,10 +82,17 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
    JS escreve o mesmo valor a cada frame */
 .hud-contexto span { animation: chip-entra .3s ease-out; }
 @keyframes chip-entra { from { opacity: 0; } to { opacity: 1; } }
-#hud-tempo { color: var(--dourado-claro); }
 #hud-vento { color: var(--azul-claro); }
-#tempo-bar { height: 8px; background: rgba(255,255,255,.18); border-radius: 6px; overflow: hidden; max-width: 430px; }
+/* ⏱️ Relógio fundido na barra de tempo (Missão 02, Fase B, 2026-12-07):
+   a barra deixa de ser uma faixa muda de 8px e vira o relógio da noite
+   — 18px, com o "m:ss" centrado por cima do preenchimento (branco com
+   sombra, legível tanto sobre o gradiente quanto sobre o trilho escuro
+   no fim da noite). O #hud-tempo continua sendo o mesmo id que o JS já
+   escrevia, só mudou de lugar: saiu da linha principal (que fica mais
+   curta) para dentro da barra. */
+#tempo-bar { position: relative; height: 18px; background: rgba(255,255,255,.18); border-radius: 9px; overflow: hidden; max-width: 430px; }
 #tempo-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--azul-sonho), var(--dourado-claro), var(--ambar)); }
+#hud-tempo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 12px; font-weight: 800; letter-spacing: .03em; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.85); z-index: 1; pointer-events: none; font-variant-numeric: tabular-nums; }
 #hud-mochila { font-size: 12.5px; color: var(--texto); text-shadow: 0 1px 3px #000; }
 /* Chips de estado do HUD (combo, bolha, evento...): pílula de vidro
    escuro para ler por cima do céu claro — a linha principal (noite,
@@ -293,14 +300,14 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
   <div id="gl"></div>
 
   <!-- HUD enxugado (Missão 02, Fase B, 2026-12-07): duas fileiras com
-       prioridade — a principal só com o vital da noite (noite, tempo,
-       ⭐, entregas, vidas) e os botões de foto/pausa sempre ao alcance;
+       prioridade — a principal só com o vital da noite (noite, ⭐,
+       entregas, vidas) e os botões de foto/pausa sempre ao alcance; o
+       relógio mora dentro da barra de tempo, não na linha principal;
        a contextual só com os chips do momento, quebrando de linha em
        vez de empurrar o resto para fora da tela -->
   <div id="hud" style="display:none">
     <div class="hud-linha hud-principal">
       <span id="hud-noite">Noite 1</span>
-      <span id="hud-tempo">2:00</span>
       <span id="hud-moedas">0 ⭐</span>
       <span id="hud-entregas">🎁 0/3</span>
       <span id="hud-vidas" style="display:none">❤❤❤</span>
@@ -322,7 +329,13 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
       <span id="hud-evento" style="display:none">🌠 25s</span>
       <span id="hud-vento" style="display:none">💨</span>
     </div>
-    <div id="tempo-bar"><div id="tempo-fill"></div></div>
+    <!-- ⏱️ Relógio fundido na barra de tempo (Missão 02, Fase B,
+         2026-12-07): o "2:00" vivia solto na linha principal e a barra
+         era uma faixa muda de 8px — o jogador não ligava uma coisa à
+         outra. Agora o relógio mora DENTRO da barra (o mesmo id, então
+         o JS continua escrevendo nele sem mudar nada) e a linha
+         principal fica mais curta -->
+    <div id="tempo-bar"><div id="tempo-fill"></div><span id="hud-tempo">2:00</span></div>
     <div id="hud-mochila">Mochila: vazia — vá à AGÊNCIA</div>
     <div id="turbo-wrap"><div id="turbo-fill"></div><span>⚡</span></div>
     <!-- Minimapa: janela redonda com o bairro visto de cima (norte para
