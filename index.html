@@ -19,12 +19,23 @@
 <div id="wrap">
   <div id="gl"></div>
 
+  <!-- HUD enxugado (Missão 02, Fase B, 2026-12-07): duas fileiras com
+       prioridade — a principal só com o vital da noite (noite, tempo,
+       ⭐, entregas, vidas) e os botões de foto/pausa sempre ao alcance;
+       a contextual só com os chips do momento, quebrando de linha em
+       vez de empurrar o resto para fora da tela -->
   <div id="hud" style="display:none">
-    <div class="hud-linha">
+    <div class="hud-linha hud-principal">
       <span id="hud-noite">Noite 1</span>
       <span id="hud-tempo">2:00</span>
       <span id="hud-moedas">0 ⭐</span>
       <span id="hud-entregas">🎁 0/3</span>
+      <span id="hud-vidas" style="display:none">❤❤❤</span>
+      <span class="hud-espaco"></span>
+      <button id="btn-foto" title="Modo foto (C)">📷</button>
+      <button id="btn-pausa" title="Pausar (P)">⏸</button>
+    </div>
+    <div class="hud-linha hud-contexto">
       <span id="hud-combo" style="display:none">🔥 x2</span>
       <span id="hud-bolha" style="display:none">🫧 x1</span>
       <span id="hud-corrente" style="display:none">🌬️ 0/3</span>
@@ -36,10 +47,7 @@
       <span id="hud-relampago" style="display:none">⚡ 20s</span>
       <span id="hud-especial" style="display:none">💗 1 especial</span>
       <span id="hud-evento" style="display:none">🌠 25s</span>
-      <span id="hud-vidas" style="display:none">❤❤❤</span>
       <span id="hud-vento" style="display:none">💨</span>
-      <button id="btn-foto" title="Modo foto (C)">📷</button>
-      <button id="btn-pausa" title="Pausar (P)">⏸</button>
     </div>
     <div id="tempo-bar"><div id="tempo-fill"></div></div>
     <div id="hud-mochila">Mochila: vazia — vá à AGÊNCIA</div>
