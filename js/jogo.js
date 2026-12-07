@@ -572,6 +572,15 @@
   // {olho, brilho} dos olhos do jogador · proximoPiscar/piscandoAte =
   // o relógio do piscar (ms, performance.now).
   let cachecolSegs = [], olhosJogador = [], proximoPiscar = 0, piscandoAte = 0;
+  // 🎉 Gesto de alegria na entrega: bracosJogador = pivôs dos ombros
+  // (o braço e a mão são filhos do pivô e sobem juntos) · modeloJogador
+  // = o grupo do modelo (o pulinho e a esticada são visuais, não mexem
+  // na física) · gestoRestante/gestoDuracao = o relógio do gesto (s,
+  // contado com o dt do jogo — congela na pausa) · gestoNivel = 1
+  // (entrega normal) ou 2 (entrega grande: dourado, relâmpago, especial,
+  // cadeia ou combo x3+).
+  let bracosJogador = [], modeloJogador = null;
+  let gestoRestante = 0, gestoDuracao = 0, gestoNivel = 1;
   // Rastros de Sonho: próxima soltura (ms) e a cor da última nuvenzinha
   // (o teste lê a cor para confirmar o rastro equipado)
   let rastroAte = 0, rastroCorUltima = null;
@@ -2439,6 +2448,10 @@
     // asinhas do Pirilampo e da reação de caça do Comedor (só para o
     // teste). cachecolZ0 = ângulo do 1º elo (a onda e o caimento
     // aparecem nele) · olhoEscalaY = 0,12 piscando, 1 aberto.
+    // 🎉 Gesto de alegria: gestoAtivo = o entregador está comemorando ·
+    // gestoBracoZ = o ângulo do pivô do ombro (0 em repouso, >0 com os
+    // braços para cima) · gestoModeloY = o pulinho (0 em repouso) ·
+    // gestoEscalaY = a esticada (1 em repouso).
     estadoPersonagens: () => ({
       cachecolSegmentos: cachecolSegs.length,
       cachecolZ0: cachecolSegs.length ? cachecolSegs[0].rotation.z : null,
@@ -2446,6 +2459,22 @@
       olhos: olhosJogador.length,
       olhoEscalaY: olhosJogador.length ? olhosJogador[0].olho.scale.y : null,
       piscando: performance.now() < piscandoAte,
+      bracos: bracosJogador.length,
+      // 🎉 a lanterna (e a luz do jogador) mora dentro do pivô do braço
+      // direito: luzPaiBraco confirma o parentesco e luzRepouso é a
+      // posição dela em repouso no espaço do modelo (0,95, 0,12 — a
+      // mesma de antes da mudança, para a luz não ter andado).
+      luzPaiBraco: luzJogador ? luzJogador.parent === bracosJogador[1] : null,
+      luzRepouso: luzJogador && bracosJogador[1] ? [
+        +(bracosJogador[1].position.x + luzJogador.position.x).toFixed(2),
+        +(bracosJogador[1].position.y + luzJogador.position.y).toFixed(2)] : null,
+      gestoAtivo: gestoRestante > 0,
+      gestoNivel,
+      gestoRestante,
+      gestoDuracao,
+      gestoBracoZ: bracosJogador.length ? bracosJogador[0].rotation.z : null,
+      gestoModeloY: modeloJogador ? modeloJogador.position.y : null,
+      gestoEscalaY: modeloJogador ? modeloJogador.scale.y : null,
       vagalumeAsas: vagalume ? vagalume.asas.length : null,
       vagalumeAsaX0: vagalume && vagalume.asas.length ? vagalume.asas[0].piv.rotation.x : null,
       vagalumeOlhos: vagalume ? vagalume.olhos.length : null,
@@ -2466,6 +2495,13 @@
     piscarAgora: () => {
       piscandoAte = performance.now() + PERSONAGENS.piscar.duracao * 1000;
       proximoPiscar = performance.now() + 10000;
+      return true;
+    },
+    // 🎉 força o gesto de alegria agora (só para o teste medir o gesto
+    // sem precisar entregar de verdade — nível 2 = gesto grande)
+    forcarGesto: (nivel) => {
+      if (!jogando) return false;
+      iniciarGesto(nivel);
       return true;
     },
     // 🎵 Música reativa: nível da tensão (0 calmo, 1 alerta, 2
@@ -3691,7 +3727,7 @@
     // 🧚 Personagens com vida: o jogador nasce de novo aqui (só no boot),
     // então os registros da animação são zerados — sem isto, recriar o
     // jogador duplicaria os olhos e os elos do cachecol.
-    olhosJogador = []; cachecolSegs = [];
+    olhosJogador = []; cachecolSegs = []; bracosJogador = []; modeloJogador = modelo;
     const peleMat = mat(0xffd9a0);
     const pijamaMat = mat(0x2f6fd0);
     // tronco arredondado de pijama, com barriga mais clara na frente (+x)
@@ -3747,12 +3783,22 @@
       elo.position.x = -PERSONAGENS.cachecol.comp / 2; piv.add(elo);
       paiCachecol.add(piv); cachecolSegs.push(piv); paiCachecol = piv;
     }
-    // braços estendidos para a frente, em pose de voo (Super-homem)
+    // braços estendidos para a frente, em pose de voo (Super-homem).
+    // Cada braço vive num pivô no ombro (braço e mão são filhos dele):
+    // o pivô é o que o gesto de alegria gira para levantar os braços —
+    // sem ele, a mão ficaria flutuando no lugar ao girar só o braço.
+    // O pivô nasce na ponta de trás do braço (o ombro, x≈0,13) e o
+    // braço e a mão entram com a posição relativa a ele, para a pose de
+    // voo ficar idêntica à de antes (braço em (0,55, 0,1), mão em
+    // (0,95, -0,05)).
     [-0.5, 0.5].forEach(oz => {
+      const piv = new THREE.Group();
+      piv.position.set(0.13, 0.15, oz); modelo.add(piv);
       const braco = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.85, 10), pijamaMat);
-      braco.position.set(0.55, 0.1, oz); braco.rotation.z = -1.7; braco.castShadow = true; modelo.add(braco);
+      braco.position.set(0.42, -0.05, 0); braco.rotation.z = -1.7; braco.castShadow = true; piv.add(braco);
       const mao = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), peleMat);
-      mao.position.set(0.95, -0.05, oz); modelo.add(mao);
+      mao.position.set(0.82, -0.2, 0); piv.add(mao);
+      bracosJogador.push(piv);
     });
     // pernas para trás com pantufas
     [-0.26, 0.26].forEach(oz => {
@@ -3795,12 +3841,15 @@
       // guarda o material da asa: aplicarAsaEquipada() troca a cor dele
       modelo.add(piv); asas.push({ piv, lado, mat: asa.material });
     });
-    // lanterninha na mão direita (luz do jogador)
+    // lanterninha na mão direita (luz do jogador): ela mora dentro do
+    // pivô do braço direito, para subir junto com a mão no gesto de
+    // alegria em vez de ficar flutuando no ar — a posição de repouso é
+    // a mesma de antes (0,95, 0,12, 0,5), só relativa ao ombro.
     const lanterna = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.24, 10),
       new THREE.MeshStandardMaterial({ color: 0xffe27a, emissive: 0xffb02e, emissiveIntensity: 1.6 }));
-    lanterna.position.set(0.95, 0.12, 0.5); modelo.add(lanterna);
+    lanterna.position.set(0.82, -0.03, 0); bracosJogador[1].add(lanterna);
     const luz = new THREE.PointLight(0xffe2a8, 0.9, LOJA.lanterna.valor(save.niveis.lanterna));
-    luz.position.set(0.95, 0.12, 0.5); modelo.add(luz);
+    luz.position.set(0.82, -0.03, 0); bracosJogador[1].add(luz);
     luzJogador = luz;
     // Bolha de Sonho: esfera translúcida azul-clara ao redor do jogador,
     // visível só enquanto houver cargas na noite (aplicarBolha controla)
@@ -6794,6 +6843,7 @@
     aplicarAsaEquipada(); // a asa equipada na loja vale já nesta noite
     stamina = 1;
     congeladoAte = 0; invulneravelAte = 0; animEntregaAte = 0;
+    resetarGesto(); // 🎉 noite nova começa com o entregador em repouso
     esconderEstrelaCadente(); // noite nova começa sem estrela no céu
     estrelasCadentes = 0; // o contador de estrelas coletadas é por noite
     esconderFragmentos(); // noite nova começa com o céu limpo de fragmentos
@@ -6981,6 +7031,45 @@
     atualizarHUD();
   }
 
+  // 🎉 Gesto de alegria na entrega: o entregador comemora — braços para
+  // cima em "V", pulinho e esticada, com faíscas douradas ao redor dele.
+  // O giro da entrega já existia; o corpo não reagia — agora reage. Só
+  // visual: não mexe na física, nas regras nem no voo. O gesto é maior
+  // nas entregas especiais (nível 2): a reação cresce com a importância
+  // do momento, como pede o juice. Se uma entrega acontece no meio de
+  // um gesto, o relógio recomeça (a festa nova vale mais que o resto
+  // da antiga). Congela na pausa e no modo foto (o relógio só anda no
+  // bloco jogando && !pausado do loop) e zera na noite nova, no fim de
+  // noite e no menu — o entregador nunca fica com os braços para cima
+  // fora da festa.
+  function iniciarGesto(nivel) {
+    gestoNivel = nivel === 2 ? 2 : 1;
+    gestoDuracao = gestoNivel === 2 ? PERSONAGENS.gesto.duracaoGrande : PERSONAGENS.gesto.duracao;
+    gestoRestante = gestoDuracao;
+    explosaoMagica(player.position.clone().add(new THREE.Vector3(0, 1, 0)), 0xffd700,
+      gestoNivel === 2 ? 18 : 10, gestoNivel === 2 ? 3.5 : 2.5);
+  }
+  function atualizarGesto(dt) {
+    if (gestoRestante > 0) gestoRestante = Math.max(0, gestoRestante - dt);
+    // a amplitude sobe e desce com um seno: 0 no começo e no fim, auge
+    // no meio — os braços sobem, o corpo pula e estica, e tudo volta
+    // ao repouso sem tranco (em repouso a amplitude é 0, então a pose
+    // de voo fica intacta).
+    const p = gestoDuracao > 0 ? 1 - gestoRestante / gestoDuracao : 0;
+    const amp = gestoRestante > 0 ? Math.sin(Math.PI * Math.min(1, p)) : 0;
+    const mult = gestoNivel === 2 ? 1.25 : 1;
+    bracosJogador.forEach(piv => { piv.rotation.z = amp * PERSONAGENS.gesto.bracoZ * mult; });
+    if (modeloJogador) {
+      modeloJogador.position.y = amp * PERSONAGENS.gesto.pulso * (gestoNivel === 2 ? 1.3 : 1);
+      modeloJogador.scale.y = 1 + amp * PERSONAGENS.gesto.esticar;
+    }
+  }
+  function resetarGesto() {
+    gestoRestante = 0; gestoDuracao = 0; gestoNivel = 1;
+    bracosJogador.forEach(piv => { piv.rotation.z = 0; });
+    if (modeloJogador) { modeloJogador.position.y = 0; modeloJogador.scale.y = 1; }
+  }
+
   function tentarEntregar() {
     if (!jogando || pausado || !casaPerto) return;
     const c = casaPerto;
@@ -7061,6 +7150,10 @@
     // estatísticas: cada entrega conta; o combo sobe e o melhor fica salvo
     comboAtual++;
     save.estatisticas.entregas++;
+    // 🎉 Gesto de alegria: o entregador comemora a entrega — o gesto é
+    // maior no dourado, no relâmpago, no especial, na cadeia ou com o
+    // combo x3+ (a reação cresce com a importância do momento).
+    iniciarGesto(eraDourado || eraRelampago || eraEspecial || eraCadeia || comboAtual >= 3 ? 2 : 1);
     // Oficina de Sonhos: a entrega conta para o tipo desta noite
     entregasTipoNoite[c.pedido.id] = (entregasTipoNoite[c.pedido.id] || 0) + 1;
     if (comboAtual > save.estatisticas.melhorCombo) save.estatisticas.melhorCombo = comboAtual;
@@ -7256,6 +7349,7 @@
     esconderReflexos(); // 💧 os reflexos não ficam na rua do menu
     resetarJanelasPerigo(); // 🪟 o bairro do menu está todo aceso
     esconderMoradores(); // ninguém fica acenando na janela do menu
+    resetarGesto(); // 🎉 o entregador volta ao repouso no menu
     esconderVentoVisual(); // o vento não fica no céu do menu
     acenderPostes(); // 💡 os postes voltam a acender no menu
     Audio3.vento(0); // o vento cala no menu (antes ficava no último ganho)
@@ -7297,6 +7391,7 @@
     esconderReflexos(); // a noite acabou: a rua seca, sem reflexo
     resetarJanelasPerigo(); // a noite acabou: o bairro volta a acender
     esconderMoradores(); // a noite acabou: ninguém fica na janela
+    resetarGesto(); // 🎉 a noite acabou: o entregador volta ao repouso
     esconderVentoVisual(); // a noite acabou: o vento some com ela
     acenderPostes(); // 💡 a noite acabou: os postes voltam a acender
     limparRelampago(); // a noite acabou: o relâmpago expira junto
@@ -7415,6 +7510,7 @@
     esconderReflexos(); // a corrida acabou: a rua seca, sem reflexo
     resetarJanelasPerigo(); // a corrida acabou: o bairro volta a acender
     esconderMoradores(); // a corrida acabou: ninguém fica na janela
+    resetarGesto(); // 🎉 a corrida acabou: o entregador volta ao repouso
     esconderVentoVisual(); // a corrida acabou: o vento some com ela
     acenderPostes(); // 💡 a corrida acabou: os postes voltam a acender
     limparRelampago(); // a corrida acabou: o relâmpago expira junto
@@ -8041,6 +8137,10 @@
       player.rotation.y = rumo;
       const entregando = agora < animEntregaAte;
       if (entregando) player.rotation.y += dt * 10; // giro especial da entrega
+      // 🎉 o gesto de alegria anda junto com o giro: os braços sobem, o
+      // corpo pula e estica enquanto o entregador gira — o relógio é de
+      // dt, então congela na pausa e no modo foto com o resto do voo
+      atualizarGesto(dt);
       // Inclinação (banking) nas curvas: o corpo inclina para dentro da
       // curva conforme o erro de rumo, com teto — voar tem que parecer voar.
       const bancoAlvo = THREE.MathUtils.clamp(-dif * 2.0, -VOO.bancoMax, VOO.bancoMax);
