@@ -9,7 +9,7 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   paleta em 36 tokens em :root, botões com hierarquia ouro/vidro,
   títulos com gradiente dourado, painéis unificados, chips do HUD em
   pílula, telas com fade de entrada; só CSS, sem regra nova.
-- `js/sonhos.js` (~1.334 linhas): dados — 7 tipos de sonho, noites, loja, asas,
+- `js/sonhos.js` (~1.390 linhas): dados — 7 tipos de sonho, noites, loja, asas,
   rastros, relâmpago, dourado, lua cheia, estrela cadente, fragmentos,
   correntes, anéis, nuvens, vagalume, minimapa, infinito, oficina, visual,
   segredos, eventos, casas com identidade (CASAS), vento e velocidade (VENTO),
@@ -32,8 +32,12 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   próprios e escurecem perto de um Comedor caçando), personalidades
   dos Comedores (PERSONALIDADES: Caçador direto, Emboscador no ponto
   previsto, Volúvel flanqueando a 20u, Tímido com medo a 10u/3s/
-  recarga 4s — olhos e chifres na cor da personalidade, Alfa Caçador).
-- `js/jogo.js` (~9.273 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
+  recarga 4s — olhos e chifres na cor da personalidade, Alfa Caçador),
+  música por noite (MUSICA_NOITES: 5 temas — Noite 1 220 Hz/4000 ms,
+  Noite 2 196 Hz/4600 ms, Noite 3 246,94 Hz/3600 ms, Noite 4 220 Hz/
+  3400 ms com sino agudo, Infinita 174,61 Hz/3200 ms; o pulso da
+  tensão transpõe pela mesma razão raiz/220).
+- `js/jogo.js` (~9.391 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
 - `js/loja.js` (~173 linhas): compras e equipamentos.
 - `js/save.js` (~130 linhas): save com migração de versões antigas.
 - `js/album.js` (~55 linhas): Álbum de Sonhos.
@@ -41,7 +45,7 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 - `js/oficina.js` (~115 linhas): Oficina de Sonhos (níveis e lapidação).
 - `js/titulos.js` (~73 linhas): Títulos de Entregador (garantir/indicePara/
   estado/verificar — sobe de título e paga o bônus uma só vez).
-- `teste-fumaca.js` (~7.473 linhas): 2040 verificações de lógica em Node.
+- `teste-fumaca.js` (~7.786 linhas): 2102 verificações de lógica em Node.
 
 ## Sistemas e mecânicas
 - Céu e luz: tone mapping ACES (exposição 1.15), céu em gradiente com domo
@@ -337,6 +341,28 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   desligados" (o clarão continua visual, o estrondo nem é contado). O
   clarão é suave de propósito (fotossensibilidade: nunca tela branca,
   nunca estrobo). O som real nunca foi ouvido, nem o clarão visto rodando.
+- Música por noite (2026-12-07): cada noite tem seu tema — a mesma
+  progressão de 4 acordes (Lá menor, em 220 Hz) transposta para a raiz da
+  noite, com andamento e volume próprios: Noite 1 "Primeira Noite" (220 Hz,
+  4000 ms, 0,045 — o tema de hoje, intacto), Noite 2 "Noite de Chuva"
+  (196 Hz, 4600 ms, 0,038), Noite 3 "Noite de Vento" (246,94 Hz, 3600 ms,
+  0,045), Noite 4 "Noite de Lua Cheia" (220 Hz, 3400 ms, 0,05, com sino
+  agudo de 659,2 Hz por cima de cada acorde) e Infinita "Noite Infinita"
+  (174,61 Hz, 3200 ms, 0,05). O pulso grave da tensão transpõe junto pela
+  mesma razão raiz/220 (na Noite 1 continua 55/82,41 Hz); a noite recomeça
+  do 1º acorde do tema novo e o timer recomeça no andamento dela (o acorde
+  atual termina primeiro, sem corte); a abertura da noite apresenta o tema
+  ("🎵 {nome} — a música desta noite!") e o menu volta ao tema de casa.
+  Sem regra, preço, entrega ou dificuldade mudada; 0 meshes, 0 luzes,
+  nenhum arquivo de som; com "música desligada" não há acorde nem pulso.
+  A contagem dos acordes roda em JS puro (testável sem AudioContext); o
+  som real nunca foi ouvido. ⚠️ Na hospedada NÃO havia loop de acordes —
+  a música era só um drone contínuo de 3 notas; o startMusic agora roda
+  o loop de acordes. O inventário de áudio da hospedada nunca foi
+  auditado por dentro (vale checar se a música reativa, o trovão e os
+  sons da noite existem lá como nos arquivos).
 
 ## O que NÃO existe ainda (verificado)
 - Medição real de FPS no aparelho do Isaac.
+
+- 🎵 Música por noite (2026-12-07): MUSICA_NOITES (5 temas) + definirMusicaNoite/estadoMusicaNoite — cada noite transpõe a mesma progressão de 4 acordes para sua raiz, com andamento/volume próprios e sino agudo só na lua cheia; o pulso da tensão transpõe junto; menu restaura o tema da Noite 1; música desligada zera acordes e contagem. 0 meshes, 0 luzes, sem arquivos de som.
