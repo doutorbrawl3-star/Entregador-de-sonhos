@@ -290,16 +290,50 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
   .logo-emblema { width: 64px; height: 64px; }
   .logo { gap: 6px; }
   #joy-knob { width: 48px; height: 48px; }
-  #botoes-acao { right: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); gap: 6px; }
-  #btn-entregar { width: 84px; height: 84px; font-size: 13px; }
+  /* 🗺️ Coluna de ações em grade na paisagem (Missão 02, Fase D,
+     2026-12-07): a pilha única cobria o minimapa em tela baixa — a
+     coluna tinha ~259px (▲ 40 + PÓ 38 + TURBO ~33 + ENTREGAR 84 + ▼ 40
+     + gaps) e começava em H−271, por cima do mapa (top 96px, 92px de
+     altura, termina em 188px). Encolher não bastava: a pilha única não
+     cabe em 360px de altura sem quebrar o alvo mínimo de toque. Aqui
+     a coluna vira grade 2×3 — ▲▼ à esquerda, PÓ/TURBO/ENTREGAR à
+     direita, com o ENTREGAR grande embaixo à direita, no arco do
+     polegar (as secundárias ao redor da primária, não empilhadas por
+     cima do mapa). A grade tem 3 linhas (40 + ~33 + 76, gaps de 6px):
+     ~161px, então numa tela de 360px ela começa em 187px — 11px
+     abaixo do mapa, que encolhe para 80px (termina em 176px). O ▼
+     ocupa duas linhas da área e o align-items: center (herdado da
+     base) o mantém com 40px no meio do vão, sem esticar; o PÓ some
+     com display:none sem colapsar a grade, porque o ▲ segura a
+     primeira linha. Só vale nesta media query: retrato e PC não
+     mudam. */
+  #botoes-acao { right: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); display: grid; grid-template-columns: auto auto; grid-template-areas: "cima po" "baixo turbo" "baixo entregar"; column-gap: 8px; row-gap: 6px; align-items: center; }
+  #btn-cima { grid-area: cima; }
+  #btn-baixo { grid-area: baixo; }
+  #btn-po { grid-area: po; min-width: 68px; height: 38px; }
+  #btn-turbo { grid-area: turbo; padding: 9px 8px; font-size: 12px; }
+  #btn-entregar { grid-area: entregar; width: 76px; height: 76px; font-size: 13px; }
   .btn-voo { width: 54px; height: 40px; font-size: 15px; }
-  #btn-po { min-width: 68px; height: 38px; }
-  #btn-turbo { padding: 9px 8px; font-size: 12px; }
-  #minimapa { width: 92px; height: 92px; top: 96px; }
+  #minimapa { width: 80px; height: 80px; top: 96px; }
   .hud-linha { font-size: 13px; gap: 10px; }
   #dica-entregar { bottom: 150px; }
   #dica-voo { font-size: 13px; }
   #dica-guia { font-size: 13px; top: 136px; }
+}
+
+/* Paisagem muito baixa (≤380px de altura — a grade aperta mais um
+   pouco, para a folga entre mapa e coluna continuar positiva: a
+   grade tem 3 linhas (36 + ~29 + 68, gaps de 5px): ~143px, então numa
+   tela de 320px ela começa em 165px — 9px abaixo do mapa, que
+   encolhe para 64px e sobe para top 92px (termina em 156px). O
+   ENTREGAR fica em 68px — ainda bem acima do alvo mínimo de toque. */
+@media (orientation: landscape) and (max-height: 380px) {
+  #minimapa { width: 64px; height: 64px; top: 92px; }
+  #btn-entregar { width: 68px; height: 68px; }
+  .btn-voo { width: 48px; height: 36px; }
+  #btn-po { min-width: 62px; height: 34px; }
+  #btn-turbo { padding: 7px 8px; font-size: 11px; }
+  #botoes-acao { column-gap: 6px; row-gap: 5px; }
 }
 
 .estat-lista { display: flex; flex-direction: column; gap: 10px; width: min(420px, 92%); }
