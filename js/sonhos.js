@@ -414,15 +414,17 @@ const SEGREDOS = {
 };
 
 // 🌠 Eventos Noturnos Imprevisíveis: a partir da Noite 2, cada noite
-// sorteia um evento no meio — Chuva de Estrelas, Comedor Alfa ou
-// Nevoeiro Espesso — para nenhuma noite se repetir. Ideia 3 da análise
-// de game design (2026-12-06): o segundo ponto fraco do jogo era as
-// noites se parecerem; o evento muda o meio da noite e obriga o jogador
-// a adaptar o plano. Regra de ouro: os eventos recompensam, nunca
-// punem — a Chuva paga por coletar, o Alfa paga por escapar sem roubo e
-// o Nevoeiro paga por entregar no escuro; o Alfa rouba pelas regras
-// normais (Pó do Sono, névoa e Bolha valem contra ele) e o nevoeiro
-// nunca tira a seta-guia — pelo contrário, ela brilha mais.
+// sorteia um evento no meio — Chuva de Estrelas, Comedor Alfa,
+// Nevoeiro Espesso ou Chuva de Meteoros — para nenhuma noite se
+// repetir. Ideia 3 da análise de game design (2026-12-06): o segundo
+// ponto fraco do jogo era as noites se parecerem; o evento muda o meio
+// da noite e obriga o jogador a adaptar o plano. Regra de ouro: os
+// eventos recompensam, nunca punem — a Chuva paga por coletar, o Alfa
+// paga por escapar sem roubo, o Nevoeiro paga por entregar no escuro e
+// a Chuva de Meteoros paga por descer até as ruas e pegar os
+// fragmentos que caem do céu; o Alfa rouba pelas regras normais (Pó do
+// Sono, névoa e Bolha valem contra ele) e o nevoeiro nunca tira a
+// seta-guia — pelo contrário, ela brilha mais.
 // aPartirDeNoite/aPartirDeOnda = quando os eventos começam a sortear
 // (campanha e Noite Infinita) · inicioFrac = fração do tempo da noite
 // que falta quando o evento começa (0,55 = 45% da noite já passou) ·
@@ -436,13 +438,30 @@ const SEGREDOS = {
 // ⭐ por escapar dele sem nenhum roubo · nevoeiro: duracao = segundos
 // de névoa fechada · bonus = ⭐ extras por entrega feita no nevoeiro ·
 // nevoaPerto/nevoaLonge = a névoa fecha para esses valores (normal é
-// 55/150 sem chuva e 40/115 com chuva).
+// 55/150 sem chuva e 40/115 com chuva) · meteoros: duracao = segundos
+// de chuva de meteoros · intervalo = segundos entre um meteoro cair e
+// o próximo · recompensa = ⭐ por fragmento de meteoro coletado ·
+// raioColeta = distância para coletar o fragmento caído ·
+// maxFragmentos = quantos fragmentos ficam no chão ao mesmo tempo ·
+// cor = laranja quente do meteoro · streaks = quantos rastros de luz
+// cruzam o céu ao mesmo tempo (1 LineSegments só, como o vento).
 const EVENTOS = {
   aPartirDeNoite: 2, aPartirDeOnda: 2, inicioFrac: 0.55,
-  tipos: ['chuva', 'alfa', 'nevoeiro'],
+  tipos: ['chuva', 'alfa', 'nevoeiro', 'meteoros'],
   chuva: { duracao: 25, intervalo: 3, recompensa: 2, raioColeta: 4, velocidade: 6, cor: '#ffe27a', altura: [20, 24] },
   alfa: { duracao: 35, escala: 1.35, vel: 1.2, bonus: 6 },
   nevoeiro: { duracao: 30, bonus: 3, nevoaPerto: 10, nevoaLonge: 45 },
+  // ☄️ Chuva de Meteoros (2026-12-07): o 4º evento — o céu inteiro
+  // risca de meteoros e alguns CAEM de verdade: o fragmento fica
+  // brilhando no chão da rua até ser coletado. É o oposto da Chuva de
+  // Estrelas (que se coleta lá no alto, a y 20-24): aqui o jogador
+  // precisa DESCER até o chão, onde voa baixo e perto das casas — a
+  // noite muda de altitude, não só de cor. Pesquisa: Heartopia (a
+  // chuva de meteoros é rara e os fragmentos ficam num lugar fixo
+  // para coletar) e 99 Nights in the Forest (o céu pega fogo, os
+  // meteoros caem e viram recurso) — o espetáculo é o céu riscado e
+  // a recompensa é ir até onde caiu, não ficar olhando.
+  meteoros: { duracao: 25, intervalo: 4, recompensa: 3, raioColeta: 3.5, maxFragmentos: 5, cor: '#ff9a3c', streaks: 40 },
 };
 
 // Nuvens de Névoa: nuvens fofas no céu da noite onde o jogador pode se
