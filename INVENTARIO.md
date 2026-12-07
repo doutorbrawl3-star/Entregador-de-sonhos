@@ -9,20 +9,22 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   paleta em 36 tokens em :root, botões com hierarquia ouro/vidro,
   títulos com gradiente dourado, painéis unificados, chips do HUD em
   pílula, telas com fade de entrada; só CSS, sem regra nova.
-- `js/sonhos.js` (~721 linhas): dados — 7 tipos de sonho, noites, loja, asas,
+- `js/sonhos.js` (~821 linhas): dados — 7 tipos de sonho, noites, loja, asas,
   rastros, relâmpago, dourado, lua cheia, estrela cadente, fragmentos,
   correntes, anéis, nuvens, vagalume, minimapa, infinito, oficina, visual,
   segredos, eventos, casas com identidade (CASAS), vento e velocidade (VENTO),
   orbes com identidade por tipo (ORBES + ondaOrbe), colisão suave (COLISAO),
   personagens com vida (PERSONAGENS: cachecol, piscar, vagalume, comedor),
-  postes apagados (POSTES).
-- `js/jogo.js` (~5.975 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
+  postes apagados (POSTES), chão e ruas com vida (RUAS: vaga-lumes do bairro),
+  IA menos previsível (IA_COMEDORES: farejo e pinça), histórias sem texto
+  nos jardins (HISTORIAS_JARDIM: um objeto por morador).
+- `js/jogo.js` (~6.479 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
 - `js/loja.js` (~173 linhas): compras e equipamentos.
 - `js/save.js` (~125 linhas): save com migração de versões antigas.
 - `js/album.js` (~55 linhas): Álbum de Sonhos.
 - `js/desafio.js` (~145 linhas): Desafio Diário (sorteio por data).
 - `js/oficina.js` (~115 linhas): Oficina de Sonhos (níveis e lapidação).
-- `teste-fumaca.js` (~4.062 linhas): 1227 verificações de lógica em Node.
+- `teste-fumaca.js` (~4.333 linhas): 1304 verificações de lógica em Node.
 
 ## Sistemas e mecânicas
 - Céu e luz: tone mapping ACES (exposição 1.15), céu em gradiente com domo
@@ -76,14 +78,32 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   dourada ao encostar com força (só no encontro, nunca deslizando;
   respeita sons desligados) e contagem de raspões nas estatísticas;
   nenhum alvo do céu nasce dentro de um colisor.
-- Inimigos: Comedores de Pesadelo — patrulha, perseguição, roubo de sonho,
-  escapáveis com empurrão; Pirilampo avisa quando um chega perto. Em
-  perseguição os olhos inflam (1,35x, brilho 3,2), o corpo estica (X 1,15),
+- Chão e ruas com vida: grama e asfalto com textura procedural em canvas
+  (sem arquivo externo); a rua transversal tem faixas e calçadas como a
+  principal e a faixa de pedestres marca o cruzamento; 36 vaga-lumes do
+  bairro dançam baixo sobre jardins e ruas (verde-dourado claro, piscando
+  cada um no seu ritmo — só visual, sem coleta); a chuva molha as duas
+  ruas juntas (rugosidade 0,25, volta a 1 sem chuva).
+- Histórias sem texto nos jardins: cada jardim tem um objeto do morador
+  no jardim da frente (casinha de passarinho da Dona Lúcia, banco do Seu
+  Tonho, cadeira de balanço da Vovó Nina, bicicleta do Beto, regador da
+  Dona Cida, vara de pescar e balde do Seu Zé, telescópio da Luna, pipa
+  rosa do Theo voando a ~3,4u com corda esticada até a estaca); 3
+  animados (pipa, cadeira, telescópio); só visual, sem coleta, sem
+  colisor, congela na pausa/modo foto; 33 malhas no total.
+- Inimigos: Comedores de Pesadelo — patrulha com farejo (45% de chance de
+  parar 1,2–2,5s girando ao chegar ao ponto, sem ficar cego), perseguição
+  em pinça (com 2+ perseguindo, só o primeiro vai direto e os outros
+  interceptam o ponto previsto do jogador; sozinho, perseguição direta),
+  roubo de sonho, escapáveis com empurrão; Pirilampo avisa quando um chega
+  perto. Em perseguição os olhos inflam (1,35x, brilho 3,2), o corpo estica (X 1,15),
   as asas batem a 11/s (6/s em patrulha) e há um tremor de 0,4s ao rugir.
   Os Comedores apagam os postes por onde passam (1 a cada 8s por Comedor,
   nunca congelados pelo Pó): a lâmpada escurece e a poça de luz some; voar
   perto reacende e paga +1 ⭐ na primeira vez de cada poste por noite
   (por corrida na Infinita) — com contagem nas estatísticas e no resumo.
+  ⚠️ Divergência entre as versões: na hospedada o gatilho da perseguição
+  é 16u, nos arquivos é 20u (afinação pré-existente, ver AUDITORIA.md).
 - Personagens com vida: o cachecol do jogador é uma cauda de 3 elos que
   esvoaça com a velocidade; os olhos dele piscam a cada 2,5–5,5s; o
   Pirilampo tem 2 asinhas (30/s) e 2 olhos, olha para onde voa e respira.
