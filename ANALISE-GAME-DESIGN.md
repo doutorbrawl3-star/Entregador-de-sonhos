@@ -536,3 +536,103 @@ Imprevisíveis) continuam no backlog como próximas oportunidades.
   nenhuma mecânica foi melhorada duas vezes seguidas. Com este ciclo o
   backlog de pendentes ficou vazio — o próximo ciclo precisa pesquisar
   e gerar ideias novas antes de implementar, e não fechar vazio.
+
+## Ciclo 2026-12-07 — 💡 Comedores apagam postes (D/H)
+- Diagnóstico: o backlog de pendentes ficou vazio no ciclo anterior
+  (interface) e a fila pedia pesquisa antes de implementar. Três pontos
+  em categorias diferentes: (1) D/P3 — os Comedores patrulham em linha
+  reta e não tocam no bairro: a noite não muda por onde eles passam, e
+  a IA é a mesma desde o início (patrulha/perseguição/roubo); (2) A/P2
+  — chão e ruas sem vida: o asfalto é liso, sem marcação nem textura
+  (próximo passo visual da auditoria); (3) H/P5 — os jardins não contam
+  nada sobre quem mora ali (a ideia "histórias sem texto" do MUSE 2.0).
+- Pesquisa: luz e sombra como mecânica (newscans.com, "Light And Shadow
+  As Game Mechanics": a luz vira recurso interativo — o jogador aprende
+  como o ambiente reage à visibilidade; a escuridão cria tensão sem
+  combate, porque tira informação; a luz pode acabar e virar
+  gerenciamento de recurso); A Plague Tale: Requiem (marcoleo.com: a
+  dualidade luz/escuridão molda a navegação e os inimigos reagem à luz);
+  Darkshaper: Caesar (report.wand.com: NPCs reagem a uma luz apagada —
+  "react to an extinguished light" — e manipular a iluminação do
+  ambiente é parte do jogo). A lição comum: a luz apagada é um sinal
+  legível do que o inimigo fez, e reacender é uma decisão pequena com
+  recompensa clara — nunca uma punição.
+- Seis ideias avaliadas (7 critérios):
+  1. **💡 Comedores apagam postes (ESCOLHIDA)** — o Comedor apaga a
+     luz do poste por onde passa (a poça de luz some, a lâmpada
+     escurece); voar perto reacende e paga +1 ⭐ na primeira vez de
+     cada poste por noite/corrida. Diversão: média-alta (a noite
+     escurece onde os Comedores passaram e o jogador decide desviar
+     para reacender). Experiência: alta (o bairro muda durante a
+     noite; a luz apagada conta onde o perigo esteve). Universo:
+     perfeita (inimigo × ambiente, luz quente = magia — ideia nº 1 do
+     MUSE 2.0, prioridade Alta). Novidade: alta (nenhum sistema do
+     jogo apaga luzes). Custo: baixo (fade de emissiva e opacidade
+     que já existem; sem luz, mesh ou textura nova). Desempenho:
+     desprezível (16 postes, só lerp). Risco: baixo-médio (não toca
+     o laço base; o Pó congela os Comedores e eles não apagam; as
+     janelas continuam acesas, então a identidade "Noite Acolhedora"
+     não se perde; a recarga de 8s por Comedor espalha a escuridão
+     aos poucos, em vez de apagar o bairro todo de uma vez).
+  2. **🛣️ Chão e ruas com vida (A/P2)** — marcação no asfalto,
+     textura e reflexo molhado nas ruas. Diversão: baixa (não muda
+     o que se faz). Experiência: média (o chão é o que mais se vê
+     voando baixo). Universo: boa. Novidade: baixa (polimento).
+     Custo: médio (textura procedural + geometria). Desempenho:
+     baixo-médio. Risco: baixo. Fica no backlog: é o próximo passo
+     visual da auditoria, mas a luz apagada tem mais jogo por menos
+     custo.
+  3. **🧭 IA dos Comedores menos previsível (D)** — patrulha com
+     pausas, fintas e perseguição em pinça. Diversão: média.
+     Experiência: média (menos previsível, mas também menos legível).
+     Universo: boa. Novidade: média. Custo: médio-alto. Desempenho:
+     desprezível. Risco: médio (mexe no equilíbrio da perseguição e
+     do roubo — a dificuldade justa é o coração do jogo). Fica no
+     backlog: a IA ganha interação com o ambiente primeiro (ideia 1),
+     que é mais legível que uma patrulha mais esperta.
+  4. **🔦 Sonho carregado ilumina o caminho (B/H)** — o sonho na
+     mochila brilha e aponta a casa certa. Diversão: baixa-média.
+     Experiência: média (menos procura pela casa). Universo: ótima.
+     Novidade: média. Custo: baixo. Desempenho: desprezível. Risco:
+     baixo. Fica no backlog: a seta-guia e o minimapa já resolvem
+     achar a casa — o brilho seria um terceiro sinal para o mesmo
+     problema.
+  5. **🌱 Histórias sem texto (H)** — objetos nos jardins contam a
+     história do morador (bicicleta, regador, pipa). Diversão: baixa
+     (não muda o jogar). Experiência: média-alta (o bairro ganha
+     história sem texto). Universo: perfeita. Novidade: média. Custo:
+     médio (1 objeto por jardim + teste). Desempenho: baixo. Risco:
+     baixo. Fica no backlog: narrativa de cenário, que merece um
+     ciclo só para ela depois que o chão e as ruas ganharem vida.
+  6. **🌠 Noite de Chuva de Meteoros (C/G)** — evento raro com céu
+     cheio de meteoros. Diversão: média. Experiência: média.
+     Universo: boa. Novidade: média-baixa (outro evento, como os 3
+     que já existem). Custo: médio. Desempenho: baixo. Risco: baixo.
+     Fica no backlog: os eventos noturnos já dão variedade; um
+     quarto evento repete a fórmula.
+- Decisão: a Ideia 1 — maior benefício em experiência + novidade por
+  custo e risco baixos, D (rotação após os ciclos B, A e A; a IA não
+  tinha ciclo próprio desde o Pirilampo), ideia de prioridade Alta do
+  MUSE 2.0, e ataca o ponto fraco atual (inimigos que não tocam no
+  mundo). Regra de ouro respeitada: os postes apagados recompensam,
+  nunca punem — a escuridão é só nas poças da rua, as janelas e os
+  marcadores continuam acesos, e reacender paga +1 ⭐ (uma vez por
+  poste por noite/corrida, para não virar fazenda de ⭐).
+
+## Implementação do ciclo 2026-12-07 — 💡 Comedores apagam postes (D/H)
+- FEITO 2026-12-07: 16 postes nos arquivos (12 na hospedada), cada um com
+  material próprio de lâmpada e de poça — sem isso, apagar um apagaria
+  todos. O Comedor apaga a até 4u da lâmpada (1 a cada 8s, nunca congelado
+  pelo Pó); o jogador reacende a até 6u (+1 ⭐ na 1ª vez por poste por
+  noite/corrida). Fade de ~0,5s, explosão roxa ao apagar e dourada ao
+  reacender, sons próprios, aviso uma só vez por noite, contagem nas
+  estatísticas e nos resumos, linha no menu. Teste de fumaça com 1227
+  verificações OK em 6/6 rodadas (46 novas dos postes); GitHub main
+  a3f34a9; hospedada com harness 38/38. O que mudou para o jogador: a
+  rua escurece onde os Comedores passaram e reacender vira um desvio que
+  paga — a noite deixa de ser um cenário fixo e passa a mudar durante a
+  partida. Nada mudou nas regras de entrega, sonho, Pó, Bolha ou progressão.
+- Próximas oportunidades (do diagnóstico do ciclo): chão e ruas com vida
+  (A/P2), IA dos Comedores menos previsível (D), sonho carregado ilumina
+  o caminho (B/H), histórias sem texto nos jardins (H), Noite de Chuva
+  de Meteoros (C/G).
