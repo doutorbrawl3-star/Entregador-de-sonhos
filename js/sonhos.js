@@ -247,6 +247,36 @@ const RUAS = {
   vagalumeCor: 0xcfe89a,
 };
 
+// 🧭 IA dos Comedores menos previsível: a patrulha deixa de ser uma
+// linha reta sem fim e a perseguição deixa de ser sempre igual.
+// Ideia da pesquisa de IA de inimigos (steering behaviors: perseguição
+// pura vs. interceptação com previsão do alvo — o perseguidor mira
+// onde o alvo VAI estar, não onde ele está; FSM com pausa de patrulha
+// — o guarda para, olha ao redor e só então escolhe o próximo ponto;
+// Pac-Man: cada fantasma tem uma personalidade — um persegue direto,
+// outro corta o caminho à frente): aqui o farejo é a pausa (o Comedor
+// para no ponto de patrulha e gira devagar farejando o ar) e a pinça é
+// a interceptação (quando 2+ Comedores perseguem juntos, o primeiro
+// vai direto ao jogador e os outros miram o ponto previsto dele).
+// farejoChance = chance de pausar ao chegar ao ponto de patrulha ·
+// farejoMin/farejoMax = duração da pausa (s) · farejoGiro = giro do
+// olhar enquanto fareja (rad/s) · pincaAntecipacaoMax = teto da
+// antecipação da interceptação (s) — a previsão é dist/velPerseguição
+// limitada a este teto, para não virar uma armadilha perfeita: virar
+// de repente quebra a previsão e a fuga continua justa ·
+// pincaLimite = onde o ponto previsto pode ficar (os limites do voo).
+// A pausa nunca cega o Comedor: se o jogador chegar a menos de 20u,
+// a perseguição começa na hora. Com 1 Comedor perseguindo, nada muda
+// (perseguição direta, como sempre foi).
+const IA_COMEDORES = {
+  farejoChance: 0.45,
+  farejoMin: 1.2,
+  farejoMax: 2.5,
+  farejoGiro: 0.9,
+  pincaAntecipacaoMax: 0.9,
+  pincaLimite: { x: 68, z: 46, yMin: 2, yMax: 20 },
+};
+
 // Estrela Cadente: evento-surpresa no céu — de tempos em tempos, uma
 // estrela cadente cruza o bairro; voar até a cabeça dela dá +10 ⭐.
 // Ideia da pesquisa de "surprise & delight": momentos inesperados no
