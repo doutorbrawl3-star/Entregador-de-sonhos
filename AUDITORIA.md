@@ -61,9 +61,9 @@ jogando no celular dele.
 
 ## Inventário do que já existe (verificado no código)
 
-- **Código:** `js/jogo.js` ~7.031 linhas, `js/sonhos.js` ~937, `js/loja.js` ~173,
+- **Código:** `js/jogo.js` ~7.547 linhas, `js/sonhos.js` ~983, `js/loja.js` ~173,
   `js/save.js` ~130, `js/album.js` ~55, `js/desafio.js` ~145, `js/oficina.js`
-  ~115, `js/titulos.js` ~73, `teste-fumaca.js` ~4.852 linhas (1.448 verificações). Total ~13.236 linhas.
+  ~115, `js/titulos.js` ~73, `teste-fumaca.js` ~5.234 linhas (1.522 verificações). Total ~14.872 linhas.
 - **Campanha:** 4 noites (3→8 entregas), Noite Infinita com ondas, 3 vidas, recorde.
 - **Sonhos:** 7 tipos (Voar, Mar, Praia, Jovem, Festa, Tesouro, Aventura) + Dourado
   (triplo, 50%/noite) + Relâmpago (cronômetro 20s, +5 ⭐).
@@ -80,8 +80,7 @@ jogando no celular dele.
   números flutuantes "+N ⭐", som de entrega que sobe com o combo,
   Pedidos Especiais dos Moradores (1–2 por noite, +8 ⭐, morador agradece).
 - **Versões:** hospedada (artifact), arquivos locais (index/standalone/offline)
-  e GitHub (main no commit 0a8aa29 em 2026-12-07, ciclo do Pirilampo
-  fareja segredos). Publicação via token
+  e GitHub (main no commit 6d3a392 em 2026-12-07, ciclo do Orçamento de meshes). Publicação via token
   (branch dev → main), sem cartão de aprovação.
 
 ## Pontos fracos encontrados (por prioridade)
@@ -243,6 +242,15 @@ jogando no celular dele.
   hospedada com harness 39/39. Falta o veredito do Isaac jogando no
   celular dele — e a pinça com 3+ Comedores e com o Alfa interceptando
   ficou só no código (o harness testou com 2).
+  ✅ RESOLVIDO em 2026-12-07 (Sinal do farejo, categoria D/G): o farejo
+  existia, mas não se lia — agora o Comedor farejando mostra "?" âmbar
+  acima da cabeça, inclina o nariz para baixo farejando o chão e faz
+  "snf" audível de perto (uma só vez por entrada nos 25u, respeitando
+  sons desligados); sem regra nova, a pausa continua não cegando e a
+  caçada apaga o sinal na hora — 1508 verificações no teste de fumaça,
+  12/12 rodadas OK, GitHub main 45905f9; hospedada com harness novo
+  21/21 e regressões OK. O que falta agora é o veredito do Isaac
+  jogando no celular dele.
   ✅ PARCIALMENTE RESOLVIDO em 2026-12-07 (Comedores apagam postes): os
   Comedores agora interagem com o bairro — apagam a luz dos postes por
   onde passam (1 a cada 8s por Comedor, nunca congelados pelo Pó) e o
@@ -356,8 +364,36 @@ jogando no celular dele.
   tem mais casas/objetos que os estados medidos antes) ou crescimento
   real das últimas adições. A hospedada precisa de uma medição
   padronizada (mesma noite, mesmo estado) antes do próximo ciclo
-  visual. ⚠️
-  DIVERGÊNCIA NOVA (adaptação legítima, exposta pelo builder no ciclo
+  visual. Atualizado em 2026-12-07 (ciclo do Sinal do farejo): o builder
+  confirmou 921 malhas visíveis na Noite 3 em estado inicial — o valor
+  do ciclo dos meteoros não era erro de medição pontual; é o segundo
+  registro acima do teto 900. Na Noite 2 o sinal do farejo não moveu a
+  contagem (907 → 907 com o sinal aceso, o sprite soma 0 malhas). A
+  investigação do orçamento de meshes (categoria I, P1) é o candidato
+  natural do próximo ciclo. ✅ RESOLVIDO em 2026-12-07 (ciclo do
+  Orçamento de meshes, categoria I): o censo padronizado por noite (o
+  teste de fumaça agora mede total E visíveis no início das Noites 1–4,
+  sempre no mesmo estado, via gancho estadoMeshes) mostrou que o
+  problema era real e maior que o registrado — nos arquivos a Noite 4
+  chegava a 910–914 no total e a Infinita a 902, e na hospedada o total
+  passava de 900 em TODAS as noites (978–1020) e os visíveis da Noite 2
+  em diante (907–938); os 921 da Noite 3 são crescimento real (a
+  diferença entre noites é exatamente os Comedores: 0/14/28/42
+  malhas). A correção funde geometria estática com o mesmo material
+  (função fundirGeometrias): árvores 52→2, postes 16→1 (lâmpadas e
+  poças separadas, com material próprio), faixas 35→1, calçadas 6→1,
+  nuvens decorativas ~37→9 — economia de ~130 malhas nos arquivos
+  (Noite 4: 781 no total / 734 visíveis) e 170 na hospedada (Noite 4:
+  850/768), visual idêntico (caixas envolventes conferidas nos
+  arquivos, contagem de vértices no harness da hospedada). 1522
+  verificações no teste de fumaça, 5/6 rodadas OK (a falha é o flake
+  conhecido da corrente na Infinita); GitHub main 6d3a392; hospedada
+  com harness novo (teste-hospedada-malhas.js) verde e regressões OK.
+  As casas são agora o maior contribuidor isolado (470 malhas nos
+  arquivos, 508 na hospedada — mais da metade da cena): fundi-las por
+  material é o candidato técnico futuro, mas pede um ciclo dedicado
+  (janelas com materiais individuais, ≥40 filhos por casa no teste,
+  colisores por arquétipo). ⚠️ DIVERGÊNCIA NOVA (adaptação legítima, exposta pelo builder no ciclo
   do farejo, 2026-12-07): na hospedada o halo calmo do Pirilampo tem
   base 0,65, não 0,18 como nos arquivos — o pulso do farejo entra
   misturado pela própria proximidade (em cima do segredo vale a
