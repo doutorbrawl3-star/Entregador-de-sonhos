@@ -29,6 +29,11 @@
     // JS puro, mesmo padrão da tensão — o teste verifica que o som
     // respeita "sons desligados" sem precisar de AudioContext).
     let raspoesSom = 0;
+    // 🌙 Sons da noite: cama de grilos (oscilador + LFO) e o relógio do
+    // pio da coruja — contagem e ritmo em JS puro, como a tensão, para
+    // o teste verificar sem AudioContext; só as notas precisam dele.
+    let grilosGain = null, grilosLfo = null, grilosLfoGain = null;
+    let grilosAlvo = 0, corujaAcum = 0, proximaCoruja = 25, corujasTocadas = 0;
     // 💡 Postes apagados: quantos sons de apagar e de reacender já
     // tocaram (mesmo padrão do raspão — contagem em JS puro, para o
     // teste verificar sem AudioContext).
@@ -56,17 +61,28 @@
         chuvaGain = ctx.createGain(); chuvaGain.gain.value = 0;
         chuvaSrc.connect(bp); bp.connect(lp2); lp2.connect(chuvaGain); chuvaGain.connect(ctx.destination);
         chuvaSrc.start();
+        // 🌙 grilos: um seno agudo (~4,2 kHz) pulsando — o LFO abre e
+        // fecha o ganho 18x por segundo, como o trem de pulsos do canto
+        // de um grilo de verdade. Começa mudo; o ambiente() abre o ganho.
+        const grilosOsc = ctx.createOscillator(); grilosOsc.type = 'sine'; grilosOsc.frequency.value = SONS_NOITE.grilosFreq;
+        grilosGain = ctx.createGain(); grilosGain.gain.value = 0;
+        grilosOsc.connect(grilosGain); grilosGain.connect(ctx.destination);
+        grilosOsc.start();
+        grilosLfo = ctx.createOscillator(); grilosLfo.type = 'sine'; grilosLfo.frequency.value = SONS_NOITE.grilosPulso;
+        grilosLfoGain = ctx.createGain(); grilosLfoGain.gain.value = 0;
+        grilosLfo.connect(grilosLfoGain); grilosLfoGain.connect(grilosGain.gain);
+        grilosLfo.start();
       }
       if (ctx.state === 'suspended') ctx.resume();
       return true;
     }
-    function nota(freq, t0, dur, tipo = 'sine', vol = 0.12) {
+    function nota(freq, t0, dur, tipo = 'sine', vol = 0.12, dest) {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = tipo; o.frequency.value = freq;
       g.gain.setValueAtTime(0, t0);
       g.gain.linearRampToValueAtTime(vol, t0 + 0.03);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      o.connect(g); g.connect(ctx.destination);
+      o.connect(g); g.connect(dest || ctx.destination);
       o.start(t0); o.stop(t0 + dur + 0.05);
     }
     function tocarAcorde() {
@@ -74,6 +90,33 @@
       const t = ctx.currentTime;
       ACORDES[acordeIdx % ACORDES.length].forEach(f => { nota(f, t, 3.8, 'triangle', 0.045); nota(f / 2, t, 3.8, 'sine', 0.03); });
       acordeIdx++;
+    }
+    // 🌙 grilos: abre/fecha a cama — o LFO acompanha o alvo (metade
+    // dele), para o pulso sumir junto quando a cama cala (se só o ganho
+    // base zerasse, o LFO continuaria somando ±metade do volume)
+    function definirGrilos(alvo) {
+      grilosAlvo = alvo;
+      if (grilosGain && ctx) {
+        grilosGain.gain.setTargetAtTime(alvo, ctx.currentTime, 0.8);
+        grilosLfoGain.gain.setTargetAtTime(alvo * 0.5, ctx.currentTime, 0.8);
+      }
+    }
+    // sorteia o próximo pio (intervalo irregular, nunca igual — a
+    // coruja não pode virar metrônomo)
+    function sortearProximaCoruja(chovendo) {
+      const base = SONS_NOITE.corujaMin + Math.random() * (SONS_NOITE.corujaMax - SONS_NOITE.corujaMin);
+      return chovendo ? base * SONS_NOITE.corujaChuva : base;
+    }
+    // 🌙 coruja: "hu-hu" — duas notas graves e suaves, a segunda um fio
+    // mais baixa, com o lado sorteado (a coruja nunca pia do mesmo lugar)
+    function tocarCoruja() {
+      corujasTocadas++; // conta mesmo sem AudioContext, como o raspão
+      if (!ctx || !cfg.sons) return;
+      const t = ctx.currentTime;
+      let dest = ctx.destination;
+      if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = (Math.random() * 2 - 1) * 0.6; p.connect(ctx.destination); dest = p; }
+      nota(SONS_NOITE.corujaFreq, t, 0.22, 'sine', SONS_NOITE.corujaVolume, dest);
+      nota(SONS_NOITE.corujaFreq * 0.89, t + 0.3, 0.34, 'sine', SONS_NOITE.corujaVolume, dest);
     }
     return {
       iniciar(c) { cfg = c; if (!garantir()) return; if (cfg.musica && !musicaTimer) { tocarAcorde(); musicaTimer = setInterval(tocarAcorde, 4000); } },
@@ -94,6 +137,34 @@
         const alvo = (cfg.sons && i > 0) ? 0.015 + i * 0.035 : 0;
         chuvaGain.gain.setTargetAtTime(alvo, ctx.currentTime, 0.6);
       },
+      // 🌙 Sons da noite: a cama de grilos e o pio da coruja — a
+      // paisagem sonora da noite, por baixo da música. Só existe com os
+      // sons ligados e só durante o voo (esta função só roda no bloco
+      // jogando && !pausado do loop): congela na pausa e no modo foto,
+      // e some no menu e no fim da noite com zerarAmbiente(). Com chuva,
+      // os grilos cantam mais baixo e a coruja pia menos (o intervalo
+      // multiplica) — a chuva cobre o som da noite. O relógio da coruja
+      // roda em JS puro, como a tensão: o teste verifica o ritmo sem
+      // AudioContext e só as notas precisam dele.
+      ambiente(dt, chovendo) {
+        if (!cfg.sons) { definirGrilos(0); return; }
+        definirGrilos(SONS_NOITE.grilosVolume * (chovendo ? SONS_NOITE.grilosChuva : 1));
+        corujaAcum += dt;
+        if (corujaAcum >= proximaCoruja) {
+          corujaAcum = 0;
+          proximaCoruja = sortearProximaCoruja(chovendo);
+          tocarCoruja();
+        }
+      },
+      // zera a ambiência (pausa, modo foto, menu, fim de noite/corrida):
+      // a cama cala na hora e o relógio da coruja recomeça do zero, para
+      // a próxima noite não começar com um pio imediato
+      zerarAmbiente() { definirGrilos(0); corujaAcum = 0; proximaCoruja = sortearProximaCoruja(false); },
+      // força um pio agora (só para o teste) — respeita sons desligados
+      corujaAgora(chovendo) { if (!cfg.sons) return corujasTocadas; corujaAcum = 0; proximaCoruja = sortearProximaCoruja(!!chovendo); tocarCoruja(); return corujasTocadas; },
+      // estado da ambiência (só para o teste) — proximaCoruja é o tempo
+      // que falta para o próximo pio (o alvo menos o relógio acumulado)
+      estadoAmbiente() { return { ativo: grilosAlvo > 0, grilos: grilosAlvo, corujas: corujasTocadas, proximaCoruja: Math.max(0, proximaCoruja - corujaAcum), sonsLigados: cfg.sons }; },
       // 🎵 Música reativa: a batida da tensão — nivel 0 = calmo (só os
       // acordes, o pulso some), 1 = alerta (um Comedor perto, sem
       // perseguir — pulso lento e baixo), 2 = perseguição (pulso rápido
@@ -1834,6 +1905,12 @@
     // 🎵 Música reativa: liga/desliga a música no save e aplica (só
     // para o teste — o mesmo que o botão das configurações faz)
     definirMusica: ligada => { save.config.musica = !!ligada; Audio3.setConfig(save.config); return save.config.musica; },
+    // 🌙 Sons da noite: estado da ambiência (cama de grilos, pios da
+    // coruja, próximo pio e se os sons estão ligados), forçar um pio
+    // agora e ligar/desligar os sons no save — só para o teste
+    estadoAmbiente: () => Audio3.estadoAmbiente(),
+    corujaAgora: (chovendo) => Audio3.corujaAgora(chovendo),
+    definirSons: ligada => { save.config.sons = !!ligada; Audio3.setConfig(save.config); return save.config.sons; },
     // teletransporta o jogador (só para o teste do Pirilampo seguir ele)
     moverJogador: (x, y, z) => { if (!player) return false; player.position.set(x, y, z); vel.set(0, 0, 0); return true; },
     // 🪟 Morador na janela: estado, forçar o morador de uma casa a
@@ -5574,7 +5651,7 @@
     registrarDesafio('po', 1);
   }
 
-  function pausar() { if (!jogando || pausado) return; pausado = true; $('tela-pausa').style.display = 'flex'; esconderVentoVisual(); Audio3.vento(0); tocarSom('clique'); }
+  function pausar() { if (!jogando || pausado) return; pausado = true; $('tela-pausa').style.display = 'flex'; esconderVentoVisual(); Audio3.vento(0); Audio3.zerarAmbiente(); tocarSom('clique'); }
   function retomar() { pausado = false; $('tela-pausa').style.display = 'none'; }
 
   // ================= MODO FOTO =================
@@ -5583,7 +5660,7 @@
   function entrarModoFoto() {
     if (!jogando || pausado) return;
     modoFoto = true; pausado = true; // congela tempo, Comedores e voo
-    esconderVentoVisual(); Audio3.vento(0); // o vento some do print e cala
+    esconderVentoVisual(); Audio3.vento(0); Audio3.zerarAmbiente(); // o vento some do print e cala
     $('hud').style.display = 'none';
     $('controles').style.display = 'none';
     $('msg').style.display = 'none';
@@ -5628,6 +5705,7 @@
     esconderVentoVisual(); // o vento não fica no céu do menu
     acenderPostes(); // 💡 os postes voltam a acender no menu
     Audio3.vento(0); // o vento cala no menu (antes ficava no último ganho)
+    Audio3.zerarAmbiente(); // os grilos e a coruja não ficam no menu
     limparRelampago(); // o relâmpago não fica no menu
     limparEspeciais(); // os pedidos especiais não ficam no menu
     encerrarEvento('fim'); // o evento não fica no menu (a névoa abre de novo)
@@ -5668,6 +5746,7 @@
     Audio3.vento(0);
     Audio3.chuva(0);
     Audio3.zerarTensao(); // a noite acabou: a batida da tensão some junto
+    Audio3.zerarAmbiente(); // os grilos e a coruja calam com a noite
     $('controles').style.display = 'none';
     $('dica-entregar').style.display = 'none';
     $('btn-fim-menu').style.display = 'none'; // o botão MENU só aparece no fim da corrida infinita
@@ -5772,6 +5851,7 @@
     Audio3.vento(0);
     Audio3.chuva(0);
     Audio3.zerarTensao(); // a corrida acabou: a batida da tensão some junto
+    Audio3.zerarAmbiente(); // os grilos e a coruja calam com a corrida
     $('controles').style.display = 'none';
     $('dica-entregar').style.display = 'none';
     const recorde = pontosInfinito > save.estatisticas.melhorInfinito;
@@ -6052,6 +6132,15 @@
     Audio3.tensao(nivel, dt);
   }
 
+  // 🌙 Sons da noite: a cama de grilos e o pio da coruja só existem
+  // durante o voo — esta função só roda no bloco jogando && !pausado do
+  // loop, então congela na pausa e no modo foto junto com o resto, e
+  // some no menu e no fim da noite com zerarAmbiente(). Na chuva (noites
+  // 2–4), os grilos cantam mais baixo e a coruja pia menos.
+  function atualizarAmbiente(dt) {
+    Audio3.ambiente(dt, (cfg && cfg.chuva) > 0);
+  }
+
   // ================= LOOP PRINCIPAL =================
   const camAlvo = new THREE.Vector3();
   function loop() {
@@ -6280,6 +6369,7 @@
 
       // --- música reativa: a batida da tensão segue o perigo ---
       atualizarMusicaReativa(dt, agora);
+      atualizarAmbiente(dt);
 
       // --- estrela cadente: nasce, cruza o céu e some (ou é coletada) ---
       atualizarEstrelaCadente(dt, agora);
