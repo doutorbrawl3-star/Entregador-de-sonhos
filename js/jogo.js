@@ -3049,6 +3049,11 @@
       })() : null,
       stamina,
     }),
+    // 🎯 Joystick flutuante (Missão 02, Fase D, 2026-12-07): o centro
+    // atual da base (o ponto do toque que pilota), se o joystick está
+    // ativo e a direção — só para o teste medir que a base segue o
+    // polegar, sem navegador.
+    estadoJoy: () => ({ ativo: joy.ativo, cx: joy.cx, cy: joy.cy, dx: joy.dx, dy: joy.dy }),
     // 💨 Vento e velocidade visíveis: estado dos traços de vento (só
     // para o teste) — proj0 = projeção do traço 0 na direção do rumo
     // (diminui quando o traço corre para trás, em relação ao jogador)
@@ -9277,21 +9282,57 @@
     // estrelas estalam e o total conta pula para o estado final.
     $('tela-fim-noite').addEventListener('pointerdown', () => { if (resumoAnimando) finalizarResumo(); });
 
-    const base = $('joy-base'), knob = $('joy-knob');
+    const base = $('joy-base'), knob = $('joy-knob'), zona = $('joy-zona');
     const setKnob = (dx, dy) => knob.style.transform = `translate(calc(-50% + ${dx * 32}px), calc(-50% + ${dy * 32}px))`;
-    base.addEventListener('touchstart', e => {
+    // 🎯 Joystick flutuante (Missão 02, Fase D, 2026-12-07): a base
+    // aparece onde o polegar pousa na metade esquerda, em vez de exigir
+    // acertar os 124px fixos — o primeiro contato sempre lê zero (o
+    // centro É o toque), então não há tranco ao pousar o dedo e não há
+    // como "errar" o joystick. A base fica onde o polegar a deixou (é a
+    // nova "casa" dela) e o próximo toque noutro lugar a move de novo.
+    // O centro é travado dentro da zona (com a margem do raio da base),
+    // para a base nunca sair da tela nem subir por cima do HUD; num
+    // toque na beirada o centro trava na borda e o primeiro movimento já
+    // lê a diferença — a base visível explica o deslocamento. A zona e
+    // a base ouvem o mesmo começo: um toque direto na base também
+    // flutua (o centro vira o toque), e a zona vive dentro do
+    // #controles, então some junto nos menus, na pausa, no modo foto e
+    // na festa. Pesquisa: paxl.co ("Floating stick: the stick appears
+    // wherever the thumb first touches inside a large zone, usually the
+    // left half of the screen"), new2games.com ("if you're new to touch
+    // controls, use a floating joystick: its centre appears wherever
+    // your thumb lands, so nothing moves until you mean it to") e
+    // simplified.media ("a floating origin ... is the better default
+    // for action games").
+    const iniciarJoy = (x, y, id) => {
+      const r = base.getBoundingClientRect().width / 2;
+      const zr = zona.getBoundingClientRect();
+      // o centro é travado dentro da zona com a margem do raio — a conta
+      // usa left+width/top+height (não right/bottom), porque o retângulo
+      // pode vir sem as bordas calculadas.
+      const cx = Math.min(Math.max(x, zr.left + r), zr.left + zr.width - r);
+      const cy = Math.min(Math.max(y, zr.top + r), zr.top + zr.height - r);
+      base.style.left = (cx - r) + 'px';
+      base.style.top = (cy - r) + 'px';
+      base.style.bottom = 'auto';
+      joy.ativo = true; joy.id = id; joy.cx = cx; joy.cy = cy;
+      joy.dx = 0; joy.dy = 0; setKnob(0, 0);
+    };
+    const comecoToqueJoy = e => {
       // 🖐️ Multi-toque (Missão 02, Fase D, 2026-12-07): o joystick
       // pertence ao dedo que começou a pilotar — um segundo dedo na
-      // base não rouba o id. A checagem é por vivacidade (o id ainda
+      // zona não rouba o id. A checagem é por vivacidade (o id ainda
       // está em e.touches), não por joy.ativo puro: se o toque do
       // piloto sumiu sem touchend (aba oculta, por exemplo), um toque
       // novo pode assumir o joystick em vez de ficar ignorado.
       const pilotoVivo = joy.ativo && e.touches && [...e.touches].some(t => t.identifier === joy.id);
       if (pilotoVivo) return;
-      const t = e.changedTouches[0]; joy.ativo = true; joy.id = t.identifier;
-      const r = base.getBoundingClientRect(); joy.cx = r.left + r.width / 2; joy.cy = r.top + r.height / 2;
-    }, { passive: true });
-    base.addEventListener('mousedown', e => { joy.ativo = true; joy.id = 'mouse'; const r = base.getBoundingClientRect(); joy.cx = r.left + r.width / 2; joy.cy = r.top + r.height / 2; });
+      const t = e.changedTouches[0]; iniciarJoy(t.clientX, t.clientY, t.identifier);
+    };
+    zona.addEventListener('touchstart', comecoToqueJoy, { passive: true });
+    base.addEventListener('touchstart', comecoToqueJoy, { passive: true });
+    zona.addEventListener('mousedown', e => iniciarJoy(e.clientX, e.clientY, 'mouse'));
+    base.addEventListener('mousedown', e => iniciarJoy(e.clientX, e.clientY, 'mouse'));
     addEventListener('touchmove', e => {
       if (!joy.ativo) return;
       const t = [...e.changedTouches].find(x => x.identifier === joy.id); if (!t) return;
