@@ -959,8 +959,10 @@ if (teste) {
 // 15 ⭐ da 1ª e o popup "+15 ⭐ 🔥 x2" prometia uma recompensa que não
 // existia. A versão hospedada já pagava (base + min(6, (combo-1)×2));
 // nos arquivos as duas versões divergiam na economia. Agora o bônus
-// entra na base da entrega, antes dos multiplicadores: a 2ª +2, a 3ª
-// +4, da 4ª em diante +6 — e o resumo da noite conta o combo.)
+// entra na base da entrega normal, antes dos multiplicadores: a 2ª +2, a 3ª
+// +4, da 4ª em diante +6 — e o resumo da noite conta o combo. O dourado
+// é a exceção: vale o triplo fixo da base sem combo (45/30) e não soma
+// o bônus (ordem confirmada na fonte hospedada em 2026-12-07).
 ok(!!COMBO && COMBO.porNivel === 2 && COMBO.teto === 6,
   `COMBO: +${COMBO && COMBO.porNivel} ⭐ por nível, teto +${COMBO && COMBO.teto} (esperado 2 e 6)`);
 if (teste) {
@@ -981,17 +983,32 @@ if (teste) {
     `resumo conta o combo (bonus=${rCombo && rCombo.comboBonus}, melhor=${rCombo && rCombo.melhorCombo}, esperado 18 e 5)`);
   ok(!!rCombo && String(rCombo.detalhe).includes('🔥 combo x5 (+18 ⭐)'),
     `detalhe do resumo cita o combo ("${rCombo && String(rCombo.detalhe).slice(0, 80)}...")`);
-  // dourado com combo: o bônus entra na base ANTES do triplo —
-  // a 2ª entrega dourada vale (15 + 2) × 3 = 51, não 45 + 2 = 47
+  // dourado com combo: o dourado NÃO soma o bônus — vale o triplo fixo
+  // da base sem combo (45 na 1ª metade), como na hospedada
+  // (completeDelivery, confirmado na fonte em 2026-12-07): a 2ª entrega
+  // dourada vale 45, não (15 + 2) × 3 = 51
   teste.novaNoite(1);
   rodarFrames(3);
   teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
   const gC1 = teste.entregarPrimeira();
   ok(!!gC1 && gC1.ganho === 15, `1ª entrega antes do dourado vale 15 ⭐ (ganho=${gC1 && gC1.ganho})`);
+  const popAntesDourado = teste.estadoPopup().ativos;
   teste.forcarDourado();
   rodarFrames(2);
   const gCD = teste.entregarDourada();
-  ok(!!gCD && gCD.ganho === 51, `dourado na 2ª entrega vale 51 ⭐ (ganho=${gCD && gCD.ganho}, esperado (15 + 2) × 3)`);
+  ok(!!gCD && gCD.ganho === 45, `dourado na 2ª entrega vale 45 ⭐ (ganho=${gCD && gCD.ganho}, esperado triplo fixo 3 × 15, sem bônus de combo)`);
+  const pqCD = teste.estadoPopup();
+  ok(!!pqCD && pqCD.lista.slice(popAntesDourado).some(p => p.texto === '+45 ⭐ 🔥 x2' && p.classe === 'dourado'),
+    `popup dourado sem bônus de combo "+45 ⭐ 🔥 x2" (novos=${JSON.stringify(pqCD && pqCD.lista.slice(popAntesDourado))})`);
+  const rAposDourado = teste.estadoResumo();
+  ok(!!rAposDourado && rAposDourado.comboBonus === 0 && rAposDourado.melhorCombo === 2,
+    `o dourado não soma no bônus da noite (comboBonus=${rAposDourado && rAposDourado.comboBonus}, melhorCombo=${rAposDourado && rAposDourado.melhorCombo}, esperado 0 e 2)`);
+  // o combo sobrevive ao dourado: a 3ª entrega (normal) vale 15 + 4 = 19
+  const gC3apos = teste.entregarPrimeira();
+  ok(!!gC3apos && gC3apos.ganho === 19, `3ª entrega após o dourado vale 19 ⭐ (ganho=${gC3apos && gC3apos.ganho}, esperado 15 + 4 de combo)`);
+  const rAposNormal = teste.estadoResumo();
+  ok(!!rAposNormal && rAposNormal.comboBonus === 4 && rAposNormal.melhorCombo === 3,
+    `o bônus volta na entrega normal após o dourado (comboBonus=${rAposNormal && rAposNormal.comboBonus}, melhorCombo=${rAposNormal && rAposNormal.melhorCombo}, esperado 4 e 3)`);
   // o roubo zera o combo e ele se reconstrói: 15 na 1ª depois do roubo, 17 na 2ª
   teste.novaNoite(2);
   rodarFrames(5);
