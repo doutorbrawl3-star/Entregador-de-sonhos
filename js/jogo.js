@@ -1404,11 +1404,18 @@
   // então uma casa escurece sem apagar as outras; a casa do pedido atual
   // e a do morador acenando ficam acesas — a janela de entrega tem que
   // continuar legível — e a Agência nunca escurece (é o porto seguro).
+  // 🏠 O bairro acorda com as entregas: a casa entregue fica com as
+  // janelas mais quentes (BAIRRO_ACORDA.brilho) e a poça de luz do
+  // jardim acende — o progresso da noite se lê no mundo, sem HUD. A
+  // casa com pedido pendente não está acordada (a cadeia reabre a casa:
+  // ela ganha um pedido novo e o brilho apaga até a entrega da cadeia).
+  // O perigo vale por cima do acordar: a casa acordada também escurece
+  // na caçada (janelas E poça) e volta ao brilho quente depois.
   // Só roda com o jogo em andamento (o loop só chama com jogando &&
   // !pausado), então congela na pausa e no modo foto; o Pó congela os
   // Comedores e a caçada acaba, então as janelas voltam sozinhas; a névoa
-  // quebra a perseguição e também devolve a luz. Sem mesh, luz ou som
-  // novo, nenhuma regra muda — só o brilho das janelas.
+  // quebra a perseguição e também devolve a luz. Sem luz ou som
+  // novo, nenhuma regra muda — só o brilho das janelas e 1 poça por casa.
   function atualizarJanelasPerigo(dt, agora) {
     if (!jogando) return;
     for (const c of casas3d) {
@@ -1425,18 +1432,34 @@
       const alvo = perto ? JANELAS_PERIGO.fator : 1;
       c.janelas.nivel += (alvo - c.janelas.nivel) * Math.min(1, JANELAS_PERIGO.fade * dt);
       if (Math.abs(alvo - c.janelas.nivel) < 0.01) c.janelas.nivel = alvo;
-      c.janelas.acesa.emissiveIntensity = 1.1 * c.janelas.nivel;
-      c.janelas.morna.emissiveIntensity = 0.45 * c.janelas.nivel;
+      // 🏠 o acordar segue c.entregue (o mesmo flag da entrega — a
+      // cadeia o zera ao reabrir a casa, e a noite nova o zera em todas):
+      // o brilho multiplica a emissiva e a poça acende junto, no mesmo
+      // fade do perigo (~1s até o brilho cheio)
+      const alvoAcordar = c.entregue ? 1 : 0;
+      c.janelas.acordar += (alvoAcordar - c.janelas.acordar) * Math.min(1, BAIRRO_ACORDA.fade * dt);
+      if (Math.abs(alvoAcordar - c.janelas.acordar) < 0.01) c.janelas.acordar = alvoAcordar;
+      const fatorAcordar = 1 + (BAIRRO_ACORDA.brilho - 1) * c.janelas.acordar;
+      c.janelas.acesa.emissiveIntensity = 1.1 * c.janelas.nivel * fatorAcordar;
+      c.janelas.morna.emissiveIntensity = 0.45 * c.janelas.nivel * fatorAcordar;
+      // a poça é a luz que transborda da casa acordada: acende com o
+      // acordar e escurece junto com as janelas na caçada
+      c.janelas.pocaMat.opacity = BAIRRO_ACORDA.pocaOp * c.janelas.acordar * c.janelas.nivel;
+      c.janelas.poca.visible = c.janelas.pocaMat.opacity > 0.01;
     }
   }
   // Restaura todas as janelas na hora (menu, fim de noite, fim da corrida,
-  // noite nova): o bairro do menu está todo aceso, sem esperar o fade.
+  // noite nova): o bairro do menu está todo aceso, sem esperar o fade —
+  // e nenhuma casa está acordada (a noite nova começa do zero).
   function resetarJanelasPerigo() {
     for (const c of casas3d) {
       if (!c.janelas) continue;
       c.janelas.nivel = 1;
       c.janelas.acesa.emissiveIntensity = 1.1;
       c.janelas.morna.emissiveIntensity = 0.45;
+      c.janelas.acordar = 0;
+      c.janelas.pocaMat.opacity = 0;
+      c.janelas.poca.visible = false;
     }
   }
 
@@ -2271,15 +2294,23 @@
     // (só para o teste). nivel 1 = toda acesa, 0.25 = escura com o
     // perigo · pedido = casa do pedido atual (isenta) · acenando = o
     // morador dela está na janela (isenta) · perseguindo = quantos
-    // Comedores estão caçando agora.
+    // Comedores estão caçando agora. 🏠 acordar = quanto a casa já
+    // acordou (0 apagada, 1 entregue) · pocaOp/pocaVisivel = a poça de
+    // luz do jardim · entregue = o pedido dela já foi entregue.
     estadoJanelasPerigo: () => ({
       raio: JANELAS_PERIGO.raio,
       fator: JANELAS_PERIGO.fator,
+      brilhoAcordar: BAIRRO_ACORDA.brilho,
+      pocaOpMax: BAIRRO_ACORDA.pocaOp,
       casas: casas3d.map(c => ({
         x: c.x, z: c.z,
         nivel: c.janelas ? c.janelas.nivel : null,
         acesa: c.janelas ? c.janelas.acesa.emissiveIntensity : null,
         morna: c.janelas ? c.janelas.morna.emissiveIntensity : null,
+        acordar: c.janelas ? c.janelas.acordar : null,
+        pocaOp: c.janelas ? c.janelas.pocaMat.opacity : null,
+        pocaVisivel: c.janelas ? c.janelas.poca.visible : null,
+        entregue: !!c.entregue,
         pedido: !!(c.pedido && !c.entregue),
         acenando: !!(moradorAtivo && moradorAtivo.casa === c),
       })),
@@ -3661,6 +3692,15 @@
       moradores3d.push(morador);
       // 🌱 história do jardim: um objeto que conta quem mora ali
       criarHistoriaJardim(g, i, frente);
+      // 🏠 poça de luz quente no jardim da frente: apagada até a entrega
+      // (o material é só desta casa — a opacidade anima com o acordar
+      // dela; o padrão é o da poça do poste, só que quente e maior)
+      const pocaCasaMat = new THREE.MeshBasicMaterial({ color: 0xffb45c, transparent: true, opacity: 0, depthWrite: false });
+      const pocaCasa = new THREE.Mesh(new THREE.CircleGeometry(BAIRRO_ACORDA.pocaRaio, 20), pocaCasaMat);
+      pocaCasa.rotation.x = -Math.PI / 2;
+      pocaCasa.position.set(0, 0.07, frente * 6.5);
+      pocaCasa.visible = false;
+      g.add(pocaCasa);
       g.position.set(x, 0, z);
       scene.add(g);
       casas3d.push({
@@ -3669,7 +3709,10 @@
         pedido: null, entregue: false, marcador: null, dourado: false,
         // 🪟 materiais de janela desta casa + nível de luz atual (1 = toda
         // acesa; o perigo baixa para JANELAS_PERIGO.fator e volta a 1)
-        janelas: { acesa: janelaAcesa, morna: janelaMorna, nivel: 1 },
+        // 🏠 acordar = quanto a casa já acordou (0 apagada, 1 entregue —
+        // o brilho das janelas multiplica por BAIRRO_ACORDA.brilho e a
+        // poça do jardim acende junto); poca/pocaMat = a poça de luz
+        janelas: { acesa: janelaAcesa, morna: janelaMorna, nivel: 1, acordar: 0, poca: pocaCasa, pocaMat: pocaCasaMat },
       });
     }
   }
