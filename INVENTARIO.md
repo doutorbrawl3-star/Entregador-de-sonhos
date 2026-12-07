@@ -6,17 +6,18 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 ## Arquitetura do código (arquivos)
 - `index.html` (~184 linhas): telas, HUD, controles, minimapa.
 - `style.css` (~139 linhas): tema noturno, botões, painéis, HUD.
-- `js/sonhos.js` (~590 linhas): dados — 7 tipos de sonho, noites, loja, asas,
+- `js/sonhos.js` (~649 linhas): dados — 7 tipos de sonho, noites, loja, asas,
   rastros, relâmpago, dourado, lua cheia, estrela cadente, fragmentos,
   correntes, anéis, nuvens, vagalume, minimapa, infinito, oficina, visual,
-  segredos, eventos, casas com identidade (CASAS), vento e velocidade (VENTO).
-- `js/jogo.js` (~5.388 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
+  segredos, eventos, casas com identidade (CASAS), vento e velocidade (VENTO),
+  orbes com identidade por tipo (ORBES + ondaOrbe).
+- `js/jogo.js` (~5.416 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
 - `js/loja.js` (~173 linhas): compras e equipamentos.
 - `js/save.js` (~125 linhas): save com migração de versões antigas.
 - `js/album.js` (~55 linhas): Álbum de Sonhos.
 - `js/desafio.js` (~145 linhas): Desafio Diário (sorteio por data).
 - `js/oficina.js` (~115 linhas): Oficina de Sonhos (níveis e lapidação).
-- `teste-fumaca.js` (~3.333 linhas): 1052 verificações de lógica em Node.
+- `teste-fumaca.js` (~3.442 linhas): 1068 verificações de lógica em Node.
 
 ## Sistemas e mecânicas
 - Céu e luz: tone mapping ACES (exposição 1.15), céu em gradiente com domo
@@ -27,6 +28,12 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 - Campanha: 4 noites (3, 5, 6 e 8 entregas), timer por noite, estrelas por tempo.
 - Noite Infinita: ondas de 8 entregas, 3 vidas, dificuldade crescente, recorde.
 - Sonhos: 7 tipos + Dourado (50%/noite, triplo) + Relâmpago (20s, +5 ⭐).
+- Marcadores: cada tipo de sonho tem um orbe com identidade própria —
+  pulso (ritmo + desenho da onda), anel no seu ritmo, balanço vertical,
+  tamanho e inclinação (ORBES em sonhos.js, ondaOrbe pura); o dourado e
+  o relâmpago mantêm o pulso próprio deles; o especial é rosa com o
+  ritmo do tipo; a Oficina deixa o orbe maior e mais brilhante por
+  nível e o lapidado maior ainda.
 - Coleta: estrelas douradas no voo (+2), Estrela Cadente (+10 ⭐),
   Fragmentos de Sonho, Correntes de Sonho (colunas douradas, +2 ⭐ e turbo),
   Anéis de Sonho (cadeia até +6 ⭐), Segredos do Bairro (3 estrelas
