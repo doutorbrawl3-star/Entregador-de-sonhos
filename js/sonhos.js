@@ -239,6 +239,12 @@ const VISUAL = {
   ceu: {
     normal: { topo: 0x0b1030, meio: 0x14264a, horizonte: 0x3a2a4a },
     luaCheia: { topo: 0x141c48, meio: 0x1d3260, horizonte: 0x4a3550 },
+    // 🌕 Lua Vermelha (2026-12-07): a noite de sangue — o zênite
+    // continua índigo (a escuridão é azul, nunca preta), mas o meio
+    // vira vinho escuro e o horizonte sangra vermelho quente. A luz
+    // quente contra o azul profundo continua valendo: o vermelho é
+    // calor, não escuridão.
+    luaVermelha: { topo: 0x140a24, meio: 0x3a1626, horizonte: 0x7a2a30 },
     alvorada: { topo: 0x7a4a5e, meio: 0xa86a58, horizonte: 0xcf7a52 },
   },
   lua: { raio: 6, halo: 30, opacidadeHalo: 0.5 },
@@ -544,16 +550,27 @@ const SEGREDOS = {
 
 // 🌠 Eventos Noturnos Imprevisíveis: a partir da Noite 2, cada noite
 // sorteia um evento no meio — Chuva de Estrelas, Comedor Alfa,
-// Nevoeiro Espesso ou Chuva de Meteoros — para nenhuma noite se
-// repetir. Ideia 3 da análise de game design (2026-12-06): o segundo
-// ponto fraco do jogo era as noites se parecerem; o evento muda o meio
-// da noite e obriga o jogador a adaptar o plano. Regra de ouro: os
-// eventos recompensam, nunca punem — a Chuva paga por coletar, o Alfa
+// Nevoeiro Espesso, Chuva de Meteoros ou Lua Vermelha — para nenhuma
+// noite se repetir. Ideia 3 da análise de game design (2026-12-06): o
+// segundo ponto fraco do jogo era as noites se parecerem; o evento muda
+// o meio da noite e obriga o jogador a adaptar o plano. Regra de ouro:
+// os eventos recompensam, nunca punem — a Chuva paga por coletar, o Alfa
 // paga por escapar sem roubo, o Nevoeiro paga por entregar no escuro e
 // a Chuva de Meteoros paga por descer até as ruas e pegar os
 // fragmentos que caem do céu; o Alfa rouba pelas regras normais (Pó do
 // Sono, névoa e Bolha valem contra ele) e o nevoeiro nunca tira a
-// seta-guia — pelo contrário, ela brilha mais.
+// seta-guia — pelo contrário, ela brilha mais. A Lua Vermelha é a
+// exceção anunciada da regra de ouro: ela SOBE o risco (os Comedores
+// voam 30% mais rápido) E a recompensa (cada entrega vale +50%) — e o
+// jogador escolhe: entrega valendo mais ou se esconde até os 30s
+// passarem (o evento expira sozinho; a névoa, o Pó e a Bolha valem
+// contra os Comedores rápidos como sempre). Pesquisa: Terraria (a lua
+// de sangue traz inimigos mais agressivos e exclusivos, e é a hora de
+// farmar o que só ela dá), Hyrule Warriors: Age of Calamity (a
+// Blood Moon deixa a fase mais difícil e paga armas melhores) e
+// Moonscars ("enemies get harder... the game compensates by giving you
+// more — a cool risk/reward system that incentivizes staying in the
+// more difficult mode").
 // aPartirDeNoite/aPartirDeOnda = quando os eventos começam a sortear
 // (campanha e Noite Infinita) · inicioFrac = fração do tempo da noite
 // que falta quando o evento começa (0,55 = 45% da noite já passou) ·
@@ -574,9 +591,18 @@ const SEGREDOS = {
 // maxFragmentos = quantos fragmentos ficam no chão ao mesmo tempo ·
 // cor = laranja quente do meteoro · streaks = quantos rastros de luz
 // cruzam o céu ao mesmo tempo (1 LineSegments só, como o vento).
+// luaVermelha: duracao = segundos de lua de sangue · velComedor =
+// multiplicador da velocidade dos Comedores (patrulha e perseguição —
+// a fuga continua possível: 10,6 u/s vira 13,8 u/s, e o jogador cruza
+// a 13,5 u/s sem turbo; o gatilho de 20u e o roubo não mudam) ·
+// multGanho = multiplicador do ganho da entrega durante o evento
+// (1,5 = +50% sobre o ganho já com dourado, lua cheia e Oficina, mas
+// fora dos bônus fixos) · luaCor/haloCor/luzCor = o vermelho da lua,
+// do halo dela e da luz da lua no bairro (o céu vermelho vive no
+// VISUAL.ceu.luaVermelha, junto com os outros modos de céu).
 const EVENTOS = {
   aPartirDeNoite: 2, aPartirDeOnda: 2, inicioFrac: 0.55,
-  tipos: ['chuva', 'alfa', 'nevoeiro', 'meteoros'],
+  tipos: ['chuva', 'alfa', 'nevoeiro', 'meteoros', 'luaVermelha'],
   chuva: { duracao: 25, intervalo: 3, recompensa: 2, raioColeta: 4, velocidade: 6, cor: '#ffe27a', altura: [20, 24] },
   alfa: { duracao: 35, escala: 1.35, vel: 1.2, bonus: 6,
     // 👹 Investida do Alfa (2026-12-07): o Alfa é o único Comedor que
@@ -611,6 +637,15 @@ const EVENTOS = {
   // meteoros caem e viram recurso) — o espetáculo é o céu riscado e
   // a recompensa é ir até onde caiu, não ficar olhando.
   meteoros: { duracao: 25, intervalo: 4, recompensa: 3, raioColeta: 3.5, maxFragmentos: 5, cor: '#ff9a3c', streaks: 40 },
+  // 🌕 Lua Vermelha (2026-12-07): o 5º evento — a lua sangra e a noite
+  // inteira muda de cor: o céu avermelha, a lua fica vermelha e a luz
+  // dela banha o bairro de vermelho quente. Os Comedores voam 30% mais
+  // rápido (perseguição E patrulha — o multiplicador vive no evento,
+  // como o do Alfa, não no global) e cada entrega vale +50%. É o
+  // primeiro evento com custo: o jogador decide entre entregar valendo
+  // mais ou se esconder até passar. Dura 30s e expira sozinho.
+  luaVermelha: { duracao: 30, velComedor: 1.3, multGanho: 1.5,
+    luaCor: 0xff6a4a, haloCor: 0xff5a3c, luzCor: 0xff9a80 },
 };
 
 // Nuvens de Névoa: nuvens fofas no céu da noite onde o jogador pode se
