@@ -296,6 +296,29 @@ const VAGALUME = {
   cor: '#a8ff6a', corAlerta: '#ff5e3a',
 };
 
+// 🎵 Música reativa à perseguição: o loop de acordes ganha uma camada
+// de tensão que segue o perigo — calmo (só os acordes), alerta (um
+// Comedor perto, sem perseguir) e perseguição (o pulso acelera e fica
+// mais forte, como um coração). Ideia da pesquisa de música adaptativa
+// (gamedeveloper.com "Building a gameplay driven soundtrack": em
+// Ocarina of Time o volume de uma trilha extra sobe conforme o inimigo
+// se aproxima — a música vira consciência espacial e avisa do perigo
+// atrás do jogador; mowjera.com "Stealth Game Music": três estados —
+// despercebido, suspeito e alerta — mesma tonalidade e andamento, a
+// mudança vem da densidade e não de uma música nova): o pulso usa Lá
+// (55 Hz) e Mi (82,4 Hz), raízes dos acordes da música, para entrar e
+// sair sem trocar de tom ou de andamento. raioAlerta = a mesma distância
+// do aviso do Pirilampo (o ouvido avisa junto com o vaga-lume) ·
+// pulsoAlerta/pulsoPerseguicao = segundos entre as batidas em cada
+// estado · volumeAlerta/volumePerseguicao = volume da batida (a música
+// calma continua por baixo, o pulso só soma densidade).
+const MUSICA_REATIVA = {
+  raioAlerta: 26,
+  pulsoAlerta: 1.1, pulsoPerseguicao: 0.55,
+  notas: [55, 82.41],
+  volumeAlerta: 0.05, volumePerseguicao: 0.09,
+};
+
 const MINIMAPA = {
   tamanho: 132, metadeX: 76, metadeZ: 54,
   fundo: 'rgba(10, 16, 48, 0.72)', borda: '#8a7fd0',
