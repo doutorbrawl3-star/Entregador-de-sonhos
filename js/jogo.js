@@ -563,6 +563,8 @@
   // chuva: pingos em linhas, poças no asfalto e rua molhada (noites 2 e 3)
   let chuvaPts = null, chuvaGotas = [], chuvaIntensidade = 0;
   let pocas = [], ruaMat = null, ruaMat2 = null, chaoMat = null;
+  // 💧 reflexos na rua molhada: um risco de luz por poste, só com chuva
+  let reflexos = [];
   // 🛣️ chão e ruas com vida: vaga-lumes do bairro — pontos de luz que
   // dançam baixo sobre os jardins e as ruas (só visual, sem coleta)
   let vagalumesPts = null, vagalumes = [];
@@ -1158,6 +1160,58 @@
       arr[i * 6 + 3] = g.x - 0.18; arr[i * 6 + 4] = g.y + 0.85; arr[i * 6 + 5] = g.z;
     }
     chuvaPts.geometry.attributes.position.needsUpdate = true;
+  }
+  // 💧 Reflexos na rua molhada: um risco de luz quente no chão sob cada
+  // poste, alongado ao longo da rua — o asfalto molhado "empresta" a luz
+  // da lâmpada. O brilho é o mesmo radial da luz do sonho, esticado
+  // (12u × 1,6u): no meio fica a poça de luz redonda e as pontas do
+  // risco passam dela, como o reflexo comprido de uma lâmpada na rua
+  // molhada. Sem luz nova, sem textura nova, 1 malha por poste.
+  function criarReflexos() {
+    // recriação (a função roda junto com criarPostesEArvores): tira os
+    // riscos antigos antes, para não duplicar nada no chão
+    reflexos.forEach(r => scene.remove(r.mesh));
+    reflexos = [];
+    const tex = criarTexturaBrilho();
+    for (const p of postes3d) {
+      // cada risco tem o material próprio: a opacidade é dele (o tremor
+      // tem fase própria e o poste dele pode estar apagado) — sem ele,
+      // apagar um poste apagaria todos os reflexos
+      const matR = new THREE.MeshBasicMaterial({
+        map: tex, color: REFLEXOS.cor, transparent: true, opacity: 0,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(REFLEXOS.comprimento, REFLEXOS.largura), matR);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(p.x, REFLEXOS.altura, p.z);
+      mesh.visible = false;
+      mesh.userData.reflexoRua = true;
+      scene.add(mesh);
+      reflexos.push({ mesh, mat: matR, poste: p, fase: Math.random() * Math.PI * 2 });
+    }
+  }
+  // Move os reflexos: a opacidade mira a chuva da noite × o nível do
+  // poste (o reflexo morre junto com a lâmpada apagada e volta ao
+  // reacender) e respira de leve, para o brilho não parecer pintado.
+  // Só roda com o jogo em andamento — na pausa e no modo foto o reflexo
+  // congela junto com o resto (o loop só chama com jogando).
+  function atualizarReflexos(dt, agora) {
+    if (!jogando) return;
+    const t = agora / 1000;
+    for (const r of reflexos) {
+      const alvo = (chuvaIntensidade > 0 && r.poste.nivel > 0.02)
+        ? REFLEXOS.opacidadeMax * chuvaIntensidade * r.poste.nivel
+          * (1 + REFLEXOS.tremor * Math.sin(t * REFLEXOS.tremorVel + r.fase))
+        : 0;
+      r.mat.opacity += (alvo - r.mat.opacity) * Math.min(1, REFLEXOS.fade * dt);
+      if (Math.abs(alvo - r.mat.opacity) < 0.005) r.mat.opacity = alvo;
+      r.mesh.visible = r.mat.opacity > 0.005;
+    }
+  }
+  // Esconde os reflexos na hora (menu, fim de noite, fim da corrida):
+  // a rua seca do menu não reflete nada, sem esperar o fade.
+  function esconderReflexos() {
+    reflexos.forEach(r => { r.mat.opacity = 0; r.mesh.visible = false; });
   }
 
   // ================= VENTO E VELOCIDADE VISÍVEIS =================
@@ -1885,6 +1939,16 @@
       sons: Audio3.sonsPostes(),
     }),
     apagarPosteTeste: i => { const p = postes3d[i]; if (!p) return false; apagarPoste(p); return true; },
+    // 💧 Reflexos na rua molhada: estado dos riscos de luz (só para o
+    // teste). opacidades = uma por poste, na ordem dos postes.
+    estadoReflexos: () => ({
+      qtd: reflexos.length,
+      visiveis: reflexos.filter(r => r.mesh.visible).length,
+      chuva: chuvaIntensidade,
+      altura: REFLEXOS.altura,
+      comprimento: REFLEXOS.comprimento,
+      opacidades: reflexos.map(r => r.mat.opacity),
+    }),
     voarAtePoste: i => {
       const p = postes3d[i]; if (!p || !player) return false;
       player.position.set(p.x, 5.7, p.z); vel.set(0, 0, 0);
@@ -2712,6 +2776,9 @@
     copasMesh.castShadow = true;
     copasMesh.userData.fundido = 'copas';
     scene.add(copasMesh);
+    // 💧 os reflexos nascem junto com os postes (um por poste) — se a
+    // função rodar de novo, criarReflexos tira os antigos antes
+    criarReflexos();
   }
 
   // ================= 💡 POSTES APAGADOS =================
@@ -6706,6 +6773,7 @@
     esconderVagalumesBairro(); // os vaga-lumes não ficam no céu do menu
     esconderCoruja(); // 🦉 a coruja não fica no céu do menu
     esconderLuzSonho(); // 🔦 a luz do sonho não fica no céu do menu
+    esconderReflexos(); // 💧 os reflexos não ficam na rua do menu
     esconderMoradores(); // ninguém fica acenando na janela do menu
     esconderVentoVisual(); // o vento não fica no céu do menu
     acenderPostes(); // 💡 os postes voltam a acender no menu
@@ -6744,6 +6812,7 @@
     esconderVagalumesBairro(); // a noite acabou: os vaga-lumes voltam a dormir
     esconderCoruja(); // a noite acabou: a coruja volta a dormir
     esconderLuzSonho(); // a noite acabou: a luz do sonho apaga com ela
+    esconderReflexos(); // a noite acabou: a rua seca, sem reflexo
     esconderMoradores(); // a noite acabou: ninguém fica na janela
     esconderVentoVisual(); // a noite acabou: o vento some com ela
     acenderPostes(); // 💡 a noite acabou: os postes voltam a acender
@@ -6855,6 +6924,7 @@
     esconderVagalumesBairro(); // a corrida acabou: os vaga-lumes voltam a dormir
     esconderCoruja(); // a corrida acabou: a coruja volta a dormir
     esconderLuzSonho(); // a corrida acabou: a luz do sonho apaga com ela
+    esconderReflexos(); // a corrida acabou: a rua seca, sem reflexo
     esconderMoradores(); // a corrida acabou: ninguém fica na janela
     esconderVentoVisual(); // a corrida acabou: o vento some com ela
     acenderPostes(); // 💡 a corrida acabou: os postes voltam a acender
@@ -7581,6 +7651,9 @@
 
       // --- 🔦 Luz do sonho: o sonho na mochila brilha e fica mais forte perto da casa certa ---
       atualizarLuzSonho(dt, agora);
+
+      // --- 💧 Reflexos na rua molhada: a luz dos postes no asfalto molhado ---
+      atualizarReflexos(dt, agora);
 
       // --- vaga-lumes do bairro: dançam baixo sobre os jardins e as ruas ---
       atualizarVagalumesBairro(dt, agora);
