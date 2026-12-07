@@ -5368,6 +5368,138 @@ if (teste) {
     `menu: nenhum pulso no menu (pulsos ${pulsosMenu0} -> ${teste.estadoMusica().pulsos})`);
 }
 
+// ---------- 🎵 Música por noite: cada noite tem seu tema ----------
+// Pesquisa de música adaptativa por área (Temtem, gamedeveloper.com:
+// cada lugar tem seu tema, com uma intro curta na chegada e melodias
+// alternadas sobre a mesma progressão — a música não cansa sem virar
+// outra música; Meltwise, itch.io: cada área com seu som, em vez de um
+// só tema tocado mais alto e mais rápido; Spore: as regras escrevem as
+// notas dentro de escalas e modos, e a fase muda o instrumento e o tom):
+// o loop de 4 acordes continua o mesmo motor, mas cada noite o ouve no
+// seu tom (raiz), no seu andamento (intervalo) e no seu volume — e a
+// Noite 4 ganha um sino agudo por cima. O pulso da tensão transpõe
+// junto, pela mesma raiz, para nunca sair do tom. A Noite 1 é o tema de
+// hoje, intacto (o tema de casa, que volta no menu). Os acordes são
+// contados e as notas guardadas em JS puro, como a tensão, então o
+// teste verifica o tema sem AudioContext; o som real nunca foi ouvido
+// no Node. A abertura da noite apresenta o tema (o nome dele vai no
+// texto da abertura, como a intro de cada zona em Temtem).
+ok(!!MUSICA_NOITES, 'config MUSICA_NOITES existe em sonhos.js');
+ok(!!MUSICA_NOITES && Object.keys(MUSICA_NOITES).length === 5 && MUSICA_NOITES[1] && MUSICA_NOITES[2] && MUSICA_NOITES[3] && MUSICA_NOITES[4] && MUSICA_NOITES.infinito,
+  `MUSICA_NOITES: 5 temas (noites 1–4 + Infinita, chaves ${MUSICA_NOITES && Object.keys(MUSICA_NOITES).join(',')})`);
+ok(!!MUSICA_NOITES && MUSICA_NOITES[1].nome === 'Primeira Noite' && MUSICA_NOITES[1].raiz === 220 && MUSICA_NOITES[1].intervalo === 4000 && MUSICA_NOITES[1].volume === 0.045 && MUSICA_NOITES[1].brilho === false,
+  `Noite 1 = o tema de hoje, intacto (raiz ${MUSICA_NOITES && MUSICA_NOITES[1].raiz} Hz, intervalo ${MUSICA_NOITES && MUSICA_NOITES[1].intervalo}ms, volume ${MUSICA_NOITES && MUSICA_NOITES[1].volume}, sem brilho)`);
+ok(!!MUSICA_NOITES && MUSICA_NOITES[2].raiz === 196 && MUSICA_NOITES[2].intervalo === 4600 && MUSICA_NOITES[2].volume === 0.038 && MUSICA_NOITES[2].brilho === false,
+  `Noite 2 desce um tom e fica mais lenta e baixa sob a chuva (raiz ${MUSICA_NOITES && MUSICA_NOITES[2].raiz} Hz, intervalo ${MUSICA_NOITES && MUSICA_NOITES[2].intervalo}ms, volume ${MUSICA_NOITES && MUSICA_NOITES[2].volume})`);
+ok(!!MUSICA_NOITES && MUSICA_NOITES[3].raiz === 246.94 && MUSICA_NOITES[3].intervalo === 3600 && MUSICA_NOITES[3].volume === 0.045 && MUSICA_NOITES[3].brilho === false,
+  `Noite 3 sobe e acelera (raiz ${MUSICA_NOITES && MUSICA_NOITES[3].raiz} Hz, intervalo ${MUSICA_NOITES && MUSICA_NOITES[3].intervalo}ms)`);
+ok(!!MUSICA_NOITES && MUSICA_NOITES[4].raiz === 220 && MUSICA_NOITES[4].intervalo === 3400 && MUSICA_NOITES[4].volume === 0.05 && MUSICA_NOITES[4].brilho === true,
+  `Noite 4 é a mais rápida e ganha o sino da lua cheia (raiz ${MUSICA_NOITES && MUSICA_NOITES[4].raiz} Hz, intervalo ${MUSICA_NOITES && MUSICA_NOITES[4].intervalo}ms, volume ${MUSICA_NOITES && MUSICA_NOITES[4].volume}, brilho ${MUSICA_NOITES && MUSICA_NOITES[4].brilho})`);
+ok(!!MUSICA_NOITES && MUSICA_NOITES.infinito.raiz === 174.61 && MUSICA_NOITES.infinito.intervalo === 3200 && MUSICA_NOITES.infinito.volume === 0.05 && MUSICA_NOITES.infinito.brilho === false,
+  `Infinita desce e empurra sem parar (raiz ${MUSICA_NOITES && MUSICA_NOITES.infinito.raiz} Hz, intervalo ${MUSICA_NOITES && MUSICA_NOITES.infinito.intervalo}ms)`);
+ok(!!MUSICA_NOITES && new Set([MUSICA_NOITES[1].intervalo, MUSICA_NOITES[2].intervalo, MUSICA_NOITES[3].intervalo, MUSICA_NOITES[4].intervalo, MUSICA_NOITES.infinito.intervalo]).size === 5,
+  'cada noite tem seu andamento (os 5 intervalos são diferentes)');
+if (teste) {
+  // a seção anterior terminou no menu: o menu volta ao tema de casa
+  const mMenu = teste.estadoMusica();
+  ok(mMenu.noite === 1 && mMenu.raiz === 220 && mMenu.intervalo === 4000 && mMenu.nome === 'Primeira Noite',
+    `menu: tema de casa (noite ${mMenu.noite}, raiz ${mMenu.raiz} Hz, intervalo ${mMenu.intervalo}ms, "${mMenu.nome}")`);
+  // Noite 1: o tema de hoje, nota por nota, e a abertura apresenta o nome
+  let diarioAntes = diarioMsg.length;
+  teste.novaNoite(1);
+  rodarFrames(3);
+  let m1 = teste.estadoMusica();
+  ok(m1.noite === 1 && m1.raiz === 220 && m1.intervalo === 4000 && m1.volume === 0.045 && m1.brilho === false,
+    `Noite 1: tema certo no estado (noite ${m1.noite}, raiz ${m1.raiz}, intervalo ${m1.intervalo}, volume ${m1.volume}, brilho ${m1.brilho})`);
+  const acordesAntes1 = m1.acordes;
+  teste.acordeAgora();
+  m1 = teste.estadoMusica();
+  ok(m1.acordes === acordesAntes1 + 1 && JSON.stringify(m1.acordeAtual) === '[220,261.6,329.6]',
+    `Noite 1: 1º acorde é o de hoje (acordes ${acordesAntes1} -> ${m1.acordes}, notas ${JSON.stringify(m1.acordeAtual)})`);
+  ok(JSON.stringify(m1.notasTensao) === '[55,82.41]',
+    `Noite 1: o pulso da tensão continua Lá e Mi (notas ${JSON.stringify(m1.notasTensao)})`);
+  const abertura1 = diarioMsg.slice(diarioAntes).map(m => m.texto).join(' ');
+  ok(abertura1.includes('Primeira Noite'),
+    'a abertura da Noite 1 apresenta o tema ("Primeira Noite" no texto)');
+  // Noite 2: o loop transpõe um tom abaixo (o 1º acorde recomeça — a
+  // noite abre no 1º acorde do tema novo) e o pulso transpõe junto
+  diarioAntes = diarioMsg.length;
+  teste.novaNoite(2);
+  rodarFrames(3);
+  let m2 = teste.estadoMusica();
+  ok(m2.noite === 2 && m2.raiz === 196 && m2.intervalo === 4600 && m2.volume === 0.038 && m2.brilho === false,
+    `Noite 2: tema certo no estado (noite ${m2.noite}, raiz ${m2.raiz}, intervalo ${m2.intervalo}, volume ${m2.volume})`);
+  const esp2 = [220, 261.6, 329.6].map(f => +(f * 196 / 220).toFixed(2));
+  teste.acordeAgora();
+  m2 = teste.estadoMusica();
+  ok(JSON.stringify(m2.acordeAtual) === JSON.stringify(esp2),
+    `Noite 2: o loop transpõe um tom abaixo (notas ${JSON.stringify(m2.acordeAtual)}, esperado ${JSON.stringify(esp2)})`);
+  ok(JSON.stringify(m2.notasTensao) === JSON.stringify([+(55 * 196 / 220).toFixed(2), +(82.41 * 196 / 220).toFixed(2)]),
+    `Noite 2: o pulso transpõe junto (notas ${JSON.stringify(m2.notasTensao)}, esperado [49,73.42])`);
+  const abertura2 = diarioMsg.slice(diarioAntes).map(m => m.texto).join(' ');
+  ok(abertura2.includes('Noite de Chuva'), 'a abertura da Noite 2 apresenta o tema ("Noite de Chuva" no texto)');
+  // Noite 3: sobe e acelera
+  teste.novaNoite(3);
+  rodarFrames(3);
+  let m3 = teste.estadoMusica();
+  teste.acordeAgora();
+  m3 = teste.estadoMusica();
+  ok(m3.noite === 3 && m3.raiz === 246.94 && m3.intervalo === 3600 && m3.acordeAtual[0] === 246.94 && m3.acordeAtual.length === 3,
+    `Noite 3: sobe e acelera (noite ${m3.noite}, raiz ${m3.raiz}, intervalo ${m3.intervalo}, 1ª nota ${m3.acordeAtual && m3.acordeAtual[0]} Hz)`);
+  // Noite 4: o sino da lua cheia brilha por cima do acorde (4ª nota)
+  diarioAntes = diarioMsg.length;
+  teste.novaNoite(4);
+  rodarFrames(3);
+  let m4 = teste.estadoMusica();
+  teste.acordeAgora();
+  m4 = teste.estadoMusica();
+  ok(m4.noite === 4 && m4.brilho === true && m4.intervalo === 3400 && m4.acordeAtual.length === 4 && m4.acordeAtual[3] === 659.2 && m4.acordeAtual[0] === 220,
+    `Noite 4: sino agudo por cima do acorde (brilho ${m4.brilho}, intervalo ${m4.intervalo}ms, notas ${JSON.stringify(m4.acordeAtual)})`);
+  const abertura4 = diarioMsg.slice(diarioAntes).map(m => m.texto).join(' ');
+  ok(abertura4.includes('Noite de Lua Cheia'), 'a abertura da Noite 4 apresenta o tema ("Noite de Lua Cheia" no texto)');
+  // Noite Infinita: tema próprio, independente da onda
+  teste.iniciarInfinito();
+  rodarFrames(3);
+  let mInf = teste.estadoMusica();
+  teste.acordeAgora();
+  mInf = teste.estadoMusica();
+  ok(mInf.noite === 'infinito' && mInf.infinito === true && mInf.raiz === 174.61 && mInf.intervalo === 3200 && mInf.acordeAtual[0] === 174.61,
+    `Infinita: tema próprio (noite "${mInf.noite}", raiz ${mInf.raiz}, intervalo ${mInf.intervalo}ms, 1ª nota ${mInf.acordeAtual && mInf.acordeAtual[0]} Hz)`);
+  // voltar ao menu volta ao tema de casa
+  teste.voltarMenu();
+  const mMenu2 = teste.estadoMusica();
+  ok(mMenu2.noite === 1 && mMenu2.raiz === 220 && mMenu2.nome === 'Primeira Noite',
+    `menu de novo: tema de casa (noite ${mMenu2.noite}, raiz ${mMenu2.raiz}, "${mMenu2.nome}")`);
+  // sem música, nem o acorde conta — e ao ligar, o tema volta no ponto
+  teste.novaNoite(1);
+  rodarFrames(3);
+  ok(teste.definirMusica(false) === false, 'definirMusica(false) desliga a música');
+  const acordesOff0 = teste.estadoMusica().acordes;
+  teste.acordeAgora();
+  ok(teste.estadoMusica().acordes === acordesOff0,
+    `sem música, sem acorde (acordes ${acordesOff0} -> ${teste.estadoMusica().acordes})`);
+  ok(teste.definirMusica(true) === true, 'definirMusica(true) liga a música de novo');
+  teste.acordeAgora();
+  ok(teste.estadoMusica().acordes === acordesOff0 + 1,
+    `a música volta no tema da noite (acordes ${acordesOff0} -> ${teste.estadoMusica().acordes})`);
+  // o gancho direto: troca de tema, com trava nos limites (0 vira 1, 99 vira 4)
+  ok(teste.definirMusicaNoite(3, false).noite === 3 && teste.definirMusicaNoite(3, false).raiz === 246.94,
+    'definirMusicaNoite(3) troca direto para a Noite 3');
+  ok(teste.definirMusicaNoite(0, true).noite === 'infinito',
+    'definirMusicaNoite(0, true) vai para a Infinita');
+  ok(teste.definirMusicaNoite(99, false).noite === 4 && teste.definirMusicaNoite(0, false).noite === 1,
+    'definirMusicaNoite trava nos limites (99 -> 4, 0 -> 1)');
+  teste.novaNoite(1);
+  rodarFrames(3);
+  // regressão: a música não soma malha (só som, 0 meshes novas)
+  let meshesMus = 0;
+  ultimaCena.traverse(o => { if (o.isMesh) meshesMus++; });
+  ok(meshesMus < 900, `meshes na cena com a música por noite: ${meshesMus} (< 900)`);
+  // HTML bate com o JS novo
+  const htmlMus = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(htmlMus.includes('Cada noite tem sua música'), 'index.html explica a música por noite no menu');
+}
+
 // ---------- 🌙 Sons da noite: grilos por baixo da música e o pio da coruja ----------
 // Pesquisa de ambiência (spritepilot.com: uma ambiência é uma cama +
 // sons isolados em intervalos aleatórios — o ouvido aprende um loop
