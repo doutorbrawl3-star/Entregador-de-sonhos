@@ -3672,5 +3672,109 @@ if (teste) {
   rodarFrames(20);
 }
 
+// ---------- 🧚 Personagens com vida ----------
+// (direção artística, item nº 2: cachecol ao vento, olhos que piscam,
+// Pirilampo com asinhas e olhos, Comedor com reação de caça — só
+// movimento e proporção do que já existe, nenhuma regra nova)
+if (teste) {
+  ok(!!PERSONAGENS && PERSONAGENS.cachecol.segmentos === 3, `PERSONAGENS cachecol: ${PERSONAGENS && PERSONAGENS.cachecol.segmentos} elos (esperado 3)`);
+  ok(PERSONAGENS.piscar.duracao === 0.12 && PERSONAGENS.piscar.min === 2.5 && PERSONAGENS.piscar.max === 5.5,
+    `PERSONAGENS piscar: ${PERSONAGENS.piscar.duracao}s a cada ${PERSONAGENS.piscar.min}–${PERSONAGENS.piscar.max}s`);
+  ok(PERSONAGENS.vagalume.batida === 30 && PERSONAGENS.comedor.batidaCaca === 11 && PERSONAGENS.comedor.batidaPatrulha === 6,
+    `PERSONAGENS batidas: vaga-lume ${PERSONAGENS.vagalume.batida}/s, Comedor caça ${PERSONAGENS.comedor.batidaCaca}/s, patrulha ${PERSONAGENS.comedor.batidaPatrulha}/s`);
+  teste.novaNoite(1);
+  rodarFrames(10);
+  const p0 = teste.estadoPersonagens();
+  ok(!!p0 && p0.cachecolSegmentos === 3, `cachecol com 3 elos (segmentos=${p0 && p0.cachecolSegmentos})`);
+  ok(!!p0 && p0.olhos === 2, `jogador com 2 olhos registrados (olhos=${p0 && p0.olhos})`);
+  ok(!!p0 && p0.vagalumeAsas === 2 && p0.vagalumeOlhos === 2,
+    `Pirilampo com 2 asinhas e 2 olhos (asas=${p0 && p0.vagalumeAsas}, olhos=${p0 && p0.vagalumeOlhos})`);
+  ok(!!p0 && p0.vagalumeCorpoEscala >= 0.9 && p0.vagalumeCorpoEscala <= 1.15,
+    `Pirilampo respira (escala do corpo=${p0 && p0.vagalumeCorpoEscala.toFixed(2)}, entre 0,9 e 1,15)`);
+  // as asinhas do Pirilampo batem rápido — a rotação muda de frame a frame
+  const asaA = teste.estadoPersonagens().vagalumeAsaX0;
+  rodarFrames(1);
+  const asaB = teste.estadoPersonagens().vagalumeAsaX0;
+  ok(asaA !== asaB, `asinhas do Pirilampo batem (rotação ${asaA && asaA.toFixed(2)} -> ${asaB && asaB.toFixed(2)})`);
+  // o cachecol ondula: parado a amplitude é pequena e o caimento é
+  // maior; em velocidade a onda cresce e o tecido "deita" para trás.
+  // Mede a excursão e a média do 1º elo em 90 frames (a onda tem 6/s,
+  // então cobre vários períodos; a média é o caimento). A velocidade
+  // é reposta a cada frame, porque a física do voo a recalcula.
+  const medirCachecol = (vx, vy, vz) => {
+    let min = Infinity, max = -Infinity, soma = 0, n = 0;
+    for (let f = 0; f < 90; f++) {
+      teste.definirVel(vx, vy, vz);
+      rodarFrames(1);
+      const z = teste.estadoPersonagens().cachecolZ0;
+      if (z < min) min = z; if (z > max) max = z; soma += z; n++;
+    }
+    return { min, max, media: soma / n, excursao: max - min };
+  };
+  teste.definirJoy(0, 0);
+  const cachecolParado = medirCachecol(0, 0, 0);
+  const cachecolRapido = medirCachecol(14, 0, 0);
+  ok(cachecolParado.excursao < 0.4,
+    `cachecol parado ondula pouco (excursão=${cachecolParado.excursao.toFixed(2)} < 0,4)`);
+  ok(cachecolRapido.excursao > cachecolParado.excursao * 1.8,
+    `cachecol em velocidade ondula mais (excursão ${cachecolParado.excursao.toFixed(2)} -> ${cachecolRapido.excursao.toFixed(2)}, x${(cachecolRapido.excursao / cachecolParado.excursao).toFixed(1)} > 1,8)`);
+  ok(cachecolParado.media > 0.15 && cachecolRapido.media < 0.15,
+    `cachecol estica para trás em velocidade (caimento médio ${cachecolParado.media.toFixed(2)} -> ${cachecolRapido.media.toFixed(2)})`);
+  // piscar: força um piscar, confirma que os olhos fecham e que abrem
+  // depois de 0,12s (o piscarAgora adia o próximo piscar natural por
+  // 10s, para nenhum piscar sorteado entrar no meio da medição)
+  ok(teste.piscarAgora(), 'piscarAgora força um piscar');
+  rodarFrames(1);
+  const pPisc = teste.estadoPersonagens();
+  ok(!!pPisc && pPisc.piscando === true && pPisc.olhoEscalaY === 0.12,
+    `olhos fecham no piscar (escalaY=${pPisc && pPisc.olhoEscalaY})`);
+  rodarFrames(20);
+  const pAberto = teste.estadoPersonagens();
+  ok(!!pAberto && pAberto.piscando === false && pAberto.olhoEscalaY === 1,
+    `olhos abrem depois do piscar (escalaY=${pAberto && pAberto.olhoEscalaY})`);
+  // Comedor em perseguição: olhos inflam, corpo estica, tremor no
+  // rugido e asas mais rápidas — a ameaça se lê de longe
+  teste.novaNoite(2);
+  rodarFrames(5);
+  const c0 = teste.estadoPersonagens();
+  ok(!!c0 && c0.comedores.length === 1, `Noite 2: 1 Comedor (comedores=${c0 && c0.comedores.length})`);
+  const patrulha = c0.comedores[0];
+  ok(!!patrulha && patrulha.perseguindo === false, 'Comedor em patrulha no início');
+  ok(!!patrulha && patrulha.olhoEscala === 1 && patrulha.olhoBrilho === 2.4,
+    `olhos normais em patrulha (escala=${patrulha && patrulha.olhoEscala}, brilho=${patrulha && patrulha.olhoBrilho})`);
+  ok(!!patrulha && patrulha.corpoX === 1, `corpo sem esticar em patrulha (corpoX=${patrulha && patrulha.corpoX})`);
+  // as asas batem mais rápido na caçada que na patrulha — compara o
+  // avanço da fase em 10 frames (a razão 11/6 independe do dt do teste)
+  const faseP0 = patrulha.fase;
+  rodarFrames(10);
+  const faseP1 = teste.estadoPersonagens().comedores[0].fase;
+  const avancoPatrulha = faseP1 - faseP0;
+  ok(avancoPatrulha > 0.5 && avancoPatrulha < 6, `asas em patrulha avançam devagar (fase +${avancoPatrulha.toFixed(2)} em 10 frames)`);
+  teste.moverComedorPerto(10); // a 10u ele persegue (raio 20u)
+  rodarFrames(2); // a reação só vale a partir do frame seguinte ao da transição
+  const c1 = teste.estadoPersonagens();
+  const caca = c1.comedores[0];
+  ok(!!caca && caca.perseguindo === true, 'Comedor persegue a 10u');
+  ok(!!caca && caca.olhoEscala === 1.35, `olhos inflam na caçada (escala=${caca && caca.olhoEscala}, esperado 1.35)`);
+  ok(!!caca && caca.olhoBrilho === 3.2, `olhos brilham mais na caçada (brilho=${caca && caca.olhoBrilho}, esperado 3.2)`);
+  ok(!!caca && caca.corpoX === 1.15, `corpo estica na caçada (corpoX=${caca && caca.corpoX}, esperado 1.15)`);
+  ok(!!caca && caca.tremor === true, 'tremor do rugido ao começar a perseguição');
+  const faseC0 = caca.fase;
+  rodarFrames(10);
+  const faseC1 = teste.estadoPersonagens().comedores[0].fase;
+  const avancoCaca = faseC1 - faseC0;
+  ok(avancoCaca > avancoPatrulha * 1.5,
+    `asas batem mais rápido na caçada (fase +${avancoCaca.toFixed(2)} vs +${avancoPatrulha.toFixed(2)} em patrulha, x${(avancoCaca / avancoPatrulha).toFixed(2)} > 1,5)`);
+  rodarFrames(40); // o tremor dura 0,4s
+  const c2 = teste.estadoPersonagens();
+  ok(!!c2 && c2.comedores[0].tremor === false, 'tremor acaba depois de 0,4s');
+  ok(!!c2 && Math.abs(c2.comedores[0].rotZ) < 0.001, 'rotação Z volta a zero após o tremor');
+  // regressão: o Comedor continua perseguindo depois da reação — a
+  // animação não tocou na IA
+  ok(!!c2 && c2.comedores[0].perseguindo === true, 'Comedor continua perseguindo após a reação');
+  teste.definirJoy(0, 0);
+  rodarFrames(20);
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
