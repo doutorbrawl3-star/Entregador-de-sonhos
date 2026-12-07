@@ -3314,6 +3314,57 @@ if (teste) {
   const vFovVolta = teste.estadoVoo();
   ok(!!vFovVolta && vFovVolta.fov < 60, `FOV volta ao parar (fov=${vFovVolta && vFovVolta.fov.toFixed(1)} < 60)`);
 
+  // ---------- 🖐️ Multi-toque no joystick (Missão 02, Fase D) ----------
+  // O joystick pertence ao dedo que começou a pilotar: soltar o TURBO
+  // (ou o PÓ) com o outro polegar não pode zerar a direção — antes,
+  // QUALQUER touchend na janela chamava fimJoy() e o avião parava de
+  // virar até o jogador tocar de novo na base. Os eventos são os mesmos
+  // que o jogo ouve (touchstart na base, touchmove/touchend/touchcancel
+  // na janela); a base do stub mede 100x100 em (0,0), então o centro é
+  // (50,50) e 44px para a direita é dx=1.
+  const disparar = (tabela, ev, evento) => (tabela[ev] || []).forEach(fn => fn(evento));
+  const toque = (id, x, y) => ({ identifier: id, clientX: x, clientY: y });
+  const centroJoy = { x: 50, y: 50 };
+  const iniciarJoy = id => disparar(ouvintes['joy-base'], 'touchstart', { changedTouches: [toque(id, centroJoy.x, centroJoy.y)], touches: [toque(id, centroJoy.x, centroJoy.y)] });
+  const moverJoy = (id, x, y) => disparar(docOuvintes, 'touchmove', { changedTouches: [toque(id, x, y)], cancelable: true, preventDefault() {} });
+  const soltarJoy = (id, tipo) => disparar(docOuvintes, tipo || 'touchend', { changedTouches: [toque(id, 0, 0)] });
+  teste.novaNoite(1);
+  teste.limparCorrentes();
+  rodarFrames(3);
+  // o 1º dedo pilota para a direita (dx=1) e o 2º dedo levanta: a direção continua
+  iniciarJoy(7);
+  moverJoy(7, centroJoy.x + 44, centroJoy.y);
+  ok(Math.abs(teste.estadoVoo().joyDx - 1) < 0.01, `joystick responde ao 1º dedo (joyDx=${teste.estadoVoo().joyDx.toFixed(2)}, esperado 1)`);
+  soltarJoy(8); // o 2º dedo (ex.: soltou o TURBO) — não é o piloto
+  ok(Math.abs(teste.estadoVoo().joyDx - 1) < 0.01, `soltar o 2º dedo não mata o joystick (joyDx=${teste.estadoVoo().joyDx.toFixed(2)}, esperado 1)`);
+  // o 2º dedo na base não rouba o joystick: o movimento dele é ignorado
+  disparar(ouvintes['joy-base'], 'touchstart', { changedTouches: [toque(9, centroJoy.x, centroJoy.y)], touches: [toque(7, centroJoy.x, centroJoy.y), toque(9, centroJoy.x, centroJoy.y)] });
+  moverJoy(9, centroJoy.x, centroJoy.y - 44);
+  ok(Math.abs(teste.estadoVoo().joyDx - 1) < 0.01 && Math.abs(teste.estadoVoo().joyDy) < 0.01,
+    `movimento do 2º dedo é ignorado (joyDx=${teste.estadoVoo().joyDx.toFixed(2)}, joyDy=${teste.estadoVoo().joyDy.toFixed(2)})`);
+  soltarJoy(9); // o 2º dedo levanta — o piloto continua
+  ok(Math.abs(teste.estadoVoo().joyDx - 1) < 0.01, `soltar o 2º dedo depois do roubo não mata o joystick (joyDx=${teste.estadoVoo().joyDx.toFixed(2)})`);
+  // o piloto continua mandando depois de tudo isso
+  moverJoy(7, centroJoy.x, centroJoy.y - 44);
+  ok(Math.abs(teste.estadoVoo().joyDy + 1) < 0.01, `o piloto continua no controle (joyDy=${teste.estadoVoo().joyDy.toFixed(2)}, esperado -1)`);
+  // touchcancel do outro dedo não solta; touchcancel do piloto solta
+  soltarJoy(8, 'touchcancel');
+  ok(Math.abs(teste.estadoVoo().joyDy + 1) < 0.01, `touchcancel do outro dedo não solta (joyDy=${teste.estadoVoo().joyDy.toFixed(2)})`);
+  soltarJoy(7, 'touchcancel');
+  ok(teste.estadoVoo().joyDx === 0 && teste.estadoVoo().joyDy === 0, `touchcancel do piloto solta o joystick (joyDx=${teste.estadoVoo().joyDx}, joyDy=${teste.estadoVoo().joyDy})`);
+  // touchend normal do piloto também solta (e o knob volta ao centro)
+  iniciarJoy(7);
+  moverJoy(7, centroJoy.x + 44, centroJoy.y);
+  soltarJoy(7);
+  ok(teste.estadoVoo().joyDx === 0 && teste.estadoVoo().joyDy === 0, `touchend do piloto solta o joystick (joyDx=${teste.estadoVoo().joyDx}, joyDy=${teste.estadoVoo().joyDy})`);
+  ok(!String(elementos['joy-knob'].style.transform).includes('32px'), `knob volta ao centro ao soltar (transform=${elementos['joy-knob'].style.transform})`);
+  // o joystick volta a funcionar na próxima pegada (nada fica preso)
+  iniciarJoy(7);
+  moverJoy(7, centroJoy.x + 44, centroJoy.y);
+  ok(Math.abs(teste.estadoVoo().joyDx - 1) < 0.01, `joystick funciona na pegada seguinte (joyDx=${teste.estadoVoo().joyDx.toFixed(2)})`);
+  soltarJoy(7);
+  teste.definirJoy(0, 0);
+
   // ---------- 💨 Vento e velocidade visíveis: o ar passa conforme a velocidade ----------
   // (física/game feel: voar rápido tem que PARECER rápido — antes só o FOV mudava)
   const wParado = teste.estadoVento();
@@ -8311,6 +8362,17 @@ if (teste) {
   const stOffE = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
   ok(stE.includes('Falta o sonho de') && stE.includes('#7b8aa8'), 'standalone.html com o ENTREGAR legível');
   ok(stOffE.includes('Falta o sonho de') && stOffE.includes('#7b8aa8'), 'standalone-offline.html com o ENTREGAR legível');
+}
+
+// ---------- 🖐️ Multi-toque no joystick: o fim só vale para o dedo piloto (Missão 02, Fase D, 2026-12-07) ----------
+// (a seção de comportamento vive no bloco de voo, acima; aqui só a
+// garantia de que a correção viaja nos standalones, como nos ciclos
+// anteriores — o marcador é o identificador do piloto no fimJoy)
+{
+  const stM = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffM = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stM.includes('t.identifier === joy.id') && stM.includes("'touchcancel', fimJoy"), 'standalone.html com o multi-toque do joystick');
+  ok(stOffM.includes('t.identifier === joy.id') && stOffM.includes("'touchcancel', fimJoy"), 'standalone-offline.html com o multi-toque do joystick');
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
