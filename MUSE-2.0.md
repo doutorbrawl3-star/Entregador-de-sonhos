@@ -86,6 +86,16 @@ de uma vez.
   por noite e mensagem de texto uma só vez por sessão, após 5s de
   noite; GitHub main 0a8aa29, hospedada com harness 43/43. É
   "quente/frio" sem texto, no mesmo idioma da Luz do Sonho.
+- **Média — Pirilampo comemora junto** (A/D): a cada entrega, o
+  companheiro dá uma volta rápida ao redor do jogador com asinhas mais
+  rápidas, halo mais forte e um chilro alegre — em sincronia com o
+  gesto do jogador.
+  ✅ FEITO em 2026-12-07: 1 volta (1,5 na grande), órbita +1,2u,
+  looping +0,5u, asinhas 1,6x, halo 0,35–0,5 nos arquivos (0,9–1,0 na
+  hospedada, onde o calmo é 0,65±0,2), luz 1,0, chilro 1318,5→1760 Hz;
+  o perigo passa por cima da alegria (alerta e roubo cancelam); a
+  órbita só abre com a taxa de interpolação 20; GitHub main e71a92b,
+  hospedada com harness 62/62 em 6 execuções.
 - **Média — Histórias sem texto** (H): objetos nos jardins contam a
   história do morador (bicicleta, regador, pipa) — narrativa pelo cenário.
   ✅ FEITO em 2026-12-07: um objeto por jardim, 3 animados (pipa, cadeira
@@ -117,9 +127,38 @@ de uma vez.
   céu, fragmentos caindo nas ruas (máx. 5 no chão), +3 ⭐ cada para
   coletar voando baixo; GitHub main 221c4a0, hospedada com edição
   enviada ao builder, aguardando confirmação por handoff.
+- **Média — Lua Vermelha** (C/G): 5º evento noturno — a lua sangra e
+  a noite vira risco com recompensa: Comedores 30% mais rápidos, cada
+  entrega vale +50%. Ideia nova do ciclo 2026-12-07 (o backlog estava
+  vazio), da pesquisa de luas de sangue como risco/recompensa
+  (Terraria, Hyrule Warriors: Age of Calamity, Moonscars).
+  ✅ FEITO em 2026-12-07: 30s a partir da Noite 2 (onda 2 na Infinita),
+  céu vermelho (#140a24/#3a1626/#7a2a30, zênite índigo), lua #ff6a4a,
+  halo #ff5a3c, luz da lua #ff9a80, gongo grave (98→73,4 Hz), chip
+  "🌕 Lua Vermelha Ns", contadores no resumo; GitHub main 5f8bc20,
+  hospedada com harness novo 60/60 em 4/4 execuções (verificação
+  própria, não só do builder).
 - **Baixa — Modo Noturno Silencioso** (G): noite sem música, só sons
   da noite (grilos, vento, passos distantes) — imersão pura. Agora
   viável, com os Sons da noite prontos (2026-12-07).
+  ❌ DESCARTADO como redundante no ciclo do Mergulho (2026-12-07):
+  música e sons são canais separados (cfg.musica controla só o loop
+  de acordes, cfg.sons controla efeitos + grilos/coruja) — "música
+  desligada" já deixa só grilos, coruja, vento e efeitos. Só volta
+  se o Isaac pedir.
+- **Média — Afinar o teto de velocidade por arrasto** (B/I): o
+  equilíbrio arrasto/aceleração (40 ÷ 2,6 ≈ 15,1 u/s com entrada)
+  fica abaixo do velMax da Asa Nv.2 (16,9) e da Nv.3 (20,3) e do
+  turbo (×1,7) — em voo nivelado a Asa Nv.3 não dá nada a mais que a
+  Nv.2 e o turbo entrega só ~+12% sobre o cruzeiro 13,5, não os
+  multiplicadores anunciados. Achado do ciclo do Mergulho
+  (2026-12-07), que passou a ser o jeito mais rápido de voar
+  (~18,5 u/s). Mexer no arrasto muda todo o voo validado — ciclo
+  dedicado, com regressão ampla, não um ajuste rápido.
+  ✅ FEITO em 2026-12-07 (ciclo da Afinação do teto por arrasto,
+  B/I): arrasto = aceleração ÷ (teto × 1,14), turbo cortado em 23 —
+  Nv.1 13,5, Nv.2 16,9 (+25%), Nv.3 20,3 (+50%), turbo ~23;
+  GitHub main 690c173, hospedada 36/36 em 4/4 execuções.
 - **Alta — Investida do Alfa** (D/A): o Comedor Alfa ganha reação
   própria de caça — mira, investe em linha reta travada e recupera o
   fôlego, com aviso justo. Ideia dos candidatos do HISTORICO.md
