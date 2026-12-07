@@ -951,3 +951,181 @@ Imprevisíveis) continuam no backlog como próximas oportunidades.
   o anúncio durável fica no resumo do fim de noite; o orçamento de
   meshes segue apertado (717 no fim deste teste, teto 900) e os títulos
   não criam mesh nenhuma.
+
+## Análise de oportunidades — ciclo 2026-12-07 (🌙 Sons da noite, G/P6)
+- Diagnóstico: o backlog estava vazio de novo — o ciclo pesquisou antes
+  de implementar. Três pontos em categorias diferentes, por prioridade
+  do Isaac: (1) G/P6 — poucos sons ambientes variados (a noite soa igual
+  toda noite: loop de acordes + vento + chuva, sem grilos, coruja ou
+  brisa — o P6 era o único ponto fraco da auditoria sem ciclo próprio
+  desde a música reativa); (2) P1/I — os flakes conhecidos do teste
+  (névoa ~1/23, corrente da Infinita 1 em ~30 — sem mecanismo, só
+  observar); (3) C — as noites ainda se repetem na forma (os eventos
+  sorteiam 1 de 3, mas o céu é sempre o mesmo).
+- Pesquisa: ambiência (spritepilot.com: uma ambiência é uma cama +
+  sons isolados em intervalos aleatórios — o ouvido aprende um loop
+  repetido, mas não um chamado que nunca cai no mesmo lugar; layer duas
+  camadas e espalhe um som isolado a cada 4–15s; itch.io "Procedural
+  Wildlife": grilos em trens de pulso, coruja em formante grave, tudo
+  sintetizado, sem gravação — FM chirps para pássaros, pulse trains
+  para grilos, formantes para corujas; zaghaghi.github.io "A forest
+  never recorded": cada chamado sorteia tom, notas, distância e lado, e
+  no máximo 3 criaturas chamam ao mesmo tempo — um chamado igual 3
+  vezes vira efeito sonoro, não bicho; sonusgearflow.com e
+  frekans.studio, da pesquisa do ciclo dos Títulos: cama de base +
+  eventos semi-aleatórios com variação).
+- Cinco ideias avaliadas nos 7 critérios (diversão, experiência,
+  universo, novidade, custo, desempenho, risco):
+  1. 🌙 Sons da noite (G/P6) — ESCOLHIDA: cama de grilos contínua e
+     baixa por baixo da música + pio distante de coruja em intervalos
+     irregulares (18–45s, mais raro na chuva), tudo sintetizado.
+     Diversão: baixa-média (não é mecânica, é atmosfera). Experiência:
+     média-alta (a noite passa a soar viva — a ambiência se sente mais
+     do que se percebe; é o sentido que faltava ao bairro). Universo:
+     perfeita (grilos e coruja são a noite do bairro). Novidade: média
+     (ambiência existe em outros jogos, mas é nova aqui). Custo: médio
+     (síntese em WebAudio + agendamento aleatório + testes). Desempenho:
+     desprezível (2 osciladores + 1 LFO, sem mesh). Risco: baixo-médio
+     (alto ou repetitivo demais irrita — mitigado com volume baixo,
+     intervalos irregulares e a chuva abafando os grilos).
+  2. 🌠 Chuva de Meteoros (C/G) — fica no backlog: repete a fórmula
+     dos Eventos Noturnos Imprevisíveis (um 4º evento no mesmo sorteio).
+  3. 🔦 Sonho carregado ilumina o caminho (B/H) — fica no backlog: a
+     seta e o minimapa já resolvem achar a casa; só vale com brilho de
+     proximidade, não só direção.
+  4. 🌙 Modo Noturno Silencioso (G) — fica no backlog: toggle de
+     nicho, pouco percebido pela maioria — mas agora faz mais sentido,
+     com os sons da noite prontos (seria a noite só com grilos, vento
+     e coruja, sem música).
+  5. 🦉 Coruja do bairro (C) — fica no backlog: uma coruja pousada num
+     telhado que pia e voa quando o jogador se aproxima; reaproveita o
+     pio deste ciclo e dá corpo ao som (custo: mesh + animação, risco de
+     virar só enfeite).
+- Decisão: a Ideia 1 — ataca o último ponto fraco da auditoria sem
+  ciclo próprio (P6), categoria G (rotação após o ciclo F dos Títulos;
+  o áudio não tinha ciclo desde a música reativa), custo e risco
+  baixos, zero meshes num orçamento apertado (847/900 no fim do teste
+  anterior), e a noite ganha o sentido que faltava. As Ideias 2–5
+  entram no backlog de ideias futuras.
+
+## Implementação do ciclo 2026-12-07 — 🌙 Sons da noite (G/P6)
+- FEITO 2026-12-07: SONS_NOITE em js/sonhos.js (grilos 4200 Hz, pulso
+  18 Hz, volume 0.012, ×0.5 na chuva; coruja 380 Hz, volume 0.05,
+  18–45s, ×1.5 na chuva) e Audio3 com ambiente(dt, chovendo) /
+  zerarAmbiente() / corujaAgora(chovendo) / estadoAmbiente() em
+  js/jogo.js (a cama nasce no garantir() — oscilador + LFO que acompanha
+  o alvo; o pio é "hu-hu" com pan sorteado; a contagem e o relógio rodam
+  em JS puro, como a tensão); atualizarAmbiente() no bloco jogando &&
+  !pausado do loop; zerarAmbiente() na pausa, no modo foto, no menu, no
+  fim de noite e no fim da Infinita; ganchos estadoAmbiente /
+  corujaAgora / definirSons; linha 🌙 na ajuda do menu. Nenhuma regra
+  mudou — só a noite passou a soar. Teste de fumaça com 1357
+  verificações OK (23 novas dos sons da noite); GitHub main ca21922;
+  hospedada com harness 48/48 (a hospedada usa funções livres em vez do
+  objeto Audio3 — a API foi espelhada nessas funções; o som real não foi
+  ouvido em nenhuma das versões — o Node não tem AudioContext). O que
+  mudou para o jogador: voar à noite agora tem som de noite — grilos
+  baixinhos por baixo da música e, de tempos em tempos, uma coruja pia
+  de longe; na chuva, tudo fica mais baixo e mais raro.
+- Próximas oportunidades (do diagnóstico do ciclo): Chuva de Meteoros
+  (C/G), sonho carregado ilumina o caminho (B/H), Modo Noturno
+  Silencioso (G — agora viável, com os sons da noite prontos), Coruja
+  do bairro (C — dá corpo ao pio deste ciclo). Atenção: o flake do
+  teste da colisão teve o mecanismo diagnosticado nesta validação (uma
+  corrente nascida sobre o caminho do teste levanta o jogador por cima
+  do telhado — o jogo está certo, o teste precisa limpar as correntes
+  antes do cenário da parede; candidato P1 para um ciclo futuro).
+
+## Análise de oportunidades — ciclo 2026-12-07 (🦉 Coruja do bairro, C)
+- Diagnóstico: o backlog estava vazio de novo — o ciclo pesquisou antes
+  de implementar. Três pontos em categorias diferentes, por prioridade
+  do Isaac: (1) C — o pio da coruja não tem corpo (desde o ciclo dos
+  Sons da noite o "hu-hu" vem de lugar nenhum — o som pede uma fonte
+  visível no mundo); (2) P1/I — o flake do cenário da parede do teste
+  da colisão, com mecanismo diagnosticado no ciclo anterior (corrente
+  sobre o caminho levanta o jogador por cima do telhado — o jogo está
+  certo, o teste precisa limpar as correntes; candidato P1, mas não é
+  defeito do jogo nem o jogador percebe); (3) C — as noites ainda se
+  repetem na forma (os eventos sorteiam 1 de 3, mas o céu é sempre o
+  mesmo).
+- Pesquisa: vida ambiente (itch.io "Small lives beyond the fire" —
+  Ghosthold: os bichos notam quem se aproxima e fogem, mantendo a
+  direção, e o bosque se acalma quando se sentem seguros; geekchamp.com
+  sobre Red Dead Redemption 2: o animal reage e volta à rotina — o
+  encontro é uma interrupção na vida dele, não um show para o jogador;
+  um animal abordado com cuidado pode investigar, afastar-se e parar, ou
+  fugir; joyplayx.com: "birds that scatter when you run past" — são os
+  pequenos detalhes que vendem a ilusão de um mundo vivo).
+- Cinco ideias avaliadas nos 7 critérios (diversão, experiência,
+  universo, novidade, custo, desempenho, risco):
+  1. 🦉 Coruja do bairro (C) — ESCOLHIDA: uma coruja pousada num
+     telhado que pia junto com o som (a cabeça inclina e o bico abre no
+     mesmo instante do "hu-hu"), vira a cabeça, pisca e voa para outro
+     telhado quando o jogador chega perto. Diversão: média (um pequeno
+     deleite de descoberta, sem regra nova). Experiência: alta (o som
+     ganha corpo — coerência áudio↔mundo, a conexão multidisciplinar
+     que faltava ao ciclo anterior). Universo: perfeita (a coruja É a
+     noite do bairro). Novidade: média-alta (primeiro animal ambiente
+     além do Pirilampo). Custo: médio (modelo + poleiros por arquétipo
+     + voo em arco + testes). Desempenho: baixo (~10 meshes, sem luz).
+     Risco: baixo-médio (o poleiro precisa sentar no telhado certo de
+     cada arquétipo — mitigado medindo a geometria real de criarCasas).
+  2. 🌠 Chuva de Meteoros (C/G) — fica no backlog: repete a fórmula
+     dos eventos (um 4º evento no mesmo sorteio, parecido com a Chuva
+     de Estrelas).
+  3. 🔦 Sonho carregado ilumina o caminho (B/H) — fica no backlog: a
+     seta e o minimapa já resolvem achar a casa; só vale com brilho de
+     proximidade, não só direção.
+  4. 🌙 Modo Noturno Silencioso (G) — fica no backlog: toggle de
+     nicho, pouco percebido pela maioria; repete a categoria G do ciclo
+     anterior.
+  5. 🛠️ Flake do cenário da parede (I/P1) — NÃO vira o ciclo principal:
+     não é defeito do jogo e o jogador não percebe nada; entra como
+     correção "de quebra" neste ciclo (o gancho limparCorrentes já
+     existe — só o cenário do teste muda).
+- Decisão: a Ideia 1 — dá corpo ao pio do ciclo anterior (a conexão
+  áudio↔mundo mais direta que faltava), categoria C (rotação após o
+  ciclo G dos Sons da noite), custo e risco controlados, 10 meshes num
+  orçamento apertado (855/900 no fim deste teste). A Ideia 5 entra
+  junto como correção de teste; as Ideias 2–4 entram no backlog.
+
+## Implementação do ciclo 2026-12-07 — 🦉 Coruja do bairro (C)
+- FEITO 2026-12-07: CORUJA em js/sonhos.js (raioFuga 8, vooDuracao
+  1,6s, vooAltura 3,5, graca 2,5s, giroCabeca 0,6, giro 3–7s,
+  pioDuracao 0,9s, batida 9/s, olhos âmbar 0xffb347, distPoleiro 12)
+  e criarCoruja/poleiroCasa/escolherPoleiro/mostrarCoruja/
+  esconderCoruja/atualizarCoruja em js/jogo.js (10 meshes: corpo,
+  cabeça com olhos/bico/orelhinhas, 2 asas dobradas, rabo; poleiro por
+  arquétipo medido na geometria de criarCasas — cumeeira +2,85 nas
+  duas-águas, meio da laje +1,35 na inclinada, laje +0,65 no plano,
+  face do cone +2,95 com +1,5u em x na pirâmide e na torre, fora do
+  pináculo; o gesto do pio dispara quando o contador de pios do
+  Audio3 cresce — com sons off não há gesto; a fuga conta
+  "🦉 Corujas assustadas" nas estatísticas com migração; ganchos
+  estadoCoruja/pousarCoruja; linha 🦉 na ajuda e nas estatísticas do
+  menu). Congela na pausa/modo foto, some no menu e no fim de noite/
+  corrida, volta na noite nova e na Infinita (mesmo comecarNoite).
+  Nenhuma regra mudou — só o bairro ganhou um morador que vive. De
+  quebra, o flake P1 do cenário da parede foi corrigido no teste
+  (limparCorrentes no início da seção da colisão — o cenário agora
+  passa em todas as rodadas; a seção das correntes já rodou e nenhuma
+  seção depois dela lê correntes). Teste de fumaça com 1394
+  verificações OK (37 novas da coruja) em 5/6 rodadas — a 6ª falhou
+  no flake conhecido da corrente na Infinita (~1/30), sem relação com
+  o ciclo; o flake da névoa (~1/23) também reapareceu numa rodada
+  anterior, também sem relação. GitHub main fbbf501; hospedada com
+  harness 51/51 (poleiros derivados da geometria girada dela, alturas
+  7,83 · 6,82 · 7,10 · 5,01 · 8,38 · 7,20 · 7,82 · 6,47; malhas
+  visíveis em jogo 883 < 900). O que mudou para o jogador: a coruja
+  que você ouve agora existe — dá para ver ela pousada no telhado,
+  virando a cabeça para olhar você, e assustá-la voando perto (ela
+  foge para outro telhado e volta à rotina).
+- Próximas oportunidades (do diagnóstico do ciclo): 🌠 Chuva de
+  Meteoros (C/G — repete a fórmula dos eventos), 🔦 sonho carregado
+  ilumina o caminho (B/H — só vale com brilho de proximidade),
+  🌙 Modo Noturno Silencioso (G — toggle de nicho, agora com os sons
+  da noite prontos). Atenção: a pinça com 3+ Comedores e com o Alfa
+  interceptando ficou só no código (o harness testou com 2) — vale
+  exercitar num ciclo futuro; o orçamento de meshes está em 855/900
+  no fim do teste dos arquivos (883 visíveis na hospedada) — os
+  próximos ciclos visuais precisam contar antes de adicionar.
