@@ -25,8 +25,9 @@ jogador novo precisa conseguir voar bem de primeira. O que foi feito:
 Próximos na fila (ordem do backlog): ✨ Orbes de sonho com identidade
 por tipo (ideia nova da análise de game design) — o brilho do orbe
 deveria contar a diferença entre os 7 tipos de sonho. O ciclo de arte
-seguinte (🏠 Casas com identidade, topo da DIRECAO-ARTISTICA.md) já
-está na fila como execução separada. A 🎵 Música reativa à perseguição
+🏠 Casas com identidade foi concluído em 2026-12-06 (primeiro ciclo de
+direção artística — 5 telhados, 4 varandas, 5 jardins, 4 chaminés, 8
+combinações únicas, 1029 verificações no teste de fumaça). A 🎵 Música reativa à perseguição
 foi concluída em 2026-12-06 (3 níveis de tensão — calmo/alerta/
 perseguição — pulso grave Lá+Mi, congela na pausa, respeita música
 desligada — GitHub main a93f91f); o 🌠 Eventos Noturnos Imprevisíveis
@@ -85,6 +86,15 @@ jogando no celular dele.
   de código/Node. Nada garante FPS nem que nada quebrou visualmente.
 
 ### P2 — Visual (ainda o ponto mais fraco)
+- ✅ RESOLVIDO em 2026-12-06 (Casas com identidade, primeiro ciclo de
+  direção artística): as 8 casas deixaram de ser o mesmo modelo repetido
+  — cada uma tem telhado, varanda, jardim e chaminé próprios (5 telhados:
+  pirâmide, duas águas com frontão, uma água, plano com caixa d'água e
+  torreão com janela redonda; 4 varandas; 5 jardins; 4 chaminés; 8
+  combinações todas diferentes, amarradas ao morador), sem luz nova e
+  com a cena em 651 meshes. 1029 verificações no teste de fumaça, 4/4
+  rodadas OK. Falta o veredito do Isaac vendo rodar no celular dele (o
+  teste é de código).
 - Modelos reconstruídos, mas seguem estilizados/blocos; texturas são
   procedurais (canvas), sem reflexos reais no asfalto molhado.
 - Iluminação básica: lua + luzes pontuais; sombras simples; céu é cúpula com
@@ -165,8 +175,9 @@ jogando no celular dele.
 1. **A/P2 — Visual/legibilidade:** ✨ Orbes de sonho com identidade por
    tipo (ideia nova da análise) — o brilho do orbe conta a diferença
    entre os 7 tipos de sonho, para reconhecer o tipo de longe sem ler a
-   placa. O ciclo de arte 🏠 Casas com identidade (topo da
-   DIRECAO-ARTISTICA.md) já está na fila como execução separada.
+   placa. ✅ RESOLVIDO em 2026-12-06 (Casas com identidade): o ponto
+   fraco nº 1 da auditoria visual (casas todas parecidas) foi resolvido
+   — 5 telhados, 4 varandas, 5 jardins, 4 chaminés, 8 combinações únicas.
 2. **P1 — Robustez:** unificar o id do tipo Jovem nas duas versões
    ('juventude' na hospedada × 'jovem' nos arquivos — o nome visível já
    está unificado; trocar o id órfão o Álbum salvo, por isso ficou para
