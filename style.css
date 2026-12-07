@@ -110,6 +110,19 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 .tela h2 { margin: 10px 0 0; font-size: 16px; color: var(--dourado); text-transform: uppercase; letter-spacing: .08em; }
 .sub { color: var(--texto); max-width: 540px; margin: 0; line-height: 1.45; }
 .sub.menor { font-size: 13px; }
+/* 🌅 Resumo animado do fim de noite: as estrelas estalam uma a uma
+   (cada uma com a sua nota), o total de ⭐ conta de 0 até o valor e o
+   detalhe entra por último. A estrela cheia é dourada; a vazia é cinza
+   e apagada. O pulo usa só transform/opacidade (barato no celular) e
+   o delay de cada estrela vem do JS (estrelasIntervalo). */
+#fim-estrelas { font-size: 34px; letter-spacing: 8px; min-height: 42px; line-height: 1; }
+#fim-estrelas:empty { min-height: 0; }
+.fim-estrela { display: inline-block; opacity: 0; color: var(--texto-fraco); animation: estrela-pop .45s ease-out forwards; }
+.fim-estrela.cheia { color: var(--dourado); text-shadow: 0 0 14px rgba(255, 215, 0, .65); }
+@keyframes estrela-pop { 0% { opacity: 0; transform: scale(.3) rotate(-30deg); } 60% { opacity: 1; transform: scale(1.35) rotate(8deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+#fim-moedas { font-size: 22px; font-weight: 800; color: var(--dourado-claro); min-height: 28px; }
+#fim-moedas:empty { min-height: 0; }
+@keyframes fim-detalhe-entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 /* Botão principal: ouro de sonho com brilho quente — a ação principal
    de cada tela. O secundário é vidro índigo com texto dourado-claro,
    para a hierarquia se ler sem ler nada. O ENTREGAR do voo continua
