@@ -10,6 +10,12 @@
   // ================= ÁUDIO (sintetizado, sem arquivos) =================
   const Audio3 = (() => {
     let ctx = null, musicaTimer = null, acordeIdx = 0, ventoGain = null, ventoSrc = null;
+    // 🎵 Música por noite: o tema atual (1–4 ou 'infinito'), a config
+    // dele (MUSICA_NOITES), quantos acordes já tocaram e as frequências
+    // do último acorde — contagem e notas em JS puro, como a tensão,
+    // para o teste verificar o tema sem AudioContext.
+    let musicaNoite = 1, musicaInfinito = false, musicaCfg = MUSICA_NOITES[1];
+    let acordesTocados = 0, ultimoAcorde = null;
     let chuvaGain = null, chuvaSrc = null, ruidoBuf = null;
     // último fator de tom da entrega (1 = tom base; sobe com o combo)
     let ultimoFatorEntrega = 1;
@@ -131,11 +137,52 @@
       o.connect(g); g.connect(dest || ctx.destination);
       o.start(t0); o.stop(t0 + dur + 0.05);
     }
+    // 🎵 o loop de acordes, transposto pela raiz do tema da noite: a
+    // progressão é sempre a mesma (Lá menor em 220 Hz), mas cada noite
+    // a ouve no seu tom, no seu andamento e no seu volume — e na lua
+    // cheia um sino agudo (a nota mais alta ×2) brilha por cima de cada
+    // acorde. Sem música ligada, nem conta (o silêncio é o teste); sem
+    // AudioContext, conta e guarda as notas, mas não toca.
     function tocarAcorde() {
-      if (!ctx || !cfg.musica) return;
-      const t = ctx.currentTime;
-      ACORDES[acordeIdx % ACORDES.length].forEach(f => { nota(f, t, 3.8, 'triangle', 0.045); nota(f / 2, t, 3.8, 'sine', 0.03); });
+      if (!cfg.musica) return;
+      const r = musicaCfg.raiz / 220;
+      const acorde = ACORDES[acordeIdx % ACORDES.length];
+      const freqs = acorde.map(f => +(f * r).toFixed(2));
+      if (musicaCfg.brilho) freqs.push(+(acorde[2] * r * 2).toFixed(2));
+      ultimoAcorde = freqs; acordesTocados++;
       acordeIdx++;
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      acorde.forEach(f => { nota(f * r, t, 3.8, 'triangle', musicaCfg.volume); nota(f * r / 2, t, 3.8, 'sine', musicaCfg.volume * 2 / 3); });
+      if (musicaCfg.brilho) nota(acorde[2] * r * 2, t, 2.5, 'sine', 0.015);
+    }
+    // 🎵 Música por noite: troca o tema da noite — a noite recomeça do
+    // 1º acorde do tema novo (a intro da noite, como em Temtem) e o
+    // timer recomeça no andamento dela; o acorde que está tocando
+    // termina primeiro, então a troca cai no próximo compasso, sem
+    // corte no meio do acorde. Sem timer (música desligada ou sem
+    // áudio), só o estado muda — o próximo acorde já nasce no tema novo.
+    function definirMusicaNoite(noite, infinito) {
+      musicaInfinito = !!infinito;
+      musicaNoite = musicaInfinito ? 'infinito' : Math.min(Math.max(noite | 0, 1), 4);
+      musicaCfg = MUSICA_NOITES[musicaNoite];
+      acordeIdx = 0;
+      if (musicaTimer) {
+        clearInterval(musicaTimer);
+        musicaTimer = setInterval(tocarAcorde, musicaCfg.intervalo);
+      }
+    }
+    // tema atual da música (só para o teste) — notasTensao = o pulso
+    // da tensão transposto pela raiz da noite (na Noite 1, [55, 82.41])
+    function estadoMusicaNoite() {
+      const r = musicaCfg.raiz / 220;
+      return {
+        noite: musicaNoite, infinito: musicaInfinito, nome: musicaCfg.nome,
+        raiz: musicaCfg.raiz, intervalo: musicaCfg.intervalo,
+        volume: musicaCfg.volume, brilho: musicaCfg.brilho,
+        acordes: acordesTocados, acordeAtual: ultimoAcorde ? [...ultimoAcorde] : null,
+        notasTensao: [+(MUSICA_REATIVA.notas[0] * r).toFixed(2), +(MUSICA_REATIVA.notas[1] * r).toFixed(2)],
+      };
     }
     // 🌙 grilos: abre/fecha a cama — o LFO acompanha o alvo (metade
     // dele), para o pulso sumir junto quando a cama cala (se só o ganho
@@ -165,8 +212,15 @@
       nota(SONS_NOITE.corujaFreq * 0.89, t + 0.3, 0.34, 'sine', SONS_NOITE.corujaVolume, dest);
     }
     return {
-      iniciar(c) { cfg = c; if (!garantir()) return; if (cfg.musica && !musicaTimer) { tocarAcorde(); musicaTimer = setInterval(tocarAcorde, 4000); } },
-      setConfig(c) { cfg = c; if (!c.musica && musicaTimer) { clearInterval(musicaTimer); musicaTimer = null; } if (c.musica && ctx && !musicaTimer) { tocarAcorde(); musicaTimer = setInterval(tocarAcorde, 4000); } },
+      iniciar(c) { cfg = c; if (!garantir()) return; if (cfg.musica && !musicaTimer) { tocarAcorde(); musicaTimer = setInterval(tocarAcorde, musicaCfg.intervalo); } },
+      setConfig(c) { cfg = c; if (!c.musica && musicaTimer) { clearInterval(musicaTimer); musicaTimer = null; } if (c.musica && ctx && !musicaTimer) { tocarAcorde(); musicaTimer = setInterval(tocarAcorde, musicaCfg.intervalo); } },
+      // 🎵 troca o tema da música (só para o teste — o jogo troca sozinho
+      // no início de cada noite e na volta ao menu)
+      definirMusicaNoite,
+      // tema atual da música (só para o teste)
+      estadoMusicaNoite,
+      // toca um acorde agora e devolve quantos já tocaram (só para o teste)
+      acordeAgora() { tocarAcorde(); return acordesTocados; },
       vento(v) {
         // 💨 o vento do voo cresce com a velocidade — mas respeita
         // "sons desligados" (antes ignorava o cfg.sons e o ruído ficava
@@ -258,8 +312,12 @@
         if (!ctx) return;
         const t = ctx.currentTime;
         const vol = nivel === 2 ? MUSICA_REATIVA.volumePerseguicao : MUSICA_REATIVA.volumeAlerta;
-        nota(MUSICA_REATIVA.notas[0], t, 0.5, 'sine', vol);
-        nota(MUSICA_REATIVA.notas[1], t + 0.12, 0.4, 'sine', vol * 0.7);
+        // 🎵 o pulso transpõe com o tema da noite (raiz/220): na Noite 1
+        // é Lá e Mi como sempre; nas outras, a tensão continua no tom
+        // da música — a camada entra e sai sem trocar de tom, como antes.
+        const rTensao = musicaCfg.raiz / 220;
+        nota(MUSICA_REATIVA.notas[0] * rTensao, t, 0.5, 'sine', vol);
+        nota(MUSICA_REATIVA.notas[1] * rTensao, t + 0.12, 0.4, 'sine', vol * 0.7);
       },
       // zera a tensão (fim de noite, fim da corrida, menu): a batida
       // some junto com a noite, sem deixar pulso pendurado para a próxima
@@ -2769,8 +2827,10 @@
     pularResumo: () => { finalizarResumo(); return !resumoAnimando; },
     // 🎵 Música reativa: nível da tensão (0 calmo, 1 alerta, 2
     // perseguição), pulsos da batida e se a música está ligada; comedores
-    // e distComedor para o teste confirmar o que dispara cada nível
-    // (só para o teste)
+    // e distComedor para o teste confirmar o que dispara cada nível —
+    // e o tema da noite (🎵 Música por noite: noite, raiz, andamento,
+    // volume, brilho, acordes tocados, último acorde e o pulso da
+    // tensão transposto) — só para o teste
     estadoMusica: () => ({
       nivel: Audio3.nivelTensao(),
       pulsos: Audio3.pulsosTensao(),
@@ -2778,7 +2838,13 @@
       comedores: comedores3d.length,
       perseguindo: comedores3d.some(c => c.perseguindo),
       distComedor: comedores3d.length ? Math.min(...comedores3d.map(c => c.grupo.position.distanceTo(player.position))) : null,
+      ...Audio3.estadoMusicaNoite(),
     }),
+    // 🎵 toca um acorde agora e devolve quantos já tocaram (só para o teste)
+    acordeAgora: () => Audio3.acordeAgora(),
+    // 🎵 troca o tema da música direto (só para o teste — o jogo troca
+    // sozinho no início de cada noite e na volta ao menu)
+    definirMusicaNoite: (n, inf) => { Audio3.definirMusicaNoite(n, inf); return Audio3.estadoMusicaNoite(); },
     // 🎵 Música reativa: liga/desliga a música no save e aplica (só
     // para o teste — o mesmo que o botão das configurações faz)
     definirMusica: ligada => { save.config.musica = !!ligada; Audio3.setConfig(save.config); return save.config.musica; },
@@ -7253,6 +7319,10 @@
     resumoAnimando = false; // 🌅 e o resumo animado para junto
     $('dica-foto').style.display = 'none';
     cfg = cfgNoite;
+    // 🎵 Música por noite: a noite abre no tema dela (a Infinita tem o
+    // tema próprio, independente da onda) — o 1º acorde do tema novo é
+    // o próximo a tocar, e o pulso da tensão transpõe junto.
+    Audio3.definirMusicaNoite(modoInfinito ? 0 : noiteAtual, modoInfinito);
     // Noite de Lua Cheia: a Noite 4 e as ondas múltiplas de 4 da Infinita
     // têm lua cheia — o céu clareia, a lua cresce e os Comedores voam
     // 10% mais rápido (a velocidade real deles é velPerseguicao/velPatrulha)
@@ -7428,6 +7498,10 @@
       const lista = especiaisAtivos.map(c => `${(MORADORES[casas3d.indexOf(c)] || {}).nome || 'Um morador'} quer ${c.pedido.nome}`).join(' · ');
       textoNoite += ` 💗 Pedido especial: ${lista} (+${ESPECIAIS.bonus} ⭐ cada)!`;
     }
+    // 🎵 Música por noite: a abertura apresenta o tema da noite — o
+    // jogador ouve o tema novo E lê o nome dele, como a intro de cada
+    // zona em Temtem (uma apresentação curta, uma só vez por noite).
+    textoNoite += ` 🎵 ${MUSICA_NOITES[modoInfinito ? 'infinito' : noiteAtual].nome} — a música desta noite!`;
     if (luaCheia) {
       textoNoite += ` 🌕 Lua Cheia! A lua está enorme — entregas valem 50% a mais, mas os Comedores voam mais rápido!`;
       Audio3.lua();
@@ -7867,6 +7941,7 @@
     luaCheia = false; aplicarLuaCheia(); // a lua volta ao normal no menu
     configurarChuva(0); Audio3.chuva(0);
     Audio3.zerarTensao(); // a batida da tensão não fica no menu
+    Audio3.definirMusicaNoite(1, false); // 🎵 o menu volta ao tema de casa (Noite 1)
     ventoAtual = { x: 0, z: 0 };
     comedores3d.forEach(c => scene.remove(c.grupo));
     comedores3d = [];
