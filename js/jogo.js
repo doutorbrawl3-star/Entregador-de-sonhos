@@ -227,6 +227,9 @@
   // Oficina de Sonhos: entregas por tipo nesta noite — no fim da noite
   // viram save.oficina.ultimaNoite (a base para lapidar um sonho)
   let entregasTipoNoite = {};
+  // 🏅 Títulos de Entregador: o título novo desta noite/onda (null =
+  // nenhum) — o resumo do fim de noite anuncia a subida
+  let tituloSubiuNoite = null;
   let usosPo = 0, congeladoAte = 0, invulneravelAte = 0, animEntregaAte = 0;
   // Bolha de Sonho: cargas restantes nesta noite (recarregam a cada noite)
   let bolhasRestantes = 0;
@@ -2025,6 +2028,29 @@
     registrarAlbum: id => Album.registrar(save, id),
     zerarAlbum: () => { save.album = { tipos: [], recompensa: false }; Save.save(save); },
     mostrarAlbumMenu: () => { mostrarAlbumMenu(); return true; },
+    // 🏅 Títulos de Entregador: estado do título, ajuste do contador de
+    // entregas (só para o teste — deixa o save no marco certo, com o
+    // título correspondente) e render do cartão do menu (só para o teste)
+    estadoTitulos: () => {
+      const t = Titulos.estado(save);
+      return {
+        indice: t.indice, icone: t.icone, nome: t.nome, entregas: t.entregas,
+        tituloSalvo: t.tituloSalvo, maximo: t.maximo,
+        proximo: t.proximo ? t.proximo.nome : null,
+        faltam: t.proximo ? t.proximo.faltam : 0,
+        bonusProximo: t.proximo ? t.proximo.bonus : 0,
+        moedas: save.moedas,
+        msg: document.getElementById('msg').textContent,
+        fimDetalhe: document.getElementById('fim-detalhe').textContent,
+      };
+    },
+    definirEntregas: n => {
+      save.estatisticas.entregas = n;
+      save.titulo = Titulos.indicePara(n);
+      Save.save(save);
+      return true;
+    },
+    mostrarTituloMenu: () => { mostrarTituloMenu(); return document.getElementById('titulo-menu').innerHTML; },
     // Oficina de Sonhos: estado, melhorar, lapidar, abrir a tela,
     // forçar um pedido de um tipo e entregar um tipo (só para o teste)
     estadoOficina: () => Oficina.estado(save),
@@ -5042,6 +5068,22 @@
       : `<div class="album-titulo">📖 ÁLBUM DE SONHOS</div><div class="album-linha">${chips}</div><div class="album-recompensa">${a.coletados}/${a.total} tipos entregues — complete os 7 e ganhe +${a.recompensa} ⭐</div>`;
   }
 
+  // 🏅 Títulos de Entregador: cartão no menu com o título atual, as
+  // entregas totais e a barra até o próximo título (com o bônus que ele
+  // paga). No título máximo, mostra que a carreira chegou ao topo.
+  function mostrarTituloMenu() {
+    const t = Titulos.estado(save);
+    const el = $('titulo-menu');
+    if (!el) return;
+    el.style.display = 'block';
+    if (t.maximo) {
+      el.innerHTML = `<div class="titulo-titulo">🏅 TÍTULO DE ENTREGADOR</div><div class="titulo-texto">${t.icone} ${t.nome} — o maior título da Agência! ${t.entregas} entregas no total.</div>`;
+      return;
+    }
+    const pct = Math.min(100, Math.round((t.entregas / t.proximo.entregas) * 100));
+    el.innerHTML = `<div class="titulo-titulo">🏅 TÍTULO DE ENTREGADOR</div><div class="titulo-texto">${t.icone} ${t.nome} — ${t.entregas}/${t.proximo.entregas} entregas</div><div class="desafio-barra"><div class="desafio-preenchimento" style="width:${pct}%"></div></div><div class="desafio-recompensa">Faltam ${t.proximo.faltam} entregas para ${t.proximo.icone} ${t.proximo.nome} (+${t.proximo.bonus} ⭐)</div>`;
+  }
+
   // Oficina de Sonhos: a tela da Agência onde os sonhos são melhorados
   // e lapidados. origem = 'menu' (botão do menu) ou 'loja' (botão da
   // loja, depois de uma noite) — o voltar devolve para onde o jogador
@@ -5203,6 +5245,7 @@
     velPerseguicao = 10.6 * fatorVelLua;
     velPatrulha = 5.5 * fatorVelLua;
     tempoRestante = cfg.tempo; moedasNoite = 0; entregasFeitas = 0;
+    tituloSubiuNoite = null; // o título novo desta noite ainda não existe
     comboAtual = 0; // o combo recomeça a cada noite (e a cada onda infinita)
     roubosNaNoite = 0; // o desafio "noite sem roubos" conta os roubos desta noite
     entregasTipoNoite = {}; // a contagem por tipo é por noite (para a Oficina)
@@ -5464,6 +5507,11 @@
       especiaisNoite++; especiaisBonusNoite += ESPECIAIS.bonus;
       save.estatisticas.especiais = (save.estatisticas.especiais || 0) + 1;
     }
+    // 🏅 Títulos de Entregador: a entrega pode subir de título — o
+    // bônus entra junto no save (como o Álbum) e o resumo do fim de
+    // noite anuncia a subida (tituloSubiuNoite)
+    const rTitulo = Titulos.verificar(save);
+    if (rTitulo.subiu) tituloSubiuNoite = rTitulo.titulo;
     Save.save(save);
     // Álbum de Sonhos: o tipo entregue entra no álbum; completar os 7
     // tipos paga +50 ⭐ uma única vez (a recompensa já vem somada)
@@ -5485,10 +5533,13 @@
     const textoLapidado = eraLapidado ? ' 💎 Sonho Lapidado!' : '';
     const textoEspecial = eraEspecial ? ` 💗 ${morador.nome} agradece! (inclui +${ESPECIAIS.bonus} ⭐ de bônus!)` : '';
     const textoNevoeiro = eraNevoeiro ? ` 🌫️ Entrega no nevoeiro! (inclui +${EVENTOS.nevoeiro.bonus} ⭐ de bônus!)` : '';
+    // 🏅 Título novo: a subida de título vai no texto da entrega, como
+    // o Álbum — o jogador vê o título e o bônus na hora em que ganha
+    const textoTitulo = rTitulo.subiu ? ` 🏅 Novo título: ${rTitulo.titulo.icone} ${rTitulo.titulo.nome}! +${rTitulo.bonus} ⭐` : '';
     msg((eraDourado ? `✦ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)`
       : eraRelampago ? `⚡ ENTREGA RELÂMPAGO! +${ganho} ⭐ (inclui +${RELAMPAGO.bonus} de bônus!)`
-      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoLua + textoLapidado + textoEspecial + textoNevoeiro);
-    if (rAlbum.recompensa > 0) Audio3.vitoria();
+      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoLua + textoLapidado + textoEspecial + textoNevoeiro + textoTitulo);
+    if (rAlbum.recompensa > 0 || rTitulo.subiu) Audio3.vitoria();
     atualizarHUD();
     // Desafio Diário: a entrega conta para o desafio do dia (entregas,
     // sonho dourado e combo). A mensagem de conclusão só aparece depois
@@ -5674,10 +5725,13 @@
         : eventoSorteado === 'alfa'
           ? (alfaBonus > 0 ? ` · 👹 Comedor Alfa: escapou! +${alfaBonus} ⭐` : ` · 👹 Comedor Alfa${alfaRoubou ? ' roubou um sonho' : ''}`)
           : ` · 🌫️ Nevoeiro: ${nevoeiroEntregas} entrega${nevoeiroEntregas !== 1 ? 's' : ''} (+${nevoeiroBonus} ⭐)`;
+      // 🏅 título novo nesta noite entra no resumo (só houve subida se
+      // uma entrega cruzou o marco durante a noite)
+      const textoTitulo = tituloSubiuNoite ? ` · 🏅 Novo título: ${tituloSubiuNoite.icone} ${tituloSubiuNoite.nome}!` : '';
       Save.save(save);
       Audio3.vitoria();
       $('fim-titulo').textContent = `Noite ${noiteAtual} completa!`;
-      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoNuvem}${textoAnel}${textoEspecial}${textoSegredo}${textoAceno}${textoPoste}${textoLua}${textoEvento}${textoDesbloqueio}${textoDesafio}`;
+      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoNuvem}${textoAnel}${textoEspecial}${textoSegredo}${textoAceno}${textoPoste}${textoLua}${textoEvento}${textoTitulo}${textoDesbloqueio}${textoDesafio}`;
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
     } else {
       Save.save(save);
@@ -5742,7 +5796,9 @@
       : eventoSorteado === 'alfa'
         ? (alfaBonus > 0 ? ` · 👹 Alfa escapou! +${alfaBonus} ⭐` : ` · 👹 Alfa${alfaRoubou ? ' roubou' : ''}`)
         : ` · 🌫️ ${nevoeiroEntregas} (+${nevoeiroBonus} ⭐)`;
-    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoSegredoInf}${textoAcenoInf}${textoPosteInf}${textoLuaInf}${textoEventoInf}`
+    // 🏅 título novo nesta corrida entra no resumo (como no fim de noite)
+    const textoTituloInf = tituloSubiuNoite ? ` · 🏅 ${tituloSubiuNoite.icone} ${tituloSubiuNoite.nome}` : '';
+    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoSegredoInf}${textoAcenoInf}${textoPosteInf}${textoLuaInf}${textoEventoInf}${textoTituloInf}`
       + (recorde ? ' — NOVO RECORDE! 🌙' : ` · recorde: ${save.estatisticas.melhorInfinito} ⭐`);
     $('btn-fim-acao').textContent = '🌙 DE NOVO';
     $('btn-fim-menu').style.display = 'block';
@@ -6393,6 +6449,9 @@
     mostrarDesafioMenu();
     // Álbum de Sonhos: o cartão do menu mostra os 7 tipos coletados
     mostrarAlbumMenu();
+    // 🏅 Títulos de Entregador: o cartão do menu mostra o título atual
+    // e a barra até o próximo (o motivo de longo prazo para voltar)
+    mostrarTituloMenu();
   }
 
   // ================= BOOT =================
@@ -6450,6 +6509,9 @@
     function mostrarEstatisticas() {
       const e = save.estatisticas;
       $('estat-entregas').textContent = e.entregas;
+      // 🏅 Título de Entregador: o título atual aparece nas estatísticas
+      const t = Titulos.estado(save);
+      $('estat-titulo').textContent = t.icone + ' ' + t.nome;
       $('estat-combo').textContent = 'x' + e.melhorCombo;
       $('estat-estrelas').textContent = save.estrelasTotal + ' / 12';
       $('estat-noites').textContent = e.noites;
