@@ -555,6 +555,26 @@ const VOO = {
   olharFrente: 5, olharPorVelocidade: 0.35, olharMax: 11,
 };
 
+// 🧱 Colisão suave com casas e árvores (física/game feel): o bairro é
+// sólido — o jogador desliza pelas paredes em vez de atravessá-las, e
+// voar por cima do telhado continua livre. Ideia da FISICA-GAMEFEEL.md
+// (problema nº 1: não havia colisão nenhuma, o personagem atravessava
+// os objetos e o mundo não reagia ao corpo): esferas de colisão nas
+// árvores e caixas nas casas, com empurrão suave + desaceleração ao
+// encostar, sem travar o jogador.
+// jogadorRaio = raio do corpo do jogador para a colisão (o ponto mais
+// próximo do colisor tem que ficar a esta distância do centro dele) ·
+// somMinimo = só faz o som de raspão acima desta velocidade de impacto
+// (encostar devagar é silencioso, como encostar de leve numa parede) ·
+// somIntervalo = ms mínimos entre um raspão e outro — o som marca o
+// ENCONTRO com a parede, não o deslize grudado nela (o resolver só
+// dispara ao encostar, nunca enquanto desliza).
+const COLISAO = {
+  jogadorRaio: 0.9,
+  somMinimo: 4,
+  somIntervalo: 800,
+};
+
 // 💨 Vento e velocidade visíveis (física/game feel): o ar passa pelo
 // jogador conforme a velocidade — traços claros que correm para trás,
 // para o voo rápido PARECER rápido (antes só o FOV mudava e voar a 13
