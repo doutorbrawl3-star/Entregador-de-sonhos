@@ -1227,6 +1227,33 @@ const OFICINA = {
 // sentir a progressão logo) e o último é uma meta de muitas noites.
 // entregas = entregas totais para alcançar o título · bonus = ⭐ pagos
 // uma só vez ao subir (0 no título inicial, que já nasce com o jogador).
+// 🌅 Celebração da vitória da noite: a última entrega não corta para
+// o resumo na hora — o jogo segura a cena por um instante e a noite
+// termina com uma festa, para a vitória se SENTIR (o fio aberto nas
+// autocríticas dos ciclos do trovão, da reação e da festa: "o fim de
+// noite ainda é só texto e botões"). Na cena: o amanhecer sobe até o
+// máximo, uma explosão dourada estoura ao redor do jogador, o gesto
+// grande e a festa do Pirilampo tocam juntos e a fanfarra (o arpejo
+// ascendente que já existia) abre a festa. No resumo: as 3 estrelas
+// estalam uma a uma, cada uma com a sua nota ascendente, e o total de
+// ⭐ conta de 0 até o valor com ease-out — o mesmo padrão do Jelly
+// Mix ("your score counts up... and your stars pop in one by one,
+// each with its own note") e do Score Ticker (gamefeel.yalp.games:
+// a contagem estica um instante de recompensa num momento mais longo;
+// a duração escala com o ganho; nunca bloqueia a progressão).
+// duracao = ms de festa na cena antes do resumo · explosaoQtd =
+// faíscas douradas ao redor do jogador · estrelasIntervalo = ms entre
+// uma estrela e a próxima no resumo · contagemBase/contagemPorMoeda/
+// contagemMax = duração da contagem do total (escala com o ganho,
+// com teto — 10 ⭐ não podem demorar tanto quanto 200). Toque na tela
+// (ou Espaço/Enter) pula a festa e o resumo na hora, para o final.
+const CELEBRACAO = {
+  duracao: 2200,
+  explosaoQtd: 40,
+  estrelasIntervalo: 380,
+  contagemBase: 500, contagemPorMoeda: 4, contagemMax: 1600,
+};
+
 const TITULOS = [
   { icone: '🌱', nome: 'Aprendiz de Sonhos', entregas: 0, bonus: 0 },
   { icone: '🕯️', nome: 'Mensageiro da Noite', entregas: 10, bonus: 10 },
