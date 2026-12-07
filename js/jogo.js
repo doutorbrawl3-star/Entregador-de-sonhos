@@ -7782,6 +7782,24 @@
       const extraLV = Math.round(ganho * (EVENTOS.luaVermelha.multGanho - 1));
       ganho += extraLV; luaVermelhaEntregas++; luaVermelhaBonus += extraLV;
     }
+    // 🔥 Combo mostra o valor real: o bônus entra na base e é
+    // multiplicado junto (lua cheia, Oficina, lapidado, Lua Vermelha) —
+    // então o que o combo PAGA de verdade é maior que o +2/+4/+6 bruto.
+    // O popup e o resumo mostravam o valor bruto (ex.: "(+2 ⭐)" numa
+    // entrega Nv.3 em lua cheia que pagou +3 de combo de verdade, e
+    // "(+2 ⭐)" numa lapidada que pagou +6) e a ajuda já prometia que o
+    // bônus "vale mais com lua cheia". A medida certa é refazer a cadeia
+    // de multiplicadores com bônus 0 e tirar a diferença — os bônus
+    // fixos (relâmpago, especial, cadeia, nevoeiro) não entram, porque
+    // não dependem do combo e cancelam na diferença. No dourado e na
+    // 1ª entrega o bônus já é 0, então a diferença é 0 sem conta.
+    const bonusComboReal = bonusCombo === 0 ? 0 : (() => {
+      let g0 = (10 + (decorrido < cfg.tempo * 0.5 ? 5 : 0)) * (eraDourado ? DOURADO.multiplicador : 1);
+      if (luaCheia) g0 = Math.round(g0 * LUA_CHEIA.bonus);
+      g0 = Math.round(g0 * Oficina.multNivel(Oficina.nivel(save, c.pedido.id)) * (eraLapidado ? OFICINA.multLapidado : 1));
+      if (eventoAtivo === 'luaVermelha') g0 += Math.round(g0 * (EVENTOS.luaVermelha.multGanho - 1));
+      return ganho - g0;
+    })();
     if (eraRelampago) ganho += RELAMPAGO.bonus; // bônus do relâmpago: +5 ⭐ fixos
     if (eraEspecial) ganho += ESPECIAIS.bonus; // bônus do pedido especial: +8 ⭐ fixos
     if (eraCadeia) ganho += CADEIA.bonus; // bônus da cadeia: +4 ⭐ fixos (além do ganho normal)
@@ -7799,8 +7817,9 @@
     // estatísticas: cada entrega conta; o combo sobe e o melhor fica salvo
     comboAtual++;
     // 🔥 o bônus desta entrega soma no contador da noite (resumo) e o
-    // melhor combo da noite é a maior sequência alcançada nela
-    comboBonusNoite += bonusCombo;
+    // melhor combo da noite é a maior sequência alcançada nela — o
+    // contador soma o valor REAL (multiplicado), não o bruto
+    comboBonusNoite += bonusComboReal;
     if (comboAtual > melhorComboNoite) melhorComboNoite = comboAtual;
     save.estatisticas.entregas++;
     // 🎉 Gesto de alegria: o entregador comemora a entrega — o gesto é
@@ -7845,7 +7864,7 @@
     // o teste do combo espera) e a classe rosa marca o especial.
     // 🔗 Entrega em cadeia: o elo vai junto no número flutuante, com a
     // classe verde-menta marcando a cadeia.
-    mostrarPopupPontos(`+${ganho} ⭐` + (eraEspecial ? ' 💗' : '') + (eraCadeia ? ' 🔗' : '') + (comboAtual >= 2 ? ` 🔥 x${comboAtual}${bonusCombo > 0 ? ` (+${bonusCombo} ⭐)` : ''}` : ''),
+    mostrarPopupPontos(`+${ganho} ⭐` + (eraEspecial ? ' 💗' : '') + (eraCadeia ? ' 🔗' : '') + (comboAtual >= 2 ? ` 🔥 x${comboAtual}${bonusComboReal > 0 ? ` (+${bonusComboReal} ⭐)` : ''}` : ''),
       c.janelaPos, eraDourado ? 'dourado' : eraRelampago ? 'relampago' : eraLapidado ? 'lapidado' : eraEspecial ? 'especial' : eraCadeia ? 'cadeia' : (comboAtual >= 2 ? 'combo' : ''));
     const textoAlbum = rAlbum.recompensa > 0
       ? ` 🎉 Álbum completo! +${rAlbum.recompensa} ⭐`
