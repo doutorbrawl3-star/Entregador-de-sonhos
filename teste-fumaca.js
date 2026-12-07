@@ -3329,5 +3329,114 @@ if (teste) {
     `menu: nenhum pulso no menu (pulsos ${pulsosMenu0} -> ${teste.estadoMusica().pulsos})`);
 }
 
+// ---------- ✨ Orbes de sonho com identidade por tipo: cada sonho brilha do seu jeito ----------
+{
+  // a tabela cobre os 7 tipos, sem faltar e sem sobrar
+  const ids = SONHOS.map(s => s.id).sort();
+  ok(!!ORBES && JSON.stringify(Object.keys(ORBES).sort()) === JSON.stringify(ids),
+    `ORBES cobre os 7 tipos (${Object.keys(ORBES || {}).sort().join(',')})`);
+  // perfis válidos: frequência e amplitude contidas, anel e balanço
+  // dentro da faixa, tamanho perto de 1, forma conhecida, inclinação
+  // entre quase deitado e quase em pé
+  const formas = ['seno', 'duplo', 'cintilar', 'piscar', 'batida', 'saltitar', 'crescer'];
+  let perfisOk = true;
+  for (const id of ids) {
+    const p = ORBES[id];
+    if (!p || !(p.freq >= 1 && p.freq <= 5) || !(p.amp > 0 && p.amp <= 0.25)
+      || !formas.includes(p.forma) || !(p.anel >= 0.5 && p.anel <= 3)
+      || !(p.balanco >= 0.2 && p.balanco <= 0.8) || !(p.tamanho >= 0.85 && p.tamanho <= 1.2)
+      || !(p.inclinacao > Math.PI / 3.2 && p.inclinacao < Math.PI / 2)) perfisOk = false;
+  }
+  ok(perfisOk, 'os 7 perfis de orbe são válidos (freq 1–5, amp ≤ 0,25, anel 0,5–3, balanço 0,2–0,8, tamanho 0,85–1,2)');
+  // a onda do pulso fica sempre em [0, 1], qualquer que seja a forma e a fase
+  let ondaOk = true;
+  for (const f of formas) for (let fase = 0; fase <= Math.PI * 4; fase += 0.25) {
+    const v = ondaOrbe(f, fase);
+    if (!(v >= 0 && v <= 1)) ondaOk = false;
+  }
+  ok(ondaOk, 'ondaOrbe fica em [0, 1] para as 7 formas em 2 voltas de fase');
+  // o pulso é determinístico: mesmo tipo e mesmo instante dão o mesmo valor
+  ok(teste.pulsoOrbe('voar', 0.5) === teste.pulsoOrbe('voar', 0.5), 'pulsoOrbe determinístico (voar, t=0,5)');
+  ok(teste.pulsoOrbe('inexistente', 1) === null, 'pulsoOrbe de tipo inexistente devolve null');
+  // valores de referência: Voar em t=0 está no meio (seno em 0 → 0,5 → escala 1)
+  ok(Math.abs(teste.pulsoOrbe('voar', 0) - 1) < 1e-9, `Voar em t=0: escala ${teste.pulsoOrbe('voar', 0)} (esperado 1)`);
+  // Aventura em t=0 está no menor (crescer começa em 0 → escala 1-amp)
+  ok(Math.abs(teste.pulsoOrbe('aventura', 0) - (1 - ORBES.aventura.amp)) < 1e-9,
+    `Aventura em t=0: escala ${teste.pulsoOrbe('aventura', 0)} (esperado ${1 - ORBES.aventura.amp})`);
+  // Tesouro no pico da batida (fase π/2 → t = 1/(4·freq)) está no maior
+  const tPico = 1 / (4 * ORBES.tesouro.freq);
+  ok(Math.abs(teste.pulsoOrbe('tesouro', tPico) - (1 + ORBES.tesouro.amp)) < 0.01,
+    `Tesouro no pico: escala ${teste.pulsoOrbe('tesouro', tPico).toFixed(3)} (esperado ${1 + ORBES.tesouro.amp})`);
+  // o pulso fica sempre dentro da faixa do tipo, em 3s de amostras
+  let faixaOk = true;
+  for (const id of ids) for (let t = 0; t <= 3; t += 0.05) {
+    const v = teste.pulsoOrbe(id, t);
+    if (!(v >= 1 - ORBES[id].amp - 1e-9 && v <= 1 + ORBES[id].amp + 1e-9)) faixaOk = false;
+  }
+  ok(faixaOk, 'o pulso dos 7 tipos fica dentro de [1-amp, 1+amp] em 3s de amostras');
+  // as 7 assinaturas são distinguíveis: cada par de tipos difere em
+  // algum instante da amostra (o jogador reconhece o tipo em 1–2s)
+  let paresOk = true, piorPar = null, piorDif = 99;
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+    let difMax = 0;
+    for (let t = 0; t <= 3; t += 0.05) difMax = Math.max(difMax, Math.abs(teste.pulsoOrbe(ids[i], t) - teste.pulsoOrbe(ids[j], t)));
+    if (difMax < piorDif) { piorDif = difMax; piorPar = `${ids[i]}/${ids[j]}`; }
+    if (difMax < 0.02) paresOk = false;
+  }
+  ok(paresOk, `os 21 pares de tipos diferem no pulso (pior par ${piorPar}: dif máx ${piorDif.toFixed(3)} >= 0,02)`);
+  // no jogo: cada tipo forçado cria um marcador com a identidade dele
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  let identOk = true, identMsg = '';
+  for (const id of ids) {
+    const alvo = teste.forcarPedido(id);
+    const m = teste.estadoMarcador(id);
+    const p = ORBES[id];
+    const raioEsp = 0.62 * p.tamanho; // Nv.1, sem lapidado: esc = 1
+    if (!alvo || !m || m.tipo !== id || m.freq !== p.freq || m.forma !== p.forma
+      || m.anel !== p.anel || m.balanco !== p.balanco || m.tamanho !== p.tamanho
+      || Math.abs(m.inclinacao - p.inclinacao) > 1e-9 || Math.abs(m.raioOrbe - raioEsp) > 0.001) {
+      identOk = false; identMsg = id;
+    }
+  }
+  ok(identOk, `os 7 marcadores carregam a identidade do tipo (falhou em: ${identMsg || 'nenhum'})`);
+  // o anel gira no ritmo do tipo: Festa (2,6) gira ~3,7x mais rápido
+  // que Tesouro (0,7) em 30 frames — a rotação é medida, não decorada
+  teste.forcarPedido('festa');
+  const zFesta0 = teste.estadoMarcador('festa').anelZ;
+  rodarFrames(30);
+  const zFesta = teste.estadoMarcador('festa').anelZ - zFesta0;
+  teste.forcarPedido('tesouro');
+  const zTes0 = teste.estadoMarcador('tesouro').anelZ;
+  rodarFrames(30);
+  const zTes = teste.estadoMarcador('tesouro').anelZ - zTes0;
+  const razao = zFesta / zTes, razaoEsp = ORBES.festa.anel / ORBES.tesouro.anel;
+  ok(zFesta > 1.5 && zTes > 0.3 && Math.abs(razao - razaoEsp) / razaoEsp < 0.3,
+    `anel da Festa gira ${razao.toFixed(2)}x o do Tesouro em 30 frames (esperado ${razaoEsp.toFixed(2)}x, ±30%)`);
+  // a escala do orbe no jogo fica dentro da faixa do tipo (o loop usa
+  // a mesma fórmula do gancho)
+  const escTes = teste.estadoMarcador('tesouro').escalaOrbe;
+  ok(escTes >= 1 - ORBES.tesouro.amp - 1e-9 && escTes <= 1 + ORBES.tesouro.amp + 1e-9,
+    `escala do orbe do Tesouro no jogo: ${escTes.toFixed(3)} (faixa [${1 - ORBES.tesouro.amp}, ${1 + ORBES.tesouro.amp}])`);
+  // o dourado e o relâmpago mantêm o pulso próprio deles (não herdam o
+  // do tipo): o orbe dourado continua com a base 1,12 e o relâmpago 1,08
+  const d = teste.forcarDourado();
+  rodarFrames(5);
+  const escDour = teste.estadoMarcador(d.pedido.id).escalaOrbe;
+  ok(escDour >= 1.12 - 0.18 - 1e-9 && escDour <= 1.12 + 0.18 + 1e-9,
+    `orbe dourado pulsa na faixa dele: ${escDour.toFixed(3)} (faixa [0,94, 1,30])`);
+  teste.limparDourado();
+  const r = teste.forcarRelampago();
+  rodarFrames(5);
+  const escRel = teste.estadoMarcador(r.pedido.id).escalaOrbe;
+  ok(escRel >= 1.08 - 0.22 - 1e-9 && escRel <= 1.08 + 0.22 + 1e-9,
+    `orbe relâmpago pulsa na faixa dele: ${escRel.toFixed(3)} (faixa [0,86, 1,30])`);
+  teste.limparRelampago();
+  // a ajuda do menu ensina o jogador a ler os orbes
+  ok(String(fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8')).includes('Cada sonho brilha do seu jeito'),
+    'a ajuda do menu explica que cada sonho brilha do seu jeito');
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
