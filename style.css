@@ -1,29 +1,80 @@
+/* Linguagem visual "Noite Acolhedora" (ciclo 2026-12-07, direção
+   artística item nº 3): a paleta do jogo vive em :root — nenhuma cor
+   estrutural aparece como literal fora dele. Botões com hierarquia
+   clara (ação principal dourada, secundária em vidro índigo), painéis
+   com uma só linguagem, títulos com tratamento próprio e chips do HUD
+   em pílula. Sem fonte externa (o jogo precisa funcionar offline) e
+   sem tocar em nenhuma regra, posição ou tamanho — só a aparência. */
+:root {
+  --noite-fundo: #05070d;
+  --noite-indigo: #1a2340;
+  --painel: #141d38;
+  --painel-claro: #1a2547;
+  --borda: #2c3a63;
+  --borda-dourada: rgba(255,211,74,.4);
+  --borda-azul: rgba(79,209,255,.4);
+  --dourado: #ffd34a;
+  --dourado-claro: #ffe27a;
+  --dourado-escuro: #ffb02e;
+  --ouro: #ffd700;
+  --ambar: #ffb45e;
+  --azul-sonho: #4fd1ff;
+  --azul-claro: #bfe6ff;
+  --azul-guia: #9fd8ff;
+  --azul-voo: rgba(79,209,255,.85);
+  --azul-voo-escuro: #06283d;
+  --azul-po: #a8d8ff;
+  --azul-po-escuro: #0b1c2c;
+  --verde: #28c76f;
+  --verde-claro: #5effa2;
+  --verde-escuro: #04180c;
+  --texto: #dce6f0;
+  --texto-fraco: #8fa3c0;
+  --texto-apagado: #5a6a85;
+  --cinza-botao: #33405e;
+  --escuro: #241a00;
+  --anel-mapa: rgba(138,127,208,.85);
+  --vidro: rgba(10,16,40,.55);
+  --raio-painel: 16px;
+  --raio-linha: 12px;
+  --raio-botao: 14px;
+  --sombra-painel: 0 4px 16px rgba(0,0,0,.35);
+  --brilho-dourado: 0 4px 18px rgba(255,178,46,.35);
+  --fonte-corpo: system-ui, Arial, sans-serif;
+}
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; background: #05070d; font-family: system-ui, Arial, sans-serif; overflow: hidden; }
+button { font-family: inherit; }
+html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-family: var(--fonte-corpo); overflow: hidden; }
 #wrap { position: relative; width: 100%; height: 100%; }
 #gl, #gl canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 
 #hud { position: absolute; top: 0; left: 0; right: 0; padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px; display: flex; flex-direction: column; gap: 4px; color: #fff; pointer-events: none; z-index: 4; }
 .hud-linha { display: flex; gap: 16px; font-weight: 800; font-size: 15px; text-shadow: 0 1px 4px #000; }
-#hud-tempo { color: #ffe27a; }
-#hud-vento { color: #bfe6ff; }
+#hud-tempo { color: var(--dourado-claro); }
+#hud-vento { color: var(--azul-claro); }
 #tempo-bar { height: 8px; background: rgba(255,255,255,.18); border-radius: 6px; overflow: hidden; max-width: 430px; }
-#tempo-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #4fd1ff, #ffe27a, #ff9a5c); }
-#hud-mochila { font-size: 12.5px; color: #dce6f0; text-shadow: 0 1px 3px #000; }
-#msg { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); background: rgba(5,10,25,.9); color: #ffe27a; padding: 8px 16px; border-radius: 20px; font-size: 14px; font-weight: 700; opacity: 0; transition: opacity .25s; pointer-events: none; text-align: center; max-width: 90%; z-index: 6; }
-#dica-entregar { position: absolute; bottom: 190px; left: 50%; transform: translateX(-50%); background: #28c76f; color: #04180c; font-weight: 900; padding: 7px 18px; border-radius: 18px; font-size: 14px; z-index: 5; pointer-events: none; animation: pula .6s infinite alternate; }
+#tempo-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--azul-sonho), var(--dourado-claro), var(--ambar)); }
+#hud-mochila { font-size: 12.5px; color: var(--texto); text-shadow: 0 1px 3px #000; }
+/* Chips de estado do HUD (combo, bolha, evento...): pílula de vidro
+   escuro para ler por cima do céu claro — a linha principal (noite,
+   tempo, moedas, entregas) continua nua, para não pesar a tela */
+#hud-combo, #hud-bolha, #hud-corrente, #hud-anel, #hud-segredo, #hud-nuvem, #hud-lua, #hud-relampago, #hud-especial, #hud-evento, #hud-vidas, #hud-vento { background: rgba(5,10,25,.65); border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: 1px 8px; }
+#msg { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); background: rgba(5,10,25,.9); border: 1px solid var(--borda-dourada); color: var(--dourado-claro); padding: 8px 16px; border-radius: 20px; font-size: 14px; font-weight: 700; opacity: 0; transition: opacity .25s; pointer-events: none; text-align: center; max-width: 90%; z-index: 6; }
+#dica-entregar { position: absolute; bottom: 190px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, var(--verde-claro), var(--verde)); color: var(--verde-escuro); font-weight: 900; padding: 7px 18px; border-radius: 18px; font-size: 14px; z-index: 5; pointer-events: none; animation: pula .6s infinite alternate; box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 2px 10px rgba(0,0,0,.4); }
 @keyframes pula { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.09); } }
 
-/* Números flutuantes "+N ⭐": sobem e somem sobre a janela da entrega */
-.popup-pontos { position: absolute; transform: translate(-50%, -50%); font-weight: 900; font-size: 22px; color: #ffe27a; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 14px rgba(255,210,90,.5); pointer-events: none; z-index: 7; white-space: nowrap; animation: sobe-pontos 1.3s ease-out forwards; }
-.popup-pontos.dourado { font-size: 30px; color: #ffd700; text-shadow: 0 2px 8px rgba(0,0,0,.85), 0 0 20px rgba(255,215,0,.8); }
+/* Números flutuantes "+N ⭐": sobem e somem sobre a janela da entrega.
+   As cores são as de cada sistema (dourado, relâmpago, especial...) —
+   conteúdo, não paleta da interface, por isso ficam literais aqui. */
+.popup-pontos { position: absolute; transform: translate(-50%, -50%); font-weight: 900; font-size: 22px; color: var(--dourado-claro); text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 14px rgba(255,210,90,.5); pointer-events: none; z-index: 7; white-space: nowrap; animation: sobe-pontos 1.3s ease-out forwards; }
+.popup-pontos.dourado { font-size: 30px; color: var(--ouro); text-shadow: 0 2px 8px rgba(0,0,0,.85), 0 0 20px rgba(255,215,0,.8); }
 .popup-pontos.relampago { color: #ff8a5c; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(255,94,58,.7); }
-.popup-pontos.combo { font-size: 26px; color: #ffb02e; }
+.popup-pontos.combo { font-size: 26px; color: var(--dourado-escuro); }
 .popup-pontos.lapidado { font-size: 26px; color: #b8f4ff; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(120,220,255,.8); }
 .popup-pontos.estrela { color: #fff3b0; }
 .popup-pontos.fragmento { font-size: 18px; color: #aef3ff; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 12px rgba(127,231,255,.8); }
 .popup-pontos.corrente { font-size: 22px; color: #ffe9a8; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 14px rgba(255,217,122,.8); }
-.popup-pontos.anel { font-size: 22px; color: #ffd700; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(255,215,0,.8); }
+.popup-pontos.anel { font-size: 22px; color: var(--ouro); text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(255,215,0,.8); }
 .popup-pontos.especial { font-size: 30px; color: #ff7ab8; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(255,122,184,.8); }
 .popup-pontos.segredo { font-size: 26px; color: #ffe9a8; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(255,217,122,.8); }
 .popup-pontos.chuva { font-size: 22px; color: #fff3b0; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 14px rgba(255,226,122,.8); }
@@ -33,47 +84,70 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
 #joy-base { position: absolute; left: 20px; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); width: 124px; height: 124px; border-radius: 50%; background: rgba(255,255,255,.10); border: 2px solid rgba(255,255,255,.35); pointer-events: auto; touch-action: none; }
 #joy-knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.45); transform: translate(-50%, -50%); }
 #botoes-acao { position: absolute; right: 20px; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); display: flex; flex-direction: column; gap: 9px; align-items: center; pointer-events: auto; }
-#btn-entregar { width: 100px; height: 100px; border-radius: 50%; border: none; background: linear-gradient(180deg, #5effa2, #28c76f); color: #04180c; font-weight: 900; font-size: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.45); }
+#btn-entregar { width: 100px; height: 100px; border-radius: 50%; border: none; background: linear-gradient(180deg, var(--verde-claro), var(--verde)); color: var(--verde-escuro); font-weight: 900; font-size: 14px; box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 4px 14px rgba(0,0,0,.45); }
 #btn-entregar:active { transform: scale(.94); }
-.btn-voo { width: 62px; height: 46px; border-radius: 14px; border: none; background: rgba(79,209,255,.85); color: #06283d; font-weight: 900; font-size: 17px; }
+.btn-voo { width: 62px; height: 46px; border-radius: 14px; border: none; background: var(--azul-voo); color: var(--azul-voo-escuro); font-weight: 900; font-size: 17px; box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 2px 8px rgba(0,0,0,.35); }
 .btn-voo:active { transform: scale(.93); }
-#btn-po { min-width: 78px; height: 44px; border-radius: 22px; border: none; background: #a8d8ff; color: #0b1c2c; font-weight: 800; font-size: 13px; align-items: center; justify-content: center; }
+#btn-po { min-width: 78px; height: 44px; border-radius: 22px; border: none; background: var(--azul-po); color: var(--azul-po-escuro); font-weight: 800; font-size: 13px; align-items: center; justify-content: center; box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 2px 8px rgba(0,0,0,.35); }
 
-.tela { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(4,6,18,.72); color: #fff; text-align: center; padding: 20px; z-index: 10; overflow-y: auto; }
-.tela h1 { margin: 0; font-size: 29px; }
-.tresd { color: #4fd1ff; }
-.sub { color: #c9d6ea; max-width: 540px; margin: 0; line-height: 1.45; }
+.tela { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(4,6,18,.72); color: #fff; text-align: center; padding: 20px; z-index: 10; overflow-y: auto; animation: entra-tela .3s ease-out; }
+@keyframes entra-tela { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+/* Títulos: caixa alta, letrinhas espaçadas e dourado — com gradiente
+   quando o navegador suporta recorte de texto, e dourado sólido como
+   segurança quando não suporta; o filete dourado marca o fim do título */
+.tela h1 { margin: 0; font-size: 29px; line-height: 1.15; color: var(--dourado-claro); text-transform: uppercase; letter-spacing: .05em; filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
+.tela h1::after { content: ""; display: block; width: 72px; height: 3px; margin: 10px auto 0; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--dourado), transparent); }
+.tresd { color: var(--azul-sonho); }
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .tela h1 { background: linear-gradient(180deg, var(--dourado-claro), var(--dourado-escuro)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tela h1 .tresd { background: linear-gradient(180deg, var(--azul-claro), var(--azul-sonho)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+}
+.tela h2 { margin: 10px 0 0; font-size: 16px; color: var(--dourado); text-transform: uppercase; letter-spacing: .08em; }
+.sub { color: var(--texto); max-width: 540px; margin: 0; line-height: 1.45; }
 .sub.menor { font-size: 13px; }
-.btn-grande { padding: 13px 30px; font-size: 16.5px; font-weight: 800; border: none; border-radius: 14px; background: linear-gradient(180deg, #5effa2, #28c76f); color: #04180c; cursor: pointer; min-width: 230px; }
-.btn-grande.secundario { background: #26374b; color: #dce6f0; }
-.btn-link { background: none; border: none; color: #8fa3c0; text-decoration: underline; font-size: 12.5px; cursor: pointer; }
-.cfg-linha { display: flex; align-items: center; gap: 16px; font-size: 16px; font-weight: 700; }
-.btn-cfg { min-width: 130px; padding: 9px 14px; border-radius: 10px; border: 1px solid #2c3a63; background: #141d38; color: #ffd34a; font-weight: 800; cursor: pointer; }
+/* Botão principal: ouro de sonho com brilho quente — a ação principal
+   de cada tela. O secundário é vidro índigo com texto dourado-claro,
+   para a hierarquia se ler sem ler nada. O ENTREGAR do voo continua
+   verde: é outra superfície (ação em voo, não menu). */
+.btn-grande { padding: 13px 30px; font-size: 16.5px; font-weight: 800; letter-spacing: .02em; border: none; border-radius: var(--raio-botao); background: linear-gradient(180deg, var(--dourado-claro), var(--dourado-escuro)); color: var(--escuro); cursor: pointer; min-width: 230px; box-shadow: inset 0 1px 0 rgba(255,255,255,.5), var(--brilho-dourado); transition: transform .08s ease, filter .15s ease, box-shadow .15s ease; }
+.btn-grande:hover { filter: brightness(1.07); }
+.btn-grande:active { transform: scale(.96); }
+.btn-grande.secundario { background: rgba(26,35,64,.78); border: 1px solid var(--borda); color: var(--dourado-claro); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 10px rgba(0,0,0,.3); }
+.btn-link { background: none; border: none; color: var(--texto-fraco); text-decoration: underline; font-size: 12.5px; cursor: pointer; }
+.cfg-linha { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 16px; font-weight: 700; width: min(420px, 92%); background: linear-gradient(180deg, var(--painel-claro), var(--painel)); border: 1px solid var(--borda); border-radius: var(--raio-linha); padding: 12px 16px; box-shadow: var(--sombra-painel); }
+.btn-cfg { min-width: 130px; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--borda); background: var(--noite-indigo); color: var(--dourado); font-weight: 800; cursor: pointer; }
 
+/* Painéis: uma só linguagem — gradiente índigo, borda fina, canto
+   arredondado e sombra suave. Os cartões de destaque do menu (desafio
+   do dia, álbum) e os passos da introdução usam a borda dourada. */
+.loja-card, .desafio-card, .album-card, .estat-linha, .intro-passo { background: linear-gradient(180deg, var(--painel-claro), var(--painel)); border: 1px solid var(--borda); box-shadow: var(--sombra-painel); }
+.desafio-card, .album-card, .intro-passo { border-color: var(--borda-dourada); }
+.painel { background: linear-gradient(180deg, var(--painel-claro), var(--painel)); border: 1px solid var(--borda); border-radius: 20px; padding: 22px 26px; display: flex; flex-direction: column; align-items: center; gap: 12px; box-shadow: var(--sombra-painel); }
 #loja-itens, #loja-asas, #loja-rastros, #oficina-niveis, #oficina-lapidar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 640px; }
-.loja-secao { font-size: 20px; margin: 10px 0 0; }
-#loja-colecao, #loja-colecao-rastros { color: #ffd34a; font-weight: 800; }
-.loja-card.equipada { border-color: #ffd34a; box-shadow: 0 0 0 1px #ffd34a; }
-.btn-loja.equipado { background: #28c76f; color: #04180c; }
-.loja-card { background: #141d38; border: 1px solid #2c3a63; border-radius: 14px; padding: 12px; width: 190px; text-align: left; }
+#loja-colecao, #loja-colecao-rastros { color: var(--dourado); font-weight: 800; }
+.loja-card.equipada { border-color: var(--dourado); box-shadow: 0 0 0 1px var(--dourado), var(--brilho-dourado); }
+.btn-loja.equipado { background: var(--verde); color: var(--verde-escuro); }
+.loja-card { border-radius: var(--raio-painel); padding: 12px; width: 190px; text-align: left; }
 .loja-nome { font-weight: 800; font-size: 15px; }
-.loja-nv { color: #ffd34a; }
-.loja-desc { color: #dce6f0; font-size: 13px; margin-top: 4px; }
-.loja-prox { color: #8fa3c0; font-size: 12px; margin-top: 2px; min-height: 28px; }
-.btn-loja { width: 100%; margin-top: 8px; padding: 10px; border: none; border-radius: 10px; background: #ffd34a; color: #241a00; font-weight: 800; cursor: pointer; }
-.btn-loja:disabled { background: #33405e; color: #8fa3c0; cursor: default; }
+.loja-nv { color: var(--dourado); }
+.loja-desc { color: var(--texto); font-size: 13px; margin-top: 4px; }
+.loja-prox { color: var(--texto-fraco); font-size: 12px; margin-top: 2px; min-height: 28px; }
+.btn-loja { width: 100%; margin-top: 8px; padding: 10px; border: none; border-radius: 10px; background: var(--dourado); color: var(--escuro); font-weight: 800; cursor: pointer; transition: transform .08s ease, filter .15s ease; }
+.btn-loja:hover { filter: brightness(1.07); }
+.btn-loja:active { transform: scale(.97); }
+.btn-loja:disabled { background: var(--cinza-botao); color: var(--texto-fraco); cursor: default; }
 
 #turbo-wrap{position:relative;height:10px;background:rgba(255,255,255,.15);border-radius:6px;margin-top:5px;overflow:hidden}
-#turbo-fill{height:100%;width:100%;background:linear-gradient(90deg,#ffe27a,#ff9d2e);border-radius:6px;transition:width .1s linear}
+#turbo-fill{height:100%;width:100%;background:linear-gradient(90deg,var(--dourado-claro),var(--dourado-escuro));border-radius:6px;transition:width .1s linear}
 #turbo-wrap span{position:absolute;right:4px;top:-3px;font-size:9px}
-#btn-turbo{background:linear-gradient(180deg,#ffe27a,#ff9d2e);color:#231a00;border:none;border-radius:14px;padding:12px 10px;font-weight:800;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#btn-turbo{background:linear-gradient(180deg,var(--dourado-claro),var(--dourado-escuro));color:var(--escuro);border:none;border-radius:14px;padding:12px 10px;font-weight:800;font-size:13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 14px rgba(0,0,0,.35)}
 #btn-turbo:active{filter:brightness(1.2)}
 
-#btn-pausa, #btn-foto { pointer-events: auto; width: 38px; height: 38px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); background: rgba(10,16,40,.55); color: #fff; font-size: 16px; cursor: pointer; margin-left: 6px; vertical-align: middle; }
-#hud-combo { color: #ffb02e; }
+#btn-pausa, #btn-foto { pointer-events: auto; width: 38px; height: 38px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); background: var(--vidro); color: #fff; font-size: 16px; cursor: pointer; margin-left: 6px; vertical-align: middle; }
+#hud-combo { color: var(--dourado-escuro); }
 #hud-bolha { color: #9fe8ff; }
 #hud-corrente { color: #ffd97a; }
-#hud-anel { color: #ffd700; }
+#hud-anel { color: var(--ouro); }
 #hud-nuvem { color: #dfe9ff; }
 #hud-relampago { color: #ff8a5c; font-weight: 800; }
 #hud-especial { color: #ff7ab8; font-weight: 800; }
@@ -83,25 +157,25 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
 /* Minimapa: janela redonda no canto superior direito, abaixo da linha
    do HUD — o canvas vive dentro do #hud e some junto no modo foto e
    nos menus; em telas estreitas ele encolhe para não cobrir a cena */
-#minimapa { position: absolute; top: 118px; right: 12px; width: 132px; height: 132px; border-radius: 50%; border: 2px solid rgba(138,127,208,.85); box-shadow: 0 2px 12px rgba(0,0,0,.5); pointer-events: none; }
+#minimapa { position: absolute; top: 118px; right: 12px; width: 132px; height: 132px; border-radius: 50%; border: 2px solid var(--anel-mapa); box-shadow: 0 2px 12px rgba(0,0,0,.5); pointer-events: none; }
 @media (max-width: 480px) { #minimapa { width: 104px; height: 104px; top: 112px; } }
 /* dica do modo foto: discreta, some sozinha, não atrapalha o print */
-#dica-foto { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); left: 50%; transform: translateX(-50%); background: rgba(5,10,25,.65); color: #dce6f0; padding: 7px 14px; border-radius: 16px; font-size: 13px; font-weight: 700; pointer-events: none; text-align: center; max-width: 90%; z-index: 5; transition: opacity .6s; white-space: nowrap; }
+#dica-foto { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); left: 50%; transform: translateX(-50%); background: rgba(5,10,25,.65); color: var(--texto); padding: 7px 14px; border-radius: 16px; font-size: 13px; font-weight: 700; pointer-events: none; text-align: center; max-width: 90%; z-index: 5; transition: opacity .6s; white-space: nowrap; }
 
 /* Tutorial de voo: dica viva no topo durante a Noite 1 — ensina a pilotar
    na prática; some sozinha quando o gesto é cumprido (nunca trava a tela) */
-#dica-voo { position: absolute; top: 108px; left: 50%; transform: translateX(-50%); background: rgba(5,10,25,.8); color: #ffe27a; padding: 8px 16px; border-radius: 18px; font-size: 14px; font-weight: 800; pointer-events: none; text-align: center; max-width: 92%; z-index: 5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#dica-voo { position: absolute; top: 108px; left: 50%; transform: translateX(-50%); background: rgba(5,10,25,.8); border: 1px solid var(--borda-dourada); color: var(--dourado-claro); padding: 8px 16px; border-radius: 18px; font-size: 14px; font-weight: 800; pointer-events: none; text-align: center; max-width: 92%; z-index: 5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Guia de primeira vez: explica um sistema na hora em que ele aparece
    (turbo, Comedor) — fica logo abaixo da dica de voo, em azul, e some
    sozinha em 7s; nunca repete (o save guarda o que já foi explicado) */
-#dica-guia { position: absolute; top: 140px; left: 50%; transform: translateX(-50%); background: rgba(5,10,25,.8); color: #9fd8ff; padding: 8px 16px; border-radius: 18px; font-size: 14px; font-weight: 800; pointer-events: none; text-align: center; max-width: 92%; z-index: 5; }
+#dica-guia { position: absolute; top: 140px; left: 50%; transform: translateX(-50%); background: rgba(5,10,25,.8); border: 1px solid var(--borda-azul); color: var(--azul-guia); padding: 8px 16px; border-radius: 18px; font-size: 14px; font-weight: 800; pointer-events: none; text-align: center; max-width: 92%; z-index: 5; }
 
 /* Introdução: a abertura narrativa — os passos do que fazer em cada
    noite aparecem como cartões, para o jogador novo não ficar perdido */
 #intro-historia p { margin: 6px 0; }
 #intro-passos { width: min(460px, 94%); }
-.intro-passo { background: rgba(255,255,255,.08); border: 1px solid rgba(255,226,122,.35); border-radius: 12px; padding: 9px 13px; margin: 7px 0; font-weight: 700; text-align: left; line-height: 1.4; }
+.intro-passo { border-radius: var(--raio-linha); padding: 9px 13px; margin: 7px 0; font-weight: 700; text-align: left; line-height: 1.4; }
 
 /* Paisagem (jogar deitado): a tela é baixa — controles e HUD encolhem
    para não comer a visão do bairro; o minimapa fica menor e mais alto */
@@ -123,19 +197,19 @@ html, body { margin: 0; height: 100%; background: #05070d; font-family: system-u
 .estat-lista { display: flex; flex-direction: column; gap: 10px; width: min(420px, 92%); }
 
 /* Desafio Diário: cartão no menu com o desafio de hoje e o progresso */
-.desafio-card { background: #141d38; border: 1px solid #2c3a63; border-radius: 14px; padding: 12px 16px; width: min(420px, 92%); text-align: left; }
-.desafio-titulo { font-weight: 800; font-size: 13px; color: #ffd34a; letter-spacing: .5px; }
+.desafio-card { border-radius: var(--raio-painel); padding: 12px 16px; width: min(420px, 92%); text-align: left; }
+.desafio-titulo { font-weight: 800; font-size: 13px; color: var(--dourado); letter-spacing: .5px; text-transform: uppercase; }
 .desafio-texto { font-size: 15px; font-weight: 700; margin-top: 4px; }
 .desafio-barra { height: 8px; background: rgba(255,255,255,.15); border-radius: 6px; margin-top: 8px; overflow: hidden; }
-.desafio-preenchimento { height: 100%; background: linear-gradient(90deg, #4fd1ff, #ffe27a); border-radius: 6px; }
-.desafio-recompensa { font-size: 12.5px; color: #8fa3c0; margin-top: 6px; }
-.estat-linha { display: flex; justify-content: space-between; align-items: center; background: #141d38; border: 1px solid #2c3a63; border-radius: 12px; padding: 12px 16px; font-size: 16px; }
-.estat-linha b { color: #ffd34a; }
+.desafio-preenchimento { height: 100%; background: linear-gradient(90deg, var(--azul-sonho), var(--dourado-claro)); border-radius: 6px; }
+.desafio-recompensa { font-size: 12.5px; color: var(--texto-fraco); margin-top: 6px; }
+.estat-linha { display: flex; justify-content: space-between; align-items: center; border-radius: var(--raio-linha); padding: 12px 16px; font-size: 16px; }
+.estat-linha b { color: var(--dourado); }
 
 /* Álbum de Sonhos: cartão no menu com os 7 tipos colecionáveis */
-.album-card { background: #141d38; border: 1px solid #2c3a63; border-radius: 14px; padding: 12px 16px; width: min(420px, 92%); text-align: left; }
-.album-titulo { font-weight: 800; font-size: 13px; color: #ffd34a; letter-spacing: .5px; }
+.album-card { border-radius: var(--raio-painel); padding: 12px 16px; width: min(420px, 92%); text-align: left; }
+.album-titulo { font-weight: 800; font-size: 13px; color: var(--dourado); letter-spacing: .5px; text-transform: uppercase; }
 .album-linha { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.album-tipo { font-size: 12.5px; font-weight: 700; color: var(--cor, #dce6f0); border: 1px solid var(--cor, #5a6a85); border-radius: 12px; padding: 3px 8px; }
-.album-tipo.falta { color: #5a6a85; border-color: #33405e; }
-.album-recompensa { font-size: 12.5px; color: #8fa3c0; margin-top: 8px; }
+.album-tipo { font-size: 12.5px; font-weight: 700; color: var(--cor, var(--texto)); border: 1px solid var(--cor, var(--texto-apagado)); border-radius: 12px; padding: 3px 8px; }
+.album-tipo.falta { color: var(--texto-apagado); border-color: var(--cinza-botao); }
+.album-recompensa { font-size: 12.5px; color: var(--texto-fraco); margin-top: 8px; }
