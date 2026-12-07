@@ -4333,11 +4333,11 @@ if (teste) {
 
 // ---------- 🧪 Oficina de Sonhos: melhorar e lapidar sonhos ----------
 // constantes de tuning: níveis custam 40/90 ⭐ e pagam ×1,25/×1,5;
-// lapidar custa 20 ⭐ e vale o dobro na próxima entrega do tipo
+// lapidar custa 10 ⭐ e vale o dobro na próxima entrega do tipo
 ok(!!Oficina, 'módulo Oficina existe (oficina.js)');
 ok(OFICINA.custosNivel[0] === 40 && OFICINA.custosNivel[1] === 90, `oficina: custos de nível=${JSON.stringify(OFICINA.custosNivel)} ⭐ (esperado [40, 90])`);
 ok(OFICINA.multNivel[0] === 1 && OFICINA.multNivel[1] === 1.25 && OFICINA.multNivel[2] === 1.5, `oficina: multiplicadores=${JSON.stringify(OFICINA.multNivel)} (esperado [1, 1.25, 1.5])`);
-ok(OFICINA.custoLapidar === 20 && OFICINA.multLapidado === 2, `oficina: lapidar custa ${OFICINA.custoLapidar} ⭐ e vale ×${OFICINA.multLapidado} (esperado 20 e ×2)`);
+ok(OFICINA.custoLapidar === 10 && OFICINA.multLapidado === 2, `oficina: lapidar custa ${OFICINA.custoLapidar} ⭐ e vale ×${OFICINA.multLapidado} (esperado 10 e ×2)`);
 {
   // save padrão nasce com a oficina zerada (7 tipos no Nv.1)
   const pad = Save.padrao();
@@ -4362,15 +4362,15 @@ ok(OFICINA.custoLapidar === 20 && OFICINA.multLapidado === 2, `oficina: lapidar 
   const pobre = Save.padrao(); pobre.moedas = 10;
   ok(Oficina.melhorar(pobre, 'mar').ok === false && pobre.moedas === 10, 'sem ⭐ não compra (moedas intactas)');
   // lapidar num save avulso: precisa de 2 entregas na última noite,
-  // só 1 por vez, e cobra 20 ⭐
+  // só 1 por vez, e cobra 10 ⭐
   const l = Save.padrao(); l.moedas = 100;
   ok(Oficina.podeLapidar(l, 'voar') === false, 'sem entregas na última noite não dá para lapidar');
   l.oficina.ultimaNoite = { voar: 2, mar: 1 };
   ok(Oficina.podeLapidar(l, 'voar') === true && Oficina.podeLapidar(l, 'mar') === false,
     'só o tipo com 2 entregas na última noite pode ser lapidado');
   const lap1 = Oficina.lapidar(l, 'voar');
-  ok(lap1.ok === true && lap1.custo === 20 && l.moedas === 80 && l.oficina.lapidado === 'voar',
-    `lapidar Voar: custa 20 ⭐ (moedas=${l.moedas}, lapidado=${l.oficina.lapidado})`);
+  ok(lap1.ok === true && lap1.custo === 10 && l.moedas === 90 && l.oficina.lapidado === 'voar',
+    `lapidar Voar: custa 10 ⭐ (moedas=${l.moedas}, lapidado=${l.oficina.lapidado})`);
   ok(Oficina.podeLapidar(l, 'mar') === false && Oficina.lapidar(l, 'mar').ok === false,
     'com um sonho lapidado não dá para lapidar outro');
   ok(Oficina.lapidar(l, 'voar').ok === false, 'o mesmo tipo não lapida duas vezes');
@@ -4390,6 +4390,43 @@ ok(OFICINA.custoLapidar === 20 && OFICINA.multLapidado === 2, `oficina: lapidar 
       'voltar da Oficina (origem loja) volta à loja');
     elementos['btn-oficina-voltar'].click();
     ok(elementos['tela-loja'].style.display === 'flex', 'clicar em voltar à loja mostra a loja');
+    // 🔧 Lapidar mais barato (custo 20 → 10 ⭐): o lapidado Nv.1 na 1ª
+    // metade paga 30 (15 × 2) — extra de +15 contra o custo de 10, lucro
+    // de +5; com o preço antigo o mesmo sonho dava −5 (extra +15 − 20).
+    teste.darMoedas(100);
+    teste.novaNoite(1);
+    rodarFrames(3);
+    teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+    teste.definirUltimaNoite({ voar: 2 });
+    const lapNv1 = teste.lapidarSonho('voar');
+    ok(lapNv1.ok === true && lapNv1.custo === 10 && teste.estadoOficina().lapidado === 'voar',
+      `lapidar Nv.1 no jogo custa 10 ⭐ (custo=${lapNv1 && lapNv1.custo}, lapidado=${teste.estadoOficina().lapidado})`);
+    const alvoNv1 = teste.forcarPedido('voar');
+    ok(!!alvoNv1, 'pedido de Voar forçado para a lapidada Nv.1');
+    teste.recarregar();
+    const popAntesLapNv1 = teste.estadoPopup().ativos;
+    const entLapNv1 = teste.entregarTipo('voar');
+    ok(!!entLapNv1 && entLapNv1.ganho === 30, `entrega lapidada Nv.1 na 1ª metade: +${entLapNv1 && entLapNv1.ganho} ⭐ (esperado 30 = 15 × 2; lucro +5 sobre o custo 10)`);
+    rodarFrames(2);
+    const pqLapNv1 = teste.estadoPopup();
+    ok(!!pqLapNv1 && pqLapNv1.lista.slice(popAntesLapNv1).some(p => p.texto === '+30 ⭐' && p.classe === 'lapidado'),
+      `popup da lapidada Nv.1 é "+30 ⭐" da classe lapidado (novos=${JSON.stringify(pqLapNv1 && pqLapNv1.lista.slice(popAntesLapNv1))})`);
+    // 2ª metade: o relógio falso anda 65s e a entrega cai na 2ª metade —
+    // o lapidado Nv.1 paga 20 (10 × 2), extra de +10, exatamente o custo:
+    // nunca perde ⭐ (o dt do loop é travado em 0,05s, então o salto não
+    // encerra a noite nem bagunça a física)
+    teste.novaNoite(1);
+    rodarFrames(3);
+    teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+    teste.definirUltimaNoite({ voar: 2 });
+    const lapNv1T = teste.lapidarSonho('voar');
+    ok(lapNv1T.ok === true && lapNv1T.custo === 10, 'segunda lapidação Nv.1 na mesma sessão custa 10 ⭐');
+    const alvoNv1T = teste.forcarPedido('voar');
+    ok(!!alvoNv1T, 'pedido de Voar forçado para a lapidada da 2ª metade');
+    teste.recarregar();
+    tempoFake += 65000;
+    const entLapNv1T = teste.entregarTipo('voar');
+    ok(!!entLapNv1T && entLapNv1T.ganho === 20, `entrega lapidada Nv.1 na 2ª metade: +${entLapNv1T && entLapNv1T.ganho} ⭐ (esperado 20 = 10 × 2; extra +10 = custo 10, nunca perde)`);
     // ganho com nível: Voar no Nv.3 paga ×1,5 (15 → 23 na 1ª metade)
     teste.darMoedas(300);
     teste.melhorarSonho('voar'); // Nv.2
@@ -4409,7 +4446,8 @@ ok(OFICINA.custoLapidar === 20 && OFICINA.multLapidado === 2, `oficina: lapidar 
     ok(!!entNv && entNv.ganho === 23, `entrega Nv.3: +${entNv && entNv.ganho} ⭐ (esperado 23 = 15 × 1,5)`);
     // lapidado: 2 entregas de Voar na última noite → lapidar → a
     // próxima entrega de Voar vale o dobro (com o Nv.3 e o combo da 2ª
-    // entrega seguida: (15 + 2) × 1,5 × 2 = 51)
+    // entrega seguida: (15 + 2) × 1,5 × 2 = 51 — extra de +25 contra o
+    // custo de 10, lucro de +15; com o preço antigo o lucro era +5)
     teste.definirUltimaNoite({ voar: 2, mar: 1 });
     const lap = teste.lapidarSonho('voar');
     ok(lap.ok === true && teste.estadoOficina().lapidado === 'voar', 'Voar lapidado no jogo');
