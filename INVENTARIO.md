@@ -57,9 +57,10 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   separadas, com material próprio), faixas da rua 35→1, calçadas 6→1,
   nuvens decorativas ~37→9; censo padronizado no teste de fumaça
   (gancho estadoMeshes: total e visíveis no início das Noites 1–4 —
-  Noite 4: 797/750, tudo abaixo do teto de 900; na hospedada 862/780).
+  Noite 4: 805/750, tudo abaixo do teto de 900; na hospedada 870/780).
   Os reflexos somam 16 malhas nos arquivos (12 na hospedada).
-  As casas (470 malhas) ficaram fora da fusão.
+  As casas (470 malhas + 8 poças do bairro que acorda = 478; na
+  hospedada 508 + 8 = 516) ficaram fora da fusão.
 - Noite Infinita: ondas de 8 entregas, 3 vidas, dificuldade crescente, recorde.
 - Sonhos: 7 tipos + Dourado (50%/noite, triplo) + Relâmpago (20s, +5 ⭐).
 - Marcadores: cada tipo de sonho tem um orbe com identidade própria —
@@ -189,6 +190,16 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   morna 0,45 por casa; a apagada continua partilhada); congela na pausa/
   modo foto, some no menu e no fim de noite/corrida, volta na noite nova
   e na Infinita; 0 meshes, 0 luzes, 0 sons, nenhuma regra nova.
+  🏠 O bairro acorda com as entregas (2026-12-07): cada casa entregue
+  fica acordada — as janelas ficam 1,5x mais quentes (acesa 1,1→1,65,
+  morna 0,45→0,68) e uma poça de luz quente (raio 3,4u, opacidade 0,14)
+  acende no jardim da frente, com fade de ~1s; no fim da noite o bairro
+  inteiro está aceso. A cadeia reabre a casa (o brilho apaga até a
+  entrega da cadeia) e a casa com pedido pendente nunca está acordada;
+  o perigo escurece por cima (janelas E poça, a 25%) sem apagar o
+  acordar. Congela na pausa/modo foto, zera no menu, no fim de
+  noite/corrida e na noite nova; 8 meshes novas (1 poça por casa),
+  0 luzes, 0 sons, nenhuma regra nova.
   ⚠️ Divergência entre as versões: na hospedada o gatilho da perseguição
   é 16u, nos arquivos é 20u (afinação pré-existente, ver AUDITORIA.md).
 - Personagens com vida: o cachecol do jogador é uma cauda de 3 elos que
