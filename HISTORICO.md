@@ -41,6 +41,7 @@ igualmente importante.
 - 🪟 Morador na janela (morador aparece na janela e acena ao entregar, brilho quente/rosa, sino suave, acenos nas estatísticas) — A
 - 🌠 Eventos Noturnos Imprevisíveis (Chuva de Estrelas +2 ⭐, Comedor Alfa com coroa e +6 ⭐ por escapar, Nevoeiro Espesso com +3 ⭐ por entrega) — C
 - 🎵 Música reativa à perseguição (camada de tensão: calmo/alerta/perseguição, pulso grave Lá+Mi, congela na pausa, respeita música desligada) — G
+- 🏠 Casas com identidade (cada casa com telhado, varanda, jardim e chaminé próprios — 5 telhados, 4 varandas, 5 jardins, 4 chaminés; torreão da Luna com janela redonda; caixa d'água na casa do Beto) — A
 
 ## Observação do diretor
 - Muitos ciclos seguidos em F (progressão/colecionáveis) e C (conteúdo).
@@ -49,5 +50,5 @@ igualmente importante.
 - Próximas prioridades do diretor: ✨ Orbes de sonho com identidade por
   tipo (A — visual/legibilidade, ideia nova da análise) e o veredito do
   Isaac sobre o voo e o novo visual jogando no celular dele. O ciclo de
-  arte seguinte (🏠 Casas com identidade) já está na fila como execução
-  separada.
+  arte 🏠 Casas com identidade foi concluído em 2026-12-06 (primeiro ciclo
+  de direção artística — as 8 casas agora têm arquétipo próprio).
