@@ -596,6 +596,35 @@ const CORUJA = {
   distPoleiro: 12,
 };
 
+// 🔦 LUZ DO SONHO — o sonho carregado na mochila brilha: um halo na
+// cor do sonho ao redor do jogador e uma poça de luz no chão abaixo
+// dele. Não é uma terceira seta: é presença (a carga ganha corpo, o
+// jogador sente o sonho que carrega) e proximidade — quanto mais
+// perto da casa certa, mais forte a luz ("quente/frio" sem texto).
+// A pesquisa de luz como guia (GameDev Academy: a luz atrai o olhar
+// sem quebrar a imersão; "use lighting to guide the player" — John
+// Romero; vgleaks: uma luz quente ao longe parece segura e importante)
+// diz que a luz funciona quando é sutil e constante, não quando grita:
+// por isso o brilho mínimo nunca some (a mochila carregada sempre
+// brilha um pouco) e o máximo só chega colado na casa. distMax = a
+// distância onde o brilho bate no mínimo · opMin/opMax = opacidade do
+// halo (longe → perto) · raioMin/raioMax = tamanho do halo (u) ·
+// pocaRaioMin/Max e pocaOpMin/Max = a poça de luz no chão (o mesmo
+// padrão das poças dos postes) · respiracao = o brilho respira
+// devagar, como o orbe do marcador · yHalo = altura do halo sobre o
+// jogador. Sem PointLight nova (a luz do jogador já existe, da
+// Lanterna Lunar): só um sprite aditivo e um círculo no chão —
+// custo desprezível no Redmi Note 8 Pro, 1 mesh a mais na cena.
+const LUZ_SONHO = {
+  distMax: 60,
+  opMin: 0.10, opMax: 0.55,
+  raioMin: 2.2, raioMax: 4.5,
+  pocaRaioMin: 2.0, pocaRaioMax: 4.0,
+  pocaOpMin: 0.05, pocaOpMax: 0.22,
+  respiracao: 0.06,
+  yHalo: 0.2,
+};
+
 const MINIMAPA = {
   tamanho: 132, metadeX: 76, metadeZ: 54,
   fundo: 'rgba(10, 16, 48, 0.72)', borda: '#8a7fd0',
