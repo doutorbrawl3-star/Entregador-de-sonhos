@@ -120,6 +120,26 @@ de uma vez.
 - **Baixa — Modo Noturno Silencioso** (G): noite sem música, só sons
   da noite (grilos, vento, passos distantes) — imersão pura. Agora
   viável, com os Sons da noite prontos (2026-12-07).
+- **Alta — Investida do Alfa** (D/A): o Comedor Alfa ganha reação
+  própria de caça — mira, investe em linha reta travada e recupera o
+  fôlego, com aviso justo. Ideia dos candidatos do HISTORICO.md
+  (fio aberto pelo ciclo do sinal da pinça), da pesquisa de boss
+  charge (Boss Fight Atlas, supagamesai).
+  ✅ FEITO em 2026-12-07: mira 0,8s (brilho roxo pulsante, olhos
+  1,6/4,0, corpo recuado, rugido grave) → investida a 26 u/s para o
+  ponto previsto → recuperação 1,2s, recarga 7s; desvio conta nas
+  estatísticas; GitHub main 397b203, hospedada com edição concluída e
+  confirmada por handoff — harness novo com 60/60 verificações em 3/3
+  rodadas e regressões OK.
+- **Média — Reação do entregador ao roubo** (B/G): o entregador reage
+  quando perde o sonho — o espelho do gesto de alegria (braços caem,
+  corpo murcha, tremor curto, sopro lilás, "tum" grave). Ideia do
+  diagnóstico do ciclo do Trovão (2026-12-07): o roubo era o próximo
+  momento que pedia dois canais (corpo + som), como o trovão pedia luz
+  + som.
+  ✅ FEITO em 2026-12-07: PERSONAGENS.reacaoRoubo (1,0s, braço −0,9,
+  afunda 0,14, achata 0,10, tremor 0,05 a 34 Hz); GitHub main 1bd3084,
+  hospedada com harness novo 45/45 em 3/3 execuções.
 
 ## 8. Rotação permanente
 Alternar visual, técnica, criativa, sonora, mecânica, narrativa e
