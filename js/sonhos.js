@@ -309,6 +309,18 @@ const IA_COMEDORES = {
   // inclinacao = nariz para baixo, em radianos · somAlcance = até onde o
   // farejo se ouve (só uma vez por entrada no alcance, para não virar ruído)
   sinalFarejo: { cor: '#ffcf5c', altura: 3.2, escala: 1.3, inclinacao: 0.35, somAlcance: 25 },
+  // 🐾 sinal da pinça: o interceptador precisa se LER — sem sinal, os
+  // dois Comedores perseguindo parecem iguais e o jogador só percebe
+  // que está sendo cercado quando o segundo aparece na frente dele
+  // (datafield.dev, cap. 27: "role assignment" — engager vs flanker —
+  // e "show the player what the AI sees"; calculator-toolbox.com:
+  // "prefer visible intent to hidden optimality"). "!" laranja é o
+  // alerta (ele está cortando o seu caminho), distinto do "?" âmbar
+  // da curiosidade e do vermelho da caçada · altura/escala = onde e
+  // quão grande o "!" fica (mesma altura do "?", porque os dois nunca
+  // coexistem: a caçada cancela o farejo). Sem som novo: o rugido já
+  // avisa quando a perseguição começa.
+  sinalPinca: { cor: '#ff9a3d', altura: 3.2, escala: 1.3 },
 };
 
 // Estrela Cadente: evento-surpresa no céu — de tempos em tempos, uma
