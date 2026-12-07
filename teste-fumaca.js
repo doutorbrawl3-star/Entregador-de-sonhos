@@ -3622,6 +3622,13 @@ if (teste) {
 {
   teste.novaNoite(1);
   rodarFrames(3);
+  // 🛠️ flake diagnosticado no ciclo dos Sons da noite (2026-12-07):
+  // uma Corrente de Sonho nascida por acaso sobre o caminho do teste
+  // levanta o jogador por cima do telhado e a parede "não para" ele —
+  // o jogo está certo, o cenário é que precisa de céu limpo. Limpar as
+  // correntes aqui não tira nada das outras seções: a seção das
+  // correntes já rodou e nenhuma seção depois desta lê correntes.
+  teste.limparCorrentes();
   const col0 = teste.estadoColisao();
   ok(!!col0, 'gancho estadoColisao exposto');
   ok(!!col0 && col0.colisores === 61, `colisores: ${col0 && col0.colisores} (esperado 61 = 8 caixas + 26 copas + 27 cilindros)`);
@@ -4539,6 +4546,172 @@ if (teste) {
   let meshesTitulosFim = 0;
   ultimaCena.traverse(o => { if (o.isMesh) meshesTitulosFim++; });
   ok(meshesTitulosFim < 900, `meshes na cena com os títulos: ${meshesTitulosFim} (< 900)`);
+}
+
+// ---------- 🦉 Coruja do bairro: o pio tem corpo, ela vive e foge ----------
+// (mundo vivo, ideia Média do MUSE 2.0: a coruja é o corpo do pio dos
+// Sons da noite — quando ela pia no som, é ELA que você ouve; ela
+// vira a cabeça, pisca e voa para outro telhado quando o jogador
+// chega perto, e volta à rotina — como os bichos de Ghosthold e RDR2)
+{
+  ok(!!CORUJA && CORUJA.raioFuga === 8 && CORUJA.vooDuracao === 1.6 && CORUJA.vooAltura === 3.5 && CORUJA.graca === 2.5,
+    `CORUJA: raioFuga=${CORUJA && CORUJA.raioFuga}, voo=${CORUJA && CORUJA.vooDuracao}s, arco=${CORUJA && CORUJA.vooAltura}u, graça=${CORUJA && CORUJA.graca}s`);
+  ok(!!CORUJA && CORUJA.giroCabeca === 0.6 && CORUJA.pioDuracao === 0.9 && CORUJA.batida === 9,
+    `CORUJA: giro=${CORUJA && CORUJA.giroCabeca} rad, pio=${CORUJA && CORUJA.pioDuracao}s, batida=${CORUJA && CORUJA.batida}/s`);
+  // save padrão e saves antigos (sem a estatística) ganham corujas zeradas
+  ok(Save.padrao().estatisticas.corujas === 0, `save padrão: corujas zeradas (corujas=${Save.padrao().estatisticas.corujas})`);
+  {
+    const chaveSave = 'entregadorSonhosSaveV2';
+    const brutoAtual = localStorage.getItem(chaveSave);
+    localStorage.setItem(chaveSave, JSON.stringify({ moedas: 44,
+      niveis: { mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1 }, noite: 2 }));
+    const antigo = Save.load();
+    ok(!!antigo && antigo.estatisticas.corujas === 0 && antigo.moedas === 44,
+      `migração: save antigo ganha corujas zeradas sem perder moedas (moedas=${antigo && antigo.moedas})`);
+    if (brutoAtual === null) localStorage.removeItem(chaveSave);
+    else localStorage.setItem(chaveSave, brutoAtual);
+  }
+  ok(teste.definirSons(true) === true, 'sons ligados para o teste da coruja');
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const c0 = teste.estadoCoruja();
+  ok(!!c0, 'gancho estadoCoruja exposto');
+  ok(!!c0 && c0.visivel && c0.estado === 'pousada' && c0.casa >= 0 && c0.casa < 8,
+    `a noite começa com a coruja pousada num telhado (casa=${c0 && c0.casa}, estado=${c0 && c0.estado})`);
+  // o poleiro é o ponto certo do telhado, por arquétipo (não flutua nem
+  // afunda): cumeeira nas duas-águas, meio da laje na inclinada, laje
+  // no plano e face do cone (fora do pináculo) na pirâmide e na torre
+  const topoPoleiro = { 'duas-aguas': 2.85, inclinado: 1.35, plano: 0.65, piramide: 2.95, torre: 2.95 };
+  const casasCor = teste.estadoColisao().casas;
+  ok(!!casasCor && casasCor.length === 8, 'casas disponíveis para os poleiros');
+  // o jogador fica no meio do bairro, longe de todo poleiro, para a
+  // coruja não fugir no meio das medições
+  teste.moverJogador(0, 10, 0);
+  rodarFrames(3);
+  let poleirosOk = true, poleirosMsg = '';
+  for (let i = 0; i < 8; i++) {
+    ok(teste.pousarCoruja(i), `pousarCoruja(${i}) pousa a coruja na casa ${i}`);
+    rodarFrames(2);
+    const ci = teste.estadoCoruja();
+    const casa = casasCor[i];
+    const espX = casa.telhado === 'piramide' || casa.telhado === 'torre' ? casa.x + 1.5 : casa.x;
+    const espY = casa.altura + topoPoleiro[casa.telhado];
+    const certo = !!ci && ci.estado === 'pousada' && ci.casa === i
+      && Math.abs(ci.x - espX) < 0.01 && Math.abs(ci.y - espY) < 0.01 && Math.abs(ci.z - casa.z) < 0.01;
+    if (!certo) { poleirosOk = false; poleirosMsg = `casa ${i} (${casa.telhado}): (${ci && ci.x.toFixed(2)}, ${ci && ci.y.toFixed(2)}, ${ci && ci.z.toFixed(2)}) esperado (${espX}, ${espY}, ${casa.z})`; }
+  }
+  ok(poleirosOk, poleirosOk ? 'os 8 poleiros são os pontos certos dos telhados' : `poleiro errado: ${poleirosMsg}`);
+  // a cabeça vira para os lados sozinha: em ~19s o yaw passeia
+  teste.pousarCoruja(0);
+  rodarFrames(3);
+  let yawMin = Infinity, yawMax = -Infinity;
+  for (let f = 0; f < 1200; f++) {
+    rodarFrames(1);
+    const y = teste.estadoCoruja().cabecaYaw;
+    if (y < yawMin) yawMin = y;
+    if (y > yawMax) yawMax = y;
+  }
+  ok(yawMax - yawMin > 0.15, `a cabeça vira sozinha (yaw ${yawMin.toFixed(2)}..${yawMax.toFixed(2)}, excursão ${(yawMax - yawMin).toFixed(2)} > 0,15)`);
+  // o pio tem corpo: corujaAgora() pia e a coruja inclina a cabeça para
+  // cima com o bico aberto — e o gesto acaba sozinho depois de 0,9s
+  const corujasSom0 = teste.estadoAmbiente().corujas;
+  ok(teste.corujaAgora() === corujasSom0 + 1, `corujaAgora() pia uma vez (corujas ${corujasSom0} -> ${corujasSom0 + 1})`);
+  rodarFrames(2);
+  const cPio = teste.estadoCoruja();
+  ok(!!cPio && cPio.piando && cPio.cabecaPitch < -0.2,
+    `no pio a coruja inclina a cabeça para cima (piando=${cPio && cPio.piando}, pitch=${cPio && cPio.cabecaPitch.toFixed(2)})`);
+  rodarFrames(70);
+  const cPioFim = teste.estadoCoruja();
+  ok(!!cPioFim && !cPioFim.piando && Math.abs(cPioFim.cabecaPitch) < 0.01,
+    `o gesto do pio acaba sozinho (piando=${cPioFim && cPioFim.piando}, pitch=${cPioFim && cPioFim.cabecaPitch.toFixed(2)})`);
+  // com sons desligados não há pio — e a coruja não pia em teatro mudo
+  ok(teste.definirSons(false) === false, 'definirSons(false) desliga os sons');
+  const corujasOff0 = teste.estadoAmbiente().corujas;
+  ok(teste.corujaAgora() === corujasOff0, `com sons off, o pio forçado não conta (corujas ${corujasOff0})`);
+  rodarFrames(5);
+  ok(!!teste.estadoCoruja() && !teste.estadoCoruja().piando, 'com sons off, a coruja não faz o gesto do pio');
+  ok(teste.definirSons(true) === true, 'definirSons(true) liga os sons de novo');
+  // longe, ela fica: o jogador a 12u do poleiro não assusta
+  teste.pousarCoruja(0);
+  const cLonge = teste.estadoCoruja();
+  const assustLonge0 = cLonge.assustadas;
+  teste.moverJogador(cLonge.x + 12, cLonge.y, cLonge.z);
+  rodarFrames(30);
+  const cLonge2 = teste.estadoCoruja();
+  ok(!!cLonge2 && cLonge2.estado === 'pousada' && cLonge2.assustadas === assustLonge0,
+    `a 12u ela continua pousada (estado=${cLonge2 && cLonge2.estado}, assustadas=${cLonge2 && cLonge2.assustadas})`);
+  // perto, ela foge: o jogador no poleiro assusta, as asas batem e ela
+  // pousa noutro telhado — e a fuga conta nas estatísticas
+  const totalAntes = teste.estadoCoruja().total;
+  teste.moverJogador(cLonge.x, cLonge.y, cLonge.z);
+  rodarFrames(5);
+  const cFuga = teste.estadoCoruja();
+  ok(!!cFuga && cFuga.estado === 'voando' && cFuga.assustadas === assustLonge0 + 1 && cFuga.total === totalAntes + 1,
+    `chegando perto ela levanta voo (estado=${cFuga && cFuga.estado}, assustadas ${assustLonge0} -> ${cFuga && cFuga.assustadas}, total ${totalAntes} -> ${cFuga && cFuga.total})`);
+  let asaMin = Infinity, asaMax = -Infinity;
+  for (let f = 0; f < 20; f++) {
+    rodarFrames(1);
+    const a = teste.estadoCoruja().asaAngulo;
+    if (a < asaMin) asaMin = a;
+    if (a > asaMax) asaMax = a;
+  }
+  ok(asaMax - asaMin > 0.3, `as asas batem no voo (ângulo ${asaMin.toFixed(2)}..${asaMax.toFixed(2)}, excursão ${(asaMax - asaMin).toFixed(2)} > 0,3)`);
+  // o voo dura 1,6s (~50 frames a ~32ms por frame, porque o relógio
+  // falso avança 16ms por chamada de performance.now() e o loop chama
+  // duas vezes por frame): 40 frames depois da amostra das asas ela já
+  // pousou, com ~2,2s de graça sobrando
+  rodarFrames(40);
+  const cPouso = teste.estadoCoruja();
+  ok(!!cPouso && cPouso.estado === 'pousada' && cPouso.casa !== 0,
+    `depois do voo ela pousa noutro telhado (casa=${cPouso && cPouso.casa}, estado=${cPouso && cPouso.estado})`);
+  // a graça depois de pousar: o jogador embaixo do telhado novo não a
+  // assusta de novo na hora (30 frames ≈ 1s, dentro dos 2,5s de graça)
+  const assustGraca0 = cPouso.assustadas;
+  teste.moverJogador(cPouso.x, cPouso.y, cPouso.z);
+  rodarFrames(30);
+  const cGraca = teste.estadoCoruja();
+  ok(!!cGraca && cGraca.estado === 'pousada' && cGraca.assustadas === assustGraca0,
+    `na graça ela não foge de novo (estado=${cGraca && cGraca.estado}, assustadas=${cGraca && cGraca.assustadas})`);
+  // depois da graça (2,5s) ela foge de novo — e 120 frames depois já
+  // pousou no telhado seguinte (fuga 1,6s + pouso, dentro da graça nova)
+  rodarFrames(120);
+  const cGraca2 = teste.estadoCoruja();
+  ok(!!cGraca2 && cGraca2.estado === 'pousada' && cGraca2.assustadas === assustGraca0 + 1,
+    `depois da graça ela foge de novo e pousa noutro telhado (estado=${cGraca2 && cGraca2.estado}, assustadas=${cGraca2 && cGraca2.assustadas})`);
+  // a pausa congela a coruja: posição e cabeça paradas
+  teste.pousarCoruja(3);
+  teste.moverJogador(0, 10, 0);
+  rodarFrames(3);
+  elementos['btn-pausa'].onclick();
+  const cPausa = teste.estadoCoruja();
+  rodarFrames(30);
+  const cPausa2 = teste.estadoCoruja();
+  ok(!!cPausa2 && cPausa2.x === cPausa.x && cPausa2.y === cPausa.y && cPausa2.z === cPausa.z && cPausa2.cabecaYaw === cPausa.cabecaYaw,
+    `na pausa a coruja congela (posição e cabeça iguais após 30 frames)`);
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(3);
+  // voltar ao menu esconde a coruja; a noite nova a traz de volta
+  elementos['btn-pausa'].onclick();
+  elementos['btn-pausa-menu'].onclick();
+  const cMenu = teste.estadoCoruja();
+  ok(!!cMenu && !cMenu.visivel, `no menu a coruja some (visivel=${cMenu && cMenu.visivel})`);
+  const totalMenu = cMenu.total;
+  elementos['btn-estatisticas'].click();
+  ok(String(elementos['estat-corujas'].textContent) === String(totalMenu),
+    `estatísticas mostram as corujas assustadas (${elementos['estat-corujas'].textContent} == ${totalMenu})`);
+  elementos['btn-estatisticas-voltar'].click();
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const cNova = teste.estadoCoruja();
+  ok(!!cNova && cNova.visivel && cNova.estado === 'pousada',
+    `na noite nova a coruja volta pousada (visivel=${cNova && cNova.visivel}, estado=${cNova && cNova.estado})`);
+  // a ajuda do menu ensina que a coruja mora nos telhados
+  ok(String(fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8')).includes('coruja mora nos telhados'),
+    'a ajuda do menu explica a coruja do bairro');
+  // regressão: a coruja cria só 10 meshes e a cena continua abaixo do teto
+  let meshesCoruja = 0;
+  ultimaCena.traverse(o => { if (o.isMesh) meshesCoruja++; });
+  ok(meshesCoruja < 900, `meshes na cena com a coruja: ${meshesCoruja} (< 900)`);
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
