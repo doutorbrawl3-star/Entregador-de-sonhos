@@ -61,15 +61,17 @@ jogando no celular dele.
 
 ## Inventário do que já existe (verificado no código)
 
-- **Código:** `js/jogo.js` ~6.541 linhas, `js/sonhos.js` ~847, `js/loja.js` ~173,
+- **Código:** `js/jogo.js` ~6.631 linhas, `js/sonhos.js` ~873, `js/loja.js` ~173,
   `js/save.js` ~130, `js/album.js` ~55, `js/desafio.js` ~145, `js/oficina.js`
-  ~115, `js/titulos.js` ~73, `teste-fumaca.js` ~4.439 linhas (1.332 verificações). Total ~12.900 linhas.
+  ~115, `js/titulos.js` ~73, `teste-fumaca.js` ~4.545 linhas (1.357 verificações). Total ~12.740 linhas.
 - **Campanha:** 4 noites (3→8 entregas), Noite Infinita com ondas, 3 vidas, recorde.
 - **Sonhos:** 7 tipos (Voar, Mar, Praia, Jovem, Festa, Tesouro, Aventura) + Dourado
   (triplo, 50%/noite) + Relâmpago (cronômetro 20s, +5 ⭐).
 - **Mundo:** bairro 3D com casas modeladas, Agência, ruas, postes, árvores, lua,
   estrelas, nuvens de névoa, chuva (noites 2–3), vento (Noite 4), lua cheia
-  (Noite 4 / a cada 4 ondas da Infinita, +50% nas entregas).
+  (Noite 4 / a cada 4 ondas da Infinita, +50% nas entregas), coruja do
+  bairro (pousa nos telhados, pia junto com o som e foge quando o jogador
+  chega perto).
 - **Sistemas:** loja (Mochila, Asa, Pó do Sono, Lanterna Lunar, Bolha de Sonho,
   coleção de Asas 5, Rastros 5), combo, minimapa, seta-guia, turbo com stamina,
   pausa, modo foto, Álbum de Sonhos (7 tipos, +50 ⭐), Desafio Diário (+25 ⭐,
@@ -78,8 +80,8 @@ jogando no celular dele.
   números flutuantes "+N ⭐", som de entrega que sobe com o combo,
   Pedidos Especiais dos Moradores (1–2 por noite, +8 ⭐, morador agradece).
 - **Versões:** hospedada (artifact), arquivos locais (index/standalone/offline)
-  e GitHub (main no commit 6d34a8d em 2026-12-07, ciclo dos Títulos de
-  Entregador). Publicação via token
+  e GitHub (main no commit fbbf501 em 2026-12-07, ciclo da Coruja do
+  bairro). Publicação via token
   (branch dev → main), sem cartão de aprovação.
 
 ## Pontos fracos encontrados (por prioridade)
@@ -91,6 +93,21 @@ jogando no celular dele.
   reapareceu em 2026-12-06 no ciclo do céu (3 checks em 1 de 70 rodadas,
   ~1/23, igual ao documentado no próprio teste) e de novo no ciclo dos
   Segredos (3 checks em 1 de 20 rodadas). Não relacionado a nenhum ciclo.
+- ✅ RESOLVIDO em 2026-12-07 (ciclo da Coruja do bairro, de quebra):
+  o cenário da parede do teste da colisão falha ~1 em 7 rodadas (2
+  checks: "a parede para o jogador" e "a velocidade para dentro some
+  na parede"). Mecanismo confirmado com debug no ciclo dos Sons da
+  noite: uma Corrente de Sonho nascida por acaso sobre o caminho do
+  teste (ex.: centro em (-27,5, -24), bem no trajeto x -30→-19,6 a
+  z=-24) levanta o jogador (y 3 → 11,6) e ele voa POR CIMA do telhado
+  a 13,5 u/s — o jogo está certo (a corrente empurra para cima e o
+  telhado é baixo), o teste é que não limpa as correntes antes do
+  cenário da parede. Correção aplicada: o cenário chama
+  limparCorrentes() no início da seção da colisão (a seção das
+  correntes já rodou e nenhuma seção depois dela lê correntes) — o
+  cenário passa em todas as rodadas desde então. O flake conhecido
+  da corrente na Infinita (~1/30) reapareceu na validação do ciclo da
+  Coruja, também sem relação com o ciclo.
 - ✅ RESOLVIDO em 2026-12-06 (ciclo dos Segredos): um fragmento podia
   nascer colado numa janela de entrega e ser coletado de graça durante a
   entrega — a conta de moedas do desafio fechava 1 ⭐ acima do esperado.
@@ -271,6 +288,18 @@ jogando no celular dele.
   inclusive atrás da câmera. 1013 verificações no teste de fumaça,
   GitHub main a93f91f. Falta o veredito do Isaac ouvindo no celular
   dele (o teste é de código).
+- ✅ RESOLVIDO em 2026-12-07 (Sons da noite, categoria G): a noite
+  passou a soar viva — cama de grilos contínua e baixa por baixo da
+  música (seno 4200 Hz pulsando 18x/s, volume 0.012) e pio distante de
+  coruja ("hu-hu" 380→340 Hz, lado sorteado) em intervalos irregulares
+  de 18–45s, nunca iguais; com chuva, os grilos cantam mais baixo (×0.5)
+  e a coruja pia menos (intervalo ×1.5). Só áudio sintetizado em
+  WebAudio, sem arquivo, mesh, luz ou textura nova; congela na pausa/
+  modo foto, cala no menu e no fim de noite, respeita "sons desligados"
+  — 1357 verificações no teste de fumaça, GitHub main ca21922. Falta o
+  veredito do Isaac ouvindo no celular dele (o teste é de código — o
+  som real nunca foi ouvido, nem no harness da hospedada, que não tem
+  AudioContext).
 
 ### Desempenho (Android)
 - Sem medição real de FPS no aparelho do Isaac (Redmi Note 8 Pro).
@@ -285,7 +314,10 @@ jogando no celular dele.
   contagem bruta incluindo reservatórios escondidos já era 929 antes
   desta mudança — o teto de 900 do teste dos arquivos não mede a mesma
   coisa que a hospedada; alinhar o que se conta antes de um ciclo
-  visual pesado.
+  visual pesado. Atualizado em 2026-12-07 (ciclo da Coruja do bairro):
+  855 meshes no fim do teste dos arquivos (a coruja soma 10) e 883
+  visíveis na hospedada em jogo — o teto de 900 está a 17 meshes na
+  hospedada; ciclos visuais precisam contar antes de adicionar.
 
 ## Top 3 para os próximos ciclos (ordem de prioridade)
 
