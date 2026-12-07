@@ -42,6 +42,7 @@ igualmente importante.
 - 🌠 Eventos Noturnos Imprevisíveis (Chuva de Estrelas +2 ⭐, Comedor Alfa com coroa e +6 ⭐ por escapar, Nevoeiro Espesso com +3 ⭐ por entrega) — C
 - 🎵 Música reativa à perseguição (camada de tensão: calmo/alerta/perseguição, pulso grave Lá+Mi, congela na pausa, respeita música desligada) — G
 - 🏠 Casas com identidade (cada casa com telhado, varanda, jardim e chaminé próprios — 5 telhados, 4 varandas, 5 jardins, 4 chaminés; torreão da Luna com janela redonda; caixa d'água na casa do Beto) — A
+- 💨 Vento e velocidade visíveis (64 traços de vento que correm para trás conforme a velocidade + som do vento corrigido: respeita sons desligados e cala na pausa/modo foto/menu) — B
 
 ## Observação do diretor
 - Muitos ciclos seguidos em F (progressão/colecionáveis) e C (conteúdo).
@@ -51,4 +52,8 @@ igualmente importante.
   tipo (A — visual/legibilidade, ideia nova da análise) e o veredito do
   Isaac sobre o voo e o novo visual jogando no celular dele. O ciclo de
   arte 🏠 Casas com identidade foi concluído em 2026-12-06 (primeiro ciclo
-  de direção artística — as 8 casas agora têm arquétipo próprio).
+  de direção artística — as 8 casas agora têm arquétipo próprio). O ciclo
+  de física 💨 Vento e velocidade visíveis foi concluído em 2026-12-06
+  (categoria B — o voo rápido agora parece rápido; o som do vento passou
+  a respeitar sons desligados e a calar na pausa/modo foto/menu). Próximo
+  na fila da física: 🧱 Colisão suave com casas e árvores.
