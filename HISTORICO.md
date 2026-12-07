@@ -51,6 +51,9 @@ igualmente importante.
 - 🧚 Personagens com vida (cachecol de 3 elos ao vento, olhos que piscam, Pirilampo com asinhas e olhos, Comedores com reação de caça) — A
 - 🎨 Linguagem visual da interface (paleta em tokens, botão principal dourado, títulos com gradiente, painéis unificados, chips do HUD em pílula) — A
 - 💡 Comedores apagam postes (o Comedor apaga a luz do poste por onde passa, 1 a cada 8s; voar perto reacende e paga +1 ⭐ na 1ª vez por poste por noite/corrida; o Pó congelado não apaga) — D/H
+- 🛣️ Chão e ruas com vida (grama e asfalto com textura procedural em canvas, rua transversal com faixas e calçadas, faixa de pedestres no cruzamento, 36 vaga-lumes dançando baixo sobre jardins e ruas; chuva molha as duas ruas juntas) — A
+- 🧭 IA dos Comedores menos previsível (farejo em patrulha: 45% de chance de parar 1,2–2,5s girando ao chegar ao ponto; pinça: com 2+ perseguindo, só o 1º vai direto e os outros interceptam o ponto previsto do jogador) — D
+- 🌱 Histórias sem texto nos jardins (o jardim de cada casa ganhou um objeto que conta quem mora ali — pipa, telescópio, cadeira de balanço, casinha de passarinho, banco, bicicleta, regador, vara de pescar; 3 animados) — H
 
 ## Observação do diretor
 - Muitos ciclos seguidos em F (progressão/colecionáveis) e C (conteúdo).
@@ -112,9 +115,91 @@ igualmente importante.
   interação inimigo × ambiente do jogo e a primeira vez que a noite muda
   de verdade durante a partida. 1227 verificações no teste de fumaça,
   6/6 rodadas OK, GitHub main a3f34a9; hospedada com harness 38/38.
-- Candidatos para os próximos ciclos: 🛣️ chão e ruas com vida (A/P2 —
-  próximo passo visual da auditoria), 🧭 IA dos Comedores menos
+- Candidatos para os próximos ciclos: 🧭 IA dos Comedores menos
   previsível (D — pausas, fintas, perseguição em pinça), 🌱 histórias
   sem texto nos jardins (H — narrativa pelo cenário), 🔦 sonho carregado
   ilumina o caminho (B/H). O veredito do Isaac jogando no celular dele
   continua pendente para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 01:45 (🛣️ Chão e ruas com vida, A)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (luz como guia e navegação — Journey, Fable II, Shadow of the Tomb
+  Raider, Monster Hunter, Dead Space) e escolheu o próximo passo visual
+  da auditoria: o chão, que o jogador vê o tempo todo voando, deixou de
+  ser um plano liso — grama e asfalto com textura procedural em canvas,
+  rua transversal com faixas e calçadas, faixa de pedestres no
+  cruzamento e 36 vaga-lumes dançando baixo sobre jardins e ruas. A
+  chuva molha as duas ruas juntas. Só visual, sem mudar regra nenhuma.
+  1252 verificações no teste de fumaça, 6/6 rodadas OK, GitHub main
+  720958d; hospedada em 2 rodadas (harness 39/39 + 48/48).
+- Lição do ciclo: na hospedada, o diff não prova ausência — a faixa de
+  pedestres e as calçadas da transversal já existiam na geometria dela
+  e não apareciam no diff; a verificação precisa ler a fonte atual, não
+  só o diff. A 2ª rodada só ajustou as faixas para pularem o centro do
+  cruzamento.
+- Atenção ao orçamento de meshes: a cena está em 677 no boot e ~814 no
+  fim do teste (teto 900) — os próximos ciclos que adicionarem meshes
+  precisam contar, ou o teto vai estourar no celular do Isaac.
+- Candidatos para os próximos ciclos: 🧭 IA dos Comedores menos
+  previsível (D — pausas, fintas, perseguição em pinça), 🌱 histórias
+  sem texto nos jardins (H — narrativa pelo cenário), 🔦 sonho carregado
+  ilumina o caminho (B/H — a seta e o minimapa já resolvem; só vale se
+  for mais que direção: brilho de proximidade), 🌠 Chuva de Meteoros
+  (C/G — repete a fórmula dos eventos). O veredito do Isaac jogando no
+  celular dele continua pendente para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 02:10 (🧭 IA dos Comedores menos previsível, D)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (steering behaviors — perseguição vs. interceptação com previsão do
+  alvo; FSM com pausa de patrulha; personalidades de perseguidor estilo
+  Pac-Man) e escolheu o ponto fraco que a auditoria listava em P3 desde
+  o início: a IA dos Comedores era patrulha em linha reta + perseguição
+  sempre direta ao jogador, igual para todos. Agora o Comedor fareja
+  (45% de chance de parar 1,2–2,5s girando ao chegar ao ponto de
+  patrulha, sem nunca ficar cego) e, com 2+ perseguindo, só o primeiro
+  vai direto — os outros cortam o caminho mirando o ponto previsto do
+  jogador (antecipação com teto de 0,9s, presa aos limites do voo).
+  1287 verificações no teste de fumaça, 6/6 rodadas OK, GitHub main
+  71d5b5e; hospedada com harness 39/39 em 3 execuções.
+- Lição do ciclo: o papel de perseguidor não pode ser decidido por "outro
+  Comedor já persegue" — no 2º frame os dois viravam interceptadores e
+  ninguém ia direto. O papel certo é o menor índice entre os que
+  perseguem: estável enquanto os mesmos perseguem, e passa ao próximo
+  se o líder desistir. O teste pegou isso na 1ª rodada.
+- Divergência nova exposta pelo builder: na hospedada o gatilho da
+  perseguição é 16u, não 20u como nos arquivos — lá, o farejo "não
+  cega" só vale até 16u. É afinação pré-existente entre as versões
+  (como id 'juventude', 12 postes e câmera 4,2), não regressão deste
+  ciclo; registrado na AUDITORIA.md como item de unificação futura.
+  A pinça com 3+ Comedores e com o Alfa interceptando ficou só no
+  código (o harness testou com 2 Comedores) — vale exercitar num ciclo
+  futuro.
+- Candidatos para os próximos ciclos: 🌱 histórias sem texto nos
+  jardins (H — narrativa pelo cenário), 🔦 sonho carregado ilumina o
+  caminho (B/H — só vale se for mais que direção), 🌠 Chuva de
+  Meteoros (C/G — repete a fórmula dos eventos), 🌙 Modo Noturno
+  Silencioso (G — toggle de nicho). O veredito do Isaac jogando no
+  celular dele continua pendente para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 02:31 (🌱 Histórias sem texto nos jardins, H)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (environmental storytelling — um objeto deliberado por jardim lê-se
+  como intenção; Gone Home, What Remains of Edith Finch) e escolheu a
+  ideia que já tinha sido adiada duas vezes com a nota "merece um ciclo
+  só para ela depois que o chão e as ruas ganharem vida" — e eles
+  acabaram de ganhar. Cada jardim ganhou um objeto do morador (pipa do
+  Theo voando com corda esticada, telescópio da Luna varrendo o céu,
+  cadeira de balanço da Vovó Nina, casinha de passarinho, banco,
+  bicicleta, regador, vara de pescar), sem texto, placa ou regra nova.
+  1304 verificações no teste de fumaça, 6/6 rodadas OK, GitHub main
+  a486021; hospedada com harness 50/50.
+- Atenção: na hospedada a contagem bruta de malhas incluindo
+  reservatórios escondidos já era 929 antes desta mudança (as visíveis
+  são 872 em jogo, abaixo de 900) — o teto de 900 do teste de fumaça
+  dos arquivos não mede a mesma coisa que a hospedada; vale alinhar o
+  que se conta antes de um ciclo visual pesado.
+- Candidatos para os próximos ciclos: 🌠 Chuva de Meteoros (C/G —
+  repete a fórmula dos eventos), 🔦 sonho carregado ilumina o caminho
+  (B/H — só vale com brilho de proximidade), 🌙 Modo Noturno
+  Silencioso (G — toggle de nicho). O veredito do Isaac jogando no
+  celular dele continua pendente para tudo.
