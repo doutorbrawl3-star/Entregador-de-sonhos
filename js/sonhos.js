@@ -1291,7 +1291,7 @@ const VENTO = {
 // (o jogador começa ao lado da Agência), então sem ele o passo 2 piscaria
 // sem ser lido — com 3s o jogador lê, entende e só então avança.
 const TUTORIAL_VOO = [
-  { texto: '🕹️ Empurre o joystick para voar', maxSeg: 9 },
+  { texto: '🕹️ O joystick flutua: toque na metade esquerda e arraste para voar', maxSeg: 9 },
   { texto: '▲ Segure ▲ para subir · ▼ para descer', maxSeg: 9 },
   { texto: '🏢 Voe até a AGÊNCIA roxa e pouse nela para carregar sonhos', maxSeg: 20, minSeg: 3 },
   { texto: '➡️ Siga a seta dourada até a casa do pedido', maxSeg: 10 },
