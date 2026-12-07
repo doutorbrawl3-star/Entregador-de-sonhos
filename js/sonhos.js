@@ -555,6 +555,28 @@ const VOO = {
   olharFrente: 5, olharPorVelocidade: 0.35, olharMax: 11,
 };
 
+// 🎥 Câmera com antecipação vertical (física/game feel, problema nº 3
+// da FISICA-GAMEFEEL.md): a câmera já olhava à frente no plano
+// horizontal, mas subir e descer brusco não tinha antecipação nem
+// amortecimento — o olhar era sempre jogador.y + 1, então numa subida
+// o jogador voava para fora do topo da tela e no mergulho ele perdia
+// as casas e o chão abaixo; e a câmera não inclinava nas curvas.
+// antecipacao = segundos de velocidade vertical que o olhar antecipa
+// (subindo, a câmera olha para cima; mergulhando, para baixo) ·
+// olharVerticalMax = teto do desvio vertical do olhar (u) ·
+// rolagemCurva = quanto do erro de rumo vira rolagem da câmera (mesmo
+// sinal do banking do corpo, para o horizonte girar junto com a curva) ·
+// rolagemMax = teto da rolagem (rad — baixo de propósito, para não
+// enjoar) · suavizacaoVertical = taxa do lerp da altura da câmera
+// (mais lenta que os 3.2 do plano horizontal: a flutuação idle e as
+// subidas curtas não balançam a tela, e a subida sustentada é
+// acompanhada sem atraso visível).
+const CAMERA = {
+  antecipacao: 0.35, olharVerticalMax: 4,
+  rolagemCurva: 0.25, rolagemMax: 0.12,
+  suavizacaoVertical: 2.2,
+};
+
 // 🧱 Colisão suave com casas e árvores (física/game feel): o bairro é
 // sólido — o jogador desliza pelas paredes em vez de atravessá-las, e
 // voar por cima do telhado continua livre. Ideia da FISICA-GAMEFEEL.md
