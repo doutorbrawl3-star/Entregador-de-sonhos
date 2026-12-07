@@ -231,6 +231,14 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 .btn-loja:hover { filter: brightness(1.07); }
 .btn-loja:active { transform: scale(.97); }
 .btn-loja:disabled { background: var(--cinza-botao); color: var(--texto-fraco); cursor: default; }
+/* 🛒 Próxima compra: o banner do próximo objetivo da loja — dourado
+   cheio quando já dá para comprar, vidro com borda dourada enquanto
+   faltam ⭐, verde quando não há mais nada para comprar */
+#loja-proxima { max-width: 640px; margin: 8px auto 0; padding: 10px 14px; border: 1px solid var(--dourado); border-radius: 12px; background: linear-gradient(180deg, var(--painel-claro), var(--painel)); color: var(--texto); font-weight: 800; font-size: 14px; text-align: center; box-shadow: var(--brilho-dourado); }
+#loja-proxima.pode { background: linear-gradient(180deg, #ffe9a8, #ffd35c); color: var(--escuro); }
+#loja-proxima.tudo { border-color: var(--verde); color: var(--verde); box-shadow: none; }
+.loja-card.proxima { border-color: var(--dourado); box-shadow: 0 0 0 1px var(--dourado), var(--brilho-dourado); }
+.loja-tag-proxima { color: var(--escuro); background: var(--dourado); border-radius: 8px; padding: 1px 6px; font-size: 11px; font-weight: 800; margin-left: 6px; vertical-align: 1px; }
 
 #turbo-wrap{position:relative;height:10px;background:rgba(255,255,255,.15);border-radius:6px;margin-top:5px;overflow:hidden}
 #turbo-fill{height:100%;width:100%;background:linear-gradient(90deg,var(--dourado-claro),var(--dourado-escuro));border-radius:6px;transition:width .1s linear}
