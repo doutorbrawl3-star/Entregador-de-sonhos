@@ -394,6 +394,9 @@
   // 🛣️ chão e ruas com vida: vaga-lumes do bairro — pontos de luz que
   // dançam baixo sobre os jardins e as ruas (só visual, sem coleta)
   let vagalumesPts = null, vagalumes = [];
+  // 🌱 histórias sem texto nos jardins: um objeto por casa que conta
+  // quem mora ali (só visual, sem regra) — ver HISTORIAS_JARDIM
+  let historiasJardim = [];
   // 💨 vento e velocidade visíveis: traços que correm para trás conforme
   // a velocidade — o pool é reciclado, como a chuva (nada de alocar por
   // frame); cada traço guarda sua posição RELATIVA ao jogador, e o grupo
@@ -1589,6 +1592,32 @@
         vagalumesDentroDaAgencia: vagalumes.filter(v => Math.abs(v.base.x + 52) < 8 && Math.abs(v.base.z + 20) < 7).length,
       };
     },
+    // 🌱 Histórias sem texto nos jardins: um objeto por casa, tipo,
+    // morador e posição no mundo (só para o teste). pos = posição do
+    // objeto no mundo (do grupo animado, ou da primeira malha quando é
+    // estático) · meshes = malhas do objeto (só ele, sem a casa) ·
+    // corda = comprimento da corda da pipa (null nos outros).
+    estadoJardins: () => ({
+      total: historiasJardim.length,
+      historias: historiasJardim.map(h => {
+        const alvo = h.animado || h.grupo.children[0];
+        const v = new THREE.Vector3();
+        if (alvo) alvo.getWorldPosition(v);
+        let meshes = 0;
+        h.grupo.traverse(o => { if (o.isMesh) meshes++; });
+        return {
+          casa: h.casa, morador: (MORADORES[h.casa] || {}).nome || null,
+          tipo: h.tipo, anim: h.anim,
+          dx: h.dx, dz: h.dz,
+          x: v.x, y: v.y, z: v.z,
+          rotX: h.animado ? h.animado.rotation.x : 0,
+          rotY: h.animado ? h.animado.rotation.y : 0,
+          rotZ: h.animado ? h.animado.rotation.z : 0,
+          meshes,
+          corda: h.corda ? h.corda.scale.y : null,
+        };
+      }),
+    }),
     // 🌠 Eventos Noturnos Imprevisíveis: estado, forçar um evento,
     // voar até uma estrela da chuva, mover o Alfa para perto e encerrar
     // o evento (só para o teste). setaCor = cor da seta-guia (dourada
@@ -2287,6 +2316,7 @@
   function criarCasas() {
     casas3d = [];
     moradores3d = []; // recriação zera os moradores junto com as casas
+    historiasJardim = []; // idem: as histórias são filhas das casas
     janelasContagem = { acesa: 0, morna: 0, apagada: 0 }; // recriação zera o contador
     // 🌌 janelas com variação de vida: nem toda casa está acordada — 60%
     // acesas (quente), 20% mornas (luz baixa) e 20% apagadas (vidro
@@ -2556,6 +2586,8 @@
       const morador = criarMorador(i, altura, largura, frente, faceZ);
       g.add(morador.grupo);
       moradores3d.push(morador);
+      // 🌱 história do jardim: um objeto que conta quem mora ali
+      criarHistoriaJardim(g, i, frente);
       g.position.set(x, 0, z);
       scene.add(g);
       casas3d.push({
@@ -2563,6 +2595,178 @@
         janelaPos: new THREE.Vector3(x, altura - 1.2, z + frente * 4.6),
         pedido: null, entregue: false, marcador: null, dourado: false,
       });
+    }
+  }
+
+  // 🌱 Histórias sem texto nos jardins: cada casa ganha UM objeto no
+  // jardim da frente que conta quem mora ali — a casinha de passarinho
+  // da Dona Lúcia, o banco do Seu Tonho, a cadeira de balanço da Vovó
+  // Nina, a bicicleta do Beto, o regador da Dona Cida, a vara de pescar
+  // do Seu Zé, o telescópio da Luna e a pipa do Theo. Sem texto, sem
+  // placa e sem regra nova: o jogador lê a história no cenário (um
+  // objeto deliberado lê-se como intenção; um monte de enfeite vira
+  // textura). Os objetos ficam no jardim da frente — por onde passa
+  // toda aproximação de entrega — e três se mexem (a pipa voa, a
+  // cadeira balança, o telescópio varre o céu), porque o movimento é o
+  // que o olho pega de longe. Sem luz nova, sem som novo, sem textura
+  // nova — só geometria simples com materiais partilhados; os objetos
+  // não têm colisor (como as flores, os arbustos e os vaga-lumes do
+  // jardim: são pequenos e baixos, e o voo passa por cima deles). As
+  // posições (dx, dz) vêm de HISTORIAS_JARDIM e foram escolhidas fora
+  // das varandas, dos caminhos de pedra, das flores, dos arbustos, das
+  // lanternas e da cerca de cada jardim.
+  function criarHistoriaJardim(g, i, frente) {
+    const h = (typeof HISTORIAS_JARDIM !== 'undefined' && HISTORIAS_JARDIM[i]) || null;
+    if (!h) return;
+    const grupo = new THREE.Group(); // filho da casa: tudo em coordenadas locais
+    const dz = frente * h.dz; // o jardim fica sempre do lado da rua
+    const madeira = mat(0x8a6a48), madeiraEscura = mat(0x6a4a30);
+    let animado = null, corda = null, ancora = null;
+    const fase = Math.random() * Math.PI * 2;
+    if (h.tipo === 'passarinho') {
+      // casinha de passarinho num poste: poste + caixa + telhadinho + buraquinho
+      const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.7, 8), madeiraEscura);
+      poste.position.set(h.dx, 0.85, dz); grupo.add(poste);
+      const caixa = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.6, 0.6), madeira);
+      caixa.position.set(h.dx, 1.95, dz); caixa.castShadow = true; grupo.add(caixa);
+      const telhadinho = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.4, 4), mat(0x4a3040));
+      telhadinho.position.set(h.dx, 2.45, dz); telhadinho.rotation.y = Math.PI / 4; grupo.add(telhadinho);
+      const buraco = new THREE.Mesh(new THREE.CircleGeometry(0.12, 12), mat(0x1a1210));
+      buraco.position.set(h.dx, 1.95, dz + frente * 0.31);
+      if (frente < 0) buraco.rotation.y = Math.PI;
+      grupo.add(buraco);
+    } else if (h.tipo === 'banco') {
+      // banco de jardim: assento + encosto levemente inclinado + 2 pés
+      const assento = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.12, 0.6), madeira);
+      assento.position.set(h.dx, 0.55, dz); assento.castShadow = true; grupo.add(assento);
+      const encosto = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.7, 0.1), madeira);
+      encosto.position.set(h.dx, 1.0, dz - frente * 0.28); encosto.rotation.x = -frente * 0.12; grupo.add(encosto);
+      [-0.75, 0.75].forEach(off => {
+        const pe = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.55, 0.5), madeiraEscura);
+        pe.position.set(h.dx + off, 0.275, dz); grupo.add(pe);
+      });
+    } else if (h.tipo === 'balanco') {
+      // cadeira de balanço: balança de leve para frente e para trás —
+      // o grupo gira em volta da linha do chão, onde os balanços tocam
+      animado = new THREE.Group();
+      animado.position.set(h.dx, 0, dz);
+      const arco = Math.PI * 0.75;
+      const geoBalanco = new THREE.TorusGeometry(0.75, 0.06, 8, 16, arco);
+      geoBalanco.rotateZ(Math.PI * 1.5 - arco / 2); // arco centrado embaixo
+      [-0.42, 0.42].forEach(off => {
+        const balanco = new THREE.Mesh(geoBalanco, madeiraEscura);
+        balanco.position.set(off, 0.75, 0); balanco.rotation.y = Math.PI / 2; animado.add(balanco);
+      });
+      [-0.42, 0.42].forEach(off => {
+        const lateral = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.45, 0.7), madeira);
+        lateral.position.set(off, 0.28, 0); animado.add(lateral);
+      });
+      const assento = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.09, 0.75), madeira);
+      assento.position.set(0, 0.52, 0); assento.castShadow = true; animado.add(assento);
+      const encosto = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.09), madeira);
+      encosto.position.set(0, 1.0, -frente * 0.32); encosto.rotation.x = -frente * 0.15; animado.add(encosto);
+      grupo.add(animado);
+    } else if (h.tipo === 'bicicleta') {
+      // bicicleta parada no jardim: 2 rodas + quadro + guidão + selim
+      const bici = new THREE.Group();
+      bici.position.set(h.dx, 0, dz); bici.rotation.y = 0.5;
+      [-0.55, 0.55].forEach(wx => {
+        const roda = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.05, 8, 18), mat(0x1a1210));
+        roda.position.set(wx, 0.5, 0); bici.add(roda);
+      });
+      const tubo1 = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.06, 0.06), mat(0x3a6a8a));
+      tubo1.position.set(-0.05, 0.7, 0); tubo1.rotation.z = 0.38; bici.add(tubo1);
+      const tubo2 = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.06, 0.06), mat(0x3a6a8a));
+      tubo2.position.set(-0.35, 0.725, 0); tubo2.rotation.z = 0.84; bici.add(tubo2);
+      const guidao = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 8), mat(0x8a8a9a));
+      guidao.position.set(0.55, 0.95, 0); guidao.rotation.x = Math.PI / 2; bici.add(guidao);
+      const selim = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 0.15), mat(0x1a1210));
+      selim.position.set(-0.15, 0.98, 0); bici.add(selim);
+      grupo.add(bici);
+    } else if (h.tipo === 'regador') {
+      // regador: corpo + bico inclinado para a rua + alça em arco
+      const corpo = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.5, 12), mat(0x4a7ab0));
+      corpo.position.set(h.dx, 0.25, dz); corpo.castShadow = true; grupo.add(corpo);
+      const bico = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 0.7, 8), mat(0x4a7ab0));
+      bico.position.set(h.dx, 0.45, dz + frente * 0.35); bico.rotation.x = frente * 0.9; grupo.add(bico);
+      const alca = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.04, 8, 12, Math.PI), mat(0x3a5a80));
+      alca.position.set(h.dx, 0.5, dz); alca.rotation.y = Math.PI / 2; grupo.add(alca);
+    } else if (h.tipo === 'pesca') {
+      // vara de pescar fincada na grama + balde ao lado
+      const vara = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 2.6, 8), madeira);
+      vara.position.set(h.dx, 1.25, dz); vara.rotation.x = frente * 0.3; grupo.add(vara);
+      const balde = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.24, 0.45, 12), mat(0x9a7a3c));
+      balde.position.set(h.dx + 0.55, 0.225, dz + frente * 0.2); balde.castShadow = true; grupo.add(balde);
+    } else if (h.tipo === 'telescopio') {
+      // telescópio apontado para o céu: tripé + tubo inclinado — o
+      // grupo gira devagar, varrendo o céu como quem procura estrelas
+      animado = new THREE.Group();
+      animado.position.set(h.dx, 0, dz);
+      for (let k = 0; k < 3; k++) {
+        const a = k * Math.PI * 2 / 3;
+        const perna = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.3, 8), madeiraEscura);
+        perna.position.set(Math.cos(a) * 0.28, 0.6, Math.sin(a) * 0.28);
+        perna.rotation.x = -Math.sin(a) * 0.35; perna.rotation.z = Math.cos(a) * 0.35;
+        animado.add(perna);
+      }
+      const tubo = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 1.7, 12), mat(0x2c3a5e));
+      tubo.position.set(0, 1.35, 0); tubo.rotation.x = 0.9; tubo.castShadow = true; animado.add(tubo);
+      grupo.add(animado);
+    } else if (h.tipo === 'pipa') {
+      // pipa voando sobre o jardim: losango colorido + rabiola, presa
+      // por uma corda a uma estaca no chão — a corda estica a cada frame
+      animado = new THREE.Group();
+      animado.position.set(h.dx, 3.4, dz);
+      const losango = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.4), mat(0xff5e7a, { side: THREE.DoubleSide }));
+      losango.rotation.set(0.5, 0.3, Math.PI / 4); animado.add(losango);
+      const rabiola = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.1, 0.02), mat(0xffd34a));
+      rabiola.position.set(0, -1.05, 0); rabiola.rotation.z = 0.1; animado.add(rabiola);
+      grupo.add(animado);
+      ancora = new THREE.Vector3(h.dx, 0.15, dz);
+      corda = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 4), mat(0xd8d0c0));
+      grupo.add(corda);
+      const estaca = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.35, 8), madeiraEscura);
+      estaca.position.set(h.dx, 0.17, dz); grupo.add(estaca);
+    }
+    g.add(grupo);
+    const entrada = { casa: i, tipo: h.tipo, anim: h.anim, grupo, animado, corda, ancora, fase, dx: h.dx, dz: h.dz };
+    if (corda) esticarCorda(entrada); // a corda já nasce esticada até a pipa
+    historiasJardim.push(entrada);
+  }
+
+  // a corda da pipa liga a estaca no chão à pipa — estica a cada frame
+  // (a pipa balança, então a corda acompanha; o cilindro tem altura 1
+  // e a escala y vira o comprimento).
+  const _cimaCorda = new THREE.Vector3(0, 1, 0);
+  const _dirCorda = new THREE.Vector3();
+  function esticarCorda(h) {
+    if (!h.corda || !h.animado) return;
+    const a = h.ancora, b = h.animado.position;
+    _dirCorda.set(b.x - a.x, b.y - a.y, b.z - a.z);
+    const comp = _dirCorda.length() || 1;
+    h.corda.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+    h.corda.scale.set(1, comp, 1);
+    h.corda.quaternion.setFromUnitVectors(_cimaCorda, _dirCorda.multiplyScalar(1 / comp));
+  }
+
+  // 🌱 histórias do jardim: a pipa voa, a cadeira balança e o
+  // telescópio varre o céu — só roda com o jogo em andamento (o loop só
+  // chama com jogando && !pausado), então congela na pausa e no modo foto.
+  function atualizarHistoriasJardim(dt, agora) {
+    const t = agora / 1000;
+    for (const h of historiasJardim) {
+      if (!h.animado) continue;
+      if (h.anim === 'pipa') {
+        h.animado.position.x = h.dx + Math.sin(t * 0.9 + h.fase) * 0.35;
+        h.animado.position.y = 3.4 + Math.sin(t * 1.3 + h.fase * 2) * 0.3;
+        h.animado.rotation.z = Math.sin(t * 0.9 + h.fase) * 0.18;
+        h.animado.rotation.x = 0.5 + Math.sin(t * 0.7 + h.fase) * 0.08;
+        esticarCorda(h);
+      } else if (h.anim === 'balanco') {
+        h.animado.rotation.x = Math.sin(t * 0.7 + h.fase) * 0.05;
+      } else if (h.anim === 'telescopio') {
+        h.animado.rotation.y = Math.sin(t * 0.25 + h.fase) * 0.35;
+      }
     }
   }
 
@@ -6047,6 +6251,9 @@
 
       // --- vaga-lumes do bairro: dançam baixo sobre os jardins e as ruas ---
       atualizarVagalumesBairro(dt, agora);
+
+      // --- histórias do jardim: a pipa voa, a cadeira balança, o telescópio varre o céu ---
+      atualizarHistoriasJardim(dt, agora);
 
       // --- morador na janela: aparece na entrega, acena e some sozinho ---
       atualizarMorador(dt, agora);
