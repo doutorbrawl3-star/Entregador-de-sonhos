@@ -1523,3 +1523,246 @@ Imprevisíveis) continuam no backlog como próximas oportunidades.
   casas por material (I), investigar o flake da corrente na Infinita
   (I/P1 — mecanismo aberto). O veredito do Isaac jogando no celular
   dele continua pendente para tudo.
+
+## Análise de oportunidades — ciclo 2026-12-07 (👹 Investida do Alfa, D/A)
+- Diagnóstico: o backlog estava vazio; o ponto fraco era o Comedor Alfa
+  sem reação própria de caça — ele é só "um Comedor maior e mais rápido"
+  (escala 1,35, vel ×1,2, coroa, +6 ⭐ por escapar sem roubo) e a única
+  decisão que ele impõe é "fuja dele", igual à de qualquer Comedor. É o
+  fio aberto pelo ciclo do sinal da pinça ("o próximo estado sem sinal
+  é a reação de caça do Alfa"): o evento mais raro do jogo (1 em 3 a
+  partir da Noite 2, 35s) merecia um momento próprio, com leitura e
+  contra-jogo. Três pontos em categorias diferentes, por prioridade do
+  Isaac: (1) D/P3 — o Alfa não tem ataque próprio (a perseguição dele
+  é só mais rápida); (2) A/P2 — reflexos na rua molhada (só nas noites
+  de chuva, custo médio para um ganho só visual); (3) I/P1 — o flake
+  da corrente na Infinita (mecanismo agora fechado no ciclo anterior
+  pela tolerância — observar se reaparece).
+- Pesquisa: Boss Fight Atlas — "Charge: the boss aims, locks its
+  direction, and charges forward. It cannot turn after the lock";
+  supagamesai — "Fair boss damage is announced... The boss pauses,
+  flashes or plays a warning sound". A lição comum: o ataque forte do
+  chefe é justo quando anuncia (mira visível + som) e trava a direção
+  — o jogador desvia para o lado, não correndo em linha reta.
+- Cinco ideias avaliadas nos 7 critérios (diversão, experiência,
+  universo, novidade, custo, desempenho, risco):
+  1. 👹 Investida do Alfa (D/A) — ESCOLHIDA: mira 0,8s (brilho roxo
+     pulsante, olhos inflamados, corpo recuado, rugido grave) →
+     investe a 26 u/s em linha reta travada para o ponto previsto →
+     recupera 1,2s, recarga de 7s; desvio conta nas estatísticas. Diversão:
+     alta (o Alfa vira um duelo de leitura e esquiva). Experiência:
+     alta (o ataque se lê de longe e tem contra-jogo claro: desviar
+     para o lado). Universo: perfeita (o Alfa é o pesadelo maior — o
+     ataque dele também é maior). Novidade: alta (primeiro ataque com
+     telegraph e ponto travado do jogo). Custo: médio (máquina de
+     estados só no Alfa). Desempenho: desprezível (sprite, sem mesh
+     nova). Risco: baixo-médio (só o Alfa; roubo, névoa, Pó e pinça
+     preservados).
+  2. 🛫 Voo Rasante (B) — fica no backlog: voar baixo e rápido perto
+     do chão pagaria bônus — farmável na rua aberta e o risco é fraco
+     porque a colisão só desliza.
+  3. 💧 Reflexos na rua molhada (A) — fica no backlog: só nas noites
+     de chuva 2–3 e o ganho é só visual.
+  4. 🌬️ Correntes à deriva (C/B) — fica no backlog: as correntes
+     mudariam de lugar durante a noite — risco médio, ganho médio.
+  5. 🌙 Modo Noturno Silencioso (G) — fica no backlog: quase
+     redundante com o toggle "música desligada" que já existe.
+- Decisão: a Ideia 1 — maior benefício em experiência por ciclo, D
+  (rotação após o ciclo I da tolerância), fecha o fio aberto pelo
+  ciclo do sinal da pinça e dá ao evento mais raro do jogo um momento
+  próprio com leitura, som e contra-jogo. De quebra, o ciclo provou
+  por reprodução instrumentada que a esquiva é voar para frente (o
+  jogador parado no ponto travado sempre é pego) e endureceu o teste
+  contra a duração variável da investida.
+
+## Implementação do ciclo 2026-12-07 — 👹 Investida do Alfa (D/A)
+- FEITO 2026-12-07: EVENTOS.alfa.investida (mirar 0,8s, vel 26 u/s,
+  faixa 10–30u, antecipação 0,35s, recuperar 1,2s, recarga 7s,
+  duracaoMax 2,5s, cor '#b678ff', olhos 1,6/4,0, brilho altura 3,2);
+  máquina de estados no Alfa (mirar → investir → recuperar →
+  nenhuma), só como perseguidor direto, nunca interceptando na pinça;
+  roubo na investida encerra sem contar desvio; névoa cancela; Pó
+  congela os relógios; aviso da primeira investida uma só vez por
+  evento; desvio em save.estatisticas.investidas (com migração), na
+  noite, no resumo do fim de noite e da Infinita e na tela de
+  estatísticas; sons alfaMirar (82→61 Hz) e alfaInvestida (220/330/
+  494 Hz) no padrão dos outros; linha na ajuda do menu. Zero malhas
+  novas. Teste de fumaça com 1606 verificações OK em 3/3 rodadas
+  (~45 novas da investida); GitHub main 397b203; hospedada com edição
+  concluída e confirmada por handoff — node --check OK, harness novo
+  teste-hospedada-investida.js com 60/60 verificações em 3/3 rodadas
+  e regressões da colisão, corrente-tolerância, coruja, farejo,
+  farejo-sinal, pinça-sinal, meteoros e malhas OK. O que
+  mudou para o jogador: o Alfa agora avisa antes de atacar e investe
+  em linha reta — dá para ver a mira roxa, ouvir o rugido e desviar
+  para o lado. Nada mudou nas regras de entrega, sonho, Pó, Bolha ou
+  progressão.
+- Próximas oportunidades (do diagnóstico do ciclo): Voo Rasante (B),
+  Reflexos na rua molhada (A), Correntes à deriva (C/B), Modo Noturno
+  Silencioso (G), fundir as casas por material (I). O veredito do
+  Isaac jogando no celular dele continua pendente para tudo.
+
+## Análise de oportunidades — ciclo 2026-12-07 (💧 Reflexos na rua molhada, A)
+- Diagnóstico: o backlog estava vazio; o ponto fraco era um estado visual
+  que existia pela metade — a chuva molha o asfalto (rugosidade 0,25) e as
+  poças de chuva brilham no chão, mas a rua não reflete a luz quente dos
+  postes: de cima, voando, a rua molhada parece a rua seca. A auditoria
+  listava "sem reflexos reais no asfalto molhado" como ponto fraco
+  conhecido desde o início (P2 — e o Isaac quer capricho no visual).
+  Três pontos em categorias diferentes, por prioridade do Isaac:
+  (1) A/P2 — a rua molhada não reflete a luz (só nas noites de chuva,
+  mas a chuva cobre as noites 2, 3 e 4 e a Infinita — quase o jogo
+  todo); (2) B/P3 — Voo Rasante (voar baixo e rápido pagaria bônus,
+  mas é farmável na rua aberta e o risco é fraco porque a colisão só
+  desliza); (3) I/P1 — fundir as casas por material (maior economia
+  restante, mas invisível para o jogador e de risco alto — e o teto de
+  meshes agora tem folga).
+- Pesquisa: reflexos falsos em jogos (thequickstories.com — "o reflexo
+  falso é baixar a rugosidade e mentir de onde vem a luz"; o reflexo
+  quase nunca é a cena renderizada de novo: é SSR, mapa de ambiente ou
+  as duas coisas juntas); andersonmancini.dev — uma rua molhada sem SSR
+  (o autor tirou o SSR por custo e instabilidade e ficou com material
+  PBR molhado + reflexão planar manual em meia resolução); shanebrumback
+  .com — Three.js com ruas molhadas que espelham as lâmpadas (mapa de
+  reflexão + rugosidade baixa + poças com ondulação). A lição comum:
+  SSR e espelho planar são caros demais para o Redmi Note 8 Pro — o
+  falso barato que funciona é um brilho emprestado da luz, desenhado no
+  chão. E o jogo já tem o idioma pronto: a poça de luz redonda sob cada
+  poste — o reflexo é ela esticada ao longo da rua.
+- Cinco ideias avaliadas nos 7 critérios (diversão, experiência,
+  universo, novidade, custo, desempenho, risco):
+  1. 💧 Reflexos na rua molhada (A) — ESCOLHIDA: um risco quente no chão
+     sob cada poste, só com chuva, na medida da chuva e do nível do
+     poste (some junto com a lâmpada apagada). Diversão: baixa (não muda
+     o que se faz). Experiência: alta (a chuva passa a mudar o que se vê
+     no chão, não só o céu — e o jogador voa olhando para baixo o tempo
+     todo). Universo: perfeita (luz quente = magia; o reflexo é a luz do
+     poste chegando ao chão). Novidade: baixa (polimento). Custo: baixo
+     (plano com textura que já existe, sem luz nem textura nova).
+     Desempenho: desprezível (16 planos aditivos). Risco: baixo (só
+     visual; o reflexo lê o nível do poste, que já existe).
+  2. 🛫 Voo Rasante (B) — fica no backlog: voar baixo e rápido perto do
+     chão pagaria bônus — farmável na rua aberta e o risco é fraco
+     porque a colisão só desliza.
+  3. 🌬️ Correntes à deriva (C/B) — fica no backlog: as correntes
+     mudariam de lugar durante a noite — risco médio, ganho médio (e a
+     cavalgada acabou de ganhar o "coyote time": mexer na coluna agora
+     é mexer num sistema recém-estabilizado).
+  4. 🌙 Modo Noturno Silencioso (G) — fica no backlog: quase redundante
+     com o toggle "música desligada" que já existe.
+  5. 🏠 Fundir as casas por material (I) — fica no backlog: maior
+     economia restante, mas invisível para o jogador, de risco alto e
+     ciclo dedicado; o teto de meshes agora tem folga (797/750).
+- Decisão: a Ideia 1 — maior benefício em experiência por custo e risco
+  baixos, A (rotação após o ciclo D/A da Investida do Alfa), fecha o
+  ponto fraco que a auditoria listava desde o início e faz três sistemas
+  conversarem (chuva × poste apagado × visual: o Comedor apaga o poste
+  e o reflexo morre junto). De quebra, a validação provou que o teste
+  precisa estacionar e congelar os Comedores ao medir a opacidade — a
+  patrulha apaga postes no meio da medição, e o jogo está certo.
+
+## Implementação do ciclo 2026-12-07 — 💧 Reflexos na rua molhada (A)
+- FEITO 2026-12-07: REFLEXOS (cor '#ffb45c', opacidadeMax 0,30,
+  comprimento 12, largura 1,6, altura 0,07, tremor 0,12 a 1,4 rad/s,
+  fade 3/s); criarReflexos/atualizarReflexos/esconderReflexos em jogo.js
+  (um risco por poste, material próprio, brilho radial reutilizado,
+  aditivo; alvo = 0,30 × chuva × nível do poste × (1 + tremor); congela
+  na pausa/modo foto; some no menu, no fim de noite e no fim da
+  Infinita); gancho estadoReflexos; linha 💧 na ajuda do menu. Teste de
+  fumaça com 1620 verificações OK em 6/6 rodadas (~14 novas dos
+  reflexos); GitHub main 1091b6c; hospedada com edição concluída e
+  confirmada por handoff — node --check OK, harness novo com 34/34
+  verificações (12 reflexos, Noite 2 média 0,185, Noite 3 média 0,259 na
+  faixa do tremor, Infinita 0,149; poste apagado pelo caminho real some
+  e volta ao reacender com +1 ⭐; pausa e modo foto congelam; some sem
+  chuva, no fim de noite, no fim da Infinita e no menu; censo N4
+  862/780) e regressões da colisão, coruja, farejo, farejo-sinal,
+  pinça-sinal, meteoros, malhas, corrente-tolerância e investida OK. O
+  que mudou para o jogador: nas noites de chuva a rua molhada reflete a
+  luz quente dos postes em riscos alongados — e quando um Comedor apaga
+  um poste, o reflexo some junto com a luz. Nada mudou nas regras de
+  entrega, sonho, Pó, Bolha ou progressão.
+- Próximas oportunidades (do diagnóstico do ciclo): Voo Rasante (B),
+  Modo Noturno Silencioso (G), Correntes à deriva (C/B), fundir as
+  casas por material (I). O veredito do Isaac jogando no celular dele
+  continua pendente para tudo.
+
+## Análise de oportunidades — ciclo 2026-12-07 (🛫 Voo Rasante, B)
+- Diagnóstico: o backlog estava vazio; o ponto fraco era um vazio de maestria — voar bem não pagava nada: não havia motivo para dominar a pilotagem além de entregar, e o jogador experiente não tinha o que dominar (o voo já era gostoso desde o ciclo de voo, mas a habilidade não tinha recompensa). Três pontos em categorias diferentes, por prioridade do Isaac: (1) B/P3 — voar bem não paga nada (o experiente não tem o que dominar); (2) C — Correntes de Sonho estáticas a noite toda (o mundo não muda durante a noite); (3) G — sem modo silencioso (nicho, quase redundante com o toggle 'música desligada' que já existe).
+- Pesquisa: Altitude0 (indiedb.com — 'Acrobatic points: the game will reward players that can fly daringly: low flying, knife edge, rolls, loops, dives'); Wing Breakers (exophase.com — medalha por 'Fly under 15 meters for 25 seconds'); Sky Drop (hotarcadeworld.com — abrir o paraquedas mais baixo paga cada vez mais); Peregrine: Apex Stoop (itch.io devlog — mergulhos com a velocidade valendo até 2,5x com aviso claro). Lição comum: o risco tem que se ler (baixo + rápido, com chip) e o prêmio tem que ter teto.
+- Cinco ideias avaliadas nos 7 critérios (diversão, experiência, universo, novidade, custo, desempenho, risco):
+  1. 🛫 Voo Rasante (B) — ESCOLHIDA: voar a ≤3,5u e ≥12 u/s paga +1 ⭐ a cada 2s, teto de +10 ⭐ por noite (por corrida na Infinita), quebra com raspão na parede ou roubo. Diversão: alta (dá motivo para dominar a pilotagem — o experiente ganha um jogo dentro do jogo). Experiência: alta (o chip lê o risco: baixo + rápido). Universo: boa (voar rente aos telhados é o entregador mostrando perícia). Novidade: média (acrobacia premiada existe em jogos de voo, mas é nova aqui). Custo: baixo (relógio + chip + popup, sem mesh nova). Desempenho: desprezível (0 meshes). Risco: baixo (só recompensa; não muda entrega, colisão ou inimigos). A objeção antiga ('farmável na rua aberta, risco fraco porque a colisão só desliza') foi respondida no desenho: o teto corta o farm e o raspão/roubo quebra o feito.
+  2. 🌬️ Correntes à deriva (C/B) — fica no backlog: as correntes mudariam de lugar durante a noite — risco médio, ganho médio (e a cavalgada acabou de ganhar o 'coyote time': mexer na coluna agora é mexer num sistema recém-estabilizado).
+  3. 🌙 Modo Noturno Silencioso (G) — fica no backlog: quase redundante com o toggle 'música desligada' que já existe.
+  4. 🌀 Mergulho premiado (B) — sobrepõe o rasante: pagar por mergulhar rápido é o mesmo jogo de risco (baixo + rápido) com outra leitura — um só dos dois.
+  5. 🏠 Fundir as casas por material (I) — fica no backlog: maior economia restante, mas invisível para o jogador, de risco alto e ciclo dedicado; o teto de meshes agora tem folga (745/681 na Noite 1).
+- Decisão: a Ideia 1 — maior benefício em diversão por custo e risco baixos, B (rotação após o ciclo A dos Reflexos), fecha o vazio de maestria que a análise listava e faz três sistemas conversarem (voo × colisão × roubo: o raspão e o roubo quebram o feito, a Bolha protege sem quebrar). De quebra, a validação expôs e corrigiu um flake pré-existente do teste do vento — o limiar fixo de reciclagem (proj > 20) não aguentava a deriva do traço após o renascimento; a asserção agora aceita o salto de trás para frente.
+
+## Implementação do ciclo 2026-12-07 — 🛫 Voo Rasante (B)
+- FEITO 2026-12-07: RASANTE (alturaMax 3,5, alturaSai 4,0, velMin 12, velSai 10,5, dwell 2000ms, recompensa 1, tetoNoite 10); atualizarRasante/pagarRasante/zerarRasante em jogo.js (histerese sem tolerância; +1 ⭐ com popup '+1 ⭐ 🛫' #7fb8ff, assobio 587→880 Hz, explosão azul 0x9fd8ff, vibração 15ms, msg 1x/sessão e msg de teto; quebra no raspão de verdade e no roubo real, Bolha não quebra; chip hud-rasante '🛫 X.Xs'/'🛫 MAX'; reset por noite, teto por corrida na Infinita somando nos pontos); ganchos estadoRasante/definirRasanteGanhos/definirRumo; resumos de fim de noite e da Infinita; estatística rasantes com migração em save.js; chip, linha de estatísticas e linha na ajuda em index.html; .popup-pontos.rasante em style.css. Teste de fumaça com 1672 verificações OK em 20 rodadas no total (~52 novas do rasante: config, save/migração, censo intacto, pagamento, devagar/alto não entram, histerese, saída zerando, raspão, roubo na Noite 2, pausa, teto, resumos, estatísticas, chip no menu, noite nova, Infinita); GitHub main d6e0864; hospedada com edição concluída e confirmada por handoff — node --check OK, harness novo com 71/71 verificações (pagamento, histerese, raspão, roubo, Bolha preservando o relógio, pausa no loop real, teto, Infinita com 8+2 pagamentos, resumos, estatísticas, chip no menu, noite nova; regressões de entrega, colisão, correntes, segredos, loja e modos OK) e regressões OK. O que mudou para o jogador: voar baixo e rápido agora paga — o piloto habilidoso ganha até +10 ⭐ por noite rasanteando rente às ruas, e um raspão ou um roubo corta o feito. Nada mudou nas regras de entrega, sonho, Pó, Bolha ou progressão.
+- Próximas oportunidades (do diagnóstico do ciclo): Modo Noturno Silencioso (G), Correntes à deriva (C/B), fundir as casas por material (I). O veredito do Isaac jogando no celular dele continua pendente para tudo.
+
+## Análise de oportunidades — ciclo 2026-12-07 (🌬️ Correntes à deriva, C/B)
+- Diagnóstico: o backlog estava vazio; o ponto fraco era o céu estático — as 3 Correntes de Sonho nasciam num ponto e ficavam paradas a noite toda: o jogador decorava onde estavam e o céu não mudava de noite para noite, nem durante a noite. Três pontos em categorias diferentes, por prioridade do Isaac: (1) C — correntes fixas (o céu não muda; cavalgar é ficar parado dentro de um tubo); (2) C/H — entregas independentes, sem encadeamento nem decisão de rota além do pedido especial; (3) D/H — o bairro não reage à caçada (só o Comedor mostra o perigo; as janelas continuam acesas com um Comedor caçando ao lado).
+- Pesquisa: Windmancer (itch.io — "See the air — gold where air rises": o jogador aprende a LER o ar em vez de decorar o mapa; cada terra ensina uma ideia real do voo); gamecrew.ai (térmicas e updrafts dão estrutura invisível à paisagem; o jogador lê o céu); Project Feathers / Sorceress (sorceress.games — "Thermals gave the landscape invisible structure": circular dentro da térmica troca paciência por altitude). Lição comum: o ar que se move ensina o jogador a ler o céu — o recurso não pode ser um ponto fixo decorado.
+- Seis ideias avaliadas nos 7 critérios (diversão, experiência, universo, novidade, custo, desempenho, risco):
+  1. 🌬️ Correntes à deriva (C/B) — ESCOLHIDA: cada corrente vaga devagar ao redor da âncora (órbita de até 4u, volta em ~50s, ~0,5 u/s), com a órbita validada no nascimento e a melhor âncora escolhida entre 40 sorteios. Diversão: alta (cavalgar vira pilotagem ativa — acompanhar o tubo — e o céu muda a cada noite). Experiência: alta (o tubo dourado se move no céu e o pontinho dourado do minimapa se move junto). Universo: alta (o ar se move — natural no mundo). Novidade: média-alta (térmicas que vagam são novas aqui). Custo: médio (deriva + validação de órbita + teste). Desempenho: desprezível (0 meshes, 0 luzes). Risco: médio (mexe na posição da coluna; mitigado pela validação exata da órbita e pelo coyote time, que já absorve saídas breves).
+  2. 🔗 Entregas em cadeia (C/H) — fica no backlog: entregar um pedido especial revelaria um pedido encadeado no vizinho (+4 ⭐) — decisão de rota e narrativa emergente, mas custo alto e risco médio-alto (toca o coração dos pedidos).
+  3. 🪟 Janelas que escurecem com o perigo (D/H) — fica no backlog: as janelas acesas de uma casa apagariam com um Comedor caçando por perto e voltariam depois — a luz do bairro leria a caçada; custo baixo-médio, risco baixo, mas ganho de diversão menor que a deriva.
+  4. 🌙 Modo Noturno Silencioso (G) — fica no backlog: toggle de noite sem música, só sons da noite; quase redundante com o toggle 'música desligada' que já existe.
+  5. 🏠 Fundir as casas por material (I) — fica no backlog: maior economia restante de meshes, mas invisível para o jogador, de risco alto e ciclo dedicado; o teto de meshes tem folga (797/750 nos arquivos na Noite 4).
+  6. 🌬️ Vento que vira durante a noite (C/B) — fica no backlog: o vento da Noite 4 mudaria de direção no meio da noite; mexe no voo sem o veredito do Isaac sobre a pilotagem — arriscado sem ele.
+- Decisão: a Ideia 1 — maior benefício por custo e risco, categoria C (rotação após os ciclos B do rasante e A dos reflexos), faz o céu mudar de verdade e três sistemas conversarem (correntes × minimapa × nascimento dos alvos, que agora medem a distância à órbita, não à posição de agora).
+
+## Implementação do ciclo 2026-12-07 — 🌬️ Correntes à deriva (C/B)
+- FEITO 2026-12-07: CORRENTES.deriva (raioMax 4, periodo 50); distanciaDaCorrente (distância à órbita) e orbitaLivre (validação exata pela âncora com as folgas somadas do raio — desigualdade triangular) em jogo.js; nascerCorrente escolhe a melhor âncora entre 40 sorteios (maior órbita; para no raio máximo); atualizarCorrentes integra o ângulo (derivaAng += dt·2π/periodo) e move o grupo; nascimento de fragmentos, segredos, nuvens e o escore dos anéis medem a distância à órbita; estadoCorrentes expõe derivaRaio/centro/periodo; ganchos forcarDeriva e forcarCorrente sem deriva (corrente forçada fica parada); correntesPos no minimapa; linha na ajuda do menu. Teste de fumaça com 1686 verificações OK em 10/10 rodadas (~14 novas da deriva: config, raios 4/4/4 com a melhor âncora, fórmula da órbita, deriva natural, minimapa acompanhando, pausa congelando e retomar, âncoras e limites do céu). GitHub main e018dec. Hospedada: edição concluída e confirmada — node --check OK, harness novo teste-hospedada-corrente-deriva.js com 39/39 verificações em 3/3 execuções (config, raios, fórmula da órbita, deriva natural, minimapa, pausa, noite nova, corrente forçada, cavalgada +2 ⭐, censo) e regressões da colisão, corrente-tolerância, coruja, farejo, farejo-sinal, pinça-sinal, meteoros, malhas, investida e reflexos OK; censo de meshes idêntico ao anterior (N4 862/780, 0 malhas novas); divergências preservadas — id 'juventude', gatilho 16u, Festa #b78bff, 12 postes, câmera 4,2, estatísticas só na sessão, áudio em funções livres. O builder entregou o harness escrito mas não executado (e sem regressões) — o ciclo principal rodou tudo depois; a divergência aparente sobre a linha de ajuda era uma inspeção de 03:20Z, anterior à edição — o export atual traz o texto novo.
+- De quebra, a validação expôs e corrigiu dois problemas do teste (não do jogo): (1) o cenário de histerese do rasante teleportava o jogador para 3,8u, e a flutuação idle (que integra o seno, com excursão de até +0,32u conforme a fase) o levava acima dos 4,0u de saída — a deriva deste ciclo só mudou a fase do bob ao somar ~212 frames antes da seção; o cenário agora usa 3,6u, com margem para a excursão máxima do bob; (2) a validação da órbita por 8 amostras deixava a coluna roçar a quina de uma casa entre amostras (o teste da colisão pegou 1 vez em 8 rodadas) — agora a validação é exata, pela âncora com as folgas somadas.
+- Próximas oportunidades (do diagnóstico do ciclo): Entregas em cadeia (C/H), Janelas que escurecem com o perigo (D/H), Modo Noturno Silencioso (G), fundir as casas por material (I). O veredito do Isaac jogando no celular dele continua pendente para tudo.
+
+## Análise de oportunidades — ciclo 2026-12-07 (🪟 Janelas que escurecem com o perigo, D/H)
+- Diagnóstico: o backlog estava vazio; o ponto fraco era o bairro não reagir à caçada — só o Comedor mostra o perigo (olhos inflamados, rugido, música de tensão, aviso do Pirilampo) e as janelas continuam acesas com um Comedor caçando ao lado da casa, no momento de maior tensão do jogo. Três pontos em categorias diferentes, por prioridade do Isaac: (1) D/H — o bairro não lê a caçada (a luz quente, o coração da identidade "Noite Acolhedora", continua igual durante a perseguição); (2) C/H — entregas sem encadeamento (cada pedido é independente; não há decisão de rota além do pedido especial); (3) G — sem modo silencioso (nicho, quase redundante com o toggle "música desligada" que já existe).
+- Pesquisa: telegraphing (gamedesign.guide — telegraphing é o sinal deliberado antes da mudança de estado, por cor, brilho, pose ou som; appscale.blog — "a change in the environment such as shaking or cracking" é um canal de telegraph, e os telegraphs mais fortes combinam 2+ canais, para quem perde um canal ainda receber o aviso pelo outro; a meta não é facilitar, é deixar o perigo legível para o jogador culpar a si mesmo, não o jogo, quando é pego); luz e sombra como mecânica (newscans.com — a escuridão cria tensão sem combate, porque tira informação; a luz pode acabar e virar recurso; "Light Can Change Enemy Behavior" — a luz apagada é o sinal legível do que o inimigo fez). Lição comum: o ambiente é o canal de telegraph que falta à caçada — a música avisa o ouvido e o Pirilampo aponta, mas nada no cenário muda quando o perigo chega; e a janela apagada é o idioma que o jogo já fala (os postes apagam, os reflexos somem junto).
+- Cinco ideias avaliadas nos 7 critérios (diversão, experiência, universo, novidade, custo, desempenho, risco):
+  1. 🪟 Janelas que escurecem com o perigo (D/H) — ESCOLHIDA: quando um Comedor caça, as janelas acesas das casas perto dele escurecem (fator 0,25, fade de ~0,5s) e voltam quando a caçada passa; a casa do pedido atual e a do morador acenando ficam acesas (a janela de entrega tem que continuar legível) e a Agência nunca escurece. Diversão: média-alta (a caçada ganha leitura no mapa — a onda de escuridão mostra onde está o perigo, até fora da câmera). Experiência: alta (o bairro prende a respiração junto com o jogador e volta a acender na fuga — o alívio se vê). Universo: perfeita (luz quente = segurança, escuridão = pesadelo; os moradores se escondem quando os Comedores caçam — é a ficção do jogo). Novidade: alta (nenhum sistema faz o bairro reagir ao estado da IA; é o terceiro sistema a ler a caçada, depois da música e do Pirilampo, e o primeiro no ambiente). Custo: médio (materiais de janela por casa + fade no loop + teste). Desempenho: desprezível (0 meshes, 0 luzes, só lerp de emissiva em 16 materiais). Risco: médio-baixo (não toca o laço base; o risco é apagar a janela de entrega por engano — mitigado pela isenção do pedido atual e do morador acenando — e brigar com o brilho do morador — que é um sprite separado, não o material da janela).
+  2. 🔗 Entregas em cadeia (C/H) — fica no backlog: entregar um pedido revelaria um pedido encadeado no vizinho (+4 ⭐) — decisão de rota e narrativa emergente, mas custo alto e risco médio-alto (toca o coração dos pedidos, e o combo já premia a sequência sem roubo — a cadeia sobreporia o combo em vez de somar).
+  3. 🌙 Modo Noturno Silencioso (G) — fica no backlog: toggle de noite sem música, só sons da noite; quase redundante com o toggle "música desligada" que já existe (com a música off, a noite já é só grilos, vento, coruja e efeitos).
+  4. 🏠 Fundir as casas por material (I) — fica no backlog: maior economia restante de meshes, mas invisível para o jogador, de risco alto e ciclo dedicado; o teto de meshes tem folga (797/750 nos arquivos na Noite 4, 862/780 na hospedada).
+  5. ⚡ Trovão distante nas noites de chuva (G/A) — fica no backlog: relâmpago suave no céu + trovão grave nas noites 2–3 dariam drama à chuva, mas só existem nessas noites e são um momento, não um sistema — e o clarão pede cuidado com fotossensibilidade (nada de strobe). Vale um ciclo próprio de atmosfera, depois que a caçada tiver leitura no ambiente.
+- Decisão: a Ideia 1 — maior benefício em experiência + universo por custo e risco baixos, categoria D/H (rotação após o ciclo C/B das correntes; a IA não tinha ciclo próprio desde o sinal da pinça), fecha o ponto fraco que o ciclo das correntes deixou listado ("o bairro não reage à caçada") e faz três sistemas conversarem (IA × iluminação × atmosfera: a caçada se lê no ouvido, no Pirilampo e agora nas janelas). Regra de ouro respeitada: as janelas escurecem, nunca apagam de vez (um fio de luz, nunca preto — a escuridão é azul, nunca preta) e a janela de entrega continua acesa — o perigo se lê sem tirar informação do jogador.
+
+## Implementação do ciclo 2026-12-07 — 🪟 Janelas que escurecem com o perigo (D/H)
+- FEITO 2026-12-07: JANELAS_PERIGO (raio 14, fator 0,25, fade 3); materiais de janela acesa (1,1) e morna (0,45) clonados por casa em criarCasas (a apagada continua partilhada); atualizarJanelasPerigo/resetarJanelasPerigo em jogo.js (fade com snap, isenções da casa do pedido atual e do morador acenando, Agência nunca escurece; chamada no loop após atualizarPostes; resets em comecarNoite/voltarMenu/fimDaNoite/fimDaNoiteInfinito); gancho estadoJanelasPerigo; linha 🪟 na ajuda do menu. Teste de fumaça com 1706 verificações OK em 6/6 rodadas (20 novas das janelas: config, baseline, escurecimento a 0,25, acesa/morna seguindo o nível, casa longe acesa, reacendimento no meio do fade, pausa congelando, casa do pedido isenta, casa do morador acenando isenta, menu, meshes); GitHub main 13eb41c; hospedada com edição concluída e confirmada — node --check OK no export, harness novo teste-hospedada-janelas-perigo.js com 24/24 verificações em 3/3 execuções (config, baseline, escurecimento a 0,28, casa longe acesa, reacendimento, pausa, isenções, menu, censo 834 → 834, 0 malhas novas) e regressões da colisão (1 flake numa execução — o harness lê o export antigo, traço pré-existente; OK em 3/3 re-execuções), coruja, farejo, farejo-sinal, pinça-sinal, meteoros, malhas, investida, reflexos, corrente-tolerância e corrente-deriva OK; divergências preservadas — id 'juventude', gatilho 16u, Festa #b78bff, 12 postes, câmera 4,2, estatísticas só na sessão, áudio em funções livres. O que mudou para o jogador: durante a caçada, as janelas das casas perto do Comedor escurecem e o bairro prende a respiração — o perigo se lê no cenário, até fora da câmera — e quando o jogador escapa, as janelas voltam a acender. Nada mudou nas regras de entrega, sonho, Pó, Bolha ou progressão.
+- De quebra, a validação corrigiu o harness novo (não o jogo): o check de reacendimento completo esperava 60 frames com dt=1/60, mas o fade com snap (< 0,01) precisa de ~80 frames nesse passo — agora usa 90. E confirmou a lição do ciclo das correntes: o builder entregou o harness escrito mas não executado — o ciclo principal rodou tudo depois.
+- Próximas oportunidades (do diagnóstico do ciclo): Entregas em cadeia (C/H), Modo Noturno Silencioso (G), Trovão distante nas noites de chuva (G/A), fundir as casas por material (I). O veredito do Isaac jogando no celular dele continua pendente para tudo.
+
+## Análise de oportunidades — ciclo 2026-12-07 (🔗 Entregas em cadeia, C/H)
+- Diagnóstico: o backlog estava vazio; o ponto fraco era a falta de encadeamento entre as entregas — cada pedido é independente e a noite se joga seguindo a seta do início ao fim: o pedido especial diz "desvie para cá", mas nada nasce DA entrega — o bairro não reage quando um sonho chega. Três pontos em categorias diferentes, por prioridade do Isaac: (1) C/H — entregas sem encadeamento (não há decisão de rota no meio da noite além do pedido especial; o jogador não escolhe entre dois destinos); (2) A — o momento da entrega é plano no jogador (o morador acena, o popup sobe, o som sobe com o combo — mas o entregador não reage: os braços não se movem, sem gesto de alegria; ponto fraco listado na DIRECAO-ARTISTICA.md); (3) G/A — as noites de chuva não têm drama (a chuva é só visual + som contínuo; falta o momento atmosférico do trovão distante).
+- Pesquisa: quest chains (strayspark.studio — "Consequence Chain Quests": cada conclusão afeta a próxima e o jogador sente que a decisão ecoa; limitar a cadeia a 3–5 elos e planejar de trás para frente; skillmd.com — cada objetivo precisa apresentar uma escolha significativa, não só "vá aqui, pegue aquilo"; slyflourish.com — os caminhos precisam oferecer escolhas reais, senão o jogador só segue passos predeterminados); juice na entrega (psu.com — "a win that nobody announces barely feels like a win at all"; gamedevacademy.org — celebrar o sucesso do jogador com partículas, som e animação; cirrusoul.com — escalar o efeito com a importância do momento); trovão distante (bgm.cotorano.com — chuva e vento como loops, trovão como one-shots aleatórios a cada 15–60s, o clarão antes do som com atraso de 1 a poucos segundos; mymoods-app.com — o trovão distante é grave e raro, nunca um susto). Lição comum: a cadeia precisa criar uma DECISÃO (desviar agora ou seguir a rota — e gastar um sonho que outra casa quer é o preço legível da decisão), não só um próximo passo.
+- Cinco ideias avaliadas nos 7 critérios (diversão, experiência, universo, novidade, custo, desempenho, risco):
+  1. 🔗 Entregas em cadeia (C/H) — ESCOLHIDA: ao entregar um pedido especial, a casa vizinha mais próxima sem pedido pendente também quer um sonho — o mesmo tipo que o jogador ainda carrega na mochila (ou um tipo novo, se a mochila estiver vazia) — valendo +4 ⭐ fixos além do ganho normal; marcador verde-menta com 🔗, anel no minimapa, som de sino. A cadeia é bônus opcional: não conta nos pedidos da noite nem no fim dela, nunca encadeia a cadeia, expira ao amanhecer e nunca rouba o tipo dourado nem o relâmpago. Diversão: alta (decisão de rota real com preço visível — gastar um sonho que outra casa quer). Experiência: alta (o bairro reage à entrega: o vizinho "ouviu o sino" e pede também; narrativa emergente sem texto). Universo: alta (fofoca de bairro, moradores que se contam — o universo acolhedor). Novidade: alta (nenhum sistema encadeia pedidos hoje). Custo: alto (toca o coração dos pedidos, marcador, minimapa, HUD, resumos, estatísticas, testes). Desempenho: desprezível (reusa marcador/placa/orbe — 0 meshes novas). Risco: médio-alto (toca o coração dos pedidos; mitigado por nunca contar em pedidosRestantes/entregasFeitas, nunca encadear a cadeia e nunca tocar no dourado/relâmpago).
+  2. 🎉 Gesto de alegria na entrega (A) — fica no backlog: o entregador levantaria os braços e daria um pulinho ao entregar (juice no momento mais frequente do jogo). Custo baixo, risco baixo, universo alta — mas o payoff da entrega já tem popup, som que sobe com o combo e o morador acenando; o gesto soma pouco e o ciclo precisa de uma melhoria significativa, não só juice. A objeção do ciclo ("o rosto não tem outras expressões, os braços não reagem") continua válida e o gesto é o próximo passo de personagens.
+  3. ⚡ Trovão distante nas noites de chuva (G/A) — fica no backlog: clarão suave no céu + trovão grave com atraso de 1–3s nas noites 2–3, em intervalos irregulares de 20–50s. Momento atmosférico, não sistema; só existe nas noites de chuva e pede cuidado com fotossensibilidade (clarão lento e suave, nunca strobe). Custo baixo-médio, risco médio.
+  4. 🌙 Modo Noturno Silencioso (G) — fica no backlog: toggle de noite sem música, só sons da noite; quase redundante com o toggle "música desligada" que já existe.
+  5. 🏠 Fundir as casas por material (I) — fica no backlog: maior economia restante de meshes, mas invisível para o jogador, de risco alto e ciclo dedicado; o teto de meshes tem folga (862/780 na hospedada na Noite 4).
+- Decisão: a Ideia 1 — maior benefício em diversão + experiência + universo, categoria C/H (rotação após o ciclo D/H das janelas), fecha o ponto fraco que a análise de game design listava desde o início (o elo mais fraco era "o bairro como cenário sem decisões no meio da noite" — os pedidos especiais deram a primeira decisão, a cadeia dá a segunda, que nasce da primeira) e faz três sistemas conversarem (pedidos × mochila × rota: a cadeia usa o sonho que o jogador carrega e cobra a escolha de onde gastá-lo). A objeção antiga ("a cadeia sobreporia o combo") foi respondida no desenho: o combo premia a SEQUÊNCIA sem roubo e a cadeia cria a ESCOLHA espacial — elas se compõem (a entrega em cadeia também alimenta o combo), não se sobrepõem.
+
+## Implementação do ciclo 2026-12-07 — 🔗 Entregas em cadeia (C/H)
+- FEITO 2026-12-07: CADEIA (bonus 4, cor #8affd1) em sonhos.js; `cadeias: 0` no save padrão e na migração em save.js; em jogo.js — estado (cadeiasNoite, cadeiasBonusNoite, cadeiaSom), Audio3.cadeia() (1046,5→1318,5 Hz, sine) com getter, criarMarcador com cor/placa/luz da cadeia, limparCadeias() chamada em voltarMenu/fimDaNoite/fimDaNoiteInfinito, ramo da cadeia em tentarEntregar (contadores, vooMagico verde-menta, explosão, bônus +4, popup `.popup-pontos.cadeia`, anúncio na mensagem), tentarCadeia() (vizinho mais próximo em XZ, exclui origem/cadeias/pedidos pendentes, aceita casa já entregue, tipo da mochila ou novo, nunca dourado nem relâmpago), ganchos estadoCadeias/entregarCadeia, entregarPrimeira pulando a cadeia; index.html com a linha 🔗 na ajuda e estat-cadeias; style.css com .popup-pontos.cadeia. Teste de fumaça com 1755 verificações OK em 6/6 rodadas (~49 novas da cadeia: config, migração, criação no vizinho, exclusão do dourado/relâmpago, sons desligados, entrega com +4 exatos, pulo do entregarPrimeira, Noite 4 sem vizinho, especial que fecha a noite, resumo, Infinita, HTML/CSS); GitHub main a823bd6; hospedada com edição concluída e confirmada — node --check OK, harness novo teste-hospedada-cadeia.js com 47/47 verificações em 15/15 rodadas (config, criação, ganho exato pela fórmula da hospedada, contador de entregas parado, pulo, sons, Noite 4, resumo, Infinita, 0 malhas novas) e regressões OK; divergências preservadas — id 'juventude', gatilho 16u, Festa #b78bff, 12 postes, câmera 4,2, estatísticas só na sessão, áudio em funções livres. O que mudou para o jogador: entregar um pedido especial agora faz o vizinho pedir um sonho também — uma decisão de rota que nasce da entrega, com +4 ⭐, marcador verde-menta e sino. Nada mudou nas regras de entrega, sonho, Pó, Bolha ou progressão: a cadeia é bônus opcional e a noite nunca depende dela.
+- De quebra, a validação achou 2 divergências pequenas no jogo hospedado (não nos arquivos) e o builder corrigiu: estadoCadeias().restantes devolvia os pedidos que faltam na noite em vez das cadeias pendentes, e o sino da cadeia só contava com AudioContext criado — agora conta a tentativa com sons ligados, seguindo o padrão do raspoesSom. E corrigiu o harness novo (não o jogo) em três pontos: a hospedada embaralha as casas com pedido a cada noite (a prova de casa sem pedido conta as casas com sonho, 3→4, em vez do índice da casa), a placa mostra o NOME do sonho (Jovem) e não o id (juventude), e o HUD de entregas ganha o sufixo de combo (" · 🔥 x2") — o check compara só o "N/M". A contagem de meshes precisa ser medida dentro de uma noite, com os transitórios expirados: medir no menu e no fim de muitas noites soma bursts, morador e popup ainda vivos (+56) e culpa a cadeia à toa — isolada, a cadeia soma 0 meshes (820 → 820).
+- Próximas oportunidades (do diagnóstico do ciclo): 🎉 Gesto de alegria na entrega (A), ⚡ Trovão distante nas noites de chuva (G/A), 🌙 Modo Noturno Silencioso (G), 🏠 fundir as casas por material (I). O veredito do Isaac jogando no celular dele continua pendente para tudo.
+
+## Análise de oportunidades — ciclo 2026-12-07 (🎉 Gesto de alegria na entrega, A)
+- Diagnóstico: o backlog estava vazio; o ponto fraco era o momento da entrega ser plano NO jogador — o morador acena, o popup sobe, o som sobe com o combo e o corpo gira, mas o próprio entregador não reage: os braços não se movem, o corpo não pula, o rosto não muda. O payoff da entrega tem três canais externos (número, som, morador) e zero canais no personagem que o jogador controla — e é o personagem que a câmera mostra o tempo todo. Três pontos em categorias diferentes, por prioridade do Isaac: (1) A — o entregador não reage ao entregar (ponto fraco listado na DIRECAO-ARTISTICA.md desde o início; o gesto é o próximo passo de personagens); (2) G/A — as noites de chuva não têm drama (a chuva é só visual + som contínuo; falta o momento atmosférico do trovão distante); (3) G — sem modo silencioso (nicho, quase redundante com o toggle "música desligada" que já existe).
+- Pesquisa: juice/game feel (cirrusoul.com — o juice confirma, comunica e recompensa o que o jogador fez, e tem três trabalhos: confirmar que a entrada contou, comunicar o que aconteceu e recompensar o sucesso; "scale effects with importance" — uma moeda pequena ganha um pop pequeno, um chefe derrotado ganha o show inteiro; gamedevacademy.org — celebrar o sucesso do jogador com partículas, som e animação, e tocar a emoção dele; getflikk.com — a reação certa para o momento certo: um número que surge, coisas que voam, explosões de partículas; charmotion.app — uma celebração por evento (feliz quando ganha o emblema), com volta ao idle ao fim e teste de eventos seguidos e de interrupção no meio do clipe). Lição comum: a entrega é o momento mais frequente do jogo (3–8 vezes por noite, toda noite) e é o payoff do loop principal — o gesto do personagem é o canal de feedback que falta, e ele precisa escalar com a importância (a entrega dourada não pode comemorar igual à normal).
+- Cinco ideias avaliadas nos 7 critérios (diversão, experiência, universo, novidade, custo, desempenho, risco):
+  1. 🎉 Gesto de alegria na entrega (A) — ESCOLHIDA: a cada entrega o Jovem levanta os braços em "V", dá um pulinho e estica (squash & stretch), com faíscas douradas ao redor dele — 0,9s na entrega normal, 1,3s nas especiais (dourado, relâmpago, especial, cadeia ou combo x3+), com os braços subindo mais no grande. Diversão: alta (o payoff do loop principal ganha corpo — o jogador VÊ o entregador feliz, não só lê um número). Experiência: alta (o momento mais frequente do jogo deixa de ser plano no personagem; a festa escala com a importância). Universo: alta (o Jovem é um entregador alegre de sonhos — comemorar combina com ele; o gesto é "yay", não é pose de combate). Novidade: média (juice clássico, mas inédito neste jogo — nenhum sistema faz o jogador reagir). Custo: baixo-médio (pivôs nos ombros, relógio de dt, gatilho na entrega, teste). Desempenho: desprezível (0 meshes novas — os pivôs são grupos; as faíscas usam o pool que já existe). Risco: baixo (só visual; o risco é a mão ficar flutuando ao girar só o braço — mitigado pelos pivôs — e a lanterna ficar para trás — mitigado por ela morar no pivô direito).
+  2. ⚡ Trovão distante nas noites de chuva (G/A) — fica no backlog: clarão suave no céu + trovão grave com atraso de 1–3s nas noites 2–3, em intervalos irregulares de 20–50s. Momento atmosférico, não sistema; só existe nas noites de chuva e pede cuidado com fotossensibilidade (clarão lento e suave, nunca strobe). Custo baixo-médio, risco médio.
+  3. 🌙 Modo Noturno Silencioso (G) — fica no backlog: toggle de noite sem música, só sons da noite; quase redundante com o toggle "música desligada" que já existe.
+  4. 🏠 Fundir as casas por material (I) — fica no backlog: maior economia restante de meshes, mas invisível para o jogador, de risco alto e ciclo dedicado; o teto de meshes tem folga (797/750 nos arquivos na Noite 4, 862/780 na hospedada).
+  5. 🧚 Pirilampo comemora junto (A/D) — fica no backlog: o companheiro daria uma volta rápida ao redor do jogador a cada entrega; é a mesma ideia do gesto aplicada ao companheiro — soma pouco por cima do gesto e compete com o alerta de perigo dele (que é o trabalho dele). Vale depois, se o gesto pedir companhia.
+- Decisão: a Ideia 1 — maior benefício em diversão + experiência por custo e risco baixos, categoria A (rotação após o ciclo C/H das cadeias; o visual não tinha ciclo próprio desde os reflexos), fecha o ponto fraco que a direção artística listava ("os braços não reagem") e responde à objeção do ciclo da cadeia ("o gesto soma pouco"): o popup, o som e o morador são canais externos — o gesto é o ÚNICO canal no personagem que o jogador controla, e é ele que a câmera mostra. A regra de ouro do juice vale aqui: a reação cresce com a importância do momento (nível 2 nas especiais), e o gesto volta ao idle sozinho, sem travar o voo.
+
+## Implementação do ciclo 2026-12-07 — 🎉 Gesto de alegria na entrega (A)
+- FEITO 2026-12-07: PERSONAGENS.gesto (duracao 0,9, duracaoGrande 1,3, bracoZ 1,15, pulso 0,3, esticar 0,06) em sonhos.js; em jogo.js — bracosJogador/modeloJogador + iniciarGesto/atualizarGesto/resetarGesto (amplitude em seno: 0 no começo e no fim, auge no meio; o relógio é de dt e congela na pausa/modo foto; retrigger recomeça o relógio; resets em comecarNoite/voltarMenu/fimDaNoite/fimDaNoiteInfinito), gatilho em tentarEntregar após o combo (nível 2 no dourado, relâmpago, especial, cadeia ou combo x3+), chamada no loop junto ao giro da entrega, braços em pivôs nos ombros e lanterna+luz dentro do pivô direito (mesma posição mundial de repouso), ganchos estadoPersonagens/forcarGesto; index.html com a linha 🎉 na ajuda. Teste de fumaça com 1783 verificações OK em 12/12 rodadas (28 novas do gesto: config, 2 pivôs, repouso, lanterna no pivô com repouso 0,95/0,12, entrega disparando o gesto, auge — braço 1,15 rad, pulinho 0,30u, esticar 1,06 — fim sozinho e volta ao repouso, nível 2 com braço 1,44 rad, pausa congelando, retrigger, noite nova zerando, entrega dourada disparando o nível 2); GitHub main bd07f3c; hospedada com edição concluída e confirmada — node --check OK, harness novo teste-hospedada-gesto.js com 31/31 verificações em 3/3 execuções (picos 1,15/1,34 rad amostrados, pulinho 0,36u, esticar 1,056, pausa pelo loop real, retrigger, noite nova, especial real disparando o nível 2, censo 820 → 820) e regressões da colisão, coruja, farejo, farejo-sinal, pinça-sinal, meteoros, malhas, investida, reflexos, corrente-tolerância, corrente-deriva, cadeia e janelas-perigo OK; divergências preservadas — id 'juventude', gatilho 16u, Festa #b78bff, 12 postes, câmera 4,2, estatísticas só na sessão, áudio em funções livres. O que mudou para o jogador: a cada entrega o Jovem comemora de verdade — braços para cima, pulinho e faíscas douradas — e nas entregas especiais a festa é maior. Nada mudou nas regras de entrega, sonho, Pó, Bolha ou progressão: o gesto é só visual.
+- De quebra, a validação corrigiu o teste (não o jogo) em dois pontos: a 1ª casa da noite pode ser o pedido especial, o dourado ou o relâmpago — o check do nível 1 não pode assumir que a primeira entrega é normal (agora verifica que o nível casa com a duração e mede os níveis 1 e 2 com forcarGesto) — e expôs um flake raro pré-existente do segredo na Infinita (1 em ~23 rodadas, "segredo na Infinita soma +5 nos pontos (pontos 0 -> 0)"): o cenário do segredo roda antes da seção do gesto e nada do gesto toca em segredos, Comedores ou coleta; a reprodução isolada em 200 rodadas passou 200/200, então o flake depende do estado acumulado do teste completo (hipótese: roubo ou empurrão de colisor no teletransporte do cenário) — registrado na AUDITORIA.md como flake conhecido, sem relação com o ciclo.
+- Próximas oportunidades (do diagnóstico do ciclo): ⚡ Trovão distante nas noites de chuva (G/A), 🌙 Modo Noturno Silencioso (G), 🏠 fundir as casas por material (I), 🧚 Pirilampo comemora junto (A/D). O veredito do Isaac jogando no celular dele continua pendente para tudo.
