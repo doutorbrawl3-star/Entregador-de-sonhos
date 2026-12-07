@@ -62,6 +62,10 @@
     // padrão do raspão — contagem em JS puro, para o teste verificar
     // sem AudioContext).
     let cadeiaSom = 0;
+    // 😖 Reação ao roubo: quantos sons de roubo já tocaram (mesmo
+    // padrão do raspão — contagem em JS puro, para o teste verificar
+    // sem AudioContext; conta mesmo com a mochila vazia).
+    let roubosSom = 0;
     let cfg = { musica: true, sons: true };
     const ACORDES = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 196, 246.9]];
     function garantir() {
@@ -369,7 +373,14 @@
       reacender() { if (cfg.sons) reacendeuSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(660, t, 0.2, 'sine', 0.08); nota(990, t + 0.09, 0.3, 'sine', 0.08); },
       // quantos sons de poste já tocaram (só para o teste)
       sonsPostes() { return { apagou: apagouSom, reacendeu: reacendeuSom }; },
-      roubo() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(320, t, 0.35, 'sawtooth', 0.07); nota(210, t + 0.12, 0.45, 'sawtooth', 0.07); },
+      // 😖 Roubo: o "tum" grave do susto sob as duas notas descendentes
+      // que já existiam — o golpe tem peso (o grave) e direção (o
+      // descendente). A contagem roda mesmo sem AudioContext, para o
+      // teste verificar sem som; e conta com a mochila vazia também
+      // (antes o som só tocava quando havia sonho para roubar).
+      roubo() { if (cfg.sons) roubosSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(90, t, 0.3, 'sine', 0.14); nota(65, t + 0.05, 0.35, 'sine', 0.1); nota(320, t, 0.35, 'sawtooth', 0.07); nota(210, t + 0.12, 0.45, 'sawtooth', 0.07); },
+      // quantos sons de roubo já tocaram (só para o teste)
+      roubosSom() { return roubosSom; },
       // Bolha de Sonho estourando: "pop" agudo que cai — protegeu o jogador
       bolha() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(880, t, 0.1, 'sine', 0.12); nota(520, t + 0.06, 0.22, 'sine', 0.1); },
       rugido() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(98, t, 0.5, 'sawtooth', 0.05); nota(110, t + 0.08, 0.5, 'sawtooth', 0.045); },
@@ -603,6 +614,11 @@
   // cadeia ou combo x3+).
   let bracosJogador = [], modeloJogador = null;
   let gestoRestante = 0, gestoDuracao = 0, gestoNivel = 1;
+  // 😖 Reação ao roubo: reacaoRestante/reacaoDuracao = o relógio da
+  // reação (s, contado com o dt do jogo — congela na pausa, como o
+  // gesto). O último evento vence: a reação cancela o gesto e o gesto
+  // cancela a reação, para os dois nunca escreverem na mesma pose.
+  let reacaoRestante = 0, reacaoDuracao = 0;
   // Rastros de Sonho: próxima soltura (ms) e a cor da última nuvenzinha
   // (o teste lê a cor para confirmar o rastro equipado)
   let rastroAte = 0, rastroCorUltima = null;
@@ -2513,6 +2529,17 @@
       gestoBracoZ: bracosJogador.length ? bracosJogador[0].rotation.z : null,
       gestoModeloY: modeloJogador ? modeloJogador.position.y : null,
       gestoEscalaY: modeloJogador ? modeloJogador.scale.y : null,
+      // 😖 Reação ao roubo: reacaoAtiva = o entregador está reagindo ao
+      // roubo · reacaoModeloZ = o tremor lateral (0 em repouso — é o
+      // único canal que só a reação escreve) · roubosSom = quantos sons
+      // de roubo já tocaram (o braço, o modeloY e a escalaY são os
+      // mesmos canais do gesto e já são lidos acima).
+      reacaoAtiva: reacaoRestante > 0,
+      reacaoRestante,
+      reacaoDuracao,
+      reacaoModeloZ: modeloJogador ? modeloJogador.position.z : null,
+      reacaoEscalaX: modeloJogador ? modeloJogador.scale.x : null,
+      roubosSom: Audio3.roubosSom(),
       vagalumeAsas: vagalume ? vagalume.asas.length : null,
       vagalumeAsaX0: vagalume && vagalume.asas.length ? vagalume.asas[0].piv.rotation.x : null,
       vagalumeOlhos: vagalume ? vagalume.olhos.length : null,
@@ -2540,6 +2567,13 @@
     forcarGesto: (nivel) => {
       if (!jogando) return false;
       iniciarGesto(nivel);
+      return true;
+    },
+    // 😖 força a reação ao roubo agora (só para o teste medir o susto
+    // sem precisar ser roubado de verdade)
+    forcarReacaoRoubo: () => {
+      if (!jogando) return false;
+      iniciarReacaoRoubo();
       return true;
     },
     // 🎵 Música reativa: nível da tensão (0 calmo, 1 alerta, 2
@@ -6909,6 +6943,7 @@
     stamina = 1;
     congeladoAte = 0; invulneravelAte = 0; animEntregaAte = 0;
     resetarGesto(); // 🎉 noite nova começa com o entregador em repouso
+    resetarReacaoRoubo(); // 😖 e sem o susto do roubo anterior
     esconderEstrelaCadente(); // noite nova começa sem estrela no céu
     estrelasCadentes = 0; // o contador de estrelas coletadas é por noite
     esconderFragmentos(); // noite nova começa com o céu limpo de fragmentos
@@ -7109,6 +7144,7 @@
   // noite e no menu — o entregador nunca fica com os braços para cima
   // fora da festa.
   function iniciarGesto(nivel) {
+    resetarReacaoRoubo(); // 😖 a festa nova vale mais que o susto antigo
     gestoNivel = nivel === 2 ? 2 : 1;
     gestoDuracao = gestoNivel === 2 ? PERSONAGENS.gesto.duracaoGrande : PERSONAGENS.gesto.duracao;
     gestoRestante = gestoDuracao;
@@ -7134,6 +7170,50 @@
     gestoRestante = 0; gestoDuracao = 0; gestoNivel = 1;
     bracosJogador.forEach(piv => { piv.rotation.z = 0; });
     if (modeloJogador) { modeloJogador.position.y = 0; modeloJogador.scale.y = 1; }
+  }
+
+  // 😖 Reação ao roubo: o entregador SENTE quando perde o sonho — o
+  // espelho do gesto de alegria. Braços caem, corpo afunda e achata
+  // (squash & stretch ao contrário da festa), com um tremor curto; o
+  // sonho roubado escapa como um sopro lilás ao redor dele. Só visual
+  // e sonoro: não mexe na física, nas regras nem no voo — o roubo já
+  // pune (sonho, combo, ❤), a reação só mostra que doeu, e o jogador
+  // continua voando (flinch, não stagger). O susto cancela a festa
+  // (o último evento vence) e zera na noite nova, no fim de noite e
+  // no menu — o entregador nunca fica murcho fora do susto. O relógio
+  // é de dt, então congela na pausa e no modo foto com o resto do voo.
+  function iniciarReacaoRoubo() {
+    resetarGesto(); // 😖 o susto vale mais que a festa antiga
+    reacaoDuracao = PERSONAGENS.reacaoRoubo.duracao;
+    reacaoRestante = reacaoDuracao;
+    Audio3.roubo();
+    explosaoMagica(player.position.clone().add(new THREE.Vector3(0, 1, 0)), 0xb9a7ff, 12, 2.5);
+  }
+  function atualizarReacaoRoubo(dt) {
+    // sem reação: não toca na pose — o gesto manda (se esta função
+    // zerasse a pose aqui, ela apagaria a festa a cada frame).
+    if (reacaoRestante <= 0) return;
+    reacaoRestante = Math.max(0, reacaoRestante - dt);
+    if (reacaoRestante <= 0) { resetarReacaoRoubo(); return; }
+    // a amplitude sobe e desce com um seno: 0 no começo e no fim, auge
+    // no meio — os braços caem, o corpo murcha e treme, e tudo volta
+    // ao repouso sem tranco (o espelho do gesto de alegria).
+    const p = reacaoDuracao > 0 ? 1 - reacaoRestante / reacaoDuracao : 0;
+    const amp = Math.sin(Math.PI * Math.min(1, p));
+    const t = reacaoDuracao - reacaoRestante; // tempo decorrido (s)
+    bracosJogador.forEach(piv => { piv.rotation.z = amp * PERSONAGENS.reacaoRoubo.bracoZ; });
+    if (modeloJogador) {
+      modeloJogador.position.y = -amp * PERSONAGENS.reacaoRoubo.afundar;
+      modeloJogador.position.z = Math.sin(t * Math.PI * 2 * PERSONAGENS.reacaoRoubo.tremorHz) * PERSONAGENS.reacaoRoubo.tremor * amp;
+      modeloJogador.scale.y = 1 - amp * PERSONAGENS.reacaoRoubo.achatar;
+      const alargar = 1 + amp * PERSONAGENS.reacaoRoubo.achatar * 0.5;
+      modeloJogador.scale.x = alargar; modeloJogador.scale.z = alargar;
+    }
+  }
+  function resetarReacaoRoubo() {
+    reacaoRestante = 0; reacaoDuracao = 0;
+    bracosJogador.forEach(piv => { piv.rotation.z = 0; });
+    if (modeloJogador) { modeloJogador.position.y = 0; modeloJogador.position.z = 0; modeloJogador.scale.set(1, 1, 1); }
   }
 
   function tentarEntregar() {
@@ -7417,6 +7497,7 @@
     resetarTrovao(); // ⚡ o menu não tem trovão: o clarão apaga e o relógio zera
     esconderMoradores(); // ninguém fica acenando na janela do menu
     resetarGesto(); // 🎉 o entregador volta ao repouso no menu
+    resetarReacaoRoubo(); // 😖 e sem o susto do roubo
     esconderVentoVisual(); // o vento não fica no céu do menu
     acenderPostes(); // 💡 os postes voltam a acender no menu
     Audio3.vento(0); // o vento cala no menu (antes ficava no último ganho)
@@ -7460,6 +7541,7 @@
     resetarTrovao(); // ⚡ a noite acabou: o clarão apaga e o relógio zera
     esconderMoradores(); // a noite acabou: ninguém fica na janela
     resetarGesto(); // 🎉 a noite acabou: o entregador volta ao repouso
+    resetarReacaoRoubo(); // 😖 a noite acabou: o susto some junto
     esconderVentoVisual(); // a noite acabou: o vento some com ela
     acenderPostes(); // 💡 a noite acabou: os postes voltam a acender
     limparRelampago(); // a noite acabou: o relâmpago expira junto
@@ -7580,6 +7662,7 @@
     resetarTrovao(); // ⚡ a corrida acabou: o clarão apaga e o relógio zera
     esconderMoradores(); // a corrida acabou: ninguém fica na janela
     resetarGesto(); // 🎉 a corrida acabou: o entregador volta ao repouso
+    resetarReacaoRoubo(); // 😖 a corrida acabou: o susto some junto
     esconderVentoVisual(); // a corrida acabou: o vento some com ela
     acenderPostes(); // 💡 a corrida acabou: os postes voltam a acender
     limparRelampago(); // a corrida acabou: o relâmpago expira junto
@@ -7994,6 +8077,12 @@
     // embora — a marca fica aqui (depois do bloqueio da Bolha, que não
     // conta como roubo e mantém o bônus vivo)
     if (c.alfa) alfaRoubou = true;
+    // 😖 o entregador SENTE o roubo: braços caem, corpo murcha e treme,
+    // sopro lilás ao redor dele e o som do susto — com a mochila vazia
+    // também (antes o som só tocava quando havia sonho para roubar).
+    // A Bolha, acima, já retornou: o roubo bloqueado não é roubo e tem
+    // a festa própria dela (o estouro azul), sem susto.
+    iniciarReacaoRoubo();
     roubosNaNoite++; // a noite deixa de ser "limpa" para o Desafio Diário
     // 🛫 um roubo de verdade quebra o rasante em andamento — o feito
     // não sobrevive ao Comedor (o bloqueio da Bolha, acima, não conta
@@ -8012,7 +8101,6 @@
       : '';
     if (mochila.length) {
       const roubado = mochila.pop();
-      Audio3.roubo();
       msg(`Um Comedor roubou o sonho "${SONHOS.find(s => s.id === roubado).nome}"!${tinhaCombo ? ' Combo perdido!' : ''}${textoVidas} Volte à Agência.`, 2800);
     } else {
       msg('Um Comedor te alcançou, mas a mochila estava vazia!' + (tinhaCombo ? ' Combo perdido!' : '') + textoVidas, 2400);
@@ -8254,6 +8342,9 @@
       // corpo pula e estica enquanto o entregador gira — o relógio é de
       // dt, então congela na pausa e no modo foto com o resto do voo
       atualizarGesto(dt);
+      // 😖 a reação ao roubo anda no mesmo lugar do gesto (e escreve
+      // depois dele): enquanto o susto dura, ele vence a festa.
+      atualizarReacaoRoubo(dt);
       // Inclinação (banking) nas curvas: o corpo inclina para dentro da
       // curva conforme o erro de rumo, com teto — voar tem que parecer voar.
       const bancoAlvo = THREE.MathUtils.clamp(-dif * 2.0, -VOO.bancoMax, VOO.bancoMax);
