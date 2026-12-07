@@ -389,6 +389,40 @@ const IA_COMEDORES = {
   sinalPinca: { cor: '#ff9a3d', altura: 3.2, escala: 1.3 },
 };
 
+// 👹 Personalidades dos Comedores: cada Comedor tem um jeito próprio
+// de caçar — Pac-Man: cada fantasma tem uma personalidade (Blinky
+// persegue direto, Pinky corta o caminho à frente, Inky flanqueia
+// pelo outro lado do Caçador, Clyde recua quando chega perto demais;
+// theartofcode.io, harlepengren.com) e a personalidade se LÊ na cor
+// dos olhos e dos chifres (usecaddie.app: "distinct personalities
+// make AI characters readable" — a IA boa é a que o jogador consegue
+// ler e prever). Antes, todos os Comedores eram iguais e o papel na
+// caçada vinha do índice entre os que perseguiam (o 1º ia direto, os
+// outros interceptavam) — o jogador não sabia quem era quem e o papel
+// mudava quando o 1º desistia. Agora o papel é da personalidade e não
+// muda no meio da caçada: o Caçador vai direto sempre, o Emboscador
+// corta o caminho sempre, o Volúvel flanqueia e o Tímido recua.
+// ordem = quem nasce em cada índice da noite (i % ordem.length):
+// Noite 2 tem 1 (Caçador), Noite 3 tem 2 (+ Emboscador), Noite 4 tem 3
+// (+ Volúvel); a Infinita chega ao Tímido (4º) e ao 2º Caçador (5º).
+// O Alfa é Caçador: caça direto sempre (antes, ele interceptava quando
+// não era o 1º a perseguir — e não investia nessa hora; agora a
+// investida dele vale sempre que ele caça, porque o papel dele é
+// direto por desenho).
+// corOlho/corChifre = a cor que identifica a personalidade de longe
+// (o Caçador mantém o vermelho de sempre) · medoDist/medoDuracao/
+// medoRecarga = o Tímido recua quando chega a menos de medoDist do
+// jogador (medoDuracao segundos fugindo em velocidade de patrulha) e
+// só se assusta de novo depois da recarga — no meio, ele caça direto
+// e pode roubar, então o medo é uma janela, não uma imunidade.
+const PERSONALIDADES = {
+  ordem: ['cacador', 'emboscador', 'voluvel', 'timido'],
+  cacador: { nome: 'Caçador', corOlho: 0xff2233, corChifre: 0x8a7fd0, descricao: 'Persegue você direto, sem desviar.' },
+  emboscador: { nome: 'Emboscador', corOlho: 0xff9a3d, corChifre: 0xff9a3d, descricao: 'Corta o seu caminho, mirando onde você vai estar.' },
+  voluvel: { nome: 'Volúvel', corOlho: 0x4ad8ff, corChifre: 0x4ad8ff, descricao: 'Flanqueia pelo outro lado do Caçador — vem de onde você não olha.', flancoDist: 20 },
+  timido: { nome: 'Tímido', corOlho: 0xffd94a, corChifre: 0xffd94a, descricao: 'Chega perto, se assusta e foge — mas volta mais corajoso.', medoDist: 10, medoDuracao: 3, medoRecarga: 4 },
+};
+
 // Estrela Cadente: evento-surpresa no céu — de tempos em tempos, uma
 // estrela cadente cruza o bairro; voar até a cabeça dela dá +10 ⭐.
 // Ideia da pesquisa de "surprise & delight": momentos inesperados no
