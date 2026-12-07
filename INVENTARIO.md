@@ -6,17 +6,17 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 ## Arquitetura do código (arquivos)
 - `index.html` (~184 linhas): telas, HUD, controles, minimapa.
 - `style.css` (~139 linhas): tema noturno, botões, painéis, HUD.
-- `js/sonhos.js` (~565 linhas): dados — 7 tipos de sonho, noites, loja, asas,
+- `js/sonhos.js` (~590 linhas): dados — 7 tipos de sonho, noites, loja, asas,
   rastros, relâmpago, dourado, lua cheia, estrela cadente, fragmentos,
   correntes, anéis, nuvens, vagalume, minimapa, infinito, oficina, visual,
-  segredos, eventos, casas com identidade (CASAS).
-- `js/jogo.js` (~5.254 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
+  segredos, eventos, casas com identidade (CASAS), vento e velocidade (VENTO).
+- `js/jogo.js` (~5.388 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
 - `js/loja.js` (~173 linhas): compras e equipamentos.
 - `js/save.js` (~125 linhas): save com migração de versões antigas.
 - `js/album.js` (~55 linhas): Álbum de Sonhos.
 - `js/desafio.js` (~145 linhas): Desafio Diário (sorteio por data).
 - `js/oficina.js` (~115 linhas): Oficina de Sonhos (níveis e lapidação).
-- `teste-fumaca.js` (~3.256 linhas): 1029 verificações de lógica em Node.
+- `teste-fumaca.js` (~3.333 linhas): 1052 verificações de lógica em Node.
 
 ## Sistemas e mecânicas
 - Céu e luz: tone mapping ACES (exposição 1.15), céu em gradiente com domo
@@ -48,6 +48,11 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   nas estatísticas.
 - Voo: física com aceleração/freio, banking, arfagem, turbo com stamina,
   joystick + botões, WASD/setas + Espaço no PC, câmera com FOV dinâmico.
+  Vento e velocidade visíveis: 64 traços de vento azul-claros que correm
+  para trás conforme a velocidade (invisíveis abaixo de 5 u/s, opacidade
+  e comprimento crescendo com ela, somem em baixo desempenho/pausa/modo
+  foto/menu); o som do vento cresce com a velocidade, respeita sons
+  desligados e cala na pausa/modo foto/menu.
 - Inimigos: Comedores de Pesadelo — patrulha, perseguição, roubo de sonho,
   escapáveis com empurrão; Pirilampo avisa quando um chega perto.
 - Clima e mundo: chuva (noites 2–3), vento (Noite 4), lua cheia (Noite 4 e
@@ -90,4 +95,5 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 
 ## O que NÃO existe ainda (verificado)
 - Colisão real com casas/árvores (só distância).
+- Câmera com antecipação vertical (subir/descer brusco sem antecipação).
 - Medição real de FPS no aparelho do Isaac.
