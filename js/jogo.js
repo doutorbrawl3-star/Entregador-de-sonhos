@@ -1237,6 +1237,51 @@
     reflexos.forEach(r => { r.mat.opacity = 0; r.mesh.visible = false; });
   }
 
+  // 🪟 Janelas que escurecem com o perigo: quando um Comedor está caçando,
+  // as janelas acesas das casas perto dele escurecem — os moradores se
+  // escondem e o bairro prende a respiração — e voltam quando a caçada
+  // passa. A luz do bairro passa a ler o perigo sem texto e sem HUD: a
+  // onda de escuridão mostra onde está a caçada, até fora da câmera.
+  // Cada casa tem os próprios materiais de janela (criados em criarCasas),
+  // então uma casa escurece sem apagar as outras; a casa do pedido atual
+  // e a do morador acenando ficam acesas — a janela de entrega tem que
+  // continuar legível — e a Agência nunca escurece (é o porto seguro).
+  // Só roda com o jogo em andamento (o loop só chama com jogando &&
+  // !pausado), então congela na pausa e no modo foto; o Pó congela os
+  // Comedores e a caçada acaba, então as janelas voltam sozinhas; a névoa
+  // quebra a perseguição e também devolve a luz. Sem mesh, luz ou som
+  // novo, nenhuma regra muda — só o brilho das janelas.
+  function atualizarJanelasPerigo(dt, agora) {
+    if (!jogando) return;
+    for (const c of casas3d) {
+      if (!c.janelas) continue;
+      // isenta: casa do pedido atual (janela de entrega legível) e casa
+      // do morador acenando (o brilho do agradecimento não apaga)
+      const isenta = (c.pedido && !c.entregue) || (moradorAtivo && moradorAtivo.casa === c);
+      let perto = false;
+      if (!isenta) {
+        for (const com of comedores3d) {
+          if (com.perseguindo && Math.hypot(com.grupo.position.x - c.x, com.grupo.position.z - c.z) <= JANELAS_PERIGO.raio) { perto = true; break; }
+        }
+      }
+      const alvo = perto ? JANELAS_PERIGO.fator : 1;
+      c.janelas.nivel += (alvo - c.janelas.nivel) * Math.min(1, JANELAS_PERIGO.fade * dt);
+      if (Math.abs(alvo - c.janelas.nivel) < 0.01) c.janelas.nivel = alvo;
+      c.janelas.acesa.emissiveIntensity = 1.1 * c.janelas.nivel;
+      c.janelas.morna.emissiveIntensity = 0.45 * c.janelas.nivel;
+    }
+  }
+  // Restaura todas as janelas na hora (menu, fim de noite, fim da corrida,
+  // noite nova): o bairro do menu está todo aceso, sem esperar o fade.
+  function resetarJanelasPerigo() {
+    for (const c of casas3d) {
+      if (!c.janelas) continue;
+      c.janelas.nivel = 1;
+      c.janelas.acesa.emissiveIntensity = 1.1;
+      c.janelas.morna.emissiveIntensity = 0.45;
+    }
+  }
+
   // ================= VENTO E VELOCIDADE VISÍVEIS =================
   // Traços de vento que correm para trás conforme a velocidade — o voo
   // rápido passa a PARECER rápido (antes só o FOV mudava). Segue o mesmo
@@ -2008,6 +2053,24 @@
       altura: REFLEXOS.altura,
       comprimento: REFLEXOS.comprimento,
       opacidades: reflexos.map(r => r.mat.opacity),
+    }),
+    // 🪟 Janelas que escurecem com o perigo: nível de luz de cada casa
+    // (só para o teste). nivel 1 = toda acesa, 0.25 = escura com o
+    // perigo · pedido = casa do pedido atual (isenta) · acenando = o
+    // morador dela está na janela (isenta) · perseguindo = quantos
+    // Comedores estão caçando agora.
+    estadoJanelasPerigo: () => ({
+      raio: JANELAS_PERIGO.raio,
+      fator: JANELAS_PERIGO.fator,
+      casas: casas3d.map(c => ({
+        x: c.x, z: c.z,
+        nivel: c.janelas ? c.janelas.nivel : null,
+        acesa: c.janelas ? c.janelas.acesa.emissiveIntensity : null,
+        morna: c.janelas ? c.janelas.morna.emissiveIntensity : null,
+        pedido: !!(c.pedido && !c.entregue),
+        acenando: !!(moradorAtivo && moradorAtivo.casa === c),
+      })),
+      perseguindo: comedores3d.filter(c => c.perseguindo).length,
     }),
     voarAtePoste: i => {
       const p = postes3d[i]; if (!p || !player) return false;
@@ -2962,8 +3025,10 @@
     // acesas (quente), 20% mornas (luz baixa) e 20% apagadas (vidro
     // escuro). O sorteio é determinístico por casa, para o bairro ser
     // sempre o mesmo (ver o padrão (i*7+k)%5 no laço das janelas).
-    const janelaAcesa = new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffb45c, emissiveIntensity: 1.1 });
-    const janelaMorna = new THREE.MeshStandardMaterial({ color: 0xd9b47a, emissive: 0xffb45c, emissiveIntensity: 0.45 });
+    // 🪟 a janela apagada é um material só para o bairro todo (ela nunca
+    // muda); a acesa e a morna são clonadas POR CASA, dentro do laço —
+    // sem isso, uma casa não conseguiria escurecer com o perigo sem
+    // apagar as janelas de todas as outras junto.
     const janelaApagada = new THREE.MeshStandardMaterial({ color: 0x2a3348, emissive: 0x1a2233, emissiveIntensity: 0.08 });
     const molduraMat = mat(0xf5ead0); // madeira clara do acabamento
     const telhadoMat = mat(0x4a3040);
@@ -2990,6 +3055,11 @@
       // 🏠 o arquétipo da casa (ver CASAS em sonhos.js): telhado, varanda,
       // jardim e chaminé próprios — a casa da Dona Lúcia não é a do Beto.
       const arq = (typeof CASAS !== 'undefined' && CASAS[i]) || { telhado: 'piramide', varanda: 'padrao', jardim: 'pedras', chamine: 'direita' };
+      // 🪟 materiais de janela SÓ desta casa (acesa 1.1, morna 0.45 — os
+      // mesmos valores de antes, agora por casa): é o que deixa as
+      // janelas dela escurecerem com o perigo sem tocar nas outras.
+      const janelaAcesa = new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffb45c, emissiveIntensity: 1.1 });
+      const janelaMorna = new THREE.MeshStandardMaterial({ color: 0xd9b47a, emissive: 0xffb45c, emissiveIntensity: 0.45 });
       // cada casa tem largura e altura próprias, para o bairro não parecer repetido
       const altura = 5 + (i % 3);
       const largura = 8.5 + (i % 3) * 0.7;
@@ -3234,6 +3304,9 @@
         grupo: g, x, z, frente, altura, largura, arq,
         janelaPos: new THREE.Vector3(x, altura - 1.2, z + frente * 4.6),
         pedido: null, entregue: false, marcador: null, dourado: false,
+        // 🪟 materiais de janela desta casa + nível de luz atual (1 = toda
+        // acesa; o perigo baixa para JANELAS_PERIGO.fator e volta a 1)
+        janelas: { acesa: janelaAcesa, morna: janelaMorna, nivel: 1 },
       });
     }
   }
@@ -6669,6 +6742,7 @@
     acenosNoite = 0; // o contador de acenos é por noite
     raspoesNoite = 0; // 🧱 o contador de raspões é por noite
     resetarPostes(); // 💡 noite nova começa com a rua acesa
+    resetarJanelasPerigo(); // 🪟 noite nova começa com o bairro todo aceso
     encerrarEvento('fim'); // noite nova começa sem o evento da anterior
     sortearEvento(); // a partir da Noite 2, um evento no meio da noite
     agendarEstrelaCadente(true); // a primeira estrela vem depois de 18–35s
@@ -7017,6 +7091,7 @@
     esconderCoruja(); // 🦉 a coruja não fica no céu do menu
     esconderLuzSonho(); // 🔦 a luz do sonho não fica no céu do menu
     esconderReflexos(); // 💧 os reflexos não ficam na rua do menu
+    resetarJanelasPerigo(); // 🪟 o bairro do menu está todo aceso
     esconderMoradores(); // ninguém fica acenando na janela do menu
     esconderVentoVisual(); // o vento não fica no céu do menu
     acenderPostes(); // 💡 os postes voltam a acender no menu
@@ -7056,6 +7131,7 @@
     esconderCoruja(); // a noite acabou: a coruja volta a dormir
     esconderLuzSonho(); // a noite acabou: a luz do sonho apaga com ela
     esconderReflexos(); // a noite acabou: a rua seca, sem reflexo
+    resetarJanelasPerigo(); // a noite acabou: o bairro volta a acender
     esconderMoradores(); // a noite acabou: ninguém fica na janela
     esconderVentoVisual(); // a noite acabou: o vento some com ela
     acenderPostes(); // 💡 a noite acabou: os postes voltam a acender
@@ -7170,6 +7246,7 @@
     esconderCoruja(); // a corrida acabou: a coruja volta a dormir
     esconderLuzSonho(); // a corrida acabou: a luz do sonho apaga com ela
     esconderReflexos(); // a corrida acabou: a rua seca, sem reflexo
+    resetarJanelasPerigo(); // a corrida acabou: o bairro volta a acender
     esconderMoradores(); // a corrida acabou: ninguém fica na janela
     esconderVentoVisual(); // a corrida acabou: o vento some com ela
     acenderPostes(); // 💡 a corrida acabou: os postes voltam a acender
@@ -7867,6 +7944,9 @@
 
       // --- postes apagados: o Comedor apaga, o jogador reacende ---
       atualizarPostes(dt, agora);
+
+      // --- janelas que escurecem com o perigo: a luz do bairro lê a caçada ---
+      atualizarJanelasPerigo(dt, agora);
 
       // --- música reativa: a batida da tensão segue o perigo ---
       atualizarMusicaReativa(dt, agora);
