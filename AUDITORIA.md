@@ -22,16 +22,18 @@ jogador novo precisa conseguir voar bem de primeira. O que foi feito:
   quando ele testar e conseguir pilotar bem de primeira — pedir o veredito
   dele no próximo contato (ainda não houve teste real no celular dele).
 
-Próximos na fila (ordem do backlog): P5 — 🌠 Eventos Noturnos Imprevisíveis
-(ideia 3 da análise de game design). O 🪟 Morador na janela foi
-concluído em 2026-12-06 (o morador aparece na janela de cima e acena ao
-entregar — GitHub main 3624217); o 🔍 Segredos do Bairro (ideia 2) foi
-concluído em 2026-12-06 (3 estrelas escondidas por noite, +5 ⭐, sem
-renascer, brilho de perto — GitHub main 3992316); o passe visual de luz
-e céu (P2) foi concluído em 2026-12-06 (ACES, céu em gradiente, lua com
-crateras e halo, estrelas que cintilam, janelas com variação, poças de
-luz — GitHub main ec1609a); falta só o veredito do Isaac jogando no
-celular dele.
+Próximos na fila (ordem do backlog): G — 🎵 Música reativa à perseguição
+(ideia nova da análise de game design). O 🌠 Eventos Noturnos
+Imprevisíveis (ideia 3) foi concluído em 2026-12-06 (Chuva de Estrelas,
+Comedor Alfa e Nevoeiro Espesso — GitHub main e16d7c1); o 🪟 Morador na
+janela foi concluído em 2026-12-06 (o morador aparece na janela de cima
+e acena ao entregar — GitHub main 3624217); o 🔍 Segredos do Bairro
+(ideia 2) foi concluído em 2026-12-06 (3 estrelas escondidas por noite,
++5 ⭐, sem renascer, brilho de perto — GitHub main 3992316); o passe
+visual de luz e céu (P2) foi concluído em 2026-12-06 (ACES, céu em
+gradiente, lua com crateras e halo, estrelas que cintilam, janelas com
+variação, poças de luz — GitHub main ec1609a); falta só o veredito do
+Isaac jogando no celular dele.
 
 ## Inventário do que já existe (verificado no código)
 
@@ -130,8 +132,11 @@ celular dele.
   RESOLVIDO em 2026-12-06 (Segredos do Bairro): explorar além da seta
   agora paga — 3 estrelas escondidas por noite valem +5 ⭐ cada. ✅
   RESOLVIDO em 2026-12-06 (Morador na janela): o morador aparece na
-  janela e acena a cada entrega — as casas ganharam rosto. Falta a
-  última ideia da análise: Eventos Noturnos Imprevisíveis (no backlog).
+  janela e acena a cada entrega — as casas ganharam rosto. ✅ RESOLVIDO
+  em 2026-12-06 (Eventos Noturnos Imprevisíveis): as noites sorteiam
+  Chuva de Estrelas, Comedor Alfa ou Nevoeiro Espesso no meio — nenhuma
+  noite se repete mais. As três ideias da análise de game design estão
+  implementadas; a próxima oportunidade é a música reativa (G).
 
 ### P6 — Áudio
 - Tudo sintetizado em WebAudio (bom e leve), mas a música é um loop de acordes
@@ -144,11 +149,11 @@ celular dele.
 
 ## Top 3 para os próximos ciclos (ordem de prioridade)
 
-1. **P5 — Progressão/variedade:** a ideia 3 da análise de game design
-   (🌠 Eventos Noturnos Imprevisíveis) — as ideias 1 (💗 Pedidos
-   Especiais), 2 (🔍 Segredos do Bairro) e a nova 🪟 Morador na janela
-   já foram implementadas em 2026-12-06. Eventos é a próxima
-   oportunidade (variedade entre noites).
+1. **G/P6 — Áudio/imersão:** 🎵 Música reativa à perseguição (ideia
+   nova da análise) — o loop de acordes ganha uma camada de tensão
+   enquanto um Comedor persegue. As três ideias da análise de game
+   design (Pedidos Especiais, Segredos do Bairro, Eventos Noturnos)
+   já foram implementadas em 2026-12-06.
 2. **P1 — Robustez:** unificar o id do tipo Jovem nas duas versões
    ('juventude' na hospedada × 'jovem' nos arquivos — o nome visível já
    está unificado; trocar o id órfão o Álbum salvo, por isso ficou para
