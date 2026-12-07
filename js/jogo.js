@@ -669,6 +669,9 @@
   let luzLua, luzAmb, ceuCorNoite, ceuCorAlvorada;
   // lua e halo guardados: na lua cheia a lua cresce e brilha mais
   let luaMesh = null, luaHalo = null;
+  // 🌕 Lua que atravessa o céu: o progresso do arco (0 = nascendo no
+  // leste, 1 = se pondo no oeste) — o mesmo do relógio da noite.
+  let luaProgresso = 0;
   // 🌌 Passe de luz e céu: domo de céu em gradiente, estrelas em 2 camadas
   // que cintilam, e contadores de janelas/poças de luz (para o teste).
   let ceuDom = null, ceuUniformes = null, ceuCores = null;
@@ -1129,6 +1132,25 @@
       ceuUniformes.corTopo.value.lerp(tmpCorCeu.setHex(TROVAO.corClarao), trovaoNivel * TROVAO.topo);
     }
     scene.fog.color.copy(ceuUniformes.corHorizonte.value);
+  }
+
+  // 🌕 Lua que atravessa o céu: a lua nasce no leste, sobe até o meio
+  // da noite e se põe no oeste — o céu vira o relógio da noite. O
+  // progresso p é 1 − tempoRestante/cfg.tempo, o mesmo do relógio do
+  // HUD: p=0 nascendo (leste, baixa), p=0,5 no alto do céu, p=1 se
+  // pondo (oeste, baixa). O halo viaja junto (copia a posição); a
+  // escala e a cor são da lua cheia e da lua vermelha e não mudam aqui.
+  // Congela na pausa, no modo foto e na festa porque só anda no ramo
+  // do voo; no menu a lua fica na posição de criação. Na Infinita cada
+  // onda é um relógio novo e a lua recomeça o arco junto com ele — como
+  // o "2:00" do HUD, que também recomeça a cada onda.
+  function atualizarLua(p) {
+    if (!luaMesh || !luaHalo) return;
+    luaProgresso = Math.min(1, Math.max(0, p));
+    const a = VISUAL.lua.arco;
+    const ang = Math.PI * luaProgresso;
+    luaMesh.position.set(a.x * Math.cos(ang), a.yBase + (a.yTopo - a.yBase) * Math.sin(ang), a.z);
+    luaHalo.position.copy(luaMesh.position);
   }
 
   function criarCena() {
@@ -1709,6 +1731,11 @@
       luaTextura: !!(luaMesh && luaMesh.material.map),
       haloEhSprite: luaHalo ? !!luaHalo.isSprite : null,
       haloAditivo: luaHalo ? luaHalo.material.blending === THREE.AdditiveBlending : null,
+      // 🌕 Lua que atravessa o céu: posição da lua e do halo no arco e
+      // o progresso da noite (0 = nascendo, 1 = se pondo).
+      luaPos: luaMesh ? { x: luaMesh.position.x, y: luaMesh.position.y, z: luaMesh.position.z } : null,
+      luaHaloPos: luaHalo ? { x: luaHalo.position.x, y: luaHalo.position.y, z: luaHalo.position.z } : null,
+      luaProgresso,
       estrelasCamadas: [estrelasMatA, estrelasMatB].filter(Boolean).length,
       estrelaTamanhos: [estrelasMatA, estrelasMatB].filter(Boolean).map(m => m.size),
       opacidadeA: estrelasMatA ? estrelasMatA.opacity : null,
@@ -7395,6 +7422,7 @@
     mostrarCoruja(); // 🦉 a coruja pousa num telhado para esta noite
     limparRelampago(); // noite nova começa sem pedido relâmpago
     inicioNoite = performance.now();
+    atualizarLua(0); // 🌕 a lua nasce no leste quando a noite começa
     mochila = [];
     vel.set(0, 0, 0);
     // vento da noite: empurra o voo de lado (só a Noite 4 tem vento)
@@ -9181,6 +9209,7 @@
       const frac = tempoRestante / cfg.tempo;
       kCeuAtual = Math.pow(1 - frac, 2) * 0.85; // 🌅 a festa sobe o sol daqui
       atualizarCeu(kCeuAtual);
+      atualizarLua(1 - frac); // 🌕 a lua atravessa o céu junto com a noite
       luzAmb.intensity = VISUAL.luzAmbiente + (1 - frac) * 0.45 + trovaoNivel * TROVAO.luzExtra; // ⚡ o clarão levanta a luz ambiente junto com o céu
       $('tempo-fill').style.width = (frac * 100) + '%';
       const seg = Math.max(0, Math.ceil(tempoRestante));
