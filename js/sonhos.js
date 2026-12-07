@@ -535,6 +535,32 @@ const MUSICA_REATIVA = {
   volumeAlerta: 0.05, volumePerseguicao: 0.09,
 };
 
+// 🌙 Sons da noite: a paisagem sonora da noite — uma cama de grilos
+// contínua e baixa, por baixo da música, e o pio distante de uma coruja
+// em intervalos irregulares (nunca o mesmo duas vezes). Ideia da
+// pesquisa de ambiência (spritepilot.com: uma ambiência é uma cama +
+// sons isolados em intervalos aleatórios — o ouvido aprende um loop
+// repetido, mas não um chamado que nunca cai no mesmo lugar; itch.io
+// "Procedural Wildlife": grilos em trens de pulso, coruja em formante
+// grave, tudo sintetizado, sem gravação; zaghaghi.github.io "A forest
+// never recorded": cada chamado sorteia tom, notas, distância e lado —
+// um cuco que repete igual 3 vezes vira efeito sonoro, não bicho).
+// grilosVolume = volume da cama (baixo de propósito: fica por baixo dos
+// acordes, que usam 0,045 por nota) · grilosChuva = com chuva os grilos
+// cantam mais baixo (a chuva cobre o som deles) · corujaMin/Max =
+// segundos entre um pio e o próximo (sorteado a cada vez) ·
+// corujaChuva = com chuva a coruja pia menos (o intervalo multiplica).
+const SONS_NOITE = {
+  grilosFreq: 4200,
+  grilosPulso: 18,
+  grilosVolume: 0.012,
+  grilosChuva: 0.5,
+  corujaFreq: 380,
+  corujaVolume: 0.05,
+  corujaMin: 18, corujaMax: 45,
+  corujaChuva: 1.5,
+};
+
 const MINIMAPA = {
   tamanho: 132, metadeX: 76, metadeZ: 54,
   fundo: 'rgba(10, 16, 48, 0.72)', borda: '#8a7fd0',
