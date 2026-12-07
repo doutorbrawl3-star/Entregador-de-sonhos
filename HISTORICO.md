@@ -61,6 +61,7 @@ igualmente importante.
 - 🌠 Chuva de Meteoros (4º evento noturno: o céu risca com 40 rastros laranja e os fragmentos caem nas ruas, +3 ⭐ cada para coletar voando baixo — a noite muda de altitude, não só de cor; chip, anúncio, sons próprios, minimapa laranja, resumo contando os meteoros, +3 nos pontos da Infinita) — C/G
 - 🐾 Sinal do farejo dos Comedores (o farejo agora se lê de longe: "?" âmbar acima da cabeça, nariz para baixo farejando o chão e "snf" audível de perto, uma só vez por entrada no alcance — sem mudar nenhuma regra, a pausa continua não cegando; sprite, 0 meshes) — D/G
 - 🔍 Orçamento de meshes: geometria estática fundida (árvores 52→2 malhas, postes 16→1, faixas 35→1, calçadas 6→1, nuvens decorativas ~37→9 — economia de ~130 malhas nos arquivos e 170 na hospedada; Noite 4 de 910–914 para 781 nos arquivos e de 1020/938 para 850/768 na hospedada; censo padronizado por noite no teste de fumaça) — I
+- 🐾 Sinal da pinça dos Comedores (o interceptador mostra "!" laranja acima da cabeça, com o mesmo pulso do "?" do farejo — o cerco agora se lê de longe, sem regra, som ou mesh nova; a pinça com 3+ Comedores e com o Alfa interceptando foi exercitada no teste) — D/G
 
 ## Observação do diretor
 - Muitos ciclos seguidos em F (progressão/colecionáveis) e C (conteúdo).
@@ -489,3 +490,33 @@ igualmente importante.
   🏠 fundir as casas por material (I — maior economia restante, ciclo
   dedicado, risco alto). O veredito do Isaac jogando no celular dele
   continua pendente para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 06:11 (🐾 Sinal da pinça dos Comedores, D/G)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (telegraphing de IA — datafield.dev cap. 27, gamecrew.ai,
+  calculator-toolbox.com: "role assignment" engager vs flanker, "show
+  the player what the AI sees", "prefer visible intent to hidden
+  optimality") e escolheu o fio que o ciclo do Sinal do farejo tinha
+  deixado aberto: a pinça existia desde as 02:10, mas o papel do
+  interceptador não se lia — os dois Comedores perseguindo pareciam
+  iguais e o jogador só percebia o cerco quando o segundo aparecia na
+  frente. Agora o interceptador mostra "!" laranja acima da cabeça,
+  com o mesmo pulso suave do "?" âmbar do farejo. Sem regra nova, sem
+  som novo (o rugido já avisa quando a perseguição começa), sem mesh
+  nova (sprite). O "!" nunca aparece junto com o "?" (a caçada cancela
+  o farejo) e some na hora quando o papel passa ao próximo Comedor.
+  1552 verificações no teste de fumaça, 6/6 rodadas OK; GitHub main
+  7f59abd; hospedada com harness novo 22/22 (malhas 751 → 751 com o
+  "!" aceso) e regressões OK.
+- De quebra, o ciclo exercitou no teste a pinça com 3+ Comedores e com
+  o Alfa interceptando — os dois estavam só no código desde o ciclo da
+  IA (o harness tinha testado só com 2). Os dois caminhos funcionam
+  como o desenho previa: com 3 perseguindo, só o 1º vai direto; o Alfa
+  intercepta como qualquer Comedor quando não é o líder.
+- Candidatos para os próximos ciclos: 🌙 Modo Noturno Silencioso (G —
+  toggle de nicho, agora com os sons da noite prontos), 👹 Comedor Alfa
+  com reação própria de caça (D/A — pouca visibilidade por ciclo),
+  🏠 fundir as casas por material (I — maior economia restante, ciclo
+  dedicado, risco alto), 🔧 investigar o flake da corrente na Infinita
+  (I/P1 — ~1/30, mecanismo aberto). O veredito do Isaac jogando no
+  celular dele continua pendente para tudo.
