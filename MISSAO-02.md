@@ -46,6 +46,13 @@ incompleto). Regra da missão: polir o que existe, não empilhar novidade.
   abrir menu/comprar/recompensa/objetivo.
 - HUD: agrupar e esconder chips fora de contexto (só mostrar o que vale
   naquela noite/momento) — menos informação, mesma informação útil.
+  ✅ CONCLUÍDO 2026-12-07 (ciclo do HUD enxugado, categoria E): duas
+  fileiras com prioridade (principal com o vital + foto/pausa sempre ao
+  alcance; contextual com os chips do momento, quebrando de linha),
+  contadores de progresso só depois da 1ª coleta e fade de entrada dos
+  chips — GitHub main 3a29bac; hospedada com harness novo 68/68.
+  O resto da Fase B (logotipo, tipografia, botões, telas, animações)
+  continua pendente para os próximos ciclos.
 
 ### Fase C — Jogabilidade (seção 3)
 - Voo: refinamento contínuo (resposta, aceleração/desaceleração, curvas,
