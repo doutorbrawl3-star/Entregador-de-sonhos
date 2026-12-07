@@ -807,6 +807,8 @@ const GUIAS = {
 // vez, e ele some ao ser entregue: é um sonho só, não um upgrade).
 // Ideia da pesquisa de progressão por maestria (Hades: melhorar o que
 // você já usa em vez de só comprar coisas novas; Stardew Valley: a
+// Oficina de Sonhos: a lojinha da Agência onde os sonhos são
+// fabricados e melhorados (a inspiração é a loja da Stardew Valley e a
 // oficina que transforma o que você colheu em algo melhor): a Oficina
 // dá às ⭐ um destino de longo prazo ligado ao jeito de jogar de cada
 // um — quem entrega muito "Voar" fica especialista em Voar.
@@ -819,3 +821,27 @@ const OFICINA = {
   custoLapidar: 20,
   multLapidado: 2,
 };
+
+// 🏅 Títulos de Entregador: progressão de longo prazo por entregas
+// totais (a carreira do entregador, não de uma noite só). Ideia da
+// pesquisa de progressão (gtstu.com "Game Progression System": combinar
+// recompensas rápidas com metas de longo prazo, e mostrar a barra de
+// progresso e o próximo marco direto no menu principal — é a visão do
+// progresso que faz o jogador voltar; productgrowth.in: barras de
+// progresso e marcos de XP no painel principal dão uma sensação contínua
+// de conquista): cada entrega conta para sempre, o título atual aparece
+// no menu com a barra até o próximo, e subir de título paga um bônus em
+// ⭐ uma única vez (finito — 7 títulos, 785 ⭐ no total da carreira).
+// O primeiro título chega cedo (10 entregas ≈ Noite 3, para o jogador
+// sentir a progressão logo) e o último é uma meta de muitas noites.
+// entregas = entregas totais para alcançar o título · bonus = ⭐ pagos
+// uma só vez ao subir (0 no título inicial, que já nasce com o jogador).
+const TITULOS = [
+  { icone: '🌱', nome: 'Aprendiz de Sonhos', entregas: 0, bonus: 0 },
+  { icone: '🕯️', nome: 'Mensageiro da Noite', entregas: 10, bonus: 10 },
+  { icone: '📬', nome: 'Portador de Sonhos', entregas: 25, bonus: 25 },
+  { icone: '🛡️', nome: 'Guardião dos Sonhos', entregas: 50, bonus: 50 },
+  { icone: '🕸️', nome: 'Tecelão de Sonhos', entregas: 100, bonus: 100 },
+  { icone: '👑', nome: 'Mestre dos Sonhos', entregas: 200, bonus: 200 },
+  { icone: '🌟', nome: 'Lenda da Noite', entregas: 400, bonus: 400 },
+];
