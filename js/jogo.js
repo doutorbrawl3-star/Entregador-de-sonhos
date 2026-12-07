@@ -6879,35 +6879,43 @@
       hb.style.display = bolhasRestantes > 0 ? 'inline' : 'none';
       if (bolhasRestantes > 0) hb.textContent = '🫧 x' + bolhasRestantes;
     }
-    // as Correntes de Sonho aparecem no HUD com quantas já foram
-    // aproveitadas nesta noite — o chip ensina que há 3 para pegar
+    // as Correntes de Sonho aparecem no HUD só depois da primeira
+    // cavalgada da noite — o chip em 0/3 ficava o tempo todo na tela
+    // sem dizer nada que o céu não dissesse (a coluna dourada se
+    // apresenta sozinha); quando aparece, mostra quantas já foram
+    // aproveitadas (HUD enxugado, Missão 02 Fase B)
     const hcorr = $('hud-corrente');
     if (hcorr) {
-      hcorr.style.display = correntes3d.length ? 'inline' : 'none';
-      if (correntes3d.length) hcorr.textContent = `🌬️ ${correntesNoite}/${CORRENTES.quantidade}`;
+      hcorr.style.display = correntesNoite > 0 ? 'inline' : 'none';
+      if (correntesNoite > 0) hcorr.textContent = `🌬️ ${correntesNoite}/${CORRENTES.quantidade}`;
     }
     // 🛫 o Voo Rasante aparece no HUD enquanto o jogador está no
     // rasante — o chip mostra o tempo acumulado até os 2s (o texto
     // vive em atualizarChipRasante, chamado todo frame; aqui só se
     // garante que nenhum refresh do HUD deixe o chip desatualizado)
     atualizarChipRasante();
-    // os Anéis de Sonho aparecem no HUD com quantos já foram
-    // atravessados nesta noite — e a cadeia ativa, quando há uma
+    // os Anéis de Sonho aparecem no HUD só depois do primeiro anel
+    // atravessado da noite — o "💍 0" permanente era ruído no começo
+    // da noite; o anel dourado no céu se apresenta sozinho (HUD
+    // enxugado, Missão 02 Fase B)
     const hanel = $('hud-anel');
     if (hanel) {
-      hanel.style.display = aneis3d.length ? 'inline' : 'none';
-      if (aneis3d.length) hanel.textContent = cadeiaAneis > 1 ? `💍 ${aneisNoite} · 🔗x${cadeiaAneis}` : `💍 ${aneisNoite}`;
+      hanel.style.display = aneisNoite > 0 ? 'inline' : 'none';
+      if (aneisNoite > 0) hanel.textContent = cadeiaAneis > 1 ? `💍 ${aneisNoite} · 🔗x${cadeiaAneis}` : `💍 ${aneisNoite}`;
     }
     // a Nuvem de Névoa aparece no HUD enquanto o jogador está escondido
     // nela — o chip "☁️ Escondido" confirma que os Comedores não te veem
     const hnuv = $('hud-nuvem');
     if (hnuv) hnuv.style.display = nuvemSobJogador() ? 'inline' : 'none';
-    // os Segredos do Bairro aparecem no HUD com quantos já foram
-    // encontrados nesta noite — o chip lembra que há segredos no céu
+    // os Segredos do Bairro aparecem no HUD só depois do primeiro
+    // segredo encontrado da noite — a abertura da noite já avisa que
+    // há segredos escondidos, então o "🔍 0/3" permanente era ruído;
+    // quando não há mais nenhum no céu, o chip some como antes (HUD
+    // enxugado, Missão 02 Fase B)
     const hseg = $('hud-segredo');
     if (hseg) {
-      hseg.style.display = segredos3d.length ? 'inline' : 'none';
-      if (segredos3d.length) hseg.textContent = `🔍 ${segredosNoite}/${qtdSegredosNoite()}`;
+      hseg.style.display = (segredosNoite > 0 && segredos3d.length) ? 'inline' : 'none';
+      if (segredosNoite > 0 && segredos3d.length) hseg.textContent = `🔍 ${segredosNoite}/${qtdSegredosNoite()}`;
     }
     // os Pedidos Especiais aparecem no HUD com quantos ainda faltam
     // entregar nesta noite — o chip lembra que há um morador esperando
