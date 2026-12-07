@@ -187,3 +187,48 @@ Imprevisíveis) continuam no backlog como próximas oportunidades.
   aberto pelos Pedidos Especiais (moradores com nome, agora com rosto
   e aceno). A Ideia 2 segue como próxima oportunidade; a Ideia 3 segue
   em observação.
+
+## Diagnóstico do ciclo — 2026-12-06 (🌠 Eventos Noturnos Imprevisíveis, categoria C)
+
+- O que mudou desde a última análise: o Morador na janela fechou o fio
+  dos moradores (nome → pedido especial → rosto que acena), e os
+  Segredos deram motivo para explorar — mas as noites ainda se
+  parecem: depois da Noite 4, os modificadores (chuva, vento, lua)
+  variam pouco e não mudam as decisões do jogador. É o segundo ponto
+  fraco do diagnóstico original, ainda aberto: "as noites se parecem".
+- Três ideias avaliadas (7 critérios) neste ciclo:
+  1. **🌠 Eventos Noturnos Imprevisíveis (ESCOLHIDA)** — a partir da
+     Noite 2, cada noite sorteia um evento no meio: Chuva de Estrelas
+     (estrelas caem do céu, +2 ⭐ cada), Comedor Alfa (um Comedor maior
+     e mais rápido por 35s; escapar sem roubo paga +6 ⭐) ou Nevoeiro
+     Espesso (a névoa fecha, a seta-guia brilha mais e as entregas
+     pagam +3 ⭐). Diversão: alta (cada noite vira uma história
+     diferente). Experiência: alta (nenhuma noite se repete; o jogador
+     adapta o plano no meio da noite). Universo: boa (a noite é viva
+     e imprevisível, como a lua cheia já é). Novidade: alta. Custo:
+     médio-alto (três eventos com regras próprias, mas todos
+     reaproveitam sistemas prontos: estrela, Comedor e névoa).
+     Desempenho: baixo (no máximo 2 estrelinhas caindo, 1 Comedor a
+     mais, nenhuma luz nova). Risco: médio (um evento injusto frustra
+     — mitigado por regra de ouro: os eventos recompensam, nunca
+     punem; o Alfa rouba pelas regras normais e o nevoeiro paga bônus
+     por entregar no escuro).
+  2. **🔧 Investigar o flake da perseguição nas Nuvens de Névoa
+     (P1/I)** — ~1 em 23 rodadas a perseguição não recomeça ao sair
+     da nuvem; mecanismo ainda não encontrado. Diversão: nula (é
+     robustez). Experiência: baixa (raro e invisível). Custo:
+     incerto. Risco de mexer: médio. Segue em observação: só vale um
+     ciclo próprio se o mecanismo for encontrado.
+  3. **🎵 Música reativa à perseguição (G/P6)** — o loop de acordes
+     ganha uma camada de tensão enquanto um Comedor persegue, e volta
+     ao calmo quando o perigo passa. Diversão: média. Experiência:
+     média (imersão; o ouvido avisa o perigo antes do olho).
+     Universo: boa. Novidade: média-baixa. Custo: baixo (só áudio
+     sintetizado, sem mexer no laço). Desempenho: desprezível. Risco:
+     baixo. Vale um ciclo futuro, mas não ataca o ponto fraco atual
+     (noites iguais) — os Eventos atacam.
+- Decisão: a Ideia 1 — maior benefício em diversão + experiência +
+  novidade, P5 (variedade, topo do backlog e da auditoria), categoria
+  C (rotação após o ciclo A do Morador), e fecha o segundo ponto
+  fraco do diagnóstico original. A Ideia 2 segue em observação; a
+  Ideia 3 entra no backlog como próxima oportunidade de áudio/imersão.
