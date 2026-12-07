@@ -50,6 +50,10 @@
     // tocaram (mesmo padrão do raspão — contagem em JS puro, para o
     // teste verificar sem AudioContext).
     let quedasSom = 0, meteorosSom = 0;
+    // 👹 Investida do Alfa: quantos rugidos de mira e assobios de
+    // investida já tocaram (mesmo padrão do raspão — contagem em JS
+    // puro, para o teste verificar sem AudioContext).
+    let alfaMirarSom = 0, alfaInvestidaSom = 0;
     let cfg = { musica: true, sons: true };
     const ACORDES = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 196, 246.9]];
     function garantir() {
@@ -270,6 +274,20 @@
       // Comedor Alfa escapou sem roubar: fanfarra curta e alegre —
       // sobreviver ao Alfa merece comemoração (e o bônus de +6 ⭐)
       alfa() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [392, 523.3, 659.3, 784].forEach((f, i) => nota(f, t + i * 0.09, 0.5, 'triangle', 0.1)); },
+      // 👹 Investida do Alfa — mira: rugido grave e longo, que desce —
+      // o aviso sonoro da investida (o telegraph se ouve antes de se
+      // ver, como o rugido da perseguição). A contagem roda mesmo sem
+      // AudioContext, para o teste verificar que o som respeita "sons
+      // desligados" (mesmo padrão do raspão).
+      alfaMirar() { if (cfg.sons) alfaMirarSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(82, t, 0.8, 'sawtooth', 0.07); nota(61, t + 0.1, 0.8, 'sawtooth', 0.06); },
+      // quantos rugidos de mira já tocaram (só para o teste)
+      alfaMirarSom() { return alfaMirarSom; },
+      // 👹 Investida do Alfa — investida: assobio rápido que sobe — o
+      // "fiu" do Alfa passando voando (baixo, para não brigar com o
+      // rugido que acabou de tocar). Mesma contagem do rugido.
+      alfaInvestida() { if (cfg.sons) alfaInvestidaSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [220, 330, 494].forEach((f, i) => nota(f, t + i * 0.08, 0.12, 'sawtooth', 0.045)); },
+      // quantos assobios de investida já tocaram (só para o teste)
+      alfaInvestidaSom() { return alfaInvestidaSom; },
       // tique do cronômetro do relâmpago nos últimos 5 segundos
       tique() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(1568, t, 0.08, 'square', 0.05); },
       // lua cheia: duas notas suaves e ascendentes — a noite especial
@@ -425,7 +443,10 @@
   // chuvaGanhas = coletadas e ⭐ da chuva nesta noite · alfa = o Comedor
   // Alfa (null = sem Alfa no céu) · alfaRoubou = o Alfa roubou um sonho
   // nesta noite (sem bônus de fuga) · alfaBonus = ⭐ pagos por escapar
-  // do Alfa · nevoeiroEntregas / nevoeiroBonus = entregas e ⭐ de bônus
+  // do Alfa · investidasNoite = investidas do Alfa desviadas nesta
+  // noite/onda (para o resumo do fim de noite e as estatísticas — o
+  // desvio é a vitória pequena dentro do evento, mesmo quando o Alfa
+  // rouba depois) · nevoeiroEntregas / nevoeiroBonus = entregas e ⭐ de bônus
   // feitas no Nevoeiro nesta noite.
   let eventoSorteado = null, eventoAtivo = null, eventoRestante = 0;
   let estrelasChuva3d = [], chuvaColetadas = 0, chuvaGanhas = 0, proximaChuvaEm = 0;
@@ -436,7 +457,7 @@
   // meteoro cai (relógio do evento, congela na pausa/modo foto).
   let meteoros3d = [], meteorosColetados = 0, meteorosGanhos = 0, proximaQuedaEm = 0;
   let meteorosStreaks = null, meteorosTracos = [];
-  let alfa = null, alfaRoubou = false, alfaBonus = 0;
+  let alfa = null, alfaRoubou = false, alfaBonus = 0, investidasNoite = 0;
   let nevoeiroEntregas = 0, nevoeiroBonus = 0;
   // Noite Infinita: modo sem fim desbloqueado ao completar as 4 noites.
   // modoInfinito = corrida em andamento; ondaInfinita = onda atual (1, 2, ...);
@@ -1940,7 +1961,20 @@
         x: alfa.grupo.position.x, y: alfa.grupo.position.y, z: alfa.grupo.position.z,
         coroa: alfa.grupo.children.filter(o => o.geometry && o.geometry.type === 'ConeGeometry').length,
         roubou: alfaRoubou, bonus: alfaBonus,
+        // 👹 Investida do Alfa: fase, relógios, ponto travado, brilho
+        // da mira, olho e inclinação (só para o teste)
+        investida: alfa.investida,
+        investidaTempo: alfa.investidaTempo,
+        investidaEspera: alfa.investidaEspera,
+        investidaAlvo: { x: alfa.investidaAlvo.x, y: alfa.investidaAlvo.y, z: alfa.investidaAlvo.z },
+        investidaBrilho: alfa.investidaBrilho.visible,
+        investidaOlho: alfa.olhosC.length ? alfa.olhosC[0].scale.x : null,
+        investidaRotZ: alfa.grupo.rotation.z,
+        interceptando: alfa.interceptando,
       } : null,
+      investidasEstatisticas: save.estatisticas.investidas || 0,
+      investidasNoite,
+      alfaMirarSom: Audio3.alfaMirarSom(), alfaInvestidaSom: Audio3.alfaInvestidaSom(),
       comedores: comedores3d.length,
       alfaBonus,
       chuvaAtivas: estrelasChuva3d.length,
@@ -1999,6 +2033,23 @@
     moverAlfaPerto: dist => {
       if (!alfa || !player) return false;
       alfa.grupo.position.set(player.position.x + dist, player.position.y, player.position.z);
+      return true;
+    },
+    // 👹 Investida do Alfa: força a mira agora (só para o teste — o
+    // jogo só começa a investida com a recarga pronta, perseguindo
+    // direto e na faixa de distância) · define a recarga acumulada
+    // (para testar o começo natural sem esperar 7s) · o aviso da
+    // primeira investida é marcado como já dado no forçar, para o
+    // teste da mensagem usar o começo natural com a recarga definida.
+    forcarInvestida: () => {
+      if (!alfa) return false;
+      alfa.investida = 'mirar'; alfa.investidaTempo = 0; alfa.investidaRoubou = false;
+      alfa.investidaAvisada = true;
+      return true;
+    },
+    definirInvestidaEspera: s => {
+      if (!alfa) return false;
+      alfa.investidaEspera = s;
       return true;
     },
     definirEventoRestante: s => { eventoRestante = s; return true; },
@@ -3617,6 +3668,9 @@
       // alcance (para tocar uma só vez por entrada) · quanto o nariz
       // está inclinado para baixo agora (radianos, 0 = sem inclinação)
       farejoSomTocou: false, inclinacaoFarejo: 0,
+      // 👹 inclinação da investida: quanto o corpo está recuado agora
+      // (radianos, 0 = sem recuo) — só o Alfa usa, na mira
+      inclinacaoInvestida: 0,
       // Nuvens de Névoa: onde o Comedor viu o jogador pela última vez
       // (null = não está procurando) e quando começou a procurar
       ultimoVisto: null, perdeuDesde: 0,
@@ -4044,6 +4098,34 @@
       espinho.position.set(-0.1, 1.5, z);
       c.grupo.add(espinho);
     });
+    // 👹 Investida do Alfa: o brilho roxo da mira — um sprite com a
+    // textura de brilho da Luz do Sonho, tingido de roxo (a cor do
+    // Comedor), na mesma altura do "?" e do "!" para os três sinais
+    // falarem a mesma língua. Sprite, não mesh: não conta no orçamento
+    // de meshes. Começa escondido; atualizarComedores() mostra só
+    // durante a mira da investida.
+    const brilhoInv = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: criarTexturaBrilho(), color: new THREE.Color(EVENTOS.alfa.investida.cor),
+      transparent: true, depthWrite: false, opacity: 0.85,
+    }));
+    brilhoInv.position.set(0, EVENTOS.alfa.investida.brilhoAltura, 0);
+    brilhoInv.scale.setScalar(2.2);
+    brilhoInv.visible = false; c.grupo.add(brilhoInv);
+    // 👹 estado da investida: investida = fase atual ('nenhuma' =
+    // caçada normal · 'mirar' = parado, brilhando roxo · 'investir' =
+    // voando em linha reta para o ponto travado · 'recuperar' =
+    // parado, recuperando o fôlego) · investidaTempo = segundos na
+    // fase atual (relógio por dt — congela na pausa e no modo foto,
+    // porque a função só roda com o jogo em andamento) ·
+    // investidaEspera = segundos desde a última investida (a recarga)
+    // · investidaAlvo = o ponto travado na mira (posição + velocidade
+    // do jogador × antecipação, preso aos limites do voo) ·
+    // investidaRoubou = um roubo (ou Bolha) aconteceu nesta investida
+    // (não conta desvio) · investidaAvisada = o aviso da primeira
+    // investida do evento já apareceu (uma só vez por evento).
+    c.investidaBrilho = brilhoInv;
+    c.investida = 'nenhuma'; c.investidaTempo = 0; c.investidaEspera = 0;
+    c.investidaAlvo = new THREE.Vector3(); c.investidaRoubou = false; c.investidaAvisada = false;
     c.corpoMat.emissive.setHex(0x3a0a1a);
     c.velPatrulha = cfg.velComedor * EVENTOS.alfa.vel;
     c.grupo.position.set(
@@ -6262,6 +6344,7 @@
     for (let i = 0; i < CORRENTES.quantidade; i++) nascerCorrente();
     esconderNevoas(); // noite nova começa com o céu limpo de nuvens
     nuvensNoite = 0; // o contador de fugas na névoa é por noite
+    investidasNoite = 0; // o contador de investidas desviadas é por noite
     nuvemFugaContada = false;
     for (let i = 0; i < NUVENS.quantidade; i++) nascerNevoa();
     esconderAneis(); // noite nova começa com o céu limpo de anéis
@@ -6733,10 +6816,12 @@
       // 🏅 título novo nesta noite entra no resumo (só houve subida se
       // uma entrega cruzou o marco durante a noite)
       const textoTitulo = tituloSubiuNoite ? ` · 🏅 Novo título: ${tituloSubiuNoite.icone} ${tituloSubiuNoite.nome}!` : '';
+      // 👹 investidas do Alfa desviadas nesta noite entram no resumo
+      const textoInvestida = investidasNoite > 0 ? ` · 👹 ${investidasNoite} investida${investidasNoite > 1 ? 's' : ''} desviada${investidasNoite > 1 ? 's' : ''}` : '';
       Save.save(save);
       Audio3.vitoria();
       $('fim-titulo').textContent = `Noite ${noiteAtual} completa!`;
-      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoNuvem}${textoAnel}${textoEspecial}${textoSegredo}${textoAceno}${textoPoste}${textoLua}${textoEvento}${textoTitulo}${textoDesbloqueio}${textoDesafio}`;
+      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoNuvem}${textoAnel}${textoEspecial}${textoSegredo}${textoAceno}${textoPoste}${textoLua}${textoEvento}${textoInvestida}${textoTitulo}${textoDesbloqueio}${textoDesafio}`;
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
     } else {
       Save.save(save);
@@ -6808,7 +6893,9 @@
           : ` · 🌫️ ${nevoeiroEntregas} (+${nevoeiroBonus} ⭐)`;
     // 🏅 título novo nesta corrida entra no resumo (como no fim de noite)
     const textoTituloInf = tituloSubiuNoite ? ` · 🏅 ${tituloSubiuNoite.icone} ${tituloSubiuNoite.nome}` : '';
-    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoSegredoInf}${textoAcenoInf}${textoPosteInf}${textoLuaInf}${textoEventoInf}${textoTituloInf}`
+    // 👹 investidas do Alfa desviadas nesta corrida entram no resumo
+    const textoInvestidaInf = investidasNoite > 0 ? ` · 👹 ${investidasNoite}` : '';
+    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoSegredoInf}${textoAcenoInf}${textoPosteInf}${textoLuaInf}${textoEventoInf}${textoInvestidaInf}${textoTituloInf}`
       + (recorde ? ' — NOVO RECORDE! 🌙' : ` · recorde: ${save.estatisticas.melhorInfinito} ⭐`);
     $('btn-fim-acao').textContent = '🌙 DE NOVO';
     $('btn-fim-menu').style.display = 'block';
@@ -6891,11 +6978,32 @@
         cacando ? PERSONAGENS.comedor.esticar : 1,
         cacando ? PERSONAGENS.comedor.achatar : 1,
         cacando ? PERSONAGENS.comedor.achatar : 1);
+      // 👹 Investida do Alfa: durante a mira o ataque se LÊ antes de
+      // acontecer — os olhos inflam mais que na caçada, o brilho roxo
+      // pulsa acima da cabeça e o corpo recua (a inclinação entra no
+      // rotation.z junto com o tremor e o farejo, mais abaixo). Sem
+      // mira, tudo volta ao normal da caçada. Congelado pelo Pó, a
+      // reação fica como estava (como os olhos da caçada) — este bloco
+      // vem antes do "continue" de propósito.
+      if (c.alfa) {
+        const INV = EVENTOS.alfa.investida;
+        const mirando = c.investida === 'mirar';
+        c.investidaBrilho.visible = mirando;
+        if (mirando) {
+          const pulsoInv = 1 + Math.sin(c.fase * 4) * 0.15;
+          c.investidaBrilho.scale.setScalar(2.2 * pulsoInv);
+          c.investidaBrilho.material.opacity = 0.6 + Math.sin(c.fase * 4) * 0.25;
+          c.olhosC.forEach(o => {
+            o.scale.setScalar(INV.olhoEscala);
+            o.material.emissiveIntensity = INV.olhoEmissiva;
+          });
+        }
+      }
       // 🐾 inclinação de farejo: o nariz desce para o chão — a postura
       // conta que ele está farejando, não parado à toa. Soma ao tremor
       // do rugido (giro no mesmo eixo local) sem brigar com ele: o
       // tremor é o termo oscilante, a inclinação é o termo constante.
-      c.grupo.rotation.z = (agora < c.tremorAte ? Math.sin(agora / 28) * PERSONAGENS.comedor.tremorAmp : 0) + c.inclinacaoFarejo;
+      c.grupo.rotation.z = (agora < c.tremorAte ? Math.sin(agora / 28) * PERSONAGENS.comedor.tremorAmp : 0) + c.inclinacaoFarejo + c.inclinacaoInvestida;
       // 🐾 sinal do farejo: o farejo precisa se LER de longe — sem
       // sinal, a pausa do Comedor é só um vulto girando devagar e o
       // jogador não sabe se ele está distraído ou prestes a caçar
@@ -6944,11 +7052,22 @@
       // quando a pausa acaba. O lerp suaviza a entrada e a saída.
       const inclinacaoAlvo = farejando ? -IA_COMEDORES.sinalFarejo.inclinacao * (0.8 + 0.2 * Math.sin(c.fase * 1.5)) : 0;
       c.inclinacaoFarejo += (inclinacaoAlvo - c.inclinacaoFarejo) * Math.min(1, dt * 6);
+      // 👹 inclinação da investida: o Alfa recua o corpo na mira (nariz
+      // para cima, como quem toma impulso — o mesmo eixo do farejo, mas
+      // para o outro lado) e volta ao normal depois, com lerp suave
+      const investidaAlvo = (c.alfa && c.investida === 'mirar') ? 0.3 : 0;
+      c.inclinacaoInvestida += (investidaAlvo - c.inclinacaoInvestida) * Math.min(1, dt * 8);
       if (congelado) continue;
       let destino, velocidade;
       // Comedor Alfa: 20% mais rápido que o Comedor comum, em patrulha
       // e em perseguição (o multiplicador vive no evento, não no global)
       const multAlfa = c.alfa ? EVENTOS.alfa.vel : 1;
+      // 👹 a névoa quebra a investida: sem ver o jogador, o Alfa perde
+      // a mira — ele vai até onde viu o jogador pela última vez, como
+      // qualquer Comedor, e a investida não atravessa a nuvem (sair da
+      // nuvem rearma a recarga do zero, como se a investida nunca
+      // tivesse começado)
+      if (escondido && c.alfa && c.investida !== 'nenhuma') { c.investida = 'nenhuma'; c.investidaEspera = 0; }
       if (escondido && c.perseguindo) {
         // perseguidor sem ver o jogador: guarda onde viu ele pela última
         // vez e voa até lá em velocidade de patrulha — sem o "cheiro"
@@ -7004,6 +7123,74 @@
           const pat = destinoPatrulha(c, agora, multAlfa);
           destino = pat.destino; velocidade = pat.velocidade;
         }
+        // 👹 Investida do Alfa: o Alfa é o único Comedor que ataca de
+      // verdade — em vez de só voar atrás do jogador, ele para, mira e
+      // investe em linha reta, sem virar (Boss Fight Atlas: "Charge —
+      // the boss aims, locks its direction, and charges forward. It
+      // cannot turn after the lock"). O ritmo é mirar → investir →
+      // recuperar: na mira ele paira brilhando roxo (o telegraph — dá
+      // para ver E ouvir, e desviar para o lado); na investida ele voa
+      // para o ponto travado (posição + velocidade do jogador ×
+      // antecipação, preso aos limites do voo) e não vira mais; na
+      // recuperação ele para e o jogador ganha a abertura para fugir.
+      // Só investe quando é o perseguidor direto (nunca interceptando
+      // na pinça — o papel dele na caçada não muda no meio da
+      // investida), na faixa de distância da config e com a recarga
+      // pronta. O relógio é por dt, então congela na pausa e no modo
+      // foto (a função só roda com o jogo em andamento). Desviar de
+      // uma investida conta nas estatísticas e no resumo da noite — é
+      // a vitória pequena dentro do evento. O roubo continua igual:
+      // se o Alfa te alcançar na investida, ele rouba como sempre.
+      if (c.alfa) {
+        const INV = EVENTOS.alfa.investida;
+        if (c.investida === 'nenhuma') {
+          c.investidaEspera += dt;
+          if (perseguindo && !c.interceptando && c.investidaEspera >= INV.recarga
+              && distJogador >= INV.distMin && distJogador <= INV.distMax) {
+            c.investida = 'mirar'; c.investidaTempo = 0; c.investidaRoubou = false;
+            Audio3.alfaMirar();
+            if (!c.investidaAvisada) {
+              c.investidaAvisada = true;
+              msg('👹 O Comedor Alfa vai investir! Desvie para o lado!', 2600);
+            }
+          }
+        } else if (c.investida === 'mirar') {
+          c.investidaTempo += dt;
+          destino = pos; velocidade = 0; // paira, mirando
+          c.interceptando = false;
+          if (c.investidaTempo >= INV.mirar) {
+            // trava a mira: para onde o jogador vai estar (não onde
+            // está — a antecipação é o que torna a investida perigosa,
+            // e virar de repente é o que quebra ela, como na pinça)
+            const L = IA_COMEDORES.pincaLimite;
+            c.investidaAlvo.set(
+              Math.max(-L.x, Math.min(L.x, player.position.x + vel.x * INV.antecipacao)),
+              Math.max(L.yMin, Math.min(L.yMax, player.position.y + vel.y * INV.antecipacao)),
+              Math.max(-L.z, Math.min(L.z, player.position.z + vel.z * INV.antecipacao)));
+            c.investida = 'investir'; c.investidaTempo = 0;
+            Audio3.alfaInvestida();
+          }
+        } else if (c.investida === 'investir') {
+          c.investidaTempo += dt;
+          destino = c.investidaAlvo; velocidade = INV.vel; // sem virar: a direção travou na mira
+          c.interceptando = false;
+          if (pos.distanceTo(c.investidaAlvo) < 1 || c.investidaTempo >= INV.duracaoMax) {
+            // fim da investida: chegou (ou passou do tempo) sem roubar —
+            // o jogador desviou, e o desvio conta
+            if (!c.investidaRoubou) {
+              investidasNoite++;
+              save.estatisticas.investidas = (save.estatisticas.investidas || 0) + 1;
+              Save.save(save);
+            }
+            c.investida = 'recuperar'; c.investidaTempo = 0;
+          }
+        } else if (c.investida === 'recuperar') {
+          c.investidaTempo += dt;
+          destino = pos; velocidade = 0; // recupera o fôlego, parado
+          c.interceptando = false;
+          if (c.investidaTempo >= INV.recuperar) { c.investida = 'nenhuma'; c.investidaEspera = 0; }
+        }
+      }
       }
       const dir = destino.clone().sub(pos); dir.y *= 0.7;
       const dist = dir.length();
@@ -7037,7 +7224,19 @@
       // noite. Escondido na névoa, o Comedor não te acha: sem roubo.
       // O Alfa é maior (escala 1,35), então o alcance do roubo dele é
       // um pouco maior também — na mesma proporção do corpo dele.
+      const alfaRoubouAntes = alfaRoubou, bolhasAntes = bolhasRestantes;
       if (!escondido && agora > invulneravelAte && distJogador < 2.6 * (c.alfa ? EVENTOS.alfa.escala : 1)) aplicarRoubo(c);
+      // 👹 roubo (ou Bolha estourada) no meio da investida: a investida
+      // acaba ali — sem contar desvio (o jogador não desviou, foi pego
+      // ou se protegeu) e sem deixar o Alfa investindo para o nada. Na
+      // mira, o roubo só marca a investida (o Alfa ainda investe — ele
+      // acabou de roubar e o jogador está invulnerável por 2,5s, então
+      // a investida não pode roubar de novo; o desvio não conta).
+      if (c.alfa && (c.investida === 'mirar' || c.investida === 'investir')
+          && (alfaRoubou !== alfaRoubouAntes || bolhasRestantes !== bolhasAntes)) {
+        c.investidaRoubou = true;
+        if (c.investida === 'investir') { c.investida = 'recuperar'; c.investidaTempo = 0; }
+      }
     }
   }
 
@@ -7609,6 +7808,7 @@
       $('estat-raspoes').textContent = e.raspoes || 0;
       $('estat-postes').textContent = e.postes || 0;
       $('estat-corujas').textContent = e.corujas || 0; // 🦉 quantas vezes você assustou a coruja
+      $('estat-investidas').textContent = e.investidas || 0; // 👹 quantas investidas do Alfa você desviou
       $('estat-roubos').textContent = e.roubos;
       $('estat-infinito').textContent = e.melhorInfinito + ' ⭐';
       mostrar('tela-estatisticas');
