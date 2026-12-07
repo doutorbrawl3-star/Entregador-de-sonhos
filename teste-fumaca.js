@@ -672,6 +672,13 @@ ok(!!Desafio && new Set(Desafio.lista.map(d => d.id)).size === 8, 'ids dos desaf
 ok(!!Desafio && Desafio.lista.every(d => d.meta > 0 && d.texto), 'todos os desafios têm meta e texto');
 ok(Save.padrao().desafio === null, `save padrão: sem desafio (desafio=${Save.padrao().desafio})`);
 if (teste) {
+  // "hoje" fixo em 2026-12-06: o teste usa datas fixas (o "dia seguinte"
+  // é 2026-12-07) e a data real da máquina depende do fuso — depois das
+  // 21h em São Paulo já é 2026-12-07 em UTC, e o "amanhã" do teste
+  // colidiria com o "hoje" real (o desafio de 2026-12-07 já chegaria
+  // concluído). Com a data simulada, o teste é determinístico em
+  // qualquer fuso; no fim da seção a data real volta (simularData(null)).
+  teste.simularData(new Date(2026, 11, 6));
   // sorteio determinístico: a mesma data sempre dá o mesmo desafio
   const s1 = Desafio.escolher('2026-12-06', false);
   const s2 = Desafio.escolher('2026-12-06', false);
@@ -3101,6 +3108,117 @@ if (teste) {
   const cssEv = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
   ok(cssEv.includes('#hud-evento'), 'CSS tem a cor do chip do evento (#hud-evento)');
   ok(cssEv.includes('.popup-pontos.chuva'), 'CSS tem o popup da chuva (.popup-pontos.chuva)');
+}
+
+// ---------- 🎵 Música reativa à perseguição: a batida da tensão segue o perigo ----------
+// Pesquisa de música adaptativa (gamedeveloper.com: em Ocarina of Time
+// o volume de uma trilha extra sobe conforme o inimigo se aproxima — a
+// música vira consciência espacial; mowjera.com "Stealth Game Music":
+// três estados — despercebido, suspeito e alerta — mesma tonalidade e
+// andamento, a mudança vem da densidade e não de uma música nova): o
+// loop de acordes ganha uma camada de tensão com 3 níveis — calmo (só
+// os acordes), alerta (um Comedor perto, sem perseguir — pulso grave e
+// lento, na mesma distância do aviso do Pirilampo) e perseguição (pulso
+// rápido e mais forte, como um coração). O pulso usa Lá e Mi, raízes dos
+// acordes, e congela na pausa/modo foto, some no fim da noite/menu e
+// respeita "música desligada". Os pulsos são contados em JS puro (sem
+// AudioContext), então o teste verifica o ritmo; as notas só tocam com
+// contexto de áudio de verdade. Tempo do teste: o relógio falso avança
+// 16ms por chamada de performance.now() e o loop chama duas vezes por
+// frame (relógio + agora) — cada frame vale ~32ms, então rodarFrames(60)
+// são ~1,9s de jogo.
+ok(!!MUSICA_REATIVA, 'config MUSICA_REATIVA existe em sonhos.js');
+ok(!!MUSICA_REATIVA && MUSICA_REATIVA.raioAlerta === 26 && MUSICA_REATIVA.raioAlerta === VAGALUME.raioAlerta,
+  `MUSICA_REATIVA: raioAlerta=${MUSICA_REATIVA && MUSICA_REATIVA.raioAlerta} (esperado 26, igual ao do Pirilampo)`);
+ok(!!MUSICA_REATIVA && MUSICA_REATIVA.pulsoAlerta === 1.1 && MUSICA_REATIVA.pulsoPerseguicao === 0.55,
+  `MUSICA_REATIVA: pulso alerta=${MUSICA_REATIVA && MUSICA_REATIVA.pulsoAlerta}s, perseguição=${MUSICA_REATIVA && MUSICA_REATIVA.pulsoPerseguicao}s`);
+ok(!!MUSICA_REATIVA && JSON.stringify(MUSICA_REATIVA.notas) === '[55,82.41]',
+  `MUSICA_REATIVA: notas=${MUSICA_REATIVA && JSON.stringify(MUSICA_REATIVA.notas)} (Lá e Mi, raízes dos acordes)`);
+ok(!!MUSICA_REATIVA && MUSICA_REATIVA.volumeAlerta === 0.05 && MUSICA_REATIVA.volumePerseguicao === 0.09,
+  `MUSICA_REATIVA: volumes alerta=${MUSICA_REATIVA && MUSICA_REATIVA.volumeAlerta}, perseguição=${MUSICA_REATIVA && MUSICA_REATIVA.volumePerseguicao}`);
+if (teste) {
+  // Noite 1 não tem Comedores: céu limpo, nível 0 e nenhum pulso
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const mN1 = teste.estadoMusica();
+  ok(!!mN1 && mN1.comedores === 0 && mN1.nivel === 0,
+    `Noite 1 sem Comedores: nível ${mN1 && mN1.nivel} (esperado 0)`);
+  const pulsosN1 = teste.estadoMusica().pulsos;
+  rodarFrames(60); // ~1s de voo tranquilo
+  ok(teste.estadoMusica().nivel === 0 && teste.estadoMusica().pulsos === pulsosN1,
+    `Noite 1: nenhum pulso no voo calmo (pulsos ${pulsosN1} -> ${teste.estadoMusica().pulsos})`);
+  // Noite 2, Comedor longe (40u): céu limpo, nível 0
+  teste.novaNoite(2);
+  rodarFrames(3);
+  ok(teste.moverComedorPerto(40), 'moverComedorPerto(40) posiciona o Comedor longe');
+  rodarFrames(10);
+  const mLonge = teste.estadoMusica();
+  ok(!!mLonge && mLonge.distComedor > 26 && mLonge.nivel === 0,
+    `Comedor a ${mLonge && mLonge.distComedor && mLonge.distComedor.toFixed(1)}u: nível ${mLonge && mLonge.nivel} (esperado 0)`);
+  // Alerta: Comedor a 22u (perto, sem perseguir — entre 20u e 26u)
+  ok(teste.moverComedorPerto(22), 'moverComedorPerto(22) posiciona o Comedor no alerta');
+  rodarFrames(3);
+  const mAlerta = teste.estadoMusica();
+  ok(!!mAlerta && mAlerta.nivel === 1 && !mAlerta.perseguindo,
+    `Comedor a 22u: nível ${mAlerta && mAlerta.nivel}, perseguindo=${mAlerta && mAlerta.perseguindo} (esperado 1, sem perseguir)`);
+  // o pulso do alerta é lento: ~1,9s de alerta dão 1 pulso (intervalo 1,1s)
+  const pulsosAlerta0 = teste.estadoMusica().pulsos;
+  for (let i = 0; i < 6; i++) { teste.moverComedorPerto(22); rodarFrames(10); }
+  ok(teste.estadoMusica().pulsos === pulsosAlerta0 + 1,
+    `pulso do alerta é lento: 1 pulso em ~1,9s (pulsos ${pulsosAlerta0} -> ${teste.estadoMusica().pulsos})`);
+  // Perseguição: Comedor a 10u fecha a distância e persegue — nível 2
+  ok(teste.moverComedorPerto(10), 'moverComedorPerto(10) posiciona o Comedor na perseguição');
+  rodarFrames(3);
+  const mPersegue = teste.estadoMusica();
+  ok(!!mPersegue && mPersegue.perseguindo && mPersegue.nivel === 2,
+    `Comedor a 10u: nível ${mPersegue && mPersegue.nivel}, perseguindo=${mPersegue && mPersegue.perseguindo} (esperado 2)`);
+  // o pulso da perseguição é rápido: ~1,9s dão 3 pulsos (intervalo 0,55s)
+  const pulsosPersegue0 = teste.estadoMusica().pulsos;
+  for (let i = 0; i < 6; i++) { teste.moverComedorPerto(10); rodarFrames(10); }
+  ok(teste.estadoMusica().pulsos === pulsosPersegue0 + 3,
+    `pulso da perseguição é rápido: 3 pulsos em ~1,9s (pulsos ${pulsosPersegue0} -> ${teste.estadoMusica().pulsos})`);
+  // o Pó do Sono acalma a batida: Comedores parados, sem tensão — e os
+  // pulsos não crescem enquanto o Pó dura (o Nv.1 não tem nenhum uso,
+  // então o teste sobe para o Nv.2 antes, como no teste do Alfa)
+  ok(teste.definirPo(2) === 1, 'Pó do Sono Nv.2: 1 uso na noite');
+  elementos['btn-po'].click();
+  rodarFrames(3);
+  ok(teste.estadoMusica().nivel === 0, `Pó do Sono congela a tensão (nível=${teste.estadoMusica().nivel}, esperado 0)`);
+  const pulsosPo0 = teste.estadoMusica().pulsos;
+  rodarFrames(30);
+  ok(teste.estadoMusica().pulsos === pulsosPo0,
+    `nenhum pulso com o Pó ativo (pulsos ${pulsosPo0} -> ${teste.estadoMusica().pulsos})`);
+  rodarFrames(150); // o Pó dura 3s: espera acabar
+  ok(teste.estadoMusica().nivel === 2, `a tensão volta quando o Pó acaba (nível=${teste.estadoMusica().nivel}, esperado 2)`);
+  // a pausa congela a batida junto com o jogo
+  elementos['btn-pausa'].onclick();
+  const pulsosPausa0 = teste.estadoMusica().pulsos;
+  rodarFrames(30);
+  ok(teste.estadoMusica().pulsos === pulsosPausa0,
+    `nenhum pulso na pausa (pulsos ${pulsosPausa0} -> ${teste.estadoMusica().pulsos})`);
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(3);
+  ok(teste.estadoMusica().nivel === 2, `a tensão volta ao retomar (nível=${teste.estadoMusica().nivel}, esperado 2)`);
+  // música desligada: a batida some (é uma camada da música), mas o
+  // nível continua sendo lido — e volta a pulsar ao ligar de novo
+  ok(teste.definirMusica(false) === false, 'definirMusica(false) desliga a música');
+  ok(teste.estadoMusica().musicaLigada === false, 'música desligada no estado');
+  const pulsosOff0 = teste.estadoMusica().pulsos;
+  rodarFrames(120); // ~1,9s de perseguição sem música
+  ok(teste.estadoMusica().pulsos === pulsosOff0 && teste.estadoMusica().nivel === 2,
+    `sem música, sem pulso — mas o nível continua 2 (pulsos ${pulsosOff0} -> ${teste.estadoMusica().pulsos})`);
+  ok(teste.definirMusica(true) === true, 'definirMusica(true) liga a música de novo');
+  rodarFrames(60); // ~1s de perseguição com música
+  ok(teste.estadoMusica().pulsos > pulsosOff0,
+    `a batida volta ao ligar a música (pulsos ${pulsosOff0} -> ${teste.estadoMusica().pulsos})`);
+  // voltar ao menu zera a tensão e a batida não fica no menu
+  elementos['btn-pausa'].onclick();
+  elementos['btn-pausa-menu'].onclick();
+  ok(teste.estadoMusica().nivel === 0, `menu: tensão zerada (nível=${teste.estadoMusica().nivel}, esperado 0)`);
+  const pulsosMenu0 = teste.estadoMusica().pulsos;
+  rodarFrames(10);
+  ok(teste.estadoMusica().pulsos === pulsosMenu0 && teste.estadoMusica().nivel === 0,
+    `menu: nenhum pulso no menu (pulsos ${pulsosMenu0} -> ${teste.estadoMusica().pulsos})`);
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
