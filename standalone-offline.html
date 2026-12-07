@@ -12008,6 +12008,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const base = $('joy-base'), knob = $('joy-knob');
     const setKnob = (dx, dy) => knob.style.transform = `translate(calc(-50% + ${dx * 32}px), calc(-50% + ${dy * 32}px))`;
     base.addEventListener('touchstart', e => {
+      // 🖐️ Multi-toque (Missão 02, Fase D, 2026-12-07): o joystick
+      // pertence ao dedo que começou a pilotar — um segundo dedo na
+      // base não rouba o id. A checagem é por vivacidade (o id ainda
+      // está em e.touches), não por joy.ativo puro: se o toque do
+      // piloto sumiu sem touchend (aba oculta, por exemplo), um toque
+      // novo pode assumir o joystick em vez de ficar ignorado.
+      const pilotoVivo = joy.ativo && e.touches && [...e.touches].some(t => t.identifier === joy.id);
+      if (pilotoVivo) return;
       const t = e.changedTouches[0]; joy.ativo = true; joy.id = t.identifier;
       const r = base.getBoundingClientRect(); joy.cx = r.left + r.width / 2; joy.cy = r.top + r.height / 2;
     }, { passive: true });
@@ -12028,8 +12036,24 @@ document.addEventListener('DOMContentLoaded', () => {
       [joy.dx, joy.dy] = aplicarZonaMorta(dx, dy);
       setKnob(joy.dx, joy.dy);
     });
-    const fimJoy = () => { joy.ativo = false; joy.dx = 0; joy.dy = 0; setKnob(0, 0); };
-    addEventListener('touchend', fimJoy); addEventListener('mouseup', fimJoy);
+    // 🖐️ Multi-toque (Missão 02, Fase D, 2026-12-07): o fim do joystick
+    // só vale para o dedo que pilota. Antes o touchend era global:
+    // soltar o TURBO (ou o PÓ) com o outro polegar zerava o joystick e
+    // o avião parava de virar até o jogador tocar de novo na base —
+    // pilotar com uma mão e apertar botão com a outra era impossível
+    // sem perder a direção a cada toque. O touchcancel também solta:
+    // sem ele, um toque interrompido pelo sistema (notificação, gesto)
+    // deixava o joystick preso no último rumo. O mouseup não tem
+    // changedTouches e sempre vale — só há um mouse. Pesquisa:
+    // goodfirstissue.org (o mesmo defeito num joystick virtual — o 2º
+    // dedo levantar zerava o controle com o 1º ainda segurando) e
+    // simplified.media (rastrear cada dedo pelo id; tratar o
+    // cancelamento como fim).
+    const fimJoy = e => {
+      if (e && e.changedTouches && ![...e.changedTouches].some(t => t.identifier === joy.id)) return;
+      joy.ativo = false; joy.id = null; joy.dx = 0; joy.dy = 0; setKnob(0, 0);
+    };
+    addEventListener('touchend', fimJoy); addEventListener('touchcancel', fimJoy); addEventListener('mouseup', fimJoy);
 
     const segurar = (id, chave) => {
       const el = $(id);
