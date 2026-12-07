@@ -2205,6 +2205,78 @@ if (teste) {
   teste.definirJoy(0, 0);
   rodarFrames(30);
 
+  // ---------- 🎥 Câmera com antecipação vertical ----------
+  // (física/game feel, problema nº 3: subir e descer brusco não tinha
+  // antecipação — o olhar era sempre jogador.y + 1 e a câmera não
+  // inclinava nas curvas)
+  ok(CAMERA.antecipacao === 0.35 && CAMERA.olharVerticalMax === 4, `CAMERA antecipação/teto: ${CAMERA.antecipacao}/${CAMERA.olharVerticalMax} (esperado 0.35/4)`);
+  ok(CAMERA.rolagemMax === 0.12 && CAMERA.suavizacaoVertical === 2.2, `CAMERA rolagem máx./suavização Y: ${CAMERA.rolagemMax}/${CAMERA.suavizacaoVertical} (esperado 0.12/2.2)`);
+  // noite nova e limpa para medir a câmera sem corrente empurrando
+  teste.novaNoite(1);
+  teste.limparCorrentes();
+  rodarFrames(60);
+  const cParado = teste.estadoVoo();
+  ok(!!cParado && Math.abs(cParado.olhar.y - (cParado.jogador.y + 1)) < 0.3, `olhar parado em jogador.y + 1 (olhar.y=${cParado && cParado.olhar.y.toFixed(2)}, jogador.y=${cParado && cParado.jogador.y.toFixed(2)})`);
+  // o olhar à frente no plano horizontal continua crescendo com a
+  // velocidade — medido logo da largada, com o caminho livre (depois
+  // de virar, o jogador pode bater numa casa e a velocidade cai). O
+  // olhar persegue o ponto ideal com o lerp de suavização, então a
+  // distância medida fica ~3u abaixo do alvo em velocidade máxima — o
+  // que importa é o crescimento em relação ao parado (5u).
+  const distParado = Math.hypot(cParado.olhar.x - cParado.jogador.x, cParado.olhar.z - cParado.jogador.z);
+  teste.definirJoy(0, -1);
+  rodarFrames(40);
+  const cVoo = teste.estadoVoo();
+  const distOlhar = Math.hypot(cVoo.olhar.x - cVoo.jogador.x, cVoo.olhar.z - cVoo.jogador.z);
+  ok(!!cVoo && distOlhar > distParado + 1, `olhar à frente cresce com a velocidade (dist. XZ ${distParado.toFixed(1)} -> ${distOlhar.toFixed(1)}, +${(distOlhar - distParado).toFixed(1)} > 1)`);
+  ok(!!cVoo && Math.abs(cVoo.olhar.y - (cVoo.jogador.y + 1)) < 0.4, `voo nivelado não antecipa na vertical (desvio=${cVoo && Math.abs(cVoo.olhar.y - (cVoo.jogador.y + 1)).toFixed(2)} < 0.4)`);
+  teste.definirJoy(0, 0);
+  rodarFrames(40);
+  // subir: o olhar sobe junto — a câmera olha para onde o jogador vai
+  teste.segurarBotaoVoo('cima');
+  rodarFrames(20);
+  const cSubir = teste.estadoVoo();
+  ok(!!cSubir && cSubir.velY > 1, `subindo (velY=${cSubir && cSubir.velY.toFixed(1)})`);
+  ok(!!cSubir && cSubir.olhar.y > cSubir.jogador.y + 1 + 0.5, `olhar antecipa para cima (olhar.y=${cSubir && cSubir.olhar.y.toFixed(2)} > jogador.y+1.5=${cSubir && (cSubir.jogador.y + 1.5).toFixed(2)})`);
+  // o desvio vertical do olhar respeita o teto (nunca vira o olhar)
+  ok(!!cSubir && Math.abs(cSubir.olhar.y - (cSubir.jogador.y + 1)) <= CAMERA.olharVerticalMax + 0.6, `olhar vertical dentro do teto (desvio=${cSubir && Math.abs(cSubir.olhar.y - (cSubir.jogador.y + 1)).toFixed(2)} <= ${CAMERA.olharVerticalMax + 0.6})`);
+  teste.soltarBotaoVoo('cima');
+  // descer: o olhar desce junto — a câmera olha para baixo, para o chão.
+  // 30 frames porque o vel.y precisa primeiro inverter (vinha subindo)
+  // e o olhar persegue o alvo com o lerp de suavização
+  teste.segurarBotaoVoo('baixo');
+  rodarFrames(30);
+  const cDescer = teste.estadoVoo();
+  ok(!!cDescer && cDescer.velY < -1, `descendo (velY=${cDescer && cDescer.velY.toFixed(1)})`);
+  ok(!!cDescer && cDescer.olhar.y < cDescer.jogador.y + 1 - 0.5, `olhar antecipa para baixo (olhar.y=${cDescer && cDescer.olhar.y.toFixed(2)} < jogador.y+0.5=${cDescer && (cDescer.jogador.y + 0.5).toFixed(2)})`);
+  teste.soltarBotaoVoo('baixo');
+  // nivelado de novo: o olhar volta para jogador.y + 1
+  rodarFrames(60);
+  const cNivelado = teste.estadoVoo();
+  ok(!!cNivelado && Math.abs(cNivelado.olhar.y - (cNivelado.jogador.y + 1)) < 0.4, `olhar volta a jogador.y + 1 nivelado (desvio=${cNivelado && Math.abs(cNivelado.olhar.y - (cNivelado.jogador.y + 1)).toFixed(2)} < 0.4)`);
+  // rolagem: a câmera inclina na curva e volta a zero voando reto
+  teste.definirJoy(1, 0);
+  rodarFrames(10);
+  const cCurva = teste.estadoVoo();
+  ok(!!cCurva && Math.abs(cCurva.rolagem) > 0.03, `câmera inclina na curva (rolagem=${cCurva && cCurva.rolagem.toFixed(3)}, |.| > 0.03)`);
+  ok(!!cCurva && Math.abs(cCurva.rolagem) <= CAMERA.rolagemMax + 0.02, `rolagem respeita o teto (rolagem=${cCurva && cCurva.rolagem.toFixed(3)} <= ${CAMERA.rolagemMax})`);
+  teste.definirJoy(0, -1);
+  rodarFrames(40);
+  const cReto = teste.estadoVoo();
+  ok(!!cReto && Math.abs(cReto.rolagem) < 0.03, `câmera volta a zero voando reto (rolagem=${cReto && cReto.rolagem.toFixed(3)}, |.| < 0.03)`);
+  teste.definirJoy(0, 0);
+  rodarFrames(40);
+  // amortecimento vertical: teletransportar o jogador 6u para cima não
+  // arrasta a câmera junto de imediato — ela acompanha devagar e alcança
+  const cAntes = teste.estadoVoo();
+  teste.moverJogador(cAntes.jogador.x, cAntes.jogador.y + 6, cAntes.jogador.z);
+  rodarFrames(3);
+  const cAtraso = teste.estadoVoo();
+  ok(!!cAtraso && cAtraso.camY < cAtraso.jogador.y + 5.5 - 2, `câmera atrasa na subida brusca (camY=${cAtraso && cAtraso.camY.toFixed(2)} < alvo-2=${cAtraso && (cAtraso.jogador.y + 3.5).toFixed(2)})`);
+  rodarFrames(90);
+  const cAlcanca = teste.estadoVoo();
+  ok(!!cAlcanca && Math.abs(cAlcanca.camY - (cAlcanca.jogador.y + 5.5)) < 0.6, `câmera alcança a altura certa (camY=${cAlcanca && cAlcanca.camY.toFixed(2)} vs alvo=${cAlcanca && (cAlcanca.jogador.y + 5.5).toFixed(2)})`);
+
   // FOV por orientação: em retrato a câmera abre (76°) para enxergar
   elementos['gl'].clientWidth = 400; elementos['gl'].clientHeight = 800;
   (docOuvintes.resize || []).forEach(fn => fn());
