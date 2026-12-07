@@ -68,6 +68,7 @@ igualmente importante.
 - 🛫 Voo Rasante (voar a ≤3,5u e ≥12 u/s paga +1 ⭐ a cada 2s, teto de +10 ⭐ por noite, quebra por raspão ou roubo; chip '🛫 X.Xs'/'🛫 MAX', popup azul, assobio e vibração) — B
 - 🌬️ Correntes à deriva (cada corrente vaga devagar ao redor da âncora — órbita de até 4u, volta em ~50s, ~0,5 u/s — com a melhor âncora escolhida entre 40 sorteios e a órbita validada de forma exata; tubo, partículas, empurrão, recompensa e minimapa seguem a coluna viva; censo de meshes intacto) — C/B
 - 🎉 Gesto de alegria na entrega (a cada entrega o Jovem comemora — braços para cima em "V", pulinho e esticada, faíscas douradas; 0,9s normal, 1,3s nas especiais, com os braços subindo mais no grande; congela na pausa, zera na noite nova; 0 meshes novas) — A
+- ⚡ Trovão distante nas noites de chuva (relâmpago suave no horizonte + estrondo grave 1–3s depois, a cada 25–60s, só com chuva; congela na pausa, zera no menu; 0 meshes novas) — G/A
 
 ## Observação do diretor
 - Muitos ciclos seguidos em F (progressão/colecionáveis) e C (conteúdo).
@@ -830,10 +831,55 @@ igualmente importante.
   cor da Festa — o comportamento é o mesmo nos dois lados (picos
   medidos 1,15/1,34 rad na hospedada, 1,15/1,44 nos arquivos; a
   diferença do pico grande é amostragem do seno, não do gesto).
-- Candidatos para os próximos ciclos: ⚡ Trovão distante nas noites de
-  chuva (G/A — momento atmosférico, não sistema; pede cuidado com
-  fotossensibilidade), 🌙 Modo Noturno Silencioso (G — toggle de
-  nicho, quase redundante com "música desligada"), 🏠 fundir as casas
-  por material (I — maior economia restante, ciclo dedicado, risco
-  alto). O veredito do Isaac jogando no celular dele continua pendente
-  para tudo.
+- Candidatos para os próximos ciclos: 😔 Reação do Jovem ao roubo (A —
+  o entregador não reage quando perde o sonho; o próximo estado sem
+  reação, depois do gesto da entrega), 🌙 Modo Noturno Silencioso (G —
+  toggle de nicho, quase redundante com "música desligada"), 🏠 fundir
+  as casas por material (I — maior economia restante, ciclo dedicado,
+  risco alto). O veredito do Isaac jogando no celular dele continua
+  pendente para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 09:50 (⚡ Trovão distante nas noites de chuva, G/A)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (bgm.cotorano.com — trovão distante como one-shots a cada 15–60s, o
+  clarão antes do som; Night City Thunderstorms — intervalos irregulares,
+  nunca metrônomo; game feel — o juice em camadas confirma, comunica e
+  recompensa) e escolheu o ponto fraco que a análise de game design e a
+  direção artística listavam: as noites de chuva tinham chuva visual +
+  som contínuo, mas o céu era estático — faltava o momento da
+  tempestade. Agora, nas noites de chuva (2, 3, 4 e Infinita), um
+  relâmpago distante ilumina o horizonte (dois pulsos lentos em 0,9s,
+  mais no horizonte que no topo, luz ambiente junto, névoa clareando) e
+  1–3s depois um trovão grave rola por baixo da chuva. É o primeiro
+  momento do jogo que usa LUZ e SOM juntos para contar uma coisa só —
+  e o primeiro que respeita a física (o clarão chega antes do som). 1812
+  verificações no teste de fumaça, 6/6 rodadas OK (29 novas); GitHub
+  main 678f808; hospedada com harness novo 32/32 em 3/3 execuções
+  (clarão com horizonte 241 > meio 190, luz 0,650 → 0,783, estrondo aos
+  1,30s com o clarão apagado aos 0,90s, próximo sorteado em 52,53s,
+  censo 834 → 834) e 14 regressões OK.
+- Lição do ciclo: o teste achou um bug REAL do jogo antes de publicar —
+  o relógio do estrondo vivia dentro do ramo do clarão, e como o clarão
+  dura 0,9s e o som chega em 1–3s, o estrondo nunca dispararia. Dois
+  relógios com tempos diferentes não podem viver um dentro do outro: o
+  relógio do som anda sozinho, fora do ramo do clarão. É o mesmo padrão
+  do erro da corrente (o relógio da cavalgada zerava junto com a saída
+  da coluna): quando dois tempos têm durações diferentes, cada um
+  precisa do seu próprio relógio. E a lição do ciclo da cadeia se
+  confirmou de novo: o contador de trovões é da sessão inteira, então a
+  seção do teste mede deltas a partir da base, nunca o zero absoluto —
+  um trovão natural pode ter rolado numa seção anterior com chuva.
+- Atenção: o horizonte voltou a #3b2a4a (não #3a2a4a exatos) depois do
+  trovão na hospedada — 1 unidade no canal vermelho, do lerp da
+  alvorada avançando durante a noite; o harness aceita a volta como
+  "de volta à base" e o jogo está certo, mas é o mesmo desvio que o
+  teste dos arquivos já tolera nas cores do céu. E o builder da
+  hospedada entregou de novo o harness escrito mas não executado — o
+  ciclo principal rodou tudo depois (32/32 em 3/3 + 14 regressões).
+- Candidatos para os próximos ciclos: 😔 Reação do Jovem ao roubo (A —
+  o entregador não reage quando perde o sonho; o próximo estado sem
+  reação, depois do gesto da entrega), 🌙 Modo Noturno Silencioso (G —
+  toggle de nicho, quase redundante com "música desligada"), 🏠 fundir
+  as casas por material (I — maior economia restante, ciclo dedicado,
+  risco alto). O veredito do Isaac jogando no celular dele continua
+  pendente para tudo.
