@@ -179,6 +179,18 @@ de uma vez.
   ✅ FEITO em 2026-12-07: PERSONAGENS.reacaoRoubo (1,0s, braço −0,9,
   afunda 0,14, achata 0,10, tremor 0,05 a 34 Hz); GitHub main 1bd3084,
   hospedada com harness novo 45/45 em 3/3 execuções.
+- **Alta — O bairro acorda com as entregas** (A/H): o progresso da
+  noite se lê no mundo — cada casa entregue fica com as janelas mais
+  quentes e uma luz no jardim, até o bairro inteiro estar aceso no fim
+  da noite. Ideia do ciclo 2026-12-07 (o backlog estava vazio), da
+  pesquisa sobre o mundo reagindo ao progresso (Hollow Knight;
+  thedesignlab.blog — iluminação dinâmica confirmando ações;
+  datafield.dev cap. 8 — feedback como a voz do jogo).
+  ✅ FEITO em 2026-12-07: janelas 1,5x mais quentes (1,1→1,65 /
+  0,45→0,68) + poça de luz quente no jardim (raio 3,4u, opacidade
+  0,14), fade ~1s; a cadeia reabre a casa e o perigo escurece por cima
+  (janelas E poça); GitHub main 3dd5a5d, hospedada com harness novo
+  42/42 em 6/6 execuções (verificação própria, não só do builder).
 
 ## 8. Rotação permanente
 Alternar visual, técnica, criativa, sonora, mecânica, narrativa e
