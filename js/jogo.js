@@ -33,6 +33,10 @@
     // padrão do raspão — contagem em JS puro, para o teste verificar
     // que o som respeita "sons desligados" sem AudioContext).
     let farejosSom = 0;
+    // 🧚 Comemoração do Pirilampo: quantos chilros de festa já tocaram
+    // (mesmo padrão do farejo — contagem em JS puro, para o teste
+    // verificar que o som respeita "sons desligados" sem AudioContext).
+    let comemoracoesSom = 0;
     // 🐾 Farejo do Comedor: quantos sons de farejo do Comedor já
     // tocaram (mesmo padrão — contagem em JS puro, para o teste
     // verificar que o som respeita "sons desligados" sem AudioContext).
@@ -349,6 +353,16 @@
       farejo() { if (cfg.sons) farejosSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(1174.7, t, 0.3, 'sine', 0.05); nota(1568, t + 0.14, 0.4, 'sine', 0.05); },
       // quantos sons de farejo já tocaram (só para o teste)
       farejosSom() { return farejosSom; },
+      // 🧚 comemoração do Pirilampo: duas notas suaves e ascendentes, um
+      // pouco mais agudas que o sino do farejo — o chilro alegre do
+      // companheiro quando o jogador entrega (a festa tem voz própria,
+      // para não se confundir com o aviso de perigo, que desce, nem com
+      // o sino do farejo). A contagem roda mesmo sem AudioContext, para
+      // o teste verificar que o som respeita "sons desligados" (mesmo
+      // padrão do farejo).
+      comemoracao() { if (cfg.sons) comemoracoesSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(1318.5, t, 0.25, 'sine', 0.06); nota(1760, t + 0.12, 0.35, 'sine', 0.06); },
+      // quantos chilros de comemoração já tocaram (só para o teste)
+      comemoracoesSom() { return comemoracoesSom; },
       // 🐾 farejo do Comedor: dois "snf" baixinhos e curtos (nota que
       // cai, duas vezes) — o Comedor farejando se ouve de perto, sem
       // susto (o jogo é de sonhos, não de susto). Toca só uma vez por
@@ -580,6 +594,12 @@
   // outro sistema, que divide a mesma linha de msg).
   let vagalume = null, vagalumeAng = 0, vagalumeAlerta = false;
   let vagalumeFarejo = false, farejoAvisados = new Set(), farejoMensagemMostrada = false;
+  // 🧚 Pirilampo comemora junto: a festa da entrega — vagalumeComemora
+  // = ele está comemorando agora · comemoraRestante/comemoraDuracao =
+  // o relógio da festa (de dt, como o gesto: congela na pausa e no
+  // modo foto) · comemoraNivel = 1 normal, 2 grande (mesmo nível do
+  // gesto do jogador, para os dois comemorarem em sincronia).
+  let vagalumeComemora = false, comemoraRestante = 0, comemoraDuracao = 0, comemoraNivel = 1;
   // 🦉 Coruja do bairro: grupo 3D (corpo, cabeça com olhos e bico,
   // asas e rabo), a casa onde ela está pousada e o estado ('pousada'
   // ou 'voando'). pioAte = até quando dura o gesto do pio (ms) ·
@@ -2049,6 +2069,12 @@
       return true;
     },
     limparCorrentes: () => { esconderCorrentes(); return true; },
+    // ✨ Fragmentos de Sonho: limpa os fragmentos do céu (só para o
+    // teste — o cenário do teto do rasante mede moedas e um fragmento
+    // no caminho do voo pagaria +1 ⭐ junto, como a corrente e o
+    // segredo já limpados ali; o respawn é de 6–10s, então nada renasce
+    // dentro da janela de ~3s do teste)
+    limparFragmentos: () => { esconderFragmentos(); return true; },
     definirStamina: v => { stamina = v; return stamina; },
     // 🛫 Voo Rasante: estado, e o contador de ⭐ do teto da noite (só
     // para o teste chegar perto do teto sem voar 10 rasantes).
@@ -2430,6 +2456,16 @@
       luzInt: vagalume.luz.intensity,
       haloOp: vagalume.halo.material.opacity,
       farejoAvisos: Audio3.farejosSom(),
+      // 🧚 comemoração: comemora = o Pirilampo está comemorando uma
+      // entrega agora · comemoraNivel = 1 normal, 2 grande ·
+      // comemoraRestante = segundos que faltam da festa ·
+      // comemoracoesSom = quantos chilros já tocaram (conta mesmo sem
+      // AudioContext, como o farejo).
+      comemora: vagalumeComemora && comemoraRestante > 0,
+      comemoraNivel,
+      comemoraRestante,
+      comemoraDuracao,
+      comemoracoesSom: Audio3.comemoracoesSom(),
       // segundos desde o começo da noite (o relógio falso do teste
       // avança em ritmo variável, então a espera do teste usa isto)
       tempoNoite: (performance.now() - inicioNoite) / 1000,
@@ -2575,6 +2611,12 @@
       if (!jogando) return false;
       iniciarReacaoRoubo();
       return true;
+    },
+    // 🧚 força a comemoração do Pirilampo agora (só para o teste medir
+    // a festa sem precisar entregar de verdade — nível 2 = festa grande)
+    forcarComemoracao: (nivel) => {
+      if (!jogando) return false;
+      return iniciarComemoracaoPirilampo(nivel);
     },
     // 🎵 Música reativa: nível da tensão (0 calmo, 1 alerta, 2
     // perseguição), pulsos da batida e se a música está ligada; comedores
@@ -5801,6 +5843,7 @@
     vagalumeAlerta = false;
     vagalumeFarejo = false;
     farejoAvisados.clear();
+    cancelarComemoracaoPirilampo(); // noite nova: sem festa da noite anterior
     vagalume.grupo.position.copy(player.position).add(new THREE.Vector3(VAGALUME.orbita.raio, VAGALUME.orbita.altura, 0));
     vagalume.grupo.visible = !!save.config.vagalume;
   }
@@ -5811,6 +5854,35 @@
     if (vagalume) vagalume.grupo.visible = false;
     vagalumeAlerta = false;
     vagalumeFarejo = false;
+    cancelarComemoracaoPirilampo(); // sem Pirilampo visível, sem festa
+  }
+
+  // 🧚 Pirilampo comemora junto: a cada entrega o companheiro dá uma
+  // volta rápida ao redor do jogador, com as asinhas mais rápidas, o
+  // halo mais forte e um chilro alegre — a festa dele anda junto com o
+  // gesto do jogador (mesma duração, mesmo nível: a reação cresce com
+  // a importância do momento). Só dispara visível (com o Pirilampo
+  // desligado não há festa nem chilro — o chilro é a voz dele) e nunca
+  // com um Comedor perto agora (o perigo passa por cima da alegria: a
+  // distância é medida na hora, não só no último frame, para o chilro
+  // não tocar e a festa ser cancelada no frame seguinte). Se uma
+  // entrega acontece no meio de uma festa, o relógio recomeça (a festa
+  // nova vale mais que o resto da antiga). O relógio é de dt, então
+  // congela na pausa e no modo foto com o resto do voo.
+  function iniciarComemoracaoPirilampo(nivel) {
+    if (!vagalume || !vagalume.grupo.visible || !player) return false;
+    for (const c of comedores3d) {
+      if (c.grupo.position.distanceTo(player.position) < VAGALUME.raioAlerta) return false;
+    }
+    comemoraNivel = nivel === 2 ? 2 : 1;
+    comemoraDuracao = comemoraNivel === 2 ? VAGALUME.comemora.duracaoGrande : VAGALUME.comemora.duracao;
+    comemoraRestante = comemoraDuracao;
+    vagalumeComemora = true;
+    Audio3.comemoracao();
+    return true;
+  }
+  function cancelarComemoracaoPirilampo() {
+    vagalumeComemora = false; comemoraRestante = 0; comemoraDuracao = 0; comemoraNivel = 1;
   }
 
   // 🛣️ Vaga-lumes do bairro: pontinhos de luz verde-dourada que dançam
@@ -5922,6 +5994,15 @@
       Audio3.aviso();
     }
     vagalumeAlerta = emAlerta;
+    // 🧚 comemoração: o relógio é de dt (congela na pausa e no modo
+    // foto, porque esta função só roda com o jogo em andamento) e o
+    // alerta de perigo cancela a festa na hora — o perigo passa por
+    // cima da alegria, como passa por cima do farejo (o farejo continua
+    // valendo por baixo: a festa só toma os canais visuais dele).
+    if (comemoraRestante > 0) comemoraRestante = Math.max(0, comemoraRestante - dt);
+    if (comemoraRestante <= 0) vagalumeComemora = false;
+    if (emAlerta && vagalumeComemora) cancelarComemoracaoPirilampo();
+    const emComemoracao = vagalumeComemora && comemoraRestante > 0;
     // 🔥 farejo de segredos: o segredo não coletado mais perto (null =
     // nenhum na noite) — o Pirilampo sente quando está a menos de
     // VAGALUME.farejo.raio e fica animado, sem apontar direção nenhuma:
@@ -5956,13 +6037,25 @@
     // animação do Pirilampo cresce com ela (o jogador sente o "quente")
     const prox = emFarejo ? 1 - distSegredo / VAGALUME.farejo.raio : 0;
     // alvo: em alerta, um ponto entre o jogador e o Comedor (ele aponta
-    // o perigo); calmo, a órbita preguiçosa ao redor do jogador
+    // o perigo); em festa, uma volta rápida ao redor do jogador (o
+    // ângulo avança o bastante para as voltas caberem na duração — a
+    // órbita abre e sobe um pouco no meio da volta, como um looping de
+    // alegria); calmo, a órbita preguiçosa ao redor do jogador
     const alvo = new THREE.Vector3();
     if (emAlerta) {
       const dir = maisPerto.grupo.position.clone().sub(player.position);
       dir.y = 0;
       if (dir.length() > 0.01) dir.normalize();
       alvo.copy(player.position).addScaledVector(dir, 1.6).add(new THREE.Vector3(0, 1, 0));
+    } else if (emComemoracao) {
+      const voltas = comemoraNivel === 2 ? VAGALUME.comemora.voltasGrande : VAGALUME.comemora.voltas;
+      vagalumeAng += dt * (voltas * Math.PI * 2 / comemoraDuracao);
+      const pC = comemoraDuracao > 0 ? 1 - comemoraRestante / comemoraDuracao : 0;
+      const raioC = VAGALUME.orbita.raio + VAGALUME.comemora.raioExtra;
+      alvo.set(
+        player.position.x + Math.cos(vagalumeAng) * raioC,
+        player.position.y + VAGALUME.orbita.altura + VAGALUME.comemora.alturaExtra * Math.sin(Math.PI * Math.min(1, pC)) + Math.sin(t * 2) * 0.3,
+        player.position.z + Math.sin(vagalumeAng) * raioC);
     } else {
       vagalumeAng += dt * 0.9;
       alvo.set(
@@ -5971,8 +6064,9 @@
         player.position.z + Math.sin(vagalumeAng) * VAGALUME.orbita.raio);
     }
     // segue com atraso (em alerta dispara mais rápido) — o atraso é o
-    // que faz ele parecer vivo, em vez de grudado no jogador
-    vagalume.grupo.position.lerp(alvo, Math.min(1, dt * (emAlerta ? 6 : 2.5)));
+    // que faz ele parecer vivo, em vez de grudado no jogador; na festa
+    // o atraso encurta (ele acompanha a volta rápida, sem grudar nela)
+    vagalume.grupo.position.lerp(alvo, Math.min(1, dt * (emAlerta ? 6 : emComemoracao ? 10 : 2.5)));
     // cor e brilho: verde-dourado calmo, vermelho-laranja em alerta
     const cor = emAlerta ? VAGALUME.corAlerta : VAGALUME.cor;
     vagalume.corpo.material.color.set(cor);
@@ -5981,28 +6075,37 @@
     vagalume.luz.color.set(cor);
     // pisca devagar calmo, rápido em alerta — e no farejo o halo pulsa
     // mais rápido e mais forte quanto mais perto do segredo (a base
-    // sobe de 0,18 para 0,40 e a frequência de 3 para 12 Hz)
+    // sobe de 0,18 para 0,40 e a frequência de 3 para 12 Hz); na festa
+    // o halo fica ainda mais forte e rápido que o farejo no auge (a
+    // alegria é o estado mais brilhante dele — o calmo nunca passa
+    // de 0,26 e a festa nunca cai abaixo de 0,35)
     vagalume.halo.material.opacity = emAlerta
       ? 0.15 + 0.35 * (0.5 + 0.5 * Math.sin(t * 12))
-      : emFarejo
-        ? (0.18 + 0.22 * prox) + (0.08 + 0.1 * prox) * Math.sin(t * (3 + 9 * prox))
-        : 0.18 + 0.08 * Math.sin(t * 3);
-    vagalume.luz.intensity = emAlerta ? 0.8 : 0.55 + (VAGALUME.farejo.luzMax - 0.55) * prox;
+      : emComemoracao
+        ? VAGALUME.comemora.haloMax * (0.85 + 0.15 * Math.sin(t * 14))
+        : emFarejo
+          ? (0.18 + 0.22 * prox) + (0.08 + 0.1 * prox) * Math.sin(t * (3 + 9 * prox))
+          : 0.18 + 0.08 * Math.sin(t * 3);
+    vagalume.luz.intensity = emAlerta ? 0.8 : emComemoracao ? VAGALUME.comemora.luzMax : 0.55 + (VAGALUME.farejo.luzMax - 0.55) * prox;
     // 🧚 Personagens com vida: as asinhas batem rápido o tempo todo e
     // ele olha para onde voa — o grupo vira para a direção do movimento
     // (só no plano horizontal, para não balançar ao subir e descer).
     // Sem direção (quase parado), mantém a orientação que já tinha.
     // No farejo as asinhas batem mais rápido (até 1,6x no auge) — dá
-    // para ver de longe que ele está animado, sem ler nada.
-    const batida = PERSONAGENS.vagalume.batida * (1 + (VAGALUME.farejo.batidaMult - 1) * prox);
+    // para ver de longe que ele está animado, sem ler nada. Na festa
+    // batem no mesmo ritmo do auge do farejo: a alegria e a animação
+    // falam a mesma língua de asas.
+    const batida = PERSONAGENS.vagalume.batida * (emComemoracao ? VAGALUME.comemora.batidaMult : 1 + (VAGALUME.farejo.batidaMult - 1) * prox);
     vagalume.asas.forEach(a => a.piv.rotation.x = Math.sin(t * batida) * 0.9 * a.lado);
     const dirVoo = alvo.clone().sub(vagalume.grupo.position);
     dirVoo.y = 0;
     if (dirVoo.length() > 0.05) vagalume.grupo.lookAt(vagalume.grupo.position.clone().add(dirVoo));
     // calmo, o corpo respira (pulsa de leve); em alerta ele incha um
     // pouco, como quem se assusta; no farejo o corpo pulsa mais forte e
-    // mais rápido com a proximidade do segredo
+    // mais rápido com a proximidade do segredo; na festa ele pulsa
+    // forte e rápido como no auge do farejo — o corpo inteiro comemora
     const respiro = emAlerta ? 1.08
+      : emComemoracao ? 1 + Math.sin(t * 8) * 0.1
       : emFarejo ? 1 + Math.sin(t * (2.5 + 6 * prox)) * (PERSONAGENS.vagalume.respiro + 0.06 * prox)
       : 1 + Math.sin(t * 2.5) * PERSONAGENS.vagalume.respiro;
     vagalume.corpo.scale.set(respiro, respiro, respiro);
@@ -7300,6 +7403,9 @@
     // maior no dourado, no relâmpago, no especial, na cadeia ou com o
     // combo x3+ (a reação cresce com a importância do momento).
     iniciarGesto(eraDourado || eraRelampago || eraEspecial || eraCadeia || comboAtual >= 3 ? 2 : 1);
+    // 🧚 o Pirilampo comemora junto: a festa dele anda com o gesto do
+    // jogador (mesmo nível, mesma duração) — a entrega é dos dois.
+    iniciarComemoracaoPirilampo(eraDourado || eraRelampago || eraEspecial || eraCadeia || comboAtual >= 3 ? 2 : 1);
     // Oficina de Sonhos: a entrega conta para o tipo desta noite
     entregasTipoNoite[c.pedido.id] = (entregasTipoNoite[c.pedido.id] || 0) + 1;
     if (comboAtual > save.estatisticas.melhorCombo) save.estatisticas.melhorCombo = comboAtual;
@@ -8083,6 +8189,7 @@
     // A Bolha, acima, já retornou: o roubo bloqueado não é roubo e tem
     // a festa própria dela (o estouro azul), sem susto.
     iniciarReacaoRoubo();
+    cancelarComemoracaoPirilampo(); // 😖 o susto vale mais que a festa do Pirilampo
     roubosNaNoite++; // a noite deixa de ser "limpa" para o Desafio Diário
     // 🛫 um roubo de verdade quebra o rasante em andamento — o feito
     // não sobrevive ao Comedor (o bloqueio da Bolha, acima, não conta
