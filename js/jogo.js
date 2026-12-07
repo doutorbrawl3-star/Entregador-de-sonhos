@@ -29,6 +29,10 @@
     // JS puro, mesmo padrão da tensão — o teste verifica que o som
     // respeita "sons desligados" sem precisar de AudioContext).
     let raspoesSom = 0;
+    // 🔥 Farejo de segredos: quantos sons de farejo já tocaram (mesmo
+    // padrão do raspão — contagem em JS puro, para o teste verificar
+    // que o som respeita "sons desligados" sem AudioContext).
+    let farejosSom = 0;
     // 🌙 Sons da noite: cama de grilos (oscilador + LFO) e o relógio do
     // pio da coruja — contagem e ritmo em JS puro, como a tensão, para
     // o teste verificar sem AudioContext; só as notas precisam dele.
@@ -255,6 +259,13 @@
       // aviso do Pirilampo: duas notas suaves e descendentes — um Comedor
       // está perto, mas o tom continua calmo (o jogo é de sonhos, não de susto)
       aviso() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(880, t, 0.25, 'sine', 0.08); nota(659.3, t + 0.14, 0.35, 'sine', 0.08); },
+      // 🔥 farejo de segredos: duas notas suaves e ascendentes, baixinhas —
+      // o Pirilampo sentiu um segredo por perto. A contagem roda mesmo
+      // sem AudioContext, para o teste verificar que o som respeita
+      // "sons desligados" (mesmo padrão do raspão).
+      farejo() { if (cfg.sons) farejosSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(1174.7, t, 0.3, 'sine', 0.05); nota(1568, t + 0.14, 0.4, 'sine', 0.05); },
+      // quantos sons de farejo já tocaram (só para o teste)
+      farejosSom() { return farejosSom; },
       // 🧱 raspão na parede: "thup" grave e curto — o jogador sente o
       // encontro com a casa ou a árvore sem susto (o jogo é de sonhos,
       // não de susto). A contagem roda mesmo sem AudioContext, para o
@@ -428,8 +439,16 @@
   // bolha 3D da Bolha de Sonho (esfera translúcida ao redor do jogador)
   let bolhaMesh = null;
   // Pirilampo, o vaga-lume companheiro: grupo 3D (corpo, halo e luz), o
-  // ângulo da órbita preguiçosa e se ele está em alerta (Comedor perto)
+  // ângulo da órbita preguiçosa e se ele está em alerta (Comedor perto).
+  // vagalumeFarejo = ele sentiu um segredo por perto agora ·
+  // farejoAvisados = os segredos que já tiveram o aviso (som + mensagem)
+  // nesta noite — o aviso toca uma só vez por segredo por noite ·
+  // farejoMensagemMostrada = a mensagem de texto do farejo já apareceu
+  // nesta sessão — ela é tutorial e aparece uma só vez; depois disso o
+  // visual + o sino bastam (e a mensagem única não engole a mensagem de
+  // outro sistema, que divide a mesma linha de msg).
   let vagalume = null, vagalumeAng = 0, vagalumeAlerta = false;
+  let vagalumeFarejo = false, farejoAvisados = new Set(), farejoMensagemMostrada = false;
   // 🦉 Coruja do bairro: grupo 3D (corpo, cabeça com olhos e bico,
   // asas e rabo), a casa onde ela está pousada e o estado ('pousada'
   // ou 'voando'). pioAte = até quando dura o gesto do pio (ms) ·
@@ -1836,6 +1855,20 @@
     estadoVagalume: () => (!vagalume ? null : {
       visivel: vagalume.grupo.visible,
       alerta: vagalumeAlerta,
+      // 🔥 farejo de segredos: animado agora? a que distância está o
+      // segredo mais perto (null = nenhum na noite) · prox = 1 − d/30 ·
+      // luzInt = intensidade da luz do Pirilampo (0,55 calmo, até 1,0
+      // em cima do segredo) · farejoAvisos = quantos sons de farejo
+      // já tocaram (conta mesmo sem AudioContext).
+      farejo: vagalumeFarejo,
+      farejoDist: segredos3d.length ? Math.min(...segredos3d.map(s => s.grupo.position.distanceTo(player.position))) : null,
+      farejoProx: vagalumeFarejo ? 1 - Math.min(...segredos3d.map(s => s.grupo.position.distanceTo(player.position))) / VAGALUME.farejo.raio : 0,
+      luzInt: vagalume.luz.intensity,
+      haloOp: vagalume.halo.material.opacity,
+      farejoAvisos: Audio3.farejosSom(),
+      // segundos desde o começo da noite (o relógio falso do teste
+      // avança em ritmo variável, então a espera do teste usa isto)
+      tempoNoite: (performance.now() - inicioNoite) / 1000,
       x: vagalume.grupo.position.x, y: vagalume.grupo.position.y, z: vagalume.grupo.position.z,
       corCorpo: '#' + vagalume.corpo.material.color.getHexString(),
       jogador: player ? { x: player.position.x, y: player.position.y, z: player.position.z } : null,
@@ -4094,6 +4127,10 @@
   function esconderSegredos() {
     segredos3d.forEach(s => scene.remove(s.grupo));
     segredos3d = [];
+    // os segredos da noite morreram: os avisos de farejo deles também
+    // (a próxima noite nasce segredos novos, com avisos novos)
+    farejoAvisados.clear();
+    vagalumeFarejo = false;
   }
 
   // Coleta um segredo: +5 ⭐ (na Noite Infinita também soma nos pontos
@@ -4647,10 +4684,12 @@
   }
 
   // Mostra o Pirilampo no começo da noite (só se a opção estiver ligada)
-  // e o coloca ao lado do jogador, sem alerta.
+  // e o coloca ao lado do jogador, sem alerta nem farejo.
   function mostrarVagalume() {
     if (!vagalume || !player) return;
     vagalumeAlerta = false;
+    vagalumeFarejo = false;
+    farejoAvisados.clear();
     vagalume.grupo.position.copy(player.position).add(new THREE.Vector3(VAGALUME.orbita.raio, VAGALUME.orbita.altura, 0));
     vagalume.grupo.visible = !!save.config.vagalume;
   }
@@ -4660,6 +4699,7 @@
   function esconderVagalume() {
     if (vagalume) vagalume.grupo.visible = false;
     vagalumeAlerta = false;
+    vagalumeFarejo = false;
   }
 
   // 🛣️ Vaga-lumes do bairro: pontinhos de luz verde-dourada que dançam
@@ -4745,11 +4785,19 @@
   // Anima o Pirilampo: segue o jogador com atraso (órbita preguiçosa que
   // flutua) e vigia os Comedores. Em alerta ele dispara para o lado do
   // Comedor mais perto, pisca vermelho rápido e avisa uma vez — o aviso
-  // rearma quando o perigo se afasta. Só roda com o jogo em andamento:
+  // rearma quando o perigo se afasta. 🔥 Farejo de segredos: com um
+  // segredo por perto ele fica animado (halo mais forte e rápido, luz
+  // maior, asinhas mais rápidas) na medida da proximidade — sem apontar
+  // direção: é "quente/frio" sem texto. Só roda com o jogo em andamento:
   // na pausa e no modo foto o Pirilampo congela junto com o resto (o
   // loop só chama esta função dentro do bloco de jogo rodando).
   function atualizarVagalume(dt, agora) {
-    if (!vagalume || !vagalume.grupo.visible || !player) return;
+    if (!vagalume || !vagalume.grupo.visible || !player) {
+      // escondido (opção desligada, menu, fim de noite): não está
+      // farejando nada — sem isto o estado ficava preso no último valor
+      vagalumeFarejo = false;
+      return;
+    }
     const t = agora / 1000;
     // o Comedor mais perto do jogador (null = noite sem Comedores)
     let maisPerto = null, menorDist = Infinity;
@@ -4763,6 +4811,39 @@
       Audio3.aviso();
     }
     vagalumeAlerta = emAlerta;
+    // 🔥 farejo de segredos: o segredo não coletado mais perto (null =
+    // nenhum na noite) — o Pirilampo sente quando está a menos de
+    // VAGALUME.farejo.raio e fica animado, sem apontar direção nenhuma:
+    // é "quente/frio" sem texto, como a luz do sonho. O alerta de
+    // perigo passa por cima do farejo: com um Comedor perto, o
+    // Pirilampo avisa do perigo, não do segredo. O aviso (som + mensagem)
+    // toca uma só vez por segredo por noite.
+    let segredoPerto = null, distSegredo = Infinity;
+    for (const s of segredos3d) {
+      const d = s.grupo.position.distanceTo(player.position);
+      if (d < distSegredo) { distSegredo = d; segredoPerto = s; }
+    }
+    const emFarejo = !emAlerta && !!segredoPerto && distSegredo <= VAGALUME.farejo.raio;
+    // o aviso toca na ENTRADA no raio (borda de subida) — não no spawn
+    // da noite nem a cada frame: entrar, sair e entrar de novo não
+    // reavisa o mesmo segredo. O sino toca uma vez por segredo por
+    // noite; a mensagem de texto é tutorial e aparece uma só vez por
+    // sessão, só depois dos 5s iniciais da noite (a abertura dura 4,2s
+    // e não pode ser engolida) — depois disso o visual + o sino bastam,
+    // e a mensagem única não rouba a linha de msg de outro sistema.
+    if (emFarejo && !vagalumeFarejo && !farejoAvisados.has(segredoPerto)) {
+      farejoAvisados.add(segredoPerto);
+      Audio3.farejo();
+      const decorrido = (agora - inicioNoite) / 1000;
+      if (!farejoMensagemMostrada && decorrido > VAGALUME.farejo.msgApos) {
+        farejoMensagemMostrada = true;
+        msg('🔥 O Pirilampo farejou algo por aqui... explore o bairro!', 3000);
+      }
+    }
+    vagalumeFarejo = emFarejo;
+    // proximidade do segredo: 0 na borda do raio, 1 em cima dele — a
+    // animação do Pirilampo cresce com ela (o jogador sente o "quente")
+    const prox = emFarejo ? 1 - distSegredo / VAGALUME.farejo.raio : 0;
     // alvo: em alerta, um ponto entre o jogador e o Comedor (ele aponta
     // o perigo); calmo, a órbita preguiçosa ao redor do jogador
     const alvo = new THREE.Vector3();
@@ -4787,22 +4868,32 @@
     vagalume.corpo.material.emissive.set(cor);
     vagalume.halo.material.color.set(cor);
     vagalume.luz.color.set(cor);
-    // pisca devagar calmo, rápido em alerta
+    // pisca devagar calmo, rápido em alerta — e no farejo o halo pulsa
+    // mais rápido e mais forte quanto mais perto do segredo (a base
+    // sobe de 0,18 para 0,40 e a frequência de 3 para 12 Hz)
     vagalume.halo.material.opacity = emAlerta
       ? 0.15 + 0.35 * (0.5 + 0.5 * Math.sin(t * 12))
-      : 0.18 + 0.08 * Math.sin(t * 3);
-    vagalume.luz.intensity = emAlerta ? 0.8 : 0.55;
+      : emFarejo
+        ? (0.18 + 0.22 * prox) + (0.08 + 0.1 * prox) * Math.sin(t * (3 + 9 * prox))
+        : 0.18 + 0.08 * Math.sin(t * 3);
+    vagalume.luz.intensity = emAlerta ? 0.8 : 0.55 + (VAGALUME.farejo.luzMax - 0.55) * prox;
     // 🧚 Personagens com vida: as asinhas batem rápido o tempo todo e
     // ele olha para onde voa — o grupo vira para a direção do movimento
     // (só no plano horizontal, para não balançar ao subir e descer).
     // Sem direção (quase parado), mantém a orientação que já tinha.
-    vagalume.asas.forEach(a => a.piv.rotation.x = Math.sin(t * PERSONAGENS.vagalume.batida) * 0.9 * a.lado);
+    // No farejo as asinhas batem mais rápido (até 1,6x no auge) — dá
+    // para ver de longe que ele está animado, sem ler nada.
+    const batida = PERSONAGENS.vagalume.batida * (1 + (VAGALUME.farejo.batidaMult - 1) * prox);
+    vagalume.asas.forEach(a => a.piv.rotation.x = Math.sin(t * batida) * 0.9 * a.lado);
     const dirVoo = alvo.clone().sub(vagalume.grupo.position);
     dirVoo.y = 0;
     if (dirVoo.length() > 0.05) vagalume.grupo.lookAt(vagalume.grupo.position.clone().add(dirVoo));
     // calmo, o corpo respira (pulsa de leve); em alerta ele incha um
-    // pouco, como quem se assusta
-    const respiro = emAlerta ? 1.08 : 1 + Math.sin(t * 2.5) * PERSONAGENS.vagalume.respiro;
+    // pouco, como quem se assusta; no farejo o corpo pulsa mais forte e
+    // mais rápido com a proximidade do segredo
+    const respiro = emAlerta ? 1.08
+      : emFarejo ? 1 + Math.sin(t * (2.5 + 6 * prox)) * (PERSONAGENS.vagalume.respiro + 0.06 * prox)
+      : 1 + Math.sin(t * 2.5) * PERSONAGENS.vagalume.respiro;
     vagalume.corpo.scale.set(respiro, respiro, respiro);
   }
 
