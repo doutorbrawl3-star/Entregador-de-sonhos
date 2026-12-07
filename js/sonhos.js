@@ -121,6 +121,25 @@ const MORADORES = [
 ];
 const ESPECIAIS = { bonus: 8, porNoite: [1, 1, 2, 2], infinito: 1, cor: '#ff7ab8' };
 
+// 🔗 Entregas em cadeia: entregar um pedido especial faz o vizinho
+// mais próximo sem pedido pendente querer um sonho também — a casa ao
+// lado "ouviu o sino" e pede o mesmo tipo que o jogador ainda carrega
+// na mochila (ou um tipo novo, se a mochila estiver vazia). Ideia da
+// pesquisa de quest chains (strayspark.studio — "Consequence Chain
+// Quests": cada conclusão afeta a próxima e a decisão ecoa; skillmd.com
+// — cada objetivo precisa apresentar uma escolha significativa, não só
+// "vá aqui, pegue aquilo"): a cadeia cria uma DECISÃO de rota no meio
+// da noite — desviar agora para o vizinho ou seguir a rota ótima — e
+// o preço é visível (gastar um sonho que outra casa quer). A cadeia é
+// bônus opcional: não conta nos pedidos da noite nem no fim dela, não
+// encadeia a cadeia, expira ao amanhecer e nunca rouba o tipo dourado
+// nem o relâmpago. bonus = ⭐ fixos na entrega da cadeia (além do
+// ganho normal da entrega, como o especial) · cor = verde-menta do
+// marcador, distinta dos 7 tipos, do dourado, do relâmpago e do rosa
+// especial (o estado grita na cor; o ritmo do pulso continua sendo o
+// do tipo, como no especial).
+const CADEIA = { bonus: 4, cor: '#8affd1' };
+
 // 🏠 Casas com identidade (direção artística, 2026-12-06): cada casa tem
 // um arquétipo próprio — telhado, varanda, jardim e chaminé — amarrado ao
 // morador, para o jogador reconhecer cada casa de longe sem ler nada. O
