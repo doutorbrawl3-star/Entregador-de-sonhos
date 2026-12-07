@@ -445,6 +445,10 @@
   let corujaProxVirada = 0, corujaCabecaAlvo = 0;
   let corujaVooT = 0, corujaVooDe = null, corujaVooPara = null, corujaVooMeio = null;
   let corujaGracaAte = 0, corujaPiosVistos = 0, corujasNoite = 0;
+  // 🔦 Luz do sonho: o halo e a poça de luz da mochila carregada, com
+  // a cor do sonho que o jogador leva agora (corAtual = a cor aplicada
+  // nos dois materiais, para trocar só quando o sonho muda).
+  let luzSonho = null;
   // 🧚 Personagens com vida: cachecol em 3 segmentos, olhos do jogador
   // que piscam, asinhas do Pirilampo e reação de caça do Comedor.
   // cachecolSegs = pivôs da cauda do cachecol · olhosJogador = pares
@@ -629,6 +633,20 @@
     grad.addColorStop(0, 'rgba(247,232,160,0.9)');
     grad.addColorStop(0.4, 'rgba(247,232,160,0.35)');
     grad.addColorStop(1, 'rgba(247,232,160,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(cv);
+  }
+  // 🔦 Brilho branco (mesmo desenho do halo, sem cor): o sprite da luz
+  // do sonho usa esta textura e ganha a cor do sonho no material — com
+  // o halo dourado da lua, um sonho azul viraria verde-musgo.
+  function criarTexturaBrilho() {
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+    const g = cv.getContext('2d');
+    const grad = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+    grad.addColorStop(0, 'rgba(255,255,255,0.9)');
+    grad.addColorStop(0.4, 'rgba(255,255,255,0.35)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = grad;
     g.fillRect(0, 0, 128, 128);
     return new THREE.CanvasTexture(cv);
@@ -1958,6 +1976,30 @@
       coruja.grupo.visible = true;
       return true;
     },
+    // 🔦 Luz do sonho: estado (visível, cor, força do brilho, casa-alvo
+    // e distância até ela) e esvaziar a mochila (só para o teste).
+    // visivel = halo e poça acesos · proximidade = 0 longe (a 60u ou
+    // mais) a 1 colado na casa · alvoCasa = índice da casa-alvo, ou -1
+    // quando o alvo é a Agência (voltar para recarregar).
+    estadoLuzSonho: () => {
+      if (!luzSonho) return null;
+      const alvo = alvoLuzSonho();
+      return {
+        visivel: luzSonho.halo.visible && luzSonho.poca.visible,
+        haloVisivel: luzSonho.halo.visible,
+        pocaVisivel: luzSonho.poca.visible,
+        cor: luzSonho.corAtual,
+        opacidade: luzSonho.haloMat.opacity,
+        escala: luzSonho.halo.scale.x,
+        pocaRaio: luzSonho.poca.scale.x,
+        pocaOpacidade: luzSonho.pocaMat.opacity,
+        proximidade: alvo ? 1 - Math.min(1, alvo.dist / LUZ_SONHO.distMax) : null,
+        distAlvo: alvo ? alvo.dist : null,
+        alvoCasa: alvo ? (alvo.casa ? casas3d.indexOf(alvo.casa) : -1) : null,
+        mochila: mochila.length,
+      };
+    },
+    esvaziarMochila: () => { mochila = []; return true; },
     // teletransporta o jogador (só para o teste do Pirilampo seguir ele)
     moverJogador: (x, y, z) => { if (!player) return false; player.position.set(x, y, z); vel.set(0, 0, 0); return true; },
     // 🪟 Morador na janela: estado, forçar o morador de uma casa a
@@ -4955,6 +4997,110 @@
     }
   }
 
+  // ================= 🔦 LUZ DO SONHO =================
+  // O sonho carregado na mochila brilha: um halo na cor do sonho ao
+  // redor do jogador e uma poça de luz no chão abaixo dele. Não é uma
+  // terceira seta — a seta e o minimapa já resolvem achar a casa: é
+  // presença (a carga ganha corpo, o jogador sente o sonho que leva) e
+  // proximidade (quanto mais perto da casa certa, mais forte a luz —
+  // "quente/frio" sem texto, sem placa e sem HUD). A cor segue a do
+  // marcador da casa-alvo: dourado, relâmpago, especial rosa ou a cor
+  // do tipo do sonho. Sem PointLight nova: só um sprite aditivo (que
+  // olha sempre para a câmera, como o halo da lua) e um círculo no
+  // chão (o mesmo padrão das poças dos postes) — 1 mesh a mais na
+  // cena, sem alocação por frame (a cor só é aplicada quando muda).
+  // Nasce escondida no boot; o loop liga e desliga a cada frame
+  // enquanto o jogo roda (mochila vazia = sem luz) e congela na pausa
+  // e no modo foto junto com o resto, porque só roda dentro do bloco
+  // jogando && !pausado.
+  function criarLuzSonho() {
+    const haloMat = new THREE.SpriteMaterial({
+      map: criarTexturaBrilho(), color: 0xffd700, transparent: true,
+      opacity: LUZ_SONHO.opMin, depthWrite: false, blending: THREE.AdditiveBlending,
+    });
+    const halo = new THREE.Sprite(haloMat);
+    halo.scale.set(LUZ_SONHO.raioMin, LUZ_SONHO.raioMin, 1);
+    halo.visible = false;
+    scene.add(halo);
+    // a poça de luz no chão: círculo raio 1 com a escala regulando o
+    // raio (como as poças dos postes, que usam CircleGeometry + opacidade)
+    const pocaMat = new THREE.MeshBasicMaterial({
+      color: 0xffd700, transparent: true, opacity: LUZ_SONHO.pocaOpMin, depthWrite: false,
+    });
+    const poca = new THREE.Mesh(new THREE.CircleGeometry(1, 20), pocaMat);
+    poca.rotation.x = -Math.PI / 2;
+    poca.position.set(0, 0.06, 0);
+    poca.visible = false;
+    scene.add(poca);
+    luzSonho = { halo, haloMat, poca, pocaMat, corAtual: '#ffd700' };
+    return luzSonho;
+  }
+  // Esconde a luz do sonho (fim de noite, fim de corrida, menu).
+  function esconderLuzSonho() {
+    if (!luzSonho) return;
+    luzSonho.halo.visible = false;
+    luzSonho.poca.visible = false;
+  }
+  // O alvo da luz é o mesmo da seta-guia: a casa da próxima entrega
+  // mais perto, com pedido pendente e o sonho na mochila. Sem casa
+  // (tudo entregue e a mochila ainda com sonhos), o alvo é a Agência
+  // — voltar para recarregar. Sem sonho na mochila, não há luz.
+  function alvoLuzSonho() {
+    if (!mochila.length || !player) return null;
+    let melhor = null, melhorD = 1e9;
+    for (const c of casas3d) {
+      if (c.pedido && !c.entregue && mochila.includes(c.pedido.id)) {
+        const d = player.position.distanceTo(c.janelaPos);
+        if (d < melhorD) { melhorD = d; melhor = c; }
+      }
+    }
+    if (melhor) return { casa: melhor, dist: melhorD };
+    return { casa: null, dist: player.position.distanceTo(agenciaPos) };
+  }
+  // A cor da luz é a do marcador da casa-alvo (dourado, relâmpago,
+  // especial ou o tipo do sonho); sem casa, a do primeiro sonho da
+  // mochila — o dourado carregado continua dourado.
+  function corLuzSonho(alvo) {
+    if (alvo.casa) {
+      const c = alvo.casa;
+      return c.dourado ? DOURADO.cor : c.relampago ? RELAMPAGO.cor
+        : c.especial ? ESPECIAIS.cor : c.pedido.cor;
+    }
+    const id = mochila[0];
+    if (id === douradoId) return DOURADO.cor;
+    const s = SONHOS.find(x => x.id === id);
+    return s ? s.cor : '#ffd700';
+  }
+  // Anima a luz do sonho: halo ao redor do jogador e poça no chão
+  // abaixo dele, com a cor do sonho e a força da proximidade — longe
+  // da casa o brilho é um sussurro, colado nela ele acende. O brilho
+  // respira devagar, no mesmo ritmo calmo do orbe do marcador.
+  function atualizarLuzSonho(dt, agora) {
+    if (!luzSonho || !player) return;
+    const alvo = alvoLuzSonho();
+    if (!alvo) { luzSonho.halo.visible = false; luzSonho.poca.visible = false; return; }
+    const prox = 1 - Math.min(1, alvo.dist / LUZ_SONHO.distMax);
+    const resp = 1 + LUZ_SONHO.respiracao * Math.sin((agora / 1000) * 2.2);
+    const cor = corLuzSonho(alvo);
+    if (luzSonho.corAtual !== cor) {
+      luzSonho.corAtual = cor;
+      luzSonho.haloMat.color.set(cor);
+      luzSonho.pocaMat.color.set(cor);
+    }
+    const op = (LUZ_SONHO.opMin + (LUZ_SONHO.opMax - LUZ_SONHO.opMin) * prox) * resp;
+    const esc = LUZ_SONHO.raioMin + (LUZ_SONHO.raioMax - LUZ_SONHO.raioMin) * prox;
+    luzSonho.haloMat.opacity = Math.min(1, op);
+    luzSonho.halo.scale.set(esc, esc, 1);
+    luzSonho.halo.position.copy(player.position).add(new THREE.Vector3(0, LUZ_SONHO.yHalo, 0));
+    luzSonho.halo.visible = true;
+    const pocaOp = LUZ_SONHO.pocaOpMin + (LUZ_SONHO.pocaOpMax - LUZ_SONHO.pocaOpMin) * prox;
+    const pocaR = LUZ_SONHO.pocaRaioMin + (LUZ_SONHO.pocaRaioMax - LUZ_SONHO.pocaRaioMin) * prox;
+    luzSonho.pocaMat.opacity = Math.min(1, pocaOp * resp);
+    luzSonho.poca.scale.set(pocaR, pocaR, 1);
+    luzSonho.poca.position.set(player.position.x, 0.06, player.position.z);
+    luzSonho.poca.visible = true;
+  }
+
   // ================= MORADOR NA JANELA =================
   // Ao entregar um sonho, o morador da casa aparece na janela de cima e
   // acena — a entrega vira um momento e os moradores finalmente ficam
@@ -5941,6 +6087,7 @@
     esconderVagalume(); // o Pirilampo não fica no céu do menu
     esconderVagalumesBairro(); // os vaga-lumes não ficam no céu do menu
     esconderCoruja(); // 🦉 a coruja não fica no céu do menu
+    esconderLuzSonho(); // 🔦 a luz do sonho não fica no céu do menu
     esconderMoradores(); // ninguém fica acenando na janela do menu
     esconderVentoVisual(); // o vento não fica no céu do menu
     acenderPostes(); // 💡 os postes voltam a acender no menu
@@ -5978,6 +6125,7 @@
     esconderVagalume(); // a noite acabou: o Pirilampo volta para a Agência
     esconderVagalumesBairro(); // a noite acabou: os vaga-lumes voltam a dormir
     esconderCoruja(); // a noite acabou: a coruja volta a dormir
+    esconderLuzSonho(); // a noite acabou: a luz do sonho apaga com ela
     esconderMoradores(); // a noite acabou: ninguém fica na janela
     esconderVentoVisual(); // a noite acabou: o vento some com ela
     acenderPostes(); // 💡 a noite acabou: os postes voltam a acender
@@ -6084,6 +6232,7 @@
     esconderVagalume(); // a corrida acabou: o Pirilampo volta para a Agência
     esconderVagalumesBairro(); // a corrida acabou: os vaga-lumes voltam a dormir
     esconderCoruja(); // a corrida acabou: a coruja volta a dormir
+    esconderLuzSonho(); // a corrida acabou: a luz do sonho apaga com ela
     esconderMoradores(); // a corrida acabou: ninguém fica na janela
     esconderVentoVisual(); // a corrida acabou: o vento some com ela
     acenderPostes(); // 💡 a corrida acabou: os postes voltam a acender
@@ -6640,6 +6789,9 @@
       // --- 🦉 Coruja do bairro: vira a cabeça, pia junto com o som e foge quando o jogador chega perto ---
       atualizarCoruja(dt, agora);
 
+      // --- 🔦 Luz do sonho: o sonho na mochila brilha e fica mais forte perto da casa certa ---
+      atualizarLuzSonho(dt, agora);
+
       // --- vaga-lumes do bairro: dançam baixo sobre os jardins e as ruas ---
       atualizarVagalumesBairro(dt, agora);
 
@@ -6800,6 +6952,7 @@
     criarVagalume(); // o vaga-lume companheiro nasce junto com o jogador
     criarVagalumesBairro(); // os vaga-lumes do bairro nascem junto com o Pirilampo
     criarCoruja(); // 🦉 a coruja do bairro nasce junto com as casas
+    criarLuzSonho(); // 🔦 a luz do sonho nasce junto com o jogador (escondida, sem mochila)
     setaGuia = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), player.position.clone(), 2.4, 0xffe27a, 0.9, 0.5);
     setaGuia.visible = false;
     scene.add(setaGuia);
