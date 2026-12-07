@@ -192,6 +192,14 @@ jogando no celular dele.
   nas estatísticas — 912 verificações no teste de fumaça, GitHub main
   3624217. Falta o veredito do Isaac vendo rodar no celular dele (o
   teste é de código).
+  ✅ RESOLVIDO em 2026-12-07 (O bairro acorda com as entregas,
+  categoria A/H): o bairro agora guarda o progresso da noite — cada
+  casa entregue fica com as janelas 1,5x mais quentes e uma poça de luz
+  quente no jardim da frente (fade ~1s); no fim da noite o bairro
+  inteiro está aceso. A cadeia reabre a casa e o perigo escurece por
+  cima (janelas E poça). 2071 verificações no teste de fumaça, GitHub
+  main 3dd5a5d; hospedada com harness 42/42 em 6/6 execuções. Falta o
+  veredito do Isaac vendo rodar no celular dele (o teste é de código).
   ✅ PARCIALMENTE RESOLVIDO em 2026-12-06 (Passe de luz e céu): ACES
   (exposição 1.15), céu em gradiente com 3 paradas por modo (noite, lua
   cheia, alvorada), lua com crateras e halo em sprite, estrelas em 2
@@ -588,6 +596,12 @@ jogando no celular dele.
    ✅ RESOLVIDO em 2026-12-06 (Casas com identidade): o ponto
    fraco nº 1 da auditoria visual (casas todas parecidas) foi resolvido
    — 5 telhados, 4 varandas, 5 jardins, 4 chaminés, 8 combinações únicas.
+   ✅ RESOLVIDO em 2026-12-07 (O bairro acorda com as entregas, A/H):
+   o progresso da noite agora se lê no mundo — cada casa entregue fica
+   com as janelas 1,5x mais quentes e uma poça de luz quente no jardim
+   (2071 verificações, GitHub main 3dd5a5d; hospedada 42/42 em 6/6).
+   O que falta agora é o veredito do Isaac vendo rodar no celular dele
+   (o teste é de código).
 2. **P1 — Robustez:** unificar o id do tipo Jovem nas duas versões
    ('juventude' na hospedada × 'jovem' nos arquivos — o nome visível já
    está unificado; trocar o id órfão o Álbum salvo, por isso ficou para
@@ -623,6 +637,16 @@ jogando no celular dele.
   isola a medição dos outros colecionáveis. Não relacionado à Luz do
   Sonho (a luz não coleta nada e não toca em estrelas, eventos,
   fragmentos ou segredos).
+- Flake observado na regressão do ciclo do Bairro que acorda
+  (2026-12-07, ~1 de 5 rodadas): o harness das janelas do perigo
+  falhava no baseline — o Comedor nasce num lugar aleatório e, se
+  nascesse perto do jogador, a caçada já estava rolando no check "sem
+  caçada"; e o registro da caçada depois de reposicionar o Comedor
+  precisa de mais de 2 passos. O jogo está certo (a caçada existe e o
+  escurecimento mede certo); o teste é que não isolava o sorteio do
+  nascimento. Endurecido no mesmo ciclo: o Comedor é estacionado longe
+  antes do 1º passo e os checks de caçada usam 5 passos — 24/24 em 6/6
+  rodadas depois do endurecimento.
   ✅ RESOLVIDO em 2026-12-07 (ciclo da Chuva de Meteoros, de quebra):
   mecanismo confirmado — as estrelas caem de y 18–24 até y<3, passando
   por y=5, a altura do jogador parado na Agência; uma estrela cuja
