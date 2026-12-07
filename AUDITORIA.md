@@ -273,6 +273,17 @@ jogando no celular dele.
   hospedada com harness 39/39. Falta o veredito do Isaac jogando no
   celular dele — e a pinça com 3+ Comedores e com o Alfa interceptando
   foi exercitada no teste no ciclo do Sinal da pinça (2026-12-07).
+  ✅ RESOLVIDO em 2026-12-07 (Personalidades dos Comedores, categoria
+  D): cada Comedor ganhou uma personalidade fixa, legível na cor dos
+  olhos e dos chifres — Caçador direto, Emboscador interceptando o
+  ponto previsto, Volúvel flanqueando o espelho do Caçador a 20u,
+  Tímido que foge 3s a menos de 10u e volta mais corajoso após 4s de
+  recarga — e o papel na caçada deixou de vir do índice (o 1º ia
+  direto, os outros interceptavam) para vir da personalidade; o Alfa é
+  Caçador e a investida dele agora vale sempre que ele caça em alcance
+  com a recarga pronta. 2040 verificações no teste de fumaça, 12/12
+  rodadas OK, GitHub main f5cd7c7; hospedada com harness novo 43/43 em
+  6/6 execuções. Falta o veredito do Isaac jogando no celular dele.
   ✅ RESOLVIDO em 2026-12-07 (Sinal do farejo, categoria D/G): o farejo
   existia, mas não se lia — agora o Comedor farejando mostra "?" âmbar
   acima da cabeça, inclina o nariz para baixo farejando o chão e faz
@@ -681,6 +692,34 @@ jogando no celular dele.
   diário usado na névoa e na investida) em vez do textContent atual; o
   sino (uma vez por segredo por noite, não por sessão) continua
   provando que o gatilho funcionou NESTA seção. 12/12 rodadas OK depois.
+- Flake do Tímido (cenário novo das personalidades, 2026-12-07):
+  "na recarga, ele chega a 10u sem medo" — depois do medo o Tímido
+  foge para ~26u, fora do gatilho de caçada (20u), e volta a patrulhar:
+  sem trazer o Comedor de volta, a recarga era medida com ele
+  patrulhando longe. O jogo está certo. ✅ ENDURECIDO no ciclo das
+  Personalidades: o cenário traz o Comedor de volta para 15u antes de
+  medir a recarga (mesmo padrão das outras seções de IA); 12/12
+  rodadas OK depois.
+- Flake da Lua Vermelha (seção antiga, 2026-12-07, 1 em 15 rodadas):
+  "Comedor perseguindo a 15u" (2 checks) — uma nuvem sorteada a menos
+  de 6u de (0,8,0) escondia o jogador e o Comedor não perseguia
+  (atualizarComedores decide a perseguição com escondido); a seção não
+  limpava nuvens, ao contrário de todas as outras seções de caçada.
+  ✅ ENDURECIDO no ciclo das Personalidades: limparNuvens() após
+  novaNoite(2) na seção; 12/12 rodadas OK depois.
+- Flake do rasante (cenário principal, 2026-12-07, 1 em 15 rodadas):
+  "rasante vale +1 ⭐ (moedas 322 -> 325)" — um anel a y=5 fica a 2u
+  do voo a y=3, dentro do raio de coleta (3,2u), e pagava +2 ⭐ junto
+  com o rasante. ✅ ENDURECIDO no ciclo das Personalidades:
+  limparAneis() no cenário principal (gancho já existia); 12/12
+  rodadas OK depois.
+- Flake da Chuva de Estrelas (seção antiga, 2026-12-07, 1 em 12
+  rodadas): 3 checks, coletadas=0 — se um Comedor estiver a menos de
+  2,6u da estrela quando o jogador teleporta para ela, o roubo empurra
+  o jogador 6u e a coleta (raio 4u, verificada depois dos Comedores no
+  loop) perde a estrela. ✅ ENDURECIDO no ciclo das Personalidades: o
+  cenário estaciona o Comedor longe (moverComedorPara 60,10,-40) antes
+  de voar até a estrela; 12/12 rodadas OK depois.
 3. **P2 — Visual (continua):** o passe de luz e céu foi feito em
    2026-12-06, mas o veredito do Isaac jogando no celular ainda está
    pendente; o próximo passo visual depende do que ele achar — modelos
