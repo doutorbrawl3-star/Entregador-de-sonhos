@@ -46,6 +46,10 @@
     // tocaram (mesmo padrão do raspão — contagem em JS puro, para o
     // teste verificar sem AudioContext).
     let apagouSom = 0, reacendeuSom = 0;
+    // 🛫 Voo Rasante: quantos sons de rasante já tocaram (mesmo padrão
+    // do raspão — contagem em JS puro, para o teste verificar sem
+    // AudioContext).
+    let rasantesSom = 0;
     // ☄️ Chuva de Meteoros: quantos sons de queda e de coleta já
     // tocaram (mesmo padrão do raspão — contagem em JS puro, para o
     // teste verificar sem AudioContext).
@@ -259,6 +263,12 @@
       meteoro() { if (cfg.sons) meteorosSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [1174.7, 1568, 2093].forEach((f, i) => nota(f, t + i * 0.07, 0.5, 'triangle', 0.1)); },
       // quantos sons de coleta de meteoro já tocaram (só para o teste)
       meteorosSom() { return meteorosSom; },
+      // 🛫 rasante pago: assobio rápido e ascendente — o vento do voo
+      // baixo e rápido, curto para não brigar com a música (o rasante
+      // paga a cada 2s, então o som não pode ser longo)
+      rasante() { if (cfg.sons) rasantesSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(587.3, t, 0.18, 'sine', 0.08); nota(880, t + 0.09, 0.25, 'sine', 0.08); },
+      // quantos sons de rasante já tocaram (só para o teste)
+      rasantesSom() { return rasantesSom; },
       // entrega relâmpago a tempo: "zap" rápido e agudo — recompensa a pressa
       relampago() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [2093, 1568, 2093, 2637].forEach((f, i) => nota(f, t + i * 0.05, 0.4, 'square', 0.07)); },
       // pedido especial entregue: sino quente e carinhoso — o morador
@@ -400,6 +410,19 @@
   // correntesNoite = quantas foram aproveitadas nesta noite (para o
   // chip do HUD e o resumo do fim de noite).
   let correntes3d = [], correntesNoite = 0;
+  // 🛫 Voo Rasante: voar baixo (y <= alturaMax) e rápido (velocidade
+  // horizontal >= velMin) por RASANTE.dwell ms seguidos paga +1 ⭐.
+  // emRasante = o jogador está no rasante agora (com histerese: entra
+  // em 3,5u/12 u/s, só sai acima de 4,0u ou abaixo de 10,5 u/s — a
+  // flutuação idle não pisca o estado) · rasanteMs = ms acumulados no
+  // rasante atual (zera ao sair, ao raspar a parede ou ao ser roubado)
+  // · rasantesNoite = quantos rasantes pagaram nesta noite/onda (resumo)
+  // · rasanteGanhosNoite = ⭐ pagos pelo rasante (o teto: por noite na
+  // campanha, por corrida na Infinita — como os postes) ·
+  // rasanteAvisou = a explicação do primeiro rasante já apareceu (uma
+  // só vez por sessão) · rasanteAvisouMax = o aviso do teto já apareceu.
+  let emRasante = false, rasanteMs = 0, rasantesNoite = 0, rasanteGanhosNoite = 0;
+  let rasanteAvisou = false, rasanteAvisouMax = false;
   // Anéis de Sonho: argolas douradas no céu — atravessar uma paga ⭐ e
   // enche o turbo. aneis3d = os ativos na cena (com baseY para o balanço
   // e fase para o giro das faíscas); aneisNoite = coletados nesta noite
@@ -1838,6 +1861,23 @@
     },
     limparCorrentes: () => { esconderCorrentes(); return true; },
     definirStamina: v => { stamina = v; return stamina; },
+    // 🛫 Voo Rasante: estado, e o contador de ⭐ do teto da noite (só
+    // para o teste chegar perto do teto sem voar 10 rasantes).
+    estadoRasante: () => ({
+      emRasante,
+      rasanteMs: Math.round(rasanteMs),
+      rasantesNoite,
+      ganhosNoite: rasanteGanhosNoite,
+      totalEstatisticas: save.estatisticas.rasantes || 0,
+      moedas: save.moedas,
+      moedasNoite,
+      velHorizontal: player ? Math.hypot(vel.x, vel.z) : 0,
+      jogador: player ? { x: player.position.x, y: player.position.y, z: player.position.z } : null,
+      hud: document.getElementById('hud-rasante').style.display,
+      hudTexto: document.getElementById('hud-rasante').textContent,
+      sonsRasante: Audio3.rasantesSom(),
+    }),
+    definirRasanteGanhos: v => { rasanteGanhosNoite = v; return rasanteGanhosNoite; },
     // Anéis de Sonho: estado, voar até o primeiro e forçar um anel no
     // jogador (só para o teste). definirStamina zera o turbo para o
     // teste medir o enchimento instantâneo ao atravessar o anel.
@@ -2479,6 +2519,9 @@
     posAgencia: () => agenciaPos ? { x: agenciaPos.x, y: agenciaPos.y, z: agenciaPos.z } : null,
     zonaMorta: (dx, dy) => aplicarZonaMorta(dx, dy),
     definirJoy: (dx, dy) => { joy.dx = dx; joy.dy = dy; return true; },
+    // 🛫 Voo Rasante: aponta o rumo do jogador (só para o teste voar
+    // ao longo da rua principal, sem depender do rumo inicial da noite)
+    definirRumo: r => { rumo = r; rumoAlvo = r; return rumo; },
     segurarTecla: code => { teclas[code] = true; return true; },
     soltarTecla: code => { teclas[code] = false; return true; },
     segurarBotaoVoo: chave => { botoesVoo[chave] = true; return true; },
@@ -3471,6 +3514,11 @@
       explosaoMagica(player.position.clone(), 0xffd97a, 6, 2);
       if (navigator.vibrate) navigator.vibrate(10);
       Save.save(save);
+      // 🛫 um raspão de verdade quebra o rasante em andamento — voar
+      // rente à parede tem risco, e o risco cobra o relógio (o deslize
+      // suave, sem impacto, não quebra: raspar a parede de leve e
+      // continuar voando baixo e rápido ainda é rasante)
+      zerarRasante();
     }
     tocandoParede = tocando;
   }
@@ -4919,6 +4967,95 @@
     if (!c.usada && c.dentroMs >= CORRENTES.dwell) aproveitarCorrente(c, agora);
   }
 
+  // ================= 🛫 VOO RASANTE =================
+  // Voar baixo e rápido paga ⭐ — o feito é contínuo: 2s seguidos
+  // abaixo de 3,5u e acima de 12 u/s horizontais. A histerese (só sai
+  // acima de 4,0u ou abaixo de 10,5 u/s) impede que a flutuação idle
+  // ou uma freada curta pisquem o estado; sair do rasante, raspar a
+  // parede ou ser roubado zera o relógio — o rasante é um feito
+  // contínuo, não um progresso acumulado (diferente da corrente, que
+  // tem tolerância porque o roubo empurra o jogador para fora da
+  // coluna; aqui o roubo já zera tudo de propósito). Só roda com o
+  // jogo em andamento — na pausa e no modo foto o relógio congela
+  // junto com o resto (o guarda !jogando cobre o fim de noite que
+  // acontece no meio do mesmo frame do loop).
+  function emRasanteAgora() {
+    if (!player) return false;
+    const vh = Math.hypot(vel.x, vel.z);
+    if (emRasante) return player.position.y <= RASANTE.alturaSai && vh >= RASANTE.velSai;
+    return player.position.y <= RASANTE.alturaMax && vh >= RASANTE.velMin;
+  }
+  function atualizarRasante(dt) {
+    if (!jogando) return;
+    emRasante = emRasanteAgora();
+    if (emRasante) {
+      rasanteMs += dt * 1000;
+      if (rasanteMs >= RASANTE.dwell) {
+        rasanteMs = 0;
+        pagarRasante();
+      }
+    } else if (rasanteMs > 0) {
+      rasanteMs = 0; // saiu do rasante: o relógio recomeça do zero
+    }
+    atualizarChipRasante();
+  }
+  // Zera o rasante em andamento (raspão na parede ou roubo de Comedor):
+  // o feito quebra junto com o voo — um raspão ou um roubo no meio do
+  // rasante não deixa o relógio vivo para pagar logo depois. Não zera
+  // os contadores da noite (o que já pagou, pagou).
+  function zerarRasante() {
+    emRasante = false;
+    rasanteMs = 0;
+    atualizarChipRasante();
+  }
+  // Paga um rasante: +1 ⭐ (na Noite Infinita também soma nos pontos
+  // da corrida), popup azul-claro, assobio ascendente e vibração curta.
+  // O teto por noite (+10 ⭐, por corrida na Infinita) impede que a rua
+  // aberta vire fazenda: voar reto na rua paga, mas só até o teto — o
+  // resto do valor do rasante é o voo em si, não a moeda. A explicação
+  // aparece uma só vez por sessão, no primeiro rasante pago.
+  function pagarRasante() {
+    if (rasanteGanhosNoite >= RASANTE.tetoNoite) {
+      if (!rasanteAvisouMax) {
+        rasanteAvisouMax = true;
+        msg(`🛫 Rasante no máximo da noite! (+${RASANTE.tetoNoite} ⭐)`);
+      }
+      return;
+    }
+    const ganho = RASANTE.recompensa;
+    moedasNoite += ganho; save.moedas += ganho;
+    if (modoInfinito) pontosInfinito += ganho;
+    rasantesNoite++;
+    rasanteGanhosNoite += ganho;
+    save.estatisticas.rasantes = (save.estatisticas.rasantes || 0) + 1;
+    explosaoMagica(player.position.clone().add(new THREE.Vector3(0, 1, 0)), 0x9fd8ff, 8, 2);
+    mostrarPopupPontos(`+${ganho} ⭐ 🛫`, player.position.clone().add(new THREE.Vector3(0, 1.5, 0)), 'rasante');
+    Audio3.rasante();
+    if (navigator.vibrate) navigator.vibrate(15);
+    if (!rasanteAvisou) {
+      rasanteAvisou = true;
+      msg('🛫 Voo rasante! Voar baixo e rápido paga +1 ⭐ a cada 2s!');
+    } else if (rasanteGanhosNoite >= RASANTE.tetoNoite && !rasanteAvisouMax) {
+      rasanteAvisouMax = true;
+      msg(`🛫 Rasante no máximo da noite! (+${RASANTE.tetoNoite} ⭐)`);
+    }
+    Save.save(save);
+    atualizarHUD();
+  }
+  // O chip do rasante vive no HUD enquanto o jogador está no rasante:
+  // mostra o tempo acumulado (o jogador vê o feito crescendo até os
+  // 2s) e "MAX" quando o teto da noite foi atingido. Fora do rasante
+  // some — sem chip permanente poluindo o HUD. Chamado todo frame por
+  // atualizarRasante e em todo atualizarHUD, para nenhum dos dois
+  // deixar o chip desatualizado.
+  function atualizarChipRasante() {
+    const el = document.getElementById('hud-rasante');
+    if (!el) return;
+    const mostrar = jogando && emRasante;
+    el.style.display = mostrar ? 'inline' : 'none';
+    if (mostrar) el.textContent = rasanteGanhosNoite >= RASANTE.tetoNoite ? '🛫 MAX' : `🛫 ${(rasanteMs / 1000).toFixed(1)}s`;
+  }
+
   // ================= ANÉIS DE SONHO =================
   // Cria o visual de um anel: um aro dourado (toro) com brilho suave e
   // 8 faíscas que orbitam ao redor dele — dá para ver de longe no céu
@@ -5991,6 +6128,11 @@
       hcorr.style.display = correntes3d.length ? 'inline' : 'none';
       if (correntes3d.length) hcorr.textContent = `🌬️ ${correntesNoite}/${CORRENTES.quantidade}`;
     }
+    // 🛫 o Voo Rasante aparece no HUD enquanto o jogador está no
+    // rasante — o chip mostra o tempo acumulado até os 2s (o texto
+    // vive em atualizarChipRasante, chamado todo frame; aqui só se
+    // garante que nenhum refresh do HUD deixe o chip desatualizado)
+    atualizarChipRasante();
     // os Anéis de Sonho aparecem no HUD com quantos já foram
     // atravessados nesta noite — e a cadeia ativa, quando há uma
     const hanel = $('hud-anel');
@@ -6408,6 +6550,12 @@
     for (let i = 0; i < FRAGMENTOS.quantidade; i++) nascerFragmento();
     esconderCorrentes(); // noite nova começa com o céu limpo de correntes
     correntesNoite = 0; // o contador de correntes é por noite
+    rasantesNoite = 0; // 🛫 o contador de rasantes é por noite/onda (resumo)
+    // o teto do rasante é por noite; na Infinita, por corrida (como os
+    // postes): na onda 2 em diante o que já foi ganho não zera
+    if (!modoInfinito || ondaInfinita === 1) rasanteGanhosNoite = 0;
+    rasanteAvisouMax = false; // o aviso do teto é por noite (o da explicação é por sessão)
+    emRasante = false; rasanteMs = 0; // noite nova começa fora do rasante
     for (let i = 0; i < CORRENTES.quantidade; i++) nascerCorrente();
     esconderNevoas(); // noite nova começa com o céu limpo de nuvens
     nuvensNoite = 0; // o contador de fugas na névoa é por noite
@@ -6859,6 +7007,8 @@
       const textoFragmento = fragmentosNoite > 0 ? ` · ✨ ${fragmentosNoite} fragmento${fragmentosNoite > 1 ? 's' : ''} de sonho` : '';
       // correntes de sonho aproveitadas nesta noite entram no resumo
       const textoCorrente = correntesNoite > 0 ? ` · 🌬️ ${correntesNoite} corrente${correntesNoite > 1 ? 's' : ''} de sonho` : '';
+      // voos rasantes pagos nesta noite entram no resumo (com os ⭐ do teto)
+      const textoRasante = rasantesNoite > 0 ? ` · 🛫 ${rasantesNoite} rasante${rasantesNoite > 1 ? 's' : ''} (+${rasanteGanhosNoite} ⭐)` : '';
       // fugas na névoa nesta noite entram no resumo
       const textoNuvem = nuvensNoite > 0 ? ` · ☁️ ${nuvensNoite} fuga${nuvensNoite > 1 ? 's' : ''} na névoa` : '';
       // anéis de sonho atravessados nesta noite entram no resumo
@@ -6890,7 +7040,7 @@
       Save.save(save);
       Audio3.vitoria();
       $('fim-titulo').textContent = `Noite ${noiteAtual} completa!`;
-      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoNuvem}${textoAnel}${textoEspecial}${textoSegredo}${textoAceno}${textoPoste}${textoLua}${textoEvento}${textoInvestida}${textoTitulo}${textoDesbloqueio}${textoDesafio}`;
+      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoRasante}${textoNuvem}${textoAnel}${textoEspecial}${textoSegredo}${textoAceno}${textoPoste}${textoLua}${textoEvento}${textoInvestida}${textoTitulo}${textoDesbloqueio}${textoDesafio}`;
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
     } else {
       Save.save(save);
@@ -6946,6 +7096,7 @@
     const textoEstrelaInf = estrelasCadentes > 0 ? ` · 🌠 ${estrelasCadentes}` : '';
     const textoFragmentoInf = fragmentosNoite > 0 ? ` · ✨ ${fragmentosNoite}` : '';
     const textoCorrenteInf = correntesNoite > 0 ? ` · 🌬️ ${correntesNoite}` : '';
+    const textoRasanteInf = rasantesNoite > 0 ? ` · 🛫 ${rasantesNoite}` : '';
     const textoNuvemInf = nuvensNoite > 0 ? ` · ☁️ ${nuvensNoite}` : '';
     const textoAnelInf = aneisNoite > 0 ? ` · 💍 ${aneisNoite}` : '';
     const textoEspecialInf = especiaisNoite > 0 ? ` · 💗 ${especiaisNoite} (+${especiaisBonusNoite} ⭐)` : '';
@@ -6965,7 +7116,7 @@
     const textoTituloInf = tituloSubiuNoite ? ` · 🏅 ${tituloSubiuNoite.icone} ${tituloSubiuNoite.nome}` : '';
     // 👹 investidas do Alfa desviadas nesta corrida entram no resumo
     const textoInvestidaInf = investidasNoite > 0 ? ` · 👹 ${investidasNoite}` : '';
-    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoSegredoInf}${textoAcenoInf}${textoPosteInf}${textoLuaInf}${textoEventoInf}${textoInvestidaInf}${textoTituloInf}`
+    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoRasanteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoSegredoInf}${textoAcenoInf}${textoPosteInf}${textoLuaInf}${textoEventoInf}${textoInvestidaInf}${textoTituloInf}`
       + (recorde ? ' — NOVO RECORDE! 🌙' : ` · recorde: ${save.estatisticas.melhorInfinito} ⭐`);
     $('btn-fim-acao').textContent = '🌙 DE NOVO';
     $('btn-fim-menu').style.display = 'block';
@@ -7338,6 +7489,10 @@
     // conta como roubo e mantém o bônus vivo)
     if (c.alfa) alfaRoubou = true;
     roubosNaNoite++; // a noite deixa de ser "limpa" para o Desafio Diário
+    // 🛫 um roubo de verdade quebra o rasante em andamento — o feito
+    // não sobrevive ao Comedor (o bloqueio da Bolha, acima, não conta
+    // como roubo e mantém o relógio vivo: a bolha protegeu o voo)
+    zerarRasante();
     invulneravelAte = performance.now() + 2500;
     if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
     explosaoMagica(pos.clone(), 0x8a2be2, 20, 4);
@@ -7631,6 +7786,9 @@
       // --- correntes de sonho: empurram para cima, recarregam o turbo e pagam +2 ⭐ ---
       atualizarCorrentes(dt, agora);
 
+      // --- voo rasante: voar baixo e rápido paga ⭐ (com teto por noite) ---
+      atualizarRasante(dt);
+
       // --- anéis de sonho: atravessar paga ⭐, enche o turbo e emenda cadeia ---
       atualizarAneis(dt, agora);
 
@@ -7871,6 +8029,7 @@
       $('estat-relampagos').textContent = e.relampagos || 0;
       $('estat-fragmentos').textContent = e.fragmentos || 0;
       $('estat-correntes').textContent = e.correntes || 0;
+      $('estat-rasantes').textContent = e.rasantes || 0; // 🛫 quantos voos rasantes já pagaram ⭐
       $('estat-aneis').textContent = e.aneis || 0;
       $('estat-nuvens').textContent = e.nuvens || 0;
       $('estat-luas').textContent = e.luasCheias || 0;
