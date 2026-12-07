@@ -4089,6 +4089,141 @@ if (teste) {
   ok(html.includes('A história te apresenta'), 'menu avisa que a história apresenta o jogo');
 }
 
+// ---------- 🎯 Direção firme: o voo para de balançar de um lado para o outro ----------
+// Veredito do Isaac jogando no celular (2026-12-07, 19:08): o voo "vai
+// pra um lado e vai pro outro". A causa estava no caminho da entrada:
+// o rumo perseguia o rumoAlvo com taxa linear (5 × erro) e o desejo
+// era relativo ao rumo — um polegar 10° torto virava ~50°/s, o jogador
+// corrigia para o outro lado e balançava sem parar (a simulação do
+// diagnóstico: 5° torto = 75° de rumo em 3s; 10° = 150°). A correção é
+// no caminho da entrada, em três filtros: (1) só o lateral do joystick
+// é suavizado (o frente/trás fica cru, para a resposta imediata não
+// mudar); (2) um cone de ~3,4° ao redor do "reto" não vira curva; (3)
+// a taxa de giro cresce com o quadrado do erro de rumo (pequeno é
+// manso, grande é rápido, com teto). O corpo e a câmera passam a
+// inclinar com a taxa de giro de verdade, não com o erro de rumo —
+// voando quase reto, o corpo fica nivelado e o horizonte não balança.
+if (teste) {
+  ok(!!VOO.direcaoFirme, 'config VOO.direcaoFirme existe');
+  ok(!!VOO.direcaoFirme && VOO.direcaoFirme.suavizacao === 10 && VOO.direcaoFirme.coneReto === 0.06
+    && VOO.direcaoFirme.giroMax === 2.8 && VOO.direcaoFirme.curva === 2,
+  `direcaoFirme: suavizacao=${VOO.direcaoFirme && VOO.direcaoFirme.suavizacao}, cone=${VOO.direcaoFirme && VOO.direcaoFirme.coneReto}, giroMax=${VOO.direcaoFirme && VOO.direcaoFirme.giroMax}, curva=${VOO.direcaoFirme && VOO.direcaoFirme.curva} (esperado 10/0.06/2.8/2)`);
+  ok(CAMERA.rolagemCurva === 0.043, `CAMERA.rolagemCurva agora é por rad/s de giro: ${CAMERA.rolagemCurva} (esperado 0.043)`);
+  // rua principal, sem corrente, segredo, fragmento ou anel no caminho
+  // e com o Comedor estacionado longe — o mesmo cenário da seção do
+  // rasante, para o rumo e o banco medirem só a direção
+  const voarRua = () => {
+    teste.novaNoite(1);
+    teste.limparCorrentes(); teste.limparSegredos(); teste.limparFragmentos(); teste.limparAneis();
+    teste.moverComedorPara(0, 60, 10, 40);
+    teste.moverJogador(-40, 3, 0);
+    teste.definirRumo(Math.PI / 2);
+    rodarFrames(3);
+  };
+  const joyAngulo = graus => {
+    const a = graus * Math.PI / 180;
+    return [Math.sin(a) * 0.9, -Math.cos(a) * 0.9];
+  };
+  // polegar 3° torto voa reto: o cone zera o lateral e o rumo não mexe
+  voarRua();
+  const r3a = teste.estadoVoo().rumo;
+  const j3 = joyAngulo(3); teste.definirJoy(j3[0], j3[1]);
+  rodarFrames(90);
+  const v3 = teste.estadoVoo();
+  ok(!!v3 && Math.abs(v3.rumo - r3a) < 0.005, `polegar 3° torto não vira nada (Δrumo=${(v3.rumo - r3a).toFixed(4)} < 0,005 em 90 frames)`);
+  ok(!!v3 && Math.abs(v3.banco) < 0.02, `corpo nivelado com 3° (banco=${v3.banco.toFixed(3)}, |.| < 0,02)`);
+  teste.definirJoy(0, 0);
+  // polegar 10° torto vira devagar: ~5°/s em vez de ~50°/s, e o corpo
+  // quase não inclina — o "quase reto" virou quase reto de verdade
+  voarRua();
+  const r10a = teste.estadoVoo().rumo;
+  const j10 = joyAngulo(10); teste.definirJoy(j10[0], j10[1]);
+  rodarFrames(90);
+  const v10 = teste.estadoVoo();
+  ok(!!v10 && (v10.rumo - r10a) > 0.05 && (v10.rumo - r10a) < 0.35,
+    `polegar 10° torto vira devagar (Δrumo=${(v10.rumo - r10a).toFixed(2)} rad em 90 frames, esperado 0,05–0,35)`);
+  ok(!!v10 && Math.abs(v10.banco) < 0.08, `corpo quase nivelado com 10° (banco=${v10.banco.toFixed(3)}, |.| < 0,08)`);
+  teste.definirJoy(0, 0);
+  // prova de sensibilidade: com o comportamento antigo (curva linear,
+  // sem cone, sem filtro) o MESMO polegar de 10° virava ~50°/s — a
+  // prova é na config, não no código: curva 1 + cone 0 + filtro
+  // instantâneo reproduzem o antigo, e os dois checks têm que falhar
+  // no sentido contrário (muito rumo, muito banco)
+  VOO.direcaoFirme.curva = 1; VOO.direcaoFirme.coneReto = 0; VOO.direcaoFirme.suavizacao = 1000;
+  voarRua();
+  const rAa = teste.estadoVoo().rumo;
+  const jA = joyAngulo(10); teste.definirJoy(jA[0], jA[1]);
+  rodarFrames(90);
+  const vA = teste.estadoVoo();
+  ok(!!vA && (vA.rumo - rAa) > 0.8, `sem a direção firme o mesmo polegar vira muito (Δrumo=${(vA.rumo - rAa).toFixed(2)} > 0,8 em 90 frames)`);
+  ok(!!vA && Math.abs(vA.banco) > 0.12, `sem a direção firme o corpo inclina junto (banco=${vA.banco.toFixed(2)}, |.| > 0,12)`);
+  teste.definirJoy(0, 0);
+  VOO.direcaoFirme.curva = 2; VOO.direcaoFirme.coneReto = 0.06; VOO.direcaoFirme.suavizacao = 10;
+  // giro grande continua rápido: totalmente para o lado, a taxa de
+  // giro bate no teto (giroMax) e o corpo inclina até o teto
+  voarRua();
+  teste.definirJoy(1, 0);
+  rodarFrames(10);
+  const rT1 = teste.estadoVoo().rumo;
+  rodarFrames(10);
+  const vT = teste.estadoVoo();
+  ok(!!vT && (vT.rumo - rT1) > 0.6 && (vT.rumo - rT1) < 1.1,
+    `giro grande continua rápido (Δrumo=${(vT.rumo - rT1).toFixed(2)} rad em 10 frames, esperado 0,60–1,10 — ~2,8 rad/s × 0,32s)`);
+  ok(!!vT && vT.giro > 2.5 && vT.giro <= 2.8, `taxa de giro bate no teto (giro=${vT.giro.toFixed(2)} rad/s, esperado 2,5–2,8)`);
+  ok(!!vT && Math.abs(vT.banco) > 0.35, `corpo inclina no giro grande (banco=${vT.banco.toFixed(2)}, |.| > 0,35)`);
+  teste.definirJoy(0, 0);
+  // suavização: o solavanco lateral não chega ao rumo de uma vez — o
+  // filtro segura no 1º frame e alcança o comando em ~30 frames
+  voarRua();
+  teste.definirJoy(0, -1);
+  rodarFrames(30);
+  teste.definirJoy(1, 0);
+  rodarFrames(1);
+  const s1 = teste.estadoVoo().joyLatSuave;
+  ok(!!s1 || s1 === 0, 'gancho joyLatSuave existe');
+  ok(Math.abs(s1) < 0.35, `o filtro segura o solavanco (lateral filtrado=${s1.toFixed(2)} após 1 frame, < 0,35)`);
+  rodarFrames(30);
+  const s2 = teste.estadoVoo().joyLatSuave;
+  ok(Math.abs(s2) > 0.9, `o filtro alcança o comando (lateral filtrado=${s2.toFixed(2)} após 30 frames, > 0,9)`);
+  teste.definirJoy(0, 0);
+  // teclado: a seta para a esquerda ainda vira (o filtro não engole
+  // o teclado — o lateral dele passa pelo mesmo caminho)
+  voarRua();
+  const rKa = teste.estadoVoo().rumo;
+  teste.segurarTecla('ArrowLeft');
+  rodarFrames(60);
+  const vK = teste.estadoVoo();
+  ok(!!vK && (rKa - vK.rumo) > 1.0, `tecla ◀ vira para a esquerda (Δrumo=${(rKa - vK.rumo).toFixed(2)} > 1,0 em 60 frames)`);
+  teste.soltarTecla('ArrowLeft');
+  teste.definirJoy(0, 0);
+  // vento da Noite 4: continua empurrando para o lado, e a correção
+  // (lateral de ~14°) não é comida pelo cone — o jogador ainda pode
+  // compensar o vento segurando o joystick torto
+  teste.novaNoite(4);
+  teste.limparCorrentes(); teste.limparSegredos();
+  teste.moverComedorPara(0, 60, 10, 40);
+  teste.moverJogador(0, 10, 0);
+  teste.definirJoy(0, 0);
+  rodarFrames(3);
+  const xV0 = teste.estadoVoo().jogador.x;
+  rodarFrames(60);
+  const xV1 = teste.estadoVoo().jogador.x;
+  ok(xV1 - xV0 > 0.5, `o vento da Noite 4 empurra para o lado (x ${xV0.toFixed(1)} -> ${xV1.toFixed(1)}, > 0,5)`);
+  teste.novaNoite(4);
+  teste.limparCorrentes(); teste.limparSegredos();
+  teste.moverComedorPara(0, 60, 10, 40);
+  teste.moverJogador(0, 10, 0);
+  teste.definirRumo(Math.PI / 2);
+  teste.definirJoy(0.25, -0.97);
+  rodarFrames(3);
+  const rC0 = teste.estadoVoo().rumo;
+  rodarFrames(90);
+  const vC = teste.estadoVoo();
+  ok(!!vC && (vC.rumo - rC0) > 0.15, `a correção do vento continua virando (Δrumo=${(vC.rumo - rC0).toFixed(2)} > 0,15 em 90 frames)`);
+  teste.definirJoy(0, 0);
+  teste.voltarMenu();
+}
+
 // ---------- 🎓 Introdução e tutorial guiado ----------
 // Abertura narrativa para o jogador novo, passo da Agência no tutorial
 // de voo e dicas de primeira vez (turbo e Comedor) na hora em que cada
