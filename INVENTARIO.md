@@ -9,7 +9,7 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   paleta em 36 tokens em :root, botões com hierarquia ouro/vidro,
   títulos com gradiente dourado, painéis unificados, chips do HUD em
   pílula, telas com fade de entrada; só CSS, sem regra nova.
-- `js/sonhos.js` (~908 linhas): dados — 7 tipos de sonho, noites, loja, asas,
+- `js/sonhos.js` (~937 linhas): dados — 7 tipos de sonho, noites, loja, asas,
   rastros, relâmpago, dourado, lua cheia, estrela cadente, fragmentos,
   correntes, anéis, nuvens, vagalume, minimapa, infinito, oficina, visual,
   segredos, eventos, casas com identidade (CASAS), vento e velocidade (VENTO),
@@ -20,8 +20,9 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   nos jardins (HISTORIAS_JARDIM: um objeto por morador), títulos de
   entregador (TITULOS: 7 títulos por entregas totais), sons da noite
   (SONS_NOITE: grilos e pio da coruja), coruja do bairro (CORUJA:
-  poleiro, voo de fuga, graça, gesto do pio).
-- `js/jogo.js` (~6.878 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
+  poleiro, voo de fuga, graça, gesto do pio), luz do sonho (LUZ_SONHO:
+  halo e poça de luz na cor do sonho, mais fortes perto da casa certa).
+- `js/jogo.js` (~7.031 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
 - `js/loja.js` (~173 linhas): compras e equipamentos.
 - `js/save.js` (~130 linhas): save com migração de versões antigas.
 - `js/album.js` (~55 linhas): Álbum de Sonhos.
@@ -29,7 +30,7 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 - `js/oficina.js` (~115 linhas): Oficina de Sonhos (níveis e lapidação).
 - `js/titulos.js` (~73 linhas): Títulos de Entregador (garantir/indicePara/
   estado/verificar — sobe de título e paga o bônus uma só vez).
-- `teste-fumaca.js` (~4.718 linhas): 1394 verificações de lógica em Node.
+- `teste-fumaca.js` (~4.852 linhas): 1419 verificações de lógica em Node.
 
 ## Sistemas e mecânicas
 - Céu e luz: tone mapping ACES (exposição 1.15), céu em gradiente com domo
@@ -123,6 +124,18 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   assustadas" nas estatísticas. 10 meshes, sem luz nova, sem colisor,
   sem regra nova; congela na pausa/modo foto, some no menu e no fim de
   noite/corrida, volta na noite nova e na Infinita.
+- Luz do sonho (2026-12-07): o sonho carregado na mochila brilha — um
+  halo (sprite com textura radial branca, tingido pela cor do sonho) ao
+  redor do jogador e uma poça de luz no chão abaixo dele; a força segue
+  a proximidade da casa-alvo (a mesma da seta-guia; sem casa, a Agência)
+  — proximidade = 1 − dist/60, opacidade do halo 0,10→0,55, tamanho
+  2,2→4,5u, poça 2,0→4,0u e op 0,05→0,22, respiração ±6% — e a cor é a
+  do marcador da casa-alvo (dourado, relâmpago, especial rosa ou o tipo
+  do sonho). Sem PointLight nova, 1 mesh a mais (a poça; o halo é
+  sprite); congela na pausa/modo foto, some no menu e no fim de
+  noite/corrida, volta na noite nova e na Infinita; sem sonho na
+  mochila não há luz. Só presença e "quente/frio" sem texto — nenhuma
+  regra mudou.
 - Clima e mundo: chuva (noites 2–3), vento (Noite 4), lua cheia (Noite 4 e
   a cada 4 ondas), nuvens de névoa, névoa, estrelas cadentes no céu.
 - Eventos Noturnos Imprevisíveis: a partir da Noite 2 (onda 2 na
