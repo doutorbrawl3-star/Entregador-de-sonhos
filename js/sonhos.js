@@ -561,6 +561,41 @@ const SONS_NOITE = {
   corujaChuva: 1.5,
 };
 
+// 🦉 Coruja do bairro: uma coruja de verdade pousa nos telhados — ela
+// é o corpo do pio dos Sons da noite: quando a coruja pia, é ELA que
+// você ouve (a cabeça inclina para cima e o bico abre no mesmo
+// instante do "hu-hu"). Ela vive a vida dela: vira a cabeça para os
+// lados, pisca, e quando o jogador chega perto levanta voo e pousa
+// noutro telhado — como os bichos do devlog de Ghosthold (itch.io:
+// "approach too closely and they flee... the woods settle again when
+// they feel safe") e de Red Dead Redemption 2 (o animal reage e volta
+// à rotina — o encontro é uma interrupção na vida dele, não um show
+// para o jogador). Só mundo vivo: não vale ⭐, não tem regra nova e
+// não atrapalha entrega nenhuma (ela foge antes de você chegar).
+// raioFuga = a que distância o jogador assusta a coruja · vooDuracao =
+// segundos do voo de telhado a telhado · vooAltura = altura do arco
+// acima do telhado mais alto · graca = segundos sem fugir de novo
+// depois de pousar (para não pingar de telhado em telhado se o jogador
+// ficar parado embaixo dela) · giroCabeca = quanto a cabeça vira para
+// os lados · giroMin/Max = segundos entre uma virada e outra ·
+// pioDuracao = quanto dura o gesto do pio · batida = batidas de asa
+// por segundo no voo · distPoleiro = o poleiro novo precisa ficar a
+// pelo menos isto do jogador (na prática qualquer outra casa já está
+// a 22u ou mais — a regra só protege o 1º poleiro da noite, perto da
+// Agência, onde o jogador nasce).
+const CORUJA = {
+  raioFuga: 8,
+  vooDuracao: 1.6,
+  vooAltura: 3.5,
+  graca: 2.5,
+  giroCabeca: 0.6,
+  giroMin: 3, giroMax: 7,
+  pioDuracao: 0.9,
+  batida: 9,
+  olhosCor: 0xffb347,
+  distPoleiro: 12,
+};
+
 const MINIMAPA = {
   tamanho: 132, metadeX: 76, metadeZ: 54,
   fundo: 'rgba(10, 16, 48, 0.72)', borda: '#8a7fd0',
