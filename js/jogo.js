@@ -6065,8 +6065,11 @@
     }
     // segue com atraso (em alerta dispara mais rápido) — o atraso é o
     // que faz ele parecer vivo, em vez de grudado no jogador; na festa
-    // o atraso encurta (ele acompanha a volta rápida, sem grudar nela)
-    vagalume.grupo.position.lerp(alvo, Math.min(1, dt * (emAlerta ? 6 : emComemoracao ? 10 : 2.5)));
+    // o atraso encurta BASTANTE (ele acompanha a volta rápida, sem
+    // grudar nela): o alvo gira a ~7 rad/s e, com taxa 10, a posição
+    // ficava para trás e o raio não saía de ~2,8u (o alvo é 3,4u) —
+    // com taxa 20 o raio chega a ~3,2u e a órbita abre de verdade
+    vagalume.grupo.position.lerp(alvo, Math.min(1, dt * (emAlerta ? 6 : emComemoracao ? 20 : 2.5)));
     // cor e brilho: verde-dourado calmo, vermelho-laranja em alerta
     const cor = emAlerta ? VAGALUME.corAlerta : VAGALUME.cor;
     vagalume.corpo.material.color.set(cor);
