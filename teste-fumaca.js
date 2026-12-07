@@ -3164,6 +3164,129 @@ if (teste) {
   teste.definirJoy(0, 0);
   rodarFrames(30);
 
+  // ---------- 🕊️ Mergulho: descer em picada troca altura por velocidade ----------
+  // (física/game feel: altura e velocidade são um orçamento só — o voo
+  // ganha uma dimensão nova sem botão novo, sem ⭐ e sem regra nova; o
+  // mergulho se sente pelo vento, pelo FOV e pelo som do vento, que já
+  // escalam com a velocidade, mais o "fiu" ao engatar)
+  ok(!!MERGULHO, 'config MERGULHO existe em sonhos.js');
+  ok(!!MERGULHO && MERGULHO.velYMin === -4 && MERGULHO.gravidade === 10 && MERGULHO.extraMax === 5,
+    `MERGULHO: limiar=${MERGULHO && MERGULHO.velYMin}, gravidade=${MERGULHO && MERGULHO.gravidade}, extraMax=${MERGULHO && MERGULHO.extraMax} (esperado -4/10/5)`);
+  ok(!!MERGULHO && MERGULHO.crescimento === 5 && MERGULHO.decaimento === 3 && MERGULHO.velYSubida === 4 && MERGULHO.decaimentoSubida === 6,
+    `MERGULHO: cresce ${MERGULHO && MERGULHO.crescimento}/s, esvazia ${MERGULHO && MERGULHO.decaimento}/s (${MERGULHO && MERGULHO.decaimentoSubida}/s subindo, acima de ${MERGULHO && MERGULHO.velYSubida})`);
+  // noite nova e limpa: sem corrente, segredo ou fragmento no caminho
+  // do mergulho (uma corrente levantaria o jogador e um segredo acenderia
+  // o farejo do Pirilampo no meio das medidas)
+  teste.redefinirGuias();
+  teste.novaNoite(1);
+  teste.limparCorrentes(); teste.limparSegredos(); teste.limparFragmentos();
+  rodarFrames(3);
+  const mBase = teste.estadoVoo();
+  ok(!!mBase && mBase.mergulhoExtra === 0, 'mergulho começa zerado na noite nova');
+  ok(!!mBase && mBase.mergulhoAtivo === false && mBase.mergulhando === false, 'sem mergulho parado no chão');
+  // voo nivelado não mergulha: o teto continua 13,5 e o orçamento fica em 0
+  teste.definirRumo(Math.PI / 2);
+  teste.definirJoy(0, -1);
+  rodarFrames(40);
+  const mNivel = teste.estadoVoo();
+  ok(!!mNivel && mNivel.vel <= 13.6, `voo nivelado respeita o teto (vel=${mNivel && mNivel.vel.toFixed(1)} <= 13.6)`);
+  ok(!!mNivel && mNivel.mergulhoExtra === 0, 'voo nivelado não enche o orçamento do mergulho');
+  const opCruzeiroMerg = teste.estadoVento().opacidade;
+  // mergulho: alto, pela rua principal (z=0, sem casa no caminho) —
+  // descer 40 frames da altura 18 dá tempo de o orçamento encher
+  const somAntes = teste.estadoVoo().mergulhosSom;
+  teste.moverJogador(-40, 18, 0);
+  teste.definirRumo(Math.PI / 2);
+  teste.definirJoy(0, -1);
+  teste.segurarBotaoVoo('baixo');
+  rodarFrames(40);
+  const mMerg = teste.estadoVoo();
+  ok(!!mMerg && mMerg.velY < -4, `mergulhando de verdade (velY=${mMerg && mMerg.velY.toFixed(1)} < -4)`);
+  ok(!!mMerg && mMerg.mergulhoExtra > 4, `orçamento do mergulho cheio (extra=${mMerg && mMerg.mergulhoExtra.toFixed(1)} > 4)`);
+  ok(!!mMerg && mMerg.vel > 16.5, `mergulho passa do teto nivelado (vel=${mMerg && mMerg.vel.toFixed(1)} > 16.5)`);
+  ok(!!mMerg && mMerg.fov > 64, `FOV continua aberto no mergulho (fov=${mMerg && mMerg.fov.toFixed(1)} > 64)`);
+  ok(teste.estadoVento().opacidade > opCruzeiroMerg + 0.04, `vento mais forte no mergulho (op ${opCruzeiroMerg.toFixed(2)} -> ${teste.estadoVento().opacidade.toFixed(2)})`);
+  ok(teste.estadoVoo().mergulhosSom === somAntes + 1, `o "fiu" do mergulho toca uma vez (sons ${somAntes} -> ${teste.estadoVoo().mergulhosSom})`);
+  const mg1 = teste.estadoGuias();
+  ok(!!mg1 && mg1.guias.mergulho === true, '1º mergulho marca a guia como vista');
+  ok(!!mg1 && mg1.visivel === 'block' && String(mg1.texto).includes('Mergulho'), `guia do mergulho aparece na tela ("${mg1 && mg1.texto}")`);
+  // nivelar esvazia o orçamento e a velocidade volta ao teto — o embalo
+  // dura ~1,7s depois da saída, não vira velocidade grátis permanente.
+  // A saída leva ~14 frames: soltar o botão não zera a descida na hora
+  // (a velocidade vertical sangra pelo arrasto), e só depois o orçamento
+  // começa a esvaziar — por isso a janela é de 90 frames, não 60.
+  teste.soltarBotaoVoo('baixo');
+  rodarFrames(90);
+  const mNivel2 = teste.estadoVoo();
+  ok(!!mNivel2 && mNivel2.mergulhoExtra < 0.5, `nivelar esvazia o orçamento (extra=${mNivel2 && mNivel2.mergulhoExtra.toFixed(2)} < 0.5)`);
+  ok(!!mNivel2 && mNivel2.vel <= 13.6, `velocidade volta ao teto nivelado (vel=${mNivel2 && mNivel2.vel.toFixed(1)} <= 13.6)`);
+  // a guia não repete no 2º mergulho
+  teste.esconderGuia();
+  teste.moverJogador(-40, 18, 0);
+  teste.definirRumo(Math.PI / 2);
+  teste.definirJoy(0, -1);
+  teste.segurarBotaoVoo('baixo');
+  rodarFrames(40);
+  const mg2 = teste.estadoGuias();
+  ok(!!mg2 && mg2.visivel === 'none', 'guia do mergulho não repete na 2ª vez');
+  teste.soltarBotaoVoo('baixo');
+  // subir forte gasta o embalo mais rápido que nivelar: 30 frames de
+  // subida deixam menos de 1 de orçamento (nivelando seriam ~2)
+  teste.segurarBotaoVoo('cima');
+  rodarFrames(30);
+  const mSubir = teste.estadoVoo();
+  ok(!!mSubir && mSubir.velY > 4, `subindo forte (velY=${mSubir && mSubir.velY.toFixed(1)} > 4)`);
+  ok(!!mSubir && mSubir.mergulhoExtra < 1, `subir gasta o embalo rápido (extra=${mSubir && mSubir.mergulhoExtra.toFixed(2)} < 1)`);
+  teste.soltarBotaoVoo('cima');
+  teste.definirJoy(0, 0);
+  rodarFrames(40);
+  // pausa congela o orçamento (o voo não anda na pausa)
+  teste.moverJogador(-40, 18, 0);
+  teste.definirRumo(Math.PI / 2);
+  teste.definirJoy(0, -1);
+  teste.segurarBotaoVoo('baixo');
+  rodarFrames(20);
+  const mPausaAntes = teste.estadoVoo().mergulhoExtra;
+  ok(mPausaAntes > 1, `orçamento antes da pausa (extra=${mPausaAntes.toFixed(1)} > 1)`);
+  elementos['btn-pausa'].onclick();
+  rodarFrames(10);
+  ok(teste.estadoVoo().mergulhoExtra === mPausaAntes, 'pausa congela o orçamento do mergulho');
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(3);
+  teste.soltarBotaoVoo('baixo');
+  teste.definirJoy(0, 0);
+  rodarFrames(60);
+  // sons desligados: o "fiu" não toca; ligados: toca (deltas, porque o
+  // contador é da sessão inteira, não da seção)
+  teste.definirSons(false);
+  teste.moverJogador(-40, 18, 0);
+  teste.definirRumo(Math.PI / 2);
+  teste.definirJoy(0, -1);
+  teste.segurarBotaoVoo('baixo');
+  const somOffAntes = teste.estadoVoo().mergulhosSom;
+  rodarFrames(40);
+  ok(teste.estadoVoo().mergulhosSom === somOffAntes, 'sem "fiu" com sons desligados');
+  teste.soltarBotaoVoo('baixo');
+  teste.definirJoy(0, 0);
+  rodarFrames(60); // nivelar rearma o mergulho
+  teste.definirSons(true);
+  teste.moverJogador(-40, 18, 0);
+  teste.definirRumo(Math.PI / 2);
+  teste.definirJoy(0, -1);
+  teste.segurarBotaoVoo('baixo');
+  const somOnAntes = teste.estadoVoo().mergulhosSom;
+  rodarFrames(40);
+  ok(teste.estadoVoo().mergulhosSom === somOnAntes + 1, 'o "fiu" volta com os sons ligados');
+  teste.soltarBotaoVoo('baixo');
+  teste.definirJoy(0, 0);
+  rodarFrames(40);
+  // noite nova zera o orçamento
+  teste.novaNoite(1);
+  rodarFrames(3);
+  ok(teste.estadoVoo().mergulhoExtra === 0, 'noite nova zera o orçamento do mergulho');
+  const htmlMerg = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(htmlMerg.includes('🕊️ Mergulho'), 'ajuda do menu explica o mergulho');
+
   // ---------- 🎥 Câmera com antecipação vertical ----------
   // (física/game feel, problema nº 3: subir e descer brusco não tinha
   // antecipação — o olhar era sempre jogador.y + 1 e a câmera não
