@@ -27,8 +27,16 @@ Diretor de Arte (Isaac, 2026-12-06). A identidade visual do jogo se chama
   arquitetura (varanda, chaminé, jardim, cercas, detalhes).
 - **Personagem:** modelo simples, animação básica; asas e cachecol sem
   vida própria; pouca expressão.
+  ✅ PARCIALMENTE RESOLVIDO em 2026-12-07 (Personagens com vida): o
+  cachecol agora é uma cauda de 3 elos que esvoaça com a velocidade e
+  os olhos piscam — mas o rosto continua sem outras expressões e os
+  braços não reagem (não há gesto de alegria na entrega, por exemplo).
 - **Comedores:** corpo escuro genérico; falta personalidade e ameaça
   visual (só os olhos vermelhos carregam).
+  ✅ PARCIALMENTE RESOLVIDO em 2026-12-07 (Personagens com vida): em
+  perseguição os olhos inflam, o corpo estica, as asas batem mais
+  rápido e há um tremor ao rugir — a ameaça agora se lê de longe; o
+  corpo em si continua uma esfera escura genérica.
 - **Sonhos e orbes:** esferas simples; o brilho não conta a diferença
   entre os tipos de sonho.
 - **Chão e ruas:** asfalto sem reflexo; falta textura e vida no solo.
@@ -43,9 +51,28 @@ Diretor de Arte (Isaac, 2026-12-06). A identidade visual do jogo se chama
 2. **Personagens com vida** — personagem, Pirilampo e Comedores com
    silhueta, material e animação próprios (cachecol ao vento, asas com
    penas, olhos e reações). (Personagens e animações)
+   ✅ FEITO em 2026-12-07 (segundo ciclo de direção artística): cachecol
+   de 3 elos que esvoaça com a velocidade, olhos do jogador que piscam,
+   Pirilampo com asinhas e olhos (olha para onde voa, respira calmo e
+   incha em alerta), Comedores com reação de caça (olhos inflam, corpo
+   estica, asas mais rápidas, tremor ao rugir) — 1152 verificações no
+   teste de fumaça, 6/6 rodadas OK, GitHub main e759bf7. O que continua
+   fraco: o rosto do jogador não tem outras expressões e os braços não
+   reagem; o corpo do Comedor continua uma esfera escura genérica.
 3. **Linguagem visual da interface** — tipografia, botões, painéis e
    ícones consistentes em todos os menus, bonitos e fáceis no celular.
    (Interface profissional)
+   ✅ FEITO em 2026-12-07 (terceiro ciclo de direção artística — fecha
+   a trilogia casas → personagens → interface): paleta "Noite
+   Acolhedora" em 36 tokens em :root, botão principal dourado com
+   gradiente e brilho, secundário em vidro índigo, títulos em caixa
+   alta com gradiente dourado e filete, painéis com uma só linguagem
+   (o painel da pausa não tinha CSS e ganhou), chips do HUD em pílula
+   e telas com fade de entrada — só CSS, sem fonte externa, sem mudar
+   regra, posição ou tamanho. 1181 verificações no teste de fumaça,
+   6/6 rodadas OK, GitHub main fbfcb58. O que continua fraco: o chão e
+   as ruas (asfalto sem reflexo, sem textura e vida no solo) e o rosto
+   do jogador (sem outras expressões, braços sem reação na entrega).
 
 ## Regra de qualidade visual (7 verificações antes de aprovar)
 1. Melhora de verdade a aparência?
