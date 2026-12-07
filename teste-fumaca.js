@@ -45,6 +45,15 @@ function elemStub(id) {
       set: v => { _texto = v; diarioMsg.push({ t: tempoFake, texto: String(v) }); },
     });
   }
+  // innerHTML: no navegador, zerar o innerHTML remove os filhos — o
+  // stub precisa do mesmo comportamento, senão appendChild acumula
+  // filhos que já foram "apagados" (o resumo animado recria as 3
+  // estrelas a cada noite e contaria 3, 6, 9... filhos)
+  let _html = '';
+  Object.defineProperty(el, 'innerHTML', {
+    get: () => _html,
+    set: v => { _html = String(v); if (v === '') el.children = []; },
+  });
   return el;
 }
 function ctx2dStub() {
@@ -163,6 +172,16 @@ ok(new Set(CASAS.map(c => c.chamine)).size === 4, '4 variantes de chaminé em us
 // ---------- chuva: Noite 2 tem chuva leve, Noite 1 não ----------
 const teste = global.__jogoTeste;
 ok(!!teste, 'gancho de teste (__jogoTeste) exposto');
+// 🌅 esperar o fim da noite: a última entrega abre a festa da vitória
+// (2,2s) e só então o resumo aparece — as seções que completam a noite
+// e leem o resumo (ou o estado pós-noite) esperam a festa acabar aqui.
+// A espera é por estado (a festa termina), não por frames fixos, para
+// não depender do relógio falso; os 40 frames finais deixam a contagem
+// do resumo pousar no valor exato.
+function esperarFimNoite() {
+  for (let i = 0; i < 20 && teste.estadoCelebracao().celebrando; i++) rodarFrames(10);
+  rodarFrames(40);
+}
 // o estado do jogo espelha a tabela (nada de casa com arquétipo trocado)
 const ec = teste.estadoCasas();
 ok(ec.length === 8, `estadoCasas: ${ec.length} casas (esperado 8)`);
@@ -606,7 +625,11 @@ if (teste) {
   // entrega as 3 restantes: combo volta a 3 (melhor novo) e a noite fecha
   teste.entregarPrimeira(); rodarFrames(2);
   teste.entregarPrimeira(); rodarFrames(2);
-  const g5 = teste.entregarPrimeira(); rodarFrames(3);
+  const g5 = teste.entregarPrimeira();
+  // 🌅 a última entrega abre a festa da vitória (2,2s) e só então o
+  // resumo animado aparece — 120 frames cobrem a festa (~69) e a
+  // contagem do total (~24), com folga
+  rodarFrames(120);
   const eF = teste.estadoEstatisticas();
   ok(!!g5 && g5.entregue, '5ª entrega feita — noite completa');
   ok(!!eF && eF.entregas === 5, `entregas totais: ${eF && eF.entregas} (esperado 5)`);
@@ -772,7 +795,7 @@ if (teste) {
   rodarFrames(5);
   ok(teste.estadoInfinito().desbloqueado === false, `antes da Noite 4: Infinita bloqueada (desbloqueado=${teste.estadoInfinito().desbloqueado})`);
   for (let k = 0; k < 8; k++) { teste.entregarPrimeira(); rodarFrames(2); }
-  rodarFrames(3);
+  esperarFimNoite(); // 🌅 a festa da vitória atrasa o fim da noite
   ok(teste.estadoInfinito().desbloqueado === true, 'completar a Noite 4 desbloqueia a Noite Infinita');
   ok(String(elementos['fim-detalhe'].textContent).includes('Noite Infinita'),
     `tela de fim avisa o desbloqueio (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
@@ -969,7 +992,7 @@ if (teste) {
   teste.novaNoite(1);
   rodarFrames(5);
   for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
-  rodarFrames(3);
+  esperarFimNoite(); // 🌅 a festa da vitória atrasa o fim da noite
   const dLimpa = teste.estadoDesafio();
   ok(!!dLimpa && dLimpa.feito === true, `desafio de noite limpa concluído (feito=${dLimpa && dLimpa.feito})`);
   ok(String(elementos['fim-detalhe'].textContent).includes('Desafio do dia concluído'),
@@ -983,13 +1006,17 @@ if (teste) {
   const moedasAntes = teste.moedas();
   let ganhos = 0;
   for (let k = 0; k < 5; k++) { const g = teste.entregarPrimeira(); ganhos += (g && g.ganho) || 0; rodarFrames(2); }
-  rodarFrames(3);
+  esperarFimNoite(); // 🌅 a festa da vitória atrasa o fim da noite
   const dEnt = teste.estadoDesafio();
   const moedasDepois = teste.moedas();
   ok(!!dEnt && dEnt.feito === true, `desafio de entregas concluído (feito=${dEnt && dEnt.feito})`);
   ok(!!dEnt && dEnt.sequencia === 1, `sequência começa em 1 dia (sequencia=${dEnt && dEnt.sequencia})`);
-  ok(moedasDepois - moedasAntes === ganhos + 25,
-    `moedas: +${moedasDepois - moedasAntes} (ganhos ${ganhos} + 25 do desafio; os 20 da noite já estão nos ganhos)`);
+  // ganhos das entregas + 25 do desafio + 20 do bônus de completar a
+  // noite (o fim da noite agora é esperado de verdade, então o bônus
+  // de 20 ⭐ já está nas moedas — antes ele ficava de fora porque o
+  // fim era lido antes da festa da vitória)
+  ok(moedasDepois - moedasAntes === ganhos + 25 + 20,
+    `moedas: +${moedasDepois - moedasAntes} (ganhos ${ganhos} + 25 do desafio + 20 da noite)`);
   ok(String(elementos['fim-detalhe'].textContent).includes('Desafio do dia concluído'),
     `tela de fim de noite anuncia o desafio de entregas (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
   // sequência: no dia seguinte o desafio é outro, a sequência continua
@@ -1178,13 +1205,14 @@ if (teste) {
     niveis: { mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1 }, noite: 2,
     asas: { compradas: ['padrao'], equipada: 'padrao' },
     rastros: { comprados: ['padrao'], equipado: 'padrao' } };
-  const asasAntes = (elementos['loja-asas'] && elementos['loja-asas'].children.length) || 0;
+  // a lista é recriada a cada abrir (innerHTML='' limpa os filhos, como
+  // no navegador): depois de abrir, são exatamente os 5 cards
   Loja.abrir(fakeSave, () => {});
   ok(String(elementos['loja-colecao'].textContent).includes('1/5'),
     `coleção mostrada na loja: ${elementos['loja-colecao'].textContent}`);
-  ok(elementos['loja-asas'].children.length === asasAntes + 5,
-    `5 cards de asas renderizados (${elementos['loja-asas'].children.length - asasAntes})`);
-  const cardsAsas = elementos['loja-asas'].children.slice(asasAntes);
+  ok(elementos['loja-asas'].children.length === 5,
+    `5 cards de asas renderizados (${elementos['loja-asas'].children.length})`);
+  const cardsAsas = elementos['loja-asas'].children.slice();
   ok(cardsAsas.every((c, i) => String(c.innerHTML).includes(ASAS[i].nome)),
     'cada card mostra o nome da asa');
   ok(String(cardsAsas[1].innerHTML).includes('COMPRAR · 60 ⭐'), 'Dourada à venda por 60 ⭐');
@@ -1286,13 +1314,12 @@ if (teste) {
     niveis: { mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1 }, noite: 2,
     asas: { compradas: ['padrao'], equipada: 'padrao' },
     rastros: { comprados: ['padrao'], equipado: 'padrao' } };
-  const rastrosAntes = (elementos['loja-rastros'] && elementos['loja-rastros'].children.length) || 0;
   Loja.abrir(fakeSaveR, () => {});
   ok(String(elementos['loja-colecao-rastros'].textContent).includes('1/5'),
     `coleção de rastros mostrada na loja: ${elementos['loja-colecao-rastros'].textContent}`);
-  ok(elementos['loja-rastros'].children.length === rastrosAntes + 5,
-    `5 cards de rastros renderizados (${elementos['loja-rastros'].children.length - rastrosAntes})`);
-  const cardsRastros = elementos['loja-rastros'].children.slice(rastrosAntes);
+  ok(elementos['loja-rastros'].children.length === 5,
+    `5 cards de rastros renderizados (${elementos['loja-rastros'].children.length})`);
+  const cardsRastros = elementos['loja-rastros'].children.slice();
   ok(cardsRastros.every((c, i) => String(c.innerHTML).includes(RASTROS[i].nome)),
     'cada card mostra o nome do rastro');
   ok(String(cardsRastros[1].innerHTML).includes('COMPRAR · 50 ⭐'), 'Dourado à venda por 50 ⭐');
@@ -1580,9 +1607,9 @@ if (teste) {
     niveis: { mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1, ima: 1 }, noite: 2,
     asas: { compradas: ['padrao'], equipada: 'padrao' },
     rastros: { comprados: ['padrao'], equipado: 'padrao' } };
-  const itensAntes = (elementos['loja-itens'] && elementos['loja-itens'].children.length) || 0;
+  // a lista é recriada a cada abrir: os cards são todos os filhos
   Loja.abrir(fakeSaveIma, () => {});
-  const cardsIma = elementos['loja-itens'].children.slice(itensAntes);
+  const cardsIma = elementos['loja-itens'].children.slice();
   ok(cardsIma.some(c => String(c.innerHTML).includes('Ímã de Sonhos')),
     'card do Ímã de Sonhos aparece na loja');
   ok(cardsIma.some(c => String(c.innerHTML).includes('COMPRAR · 45 ⭐')),
@@ -1611,6 +1638,7 @@ if (teste) {
   teste.entregarPrimeira(); rodarFrames(2);
   teste.entregarPrimeira(); rodarFrames(2);
   teste.entregarPrimeira(); rodarFrames(2);
+  esperarFimNoite(); // 🌅 a festa da vitória atrasa o fim da noite
   ok(String(elementos['fim-detalhe'].textContent).includes('✨ 1 fragmento'),
     `resumo conta o fragmento da noite (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
   ok(teste.estadoFragmentos().ativos === 0, `fragmentos somem no fim da noite (ativos=${teste.estadoFragmentos().ativos})`);
@@ -1816,6 +1844,7 @@ if (teste) {
   teste.entregarPrimeira(); rodarFrames(2);
   teste.entregarPrimeira(); rodarFrames(2);
   teste.entregarPrimeira(); rodarFrames(2);
+  esperarFimNoite(); // 🌅 a festa da vitória atrasa o fim da noite
   ok(String(elementos['fim-detalhe'].textContent).includes('🌬️') && String(elementos['fim-detalhe'].textContent).includes('corrente'),
     `resumo conta as correntes da noite (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
   ok(teste.estadoCorrentes().ativas === 0, `correntes somem no fim da noite (ativas=${teste.estadoCorrentes().ativas})`);
@@ -2182,6 +2211,7 @@ if (teste) {
   teste.entregarPrimeira(); rodarFrames(2);
   teste.entregarPrimeira(); rodarFrames(2);
   teste.entregarPrimeira(); rodarFrames(2);
+  esperarFimNoite(); // 🌅 a festa da vitória atrasa o fim da noite
   ok(String(elementos['fim-detalhe'].textContent).includes('🛫') && String(elementos['fim-detalhe'].textContent).includes('rasante'),
     `resumo conta os rasantes da noite (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
   teste.novaNoite(1);
@@ -2700,6 +2730,7 @@ if (teste) {
   teste.entregarPrimeira(); rodarFrames(2);
   teste.entregarPrimeira(); rodarFrames(2);
   teste.entregarPrimeira(); rodarFrames(2);
+  esperarFimNoite(); // 🌅 a festa da vitória atrasa o fim da noite
   ok(String(elementos['fim-detalhe'].textContent).includes('☁️') && String(elementos['fim-detalhe'].textContent).includes('névoa'),
     `resumo conta as fugas na névoa (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
   ok(teste.estadoNuvens().ativas === 0, `nuvens somem no fim da noite (ativas=${teste.estadoNuvens().ativas})`);
@@ -2787,6 +2818,7 @@ if (teste) {
   ok(!!entLua && entLua.ganho === 23, `entrega na lua cheia vale +50% (ganho=${entLua && entLua.ganho}, esperado 23)`);
   // completar a Noite 4: resumo marca a lua cheia e a estatística conta 1
   for (let k = 0; k < 7; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  esperarFimNoite(); // 🌅 a festa da vitória atrasa o fim da noite
   ok(String(elementos['fim-detalhe'].textContent).includes('Lua Cheia'),
     `resumo do fim de noite marca a lua cheia (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
   ok(teste.estadoEstatisticas().luasCheias === 1,
@@ -2955,6 +2987,7 @@ if (teste) {
   teste.entregarPrimeira(); rodarFrames(2);
   teste.entregarPrimeira(); rodarFrames(2);
   teste.entregarPrimeira(); rodarFrames(2);
+  esperarFimNoite(); // 🌅 a festa da vitória atrasa o fim da noite
   ok(String(elementos['fim-detalhe'].textContent).includes('💍') && String(elementos['fim-detalhe'].textContent).includes('anel'),
     `resumo conta os anéis da noite (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
   ok(teste.estadoAneis().ativos === 0, `anéis somem no fim da noite (ativos=${teste.estadoAneis().ativos})`);
@@ -3720,6 +3753,7 @@ ok(OFICINA.custoLapidar === 20 && OFICINA.multLapidado === 2, `oficina: lapidar 
     rodarFrames(3);
     teste.limparDourado(); teste.limparRelampago();
     for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+    esperarFimNoite(); // 🌅 a festa da vitória atrasa o fim da noite
     const fim = teste.estadoOficina();
     ok(Object.keys(fim.ultimaNoite).length === 3 && Object.values(fim.ultimaNoite).every(v => v === 1),
       `fim de noite registra 1 entrega de cada tipo (${JSON.stringify(fim.ultimaNoite)})`);
@@ -3843,6 +3877,7 @@ if (teste) {
   rodarFrames(3);
   teste.limparDourado(); teste.limparRelampago();
   for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  esperarFimNoite(); // 🌅 a festa da vitória atrasa o fim da noite
   ok(String(elementos['fim-detalhe'].textContent).includes('💗') && String(elementos['fim-detalhe'].textContent).includes('especial'),
     `resumo do fim de noite cita os pedidos especiais ("${elementos['fim-detalhe'].textContent}")`);
   ok(teste.estadoEspeciais().total >= 1, `total de especiais no save cresceu (total=${teste.estadoEspeciais().total})`);
@@ -3988,6 +4023,7 @@ if (teste) {
   const entUltimo = teste.entregarEspecial();
   ok(!!entUltimo && entUltimo.especialEntregue, 'o último especial da noite foi entregue');
   ok(teste.estadoCadeias().quantidade === 0, 'o especial que fecha a noite não cria cadeia');
+  rodarFrames(120); // 🌅 a festa da vitória antes do resumo
   ok(elementos['tela-fim-noite'].style.display === 'flex', 'a noite terminou com os 3 pedidos');
   // Noite 4: sem vizinho livre no começo (as 8 casas têm pedido), o
   // primeiro especial não cria cadeia; depois de uma entrega normal,
@@ -4014,6 +4050,7 @@ if (teste) {
   teste.entregarCadeia();
   teste.entregarPrimeira(); rodarFrames(2);
   teste.entregarPrimeira(); rodarFrames(2);
+  rodarFrames(120); // 🌅 a festa da vitória antes do resumo
   ok(elementos['tela-fim-noite'].style.display === 'flex', 'a noite terminou com a cadeia entregue');
   ok(String(elementos['fim-detalhe'].textContent).includes('🔗') && String(elementos['fim-detalhe'].textContent).includes('cadeia'),
     `resumo do fim de noite cita as cadeias ("${elementos['fim-detalhe'].textContent}")`);
@@ -4167,6 +4204,7 @@ if (teste) {
   rodarFrames(3);
   teste.limparDourado(); teste.limparRelampago();
   for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  esperarFimNoite(); // 🌅 a festa da vitória atrasa o fim da noite
   ok(String(elementos['fim-detalhe'].textContent).includes('🔍') && String(elementos['fim-detalhe'].textContent).includes('segredo'),
     `resumo do fim de noite cita os segredos ("${elementos['fim-detalhe'].textContent}")`);
   ok(teste.estadoSegredos().ativos === 0, `segredos somem no fim da noite (ativos=${teste.estadoSegredos().ativos})`);
@@ -4291,6 +4329,7 @@ if (teste) {
   rodarFrames(3);
   teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
   for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  esperarFimNoite(); // 🌅 a festa da vitória atrasa o fim da noite
   ok(String(elementos['fim-detalhe'].textContent).includes('👋') && String(elementos['fim-detalhe'].textContent).includes('aceno'),
     `resumo do fim de noite cita os acenos ("${elementos['fim-detalhe'].textContent}")`);
   ok(teste.estadoMorador().visiveis === 0, `moradores somem no fim da noite (visiveis=${teste.estadoMorador().visiveis})`);
@@ -4624,6 +4663,7 @@ if (teste) {
   teste.entregarPrimeira(); rodarFrames(2);
   teste.entregarPrimeira(); rodarFrames(2);
   teste.entregarPrimeira(); rodarFrames(2);
+  esperarFimNoite(); // 🌅 a festa da vitória atrasa o fim da noite
   ok(String(elementos['fim-detalhe'].textContent).includes('☄️') && String(elementos['fim-detalhe'].textContent).includes('Meteoros'),
     `resumo conta os meteoros (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
   // --- Comedor Alfa: maior, com coroa, mais rápido, e o bônus é por escapar sem roubo ---
@@ -4870,6 +4910,7 @@ if (teste) {
   teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
   teste.forcarEvento('nevoeiro');
   for (let k = 0; k < 5; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  esperarFimNoite(); // 🌅 a festa da vitória atrasa o fim da noite
   ok(String(elementos['fim-detalhe'].textContent).includes('🌫️') && String(elementos['fim-detalhe'].textContent).includes('Nevoeiro: 5 entregas (+15 ⭐)'),
     `resumo do fim de noite cita o nevoeiro ("${elementos['fim-detalhe'].textContent}")`);
   ok(teste.estadoEventos().ativo === null, 'evento termina junto com a noite');
@@ -6114,6 +6155,7 @@ if (teste) {
   rodarFrames(2);
   teste.limparDourado(); teste.limparRelampago();
   for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  esperarFimNoite(); // 🌅 a festa da vitória atrasa o fim da noite
   ok(String(elementos['fim-detalhe'].textContent).includes('💡') && String(elementos['fim-detalhe'].textContent).includes('poste'),
     `resumo do fim de noite cita os postes ("${elementos['fim-detalhe'].textContent}")`);
   ok(teste.estadoPostes().acesos === 16, `postes voltam a acender no fim da noite (acesos=${teste.estadoPostes().acesos})`);
@@ -6684,7 +6726,7 @@ if (teste) {
   elementos['btn-estatisticas-voltar'].click();
   // --- o resumo do fim de noite anuncia o título novo ---
   for (let k = 0; k < 2; k++) { teste.entregarPrimeira(); rodarFrames(2); }
-  rodarFrames(3);
+  esperarFimNoite(); // 🌅 a festa da vitória atrasa o fim da noite
   ok(String(elementos['fim-detalhe'].textContent).includes('Novo título: 🕯️ Mensageiro da Noite'),
     `tela de fim de noite anuncia o título (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
   // --- título máximo: o cartão muda para o texto de topo ---
@@ -6996,6 +7038,95 @@ if (teste) {
   let meshesLuz = 0;
   ultimaCena.traverse(o => { if (o.isMesh) meshesLuz++; });
   ok(meshesLuz < 900, `meshes na cena com a luz do sonho: ${meshesLuz} (< 900)`);
+}
+
+// ---------- 🌅 Celebração da vitória da noite: a última entrega não corta para o resumo ----------
+if (teste) {
+  // config: festa de 2,2s na cena, estrelas a cada 380ms no resumo,
+  // contagem do total que escala com o ganho (base 500ms + 4ms/⭐, teto 1600ms)
+  ok(!!CELEBRACAO && CELEBRACAO.duracao === 2200 && CELEBRACAO.estrelasIntervalo === 380
+    && CELEBRACAO.contagemBase === 500 && CELEBRACAO.contagemPorMoeda === 4 && CELEBRACAO.contagemMax === 1600,
+    `config da celebração (duracao=${CELEBRACAO && CELEBRACAO.duracao}, estrelasIntervalo=${CELEBRACAO && CELEBRACAO.estrelasIntervalo})`);
+  teste.zerarEstatisticas();
+  teste.novaNoite(1); // 3 entregas, sem Comedor
+  rodarFrames(5);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  const fanfarraAntes = teste.estadoCelebracao().fanfarra;
+  // 2 entregas normais: sem festa ainda
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  ok(!teste.estadoCelebracao().celebrando, 'sem festa antes da última entrega');
+  // a última entrega abre a festa — e o resumo NÃO aparece na hora
+  const notasAntes = teste.estadoResumo().estrelasNotas; // o contador de notas é acumulado na sessão
+  const g3 = teste.entregarPrimeira();
+  ok(!!g3 && g3.entregue, '3ª entrega feita — noite completa');
+  const c0 = teste.estadoCelebracao();
+  ok(!!c0 && c0.celebrando, 'a última entrega abre a celebração');
+  ok(!!c0 && c0.telaFim === 'none', `o resumo não aparece na hora (tela-fim-noite=${c0 && c0.telaFim})`);
+  ok(!!c0 && c0.gestoNivel === 2, `a festa é a grande (gestoNivel=${c0 && c0.gestoNivel})`);
+  ok(!!c0 && c0.fanfarra === fanfarraAntes + 1, `a fanfarra tocou 1x na festa (fanfarra=${c0 && c0.fanfarra}, antes ${fanfarraAntes})`);
+  // a festa segura a cena: o sol nasce (kCeu sobe) e o resumo continua escondido
+  const k0 = teste.estadoCelebracao().kCeu;
+  rodarFrames(20);
+  const c1 = teste.estadoCelebracao();
+  ok(!!c1 && c1.celebrando && c1.kCeu > k0, `o sol nasce sobre a festa (kCeu ${k0} -> ${c1 && c1.kCeu})`);
+  ok(!!c1 && c1.telaFim === 'none', 'o resumo continua escondido no meio da festa');
+  // a guarda contra a entrega repetida: o botão ENTREGAR durante a
+  // festa não soma nada (casaPerto ainda aponta para a casa entregue)
+  const entregasAntes = teste.estadoEstatisticas().entregas;
+  elementos['btn-entregar'].click();
+  ok(teste.estadoEstatisticas().entregas === entregasAntes,
+    `ENTREGAR na festa não soma entrega (entregas=${teste.estadoEstatisticas().entregas}, antes ${entregasAntes})`);
+  ok(teste.estadoCelebracao().celebrando, 'a festa continua depois do ENTREGAR');
+  // o pulo por Espaço vai direto ao resumo (sem esperar os 2,2s)
+  (docOuvintes.keydown || []).forEach(fn => fn({ code: 'Space', preventDefault() {} }));
+  rodarFrames(2);
+  const c2 = teste.estadoCelebracao();
+  ok(!!c2 && !c2.celebrando && c2.telaFim === 'flex', 'Espaço pula a festa e abre o resumo');
+  // o resumo anima: 3 estrelas (3 cheias, noite rápida), o total conta
+  // e o detalhe cita as entregas e o bônus de 20 ⭐
+  const r0 = teste.estadoResumo();
+  ok(!!r0 && r0.estrelasQtd === 3 && r0.estrelasCheias === 3,
+    `3 estrelas no resumo, 3 cheias (qtd=${r0 && r0.estrelasQtd}, cheias=${r0 && r0.estrelasCheias})`);
+  ok(!!r0 && String(r0.detalhe).includes('3 entregas') && String(r0.detalhe).includes('+20 ⭐'),
+    `o detalhe cita as entregas e o bônus ("${r0 && r0.detalhe.slice(0, 60)}...")`);
+  // as estrelas tocam a sua nota ao estalar e o total pousa exato:
+  // Noite 1 sem dourado/relâmpago/especial = 3×15 + 20 = 65 ⭐
+  let rFim = null;
+  for (let i = 0; i < 40 && !(rFim && !rFim.animando); i++) { rodarFrames(5); rFim = teste.estadoResumo(); }
+  ok(!!rFim && !rFim.animando, 'a contagem do resumo termina sozinha');
+  ok(!!rFim && rFim.moedasTexto === '+65 ⭐', `o total pousa exato no alvo (moedas="${rFim && rFim.moedasTexto}", esperado "+65 ⭐")`);
+  ok(!!rFim && rFim.estrelasNotas === notasAntes + 3, `cada estrela tocou a sua nota (notas=${rFim && rFim.estrelasNotas}, antes ${notasAntes} + 3)`);
+  // o pulo do resumo: numa noite nova, pular no meio deixa o final exato
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.pularCelebracao();
+  rodarFrames(2);
+  const rP = teste.estadoResumo();
+  ok(!!rP && rP.animando, 'o resumo começa animando depois do pulo da festa');
+  teste.pularResumo();
+  const rP2 = teste.estadoResumo();
+  ok(!!rP2 && !rP2.animando && rP2.moedasTexto === '+65 ⭐',
+    `pular o resumo deixa o total exato (moedas="${rP2 && rP2.moedasTexto}")`);
+  // a derrota não tem festa nem resumo animado: o sol nasceu, a noite falhou
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.forcarTempo(0.05);
+  rodarFrames(10);
+  ok(elementos['tela-fim-noite'].style.display === 'flex', 'a derrota abre o resumo na hora');
+  ok(!teste.estadoCelebracao().celebrando, 'a derrota não tem festa');
+  const rD = teste.estadoResumo();
+  ok(!!rD && rD.estrelasQtd === 0 && rD.moedasTexto === '',
+    `a derrota não tem estrelas nem contagem (estrelas=${rD && rD.estrelasQtd}, moedas="${rD && rD.moedasTexto}")`);
+  ok(String(elementos['fim-titulo'].textContent).includes('sol nasceu'), 'a derrota mantém o título de sempre');
+  // regressão: a celebração não soma malha, luz ou textura nova
+  let meshesFesta = 0;
+  ultimaCena.traverse(o => { if (o.isMesh) meshesFesta++; });
+  ok(meshesFesta < 900, `meshes na cena com a festa: ${meshesFesta} (< 900)`);
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
