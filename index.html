@@ -20,14 +20,14 @@
   <div id="gl"></div>
 
   <!-- HUD enxugado (Missão 02, Fase B, 2026-12-07): duas fileiras com
-       prioridade — a principal só com o vital da noite (noite, tempo,
-       ⭐, entregas, vidas) e os botões de foto/pausa sempre ao alcance;
+       prioridade — a principal só com o vital da noite (noite, ⭐,
+       entregas, vidas) e os botões de foto/pausa sempre ao alcance; o
+       relógio mora dentro da barra de tempo, não na linha principal;
        a contextual só com os chips do momento, quebrando de linha em
        vez de empurrar o resto para fora da tela -->
   <div id="hud" style="display:none">
     <div class="hud-linha hud-principal">
       <span id="hud-noite">Noite 1</span>
-      <span id="hud-tempo">2:00</span>
       <span id="hud-moedas">0 ⭐</span>
       <span id="hud-entregas">🎁 0/3</span>
       <span id="hud-vidas" style="display:none">❤❤❤</span>
@@ -49,7 +49,13 @@
       <span id="hud-evento" style="display:none">🌠 25s</span>
       <span id="hud-vento" style="display:none">💨</span>
     </div>
-    <div id="tempo-bar"><div id="tempo-fill"></div></div>
+    <!-- ⏱️ Relógio fundido na barra de tempo (Missão 02, Fase B,
+         2026-12-07): o "2:00" vivia solto na linha principal e a barra
+         era uma faixa muda de 8px — o jogador não ligava uma coisa à
+         outra. Agora o relógio mora DENTRO da barra (o mesmo id, então
+         o JS continua escrevendo nele sem mudar nada) e a linha
+         principal fica mais curta -->
+    <div id="tempo-bar"><div id="tempo-fill"></div><span id="hud-tempo">2:00</span></div>
     <div id="hud-mochila">Mochila: vazia — vá à AGÊNCIA</div>
     <div id="turbo-wrap"><div id="turbo-fill"></div><span>⚡</span></div>
     <!-- Minimapa: janela redonda com o bairro visto de cima (norte para
