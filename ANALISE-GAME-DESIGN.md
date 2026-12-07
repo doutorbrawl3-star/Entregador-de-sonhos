@@ -400,3 +400,81 @@ Imprevisíveis) continuam no backlog como próximas oportunidades.
   pausa/modo foto/menu). A Ideia 2 segue como próxima oportunidade
   visual; a Ideia 3 entra no backlog. Próximo na fila da física:
   🧱 Colisão suave com casas e árvores.
+
+## Diagnóstico do ciclo — 2026-12-06 (✨ Orbes de sonho com identidade por tipo, categoria A)
+
+- O que mudou desde a última análise: o voo agora tem sensação (o
+  vento corre conforme a velocidade), mas os marcadores — o elemento
+  mais olhado do céu depois do jogador — continuavam idênticos: 7
+  esferas que só mudavam de cor, pulsando todas no mesmo ritmo (freq 3,
+  amp 0,1). À noite, na névoa e de longe, Praia #ffd34a e Tesouro
+  #ffb02e, Voar #4fd1ff e Mar #2e9bff ficam parecidos — e a placa com o
+  nome só se lê de perto. Pelas 5 personas (MUSE 2.0): o novato perde
+  tempo procurando a casa certa e lê placa por placa; o experiente não
+  tem como planejar a rota de relance; o explorador não ganha nada por
+  olhar o bairro. A auditoria (AUDITORIA.md) listava os orbes como o
+  item nº 1 dos próximos ciclos, e o backlog trazia a ideia desde a
+  análise de 2026-12-06 ("próximo passo visual depois das casas").
+  Três pontos em categorias diferentes neste ciclo: (1) P2/A —
+  legibilidade dos pedidos de longe (orbes sem identidade); (2) P3/B —
+  o jogador atravessa casas e árvores (sem colisão — fica para o
+  próximo ciclo, é o item nº 1 da física); (3) P1/I — Pó do Sono Nv.1
+  com 0 usos, investigado neste ciclo: veredito de design intencional,
+  não bug — a loja diz "Sem pó ainda" e mostra o próximo nível, nenhum
+  ⭐ é desperdiçado e nenhum progresso é bloqueado; mesmo padrão da
+  Bolha; registrado na AUDITORIA.md e no MUSE-2.0.md para não
+  re-investigar.
+- Cinco ideias avaliadas (7 critérios) neste ciclo:
+  1. **✨ Orbes de sonho com identidade por tipo (ESCOLHIDA)** — cada
+     tipo ganha pulso (ritmo + desenho da onda), anel no seu ritmo,
+     balanço, tamanho e inclinação próprios; o dourado e o relâmpago
+     mantêm o pulso deles e o especial continua rosa com o ritmo do
+     tipo. Diversão: média (não é sistema novo, é leitura mais rápida
+     do que já existe). Experiência: média-alta (o tipo se reconhece
+     de longe, sem ler a placa — o coração do ciclo é achar a casa
+     certa). Universo: ótima (brilho = magia, e cada sonho brilha do
+     seu jeito). Novidade: média. Custo: médio-baixo (uma tabela +
+     uma função pura + o pulso no loop). Desempenho: desprezível (sem
+     luz, mesh ou textura nova). Risco: baixo-médio (mexe nos
+     marcadores, que tudo usa — mas só no visual, e dourado/
+     relâmpago/especial/Oficina ficam intactos).
+  2. **🧱 Colisão suave com casas e árvores (B/P3)** — esferas de
+     colisão, empurrão suave + desaceleração ao encostar, som leve de
+     raspão. Diversão: média-alta. Experiência: alta (atravessar uma
+     casa quebra o mundo). Universo: alta. Novidade: baixa-média.
+     Custo: médio. Desempenho: baixo. Risco: médio-alto (as janelas
+     de entrega ficam NAS paredes — calibrar mal bloqueia a entrega,
+     e o teste usa teleporte para a janela). Fica no backlog: é o
+     próximo ciclo, com calibragem cuidadosa — e a rotação pesa, pois
+     o ciclo anterior já foi B.
+  3. **🧚 Personagens com vida (A/P2)** — cachecol ao vento, asas com
+     penas, olhos e reações no jogador, no Pirilampo e nos Comedores.
+     Diversão: média. Experiência: alta. Universo: ótima. Novidade:
+     média. Custo: médio-alto. Desempenho: baixo. Risco: médio. Fica
+     no backlog: o morador na janela já deu vida às casas neste dia;
+     o personagem pede um ciclo só para ele.
+  4. **🔥 Pirilampo fareja segredos (H/C)** — o vaga-lume dispara na
+     direção do segredo mais próximo quando o jogador chega perto.
+     Diversão: média. Experiência: média. Universo: ótima (dois
+     sistemas conversando). Novidade: alta. Custo: médio-baixo.
+     Desempenho: desprezível. Risco: médio (mexe na regra dos
+     segredos, que é "sem ajuda"). Fica no backlog: ideia futura do
+     MUSE 2.0 — vale testar, mas enfraquece o mistério dos segredos.
+  5. **🩹 Pó do Sono e Bolha Nv.1 com 1 uso/carga (I/P1)** — acabar
+     com os níveis mortos. Diversão: baixa-média. Experiência: média
+     (o jogador experimenta o mecânico antes de comprar). Universo:
+     média. Novidade: baixa. Custo: baixo. Desempenho: zero. Risco:
+     baixo-médio (muda o balanço: 1 freeze + 1 bloqueio grátis por
+     noite). Não implementada: a investigação concluiu que o Nv.1
+     morto é design intencional e rotulado com honestidade ("Sem pó
+     ainda"), sem dano ao jogador — o custo de mexer no balanço não
+     compensa o benefício; se o Isaac um dia quiser o Pó experimentável
+     de graça, a mudança é uma edição de 2 linhas nos dados.
+- Decisão: a Ideia 1 — maior benefício perceptível por custo e risco,
+  P2 (o visual é a segunda prioridade do Isaac), categoria A (rotação
+  após o ciclo B do vento), polimento do que já existe em vez de
+  sistema novo, e fecha o item nº 1 da auditoria. A Ideia 2 é o próximo
+  ciclo; a Ideia 5 foi resolvida por veredito documentado, não por
+  código — e a autocrítica do ciclo registra isso como acerto de
+  processo (não mexer no balanço por causa de um "erro" que, investigado,
+  era design).
