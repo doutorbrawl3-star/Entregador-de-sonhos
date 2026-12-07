@@ -1227,3 +1227,156 @@ Imprevisíveis) continuam no backlog como próximas oportunidades.
   vale um item de unificação futura junto com o id 'juventude' e o
   gatilho 16u vs 20u; e o orçamento de meshes está em 858–863/900
   nos arquivos (884 visíveis na hospedada).
+
+## Ciclo 2026-12-07 — 🔥 Pirilampo fareja segredos (D/C)
+- Diagnóstico: os Segredos do Bairro recompensam a exploração, mas
+  quase ninguém os encontra sem querer: são 3 estrelas escondidas por
+  noite, sem marca no minimapa e sem seta, e o único sinal é o brilho
+  que acende a 15u. O explorador não tem nenhuma maneira de aprender
+  a procurar — e o Pirilampo, o companheiro que voa com o jogador a
+  noite toda, só tinha um trabalho (avisar de Comedor). Dois sistemas
+  que podiam conversar não conversavam. Cinco ideias avaliadas:
+  1. 🔥 Pirilampo fareja segredos (D/C) — ESCOLHIDA, na forma de
+     sentido de proximidade (não de apontador): com um segredo a até
+     30u, o Pirilampo fica animado na medida de 1 − dist/30 (halo mais
+     forte e rápido, luz 0,55→1,0, asinhas até 1,6x), com sino suave
+     uma vez por segredo por noite e mensagem de texto uma só vez por
+     sessão, após 5s de noite. Diversão: média-alta (a exploração
+     ganha um "quente/frio" legível). Experiência: alta (o explorador
+     aprende a procurar sem texto). Universo: ótima (o companheiro
+     sente o bairro; dois sistemas conversando). Novidade: alta
+     (nenhum sistema usa o Pirilampo como sentido). Custo: baixo
+     (modulação do que existe). Desempenho: zero (0 meshes). Risco:
+     baixo-médio (a mensagem divide a linha de msg com os outros
+     sistemas — resolvido com borda de subida + uma vez por sessão +
+     portão de 5s).
+  2. 🌠 Chuva de Meteoros (C/G) — fica no backlog: 4º evento noturno,
+     repete a fórmula dos 3 que já existem (Baixa no MUSE 2.0).
+  3. 🌙 Modo Noturno Silencioso (G) — fica no backlog: toggle de
+     nicho, pouco percebido pela maioria dos jogadores (Baixa no
+     MUSE 2.0).
+  4. 👹 Comedor Alfa com reação própria de caça (D/A) — fica no
+     backlog: reutiliza o padrão da reação de caça, mas o Alfa aparece
+     raramente (1 evento em 3, a partir da Noite 2) — pouca
+     visibilidade por ciclo.
+  5. 🐾 Sinal do farejo dos Comedores (D/G) — fica no backlog: o farejo
+     do Comedor em patrulha ganharia um som baixo e um sinal visual
+     próprio (hoje só o giro mostra), mas é polimento pequeno demais
+     para um ciclo — vale como "de quebra" de um ciclo de IA.
+- Decisão: a Ideia 1 — maior benefício em experiência + universo por
+  custo e risco baixos, D/C (rotação após o ciclo B/H da Luz do
+  Sonho), ideia de prioridade Média do MUSE 2.0 que tinha sido
+  descartada duas vezes na forma de apontador. A forma escolhida
+  resolve a objeção que matou a ideia antes: o Pirilampo não aponta
+  direção e não voa até o segredo, então o mistério continua — o que
+  muda é que o jogador agora tem um motivo para desviar da rota e
+  procurar. A regra de ouro foi respeitada: nada é imposto (o farejo
+  só existe quando o jogador já está explorando perto) e a mensagem
+  de texto é tutorial, uma só vez por sessão.
+
+## Implementação do ciclo 2026-12-07 — 🔥 Pirilampo fareja segredos (D/C)
+- FEITO 2026-12-07: VAGALUME.farejo em js/sonhos.js (raio 30, haloMax
+  0,5, luzMax 1,0, batidaMult 1,6, msgApos 5) e Audio3.farejo/
+  farejosSom + farejo em atualizarVagalume (borda de subida, sino uma
+  vez por segredo por noite, mensagem uma só vez por sessão após 5s,
+  alerta por cima do farejo) + ganchos estadoVagalume (farejo,
+  farejoDist, farejoProx, luzInt, haloOp, farejoAvisos, tempoNoite) e
+  resets em mostrar/esconderVagalume e esconderSegredos em js/jogo.js
+  (linha 🔥 na ajuda do index.html). Nenhuma regra mudou, nenhuma
+  malha/luz/textura nova — só o voo ganhou um sentido de proximidade.
+  Teste de fumaça com 1448 verificações OK (29 novas do farejo) em
+  6/6 rodadas; GitHub main 0a8aa29; hospedada com harness 43/43 em 5
+  execuções (adaptação: na hospedada o halo calmo tem base 0,65, não
+  0,18 — o pulso do farejo entra misturado pela própria proximidade,
+  e em cima do segredo vale a fórmula integral). O que mudou para o
+  jogador: o Pirilampo agora reage quando há um segredo por perto —
+  brilho mais forte, asas mais rápidas e um sininho — e o jogador
+  aprende a procurar sem ler nada.
+- Próximas oportunidades (do diagnóstico do ciclo): Chuva de Meteoros
+  (C/G — repete a fórmula dos eventos), Modo Noturno Silencioso (G —
+  toggle de nicho), Comedor Alfa com reação própria de caça (D/A —
+  pouca visibilidade), sinal do farejo dos Comedores (D/G — polimento
+  pequeno, vale como "de quebra"). Atenção: a linha única de msg é um
+  recurso disputado — qualquer aviso novo precisa da regra deste ciclo
+  (borda de subida + uma vez por sessão + portão de tempo), e o
+  relógio falso do teste avança em ritmo variável — esperas de tempo
+  no teste usam o tempo medido (gancho tempoNoite), nunca um número
+  fixo de frames.
+
+## Ciclo 2026-12-07 — 🌠 Chuva de Meteoros (C/G)
+- Diagnóstico: as noites têm 3 eventos que mudam o céu e o risco, mas
+  nenhum muda a ALTURA do voo: a Chuva de Estrelas se coleta no alto
+  (y 20–24), o Alfa e o Nevoeiro acontecem em qualquer altura. O
+  jogador passa a noite inteira voando alto atrás de estrelas e sonhos
+  — o chão, com as ruas, os postes e os jardins, é só cenário por onde
+  se passa. Cinco ideias avaliadas:
+  1. 🌠 Chuva de Meteoros (C/G) — ESCOLHIDA: 4º evento noturno, 25s,
+     40 rastros laranja no céu e fragmentos que CAEM e ficam no chão
+     das ruas (no máximo 5, uma queda a cada 4s), +3 ⭐ cada para
+     coletar voando baixo. Diversão: alta (a noite pede para descer —
+     um gesto novo no meio da noite, com risco: voar baixo é voar
+     perto dos Comedores). Experiência: alta (o jogador VÊ o céu
+     riscar e os fragmentos pousarem; o minimapa laranja dá o
+     caminho). Universo: ótima (meteoros caem e viram recurso, como
+     em 99 Nights in the Forest; a raridade lembra Heartopia).
+     Novidade: média-alta (repete a fórmula dos eventos, mas muda o
+     eixo da noite: altura, não cor). Custo: médio (pool de rastros,
+     fragmentos com teto, minimapa, resumo). Desempenho: baixo (1
+     LineSegments + no máximo 10 meshes, só durante o evento).
+     Risco: baixo-médio (a coleta no chão cruza com entregas e
+     Comedores — o teto de 5 e o raio de 3,5u limitam o caos).
+  2. 🌙 Modo Noturno Silencioso (G) — fica no backlog: toggle de
+     nicho, pouco percebido pela maioria dos jogadores (Baixa no
+     MUSE 2.0).
+  3. 👹 Comedor Alfa com reação própria de caça (D/A) — fica no
+     backlog: reutiliza o padrão da reação de caça, mas o Alfa aparece
+     raramente (1 evento em 4, a partir da Noite 2) — pouca
+     visibilidade por ciclo.
+  4. 🐾 Sinal do farejo dos Comedores (D/G) — fica no backlog: o farejo
+     do Comedor em patrulha ganharia um som baixo e um sinal visual
+     próprio (hoje só o giro mostra), mas é polimento pequeno demais
+     para um ciclo — vale como "de quebra" de um ciclo de IA.
+  5. P1 — investigar o flake da corrente na Infinita (I) — fica aberto:
+     o mecanismo não foi encontrado neste ciclo (não é `usada`
+     herdada — as correntes são recriadas a cada onda; a hipótese do
+     vento é fraca). A correção dos flakes da névoa entrou como
+     "de quebra" com os mecanismos confirmados por reprodução.
+- Decisão: a Ideia 1 — maior experiência + universo por custo e risco
+  médios, C/G (rotação após o ciclo D/C do Pirilampo), ideia Baixa do
+  MUSE 2.0 agora sem concorrente melhor no backlog. O que decide não é
+  a novidade em si (a fórmula dos eventos já existe), e sim o que ela
+  faz com o voo: pela primeira vez um evento pede para o jogador
+  DESCER — e descer é arriscado (Comedores patrulham baixo, as casas
+  estão ali). A noite ganha um segundo eixo: alto/baixo, não só
+  perto/longe.
+
+## Implementação do ciclo 2026-12-07 — 🌠 Chuva de Meteoros (C/G)
+- FEITO 2026-12-07: EVENTOS.tipos com 'meteoros' e EVENTOS.meteoros
+  em js/sonhos.js (duracao 25, intervalo 4, recompensa 3, raioColeta
+  3.5, maxFragmentos 5, cor '#ff9a3c', streaks 40) e
+  criarMeteorosStreaks/nascerTracoMeteoro/atualizarMeteorosStreaks/
+  criarMeteoro/nascerMeteoro/esconderMeteoros/coletarMeteoro/
+  atualizarMeteoros + Audio3.meteoroQueda/meteoro + ganchos
+  estadoEventos (meteoros*) e voarAteMeteoro/forcarMeteoro + ramo
+  meteoros em textoEvento/textoEventoInf + meteoros no minimapa + ramo
+  meteoros no texto do chip do HUD em atualizarHUD e atualizarEvento
+  em js/jogo.js (linha da ajuda no index.html, .popup-pontos.meteoro
+  no style.css). Nenhuma regra mudou — o evento recompensa, nunca
+  pune. Teste de fumaça com 1478 verificações OK (~25 novas dos
+  meteoros) em 12/12 rodadas; GitHub main 221c4a0; hospedada com
+  harness 46/46 em 3 execuções (teste-hospedada-meteoros.js; regressões
+  da coruja, da colisão 46 PASS, do farejo 42 PASS e da chuva/nevoeiro
+  OK; na hospedada o halo do fragmento é sprite — o evento soma só 5
+  malhas — e o chip é montado num único lugar, refreshEventoChip). O que
+  mudou para o jogador: de vez em quando o céu risca de laranja e os
+  fragmentos caem nas ruas — descer para pegar +3 ⭐ cada vira uma
+  decisão no meio da noite.
+- Próximas oportunidades (do diagnóstico do ciclo): Modo Noturno
+  Silencioso (G — toggle de nicho), Comedor Alfa com reação própria de
+  caça (D/A — pouca visibilidade), sinal do farejo dos Comedores (D/G
+  — polimento pequeno, vale como "de quebra"), investigar o flake da
+  corrente na Infinita (I — mecanismo aberto). Atenção: o texto do chip
+  do evento é montado em DOIS lugares (atualizarEvento e atualizarHUD)
+  — um tipo novo de evento precisa entrar nos dois; e o gancho
+  estadoMinimapa enumera os campos explicitamente — um campo novo no
+  minimapa precisa entrar lá também.
