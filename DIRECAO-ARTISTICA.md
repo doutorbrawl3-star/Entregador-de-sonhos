@@ -29,8 +29,13 @@ Diretor de Arte (Isaac, 2026-12-06). A identidade visual do jogo se chama
   vida própria; pouca expressão.
   ✅ PARCIALMENTE RESOLVIDO em 2026-12-07 (Personagens com vida): o
   cachecol agora é uma cauda de 3 elos que esvoaça com a velocidade e
-  os olhos piscam — mas o rosto continua sem outras expressões e os
-  braços não reagem (não há gesto de alegria na entrega, por exemplo).
+  os olhos piscam — mas o rosto continua sem outras expressões.
+  ✅ RESOLVIDO em 2026-12-07 (Gesto de alegria na entrega): os braços
+  agora reagem — a cada entrega o entregador levanta os braços em "V",
+  dá um pulinho e estica, com faíscas douradas (0,9s normal, 1,3s nas
+  especiais) — 1783 verificações no teste de fumaça, GitHub main
+  bd07f3c. O que continua fraco: o rosto do jogador não tem outras
+  expressões.
 - **Comedores:** corpo escuro genérico; falta personalidade e ameaça
   visual (só os olhos vermelhos carregam).
   ✅ PARCIALMENTE RESOLVIDO em 2026-12-07 (Personagens com vida): em
@@ -56,9 +61,13 @@ Diretor de Arte (Isaac, 2026-12-06). A identidade visual do jogo se chama
    Pirilampo com asinhas e olhos (olha para onde voa, respira calmo e
    incha em alerta), Comedores com reação de caça (olhos inflam, corpo
    estica, asas mais rápidas, tremor ao rugir) — 1152 verificações no
-   teste de fumaça, 6/6 rodadas OK, GitHub main e759bf7. O que continua
-   fraco: o rosto do jogador não tem outras expressões e os braços não
-   reagem; o corpo do Comedor continua uma esfera escura genérica.
+   teste de fumaça, 6/6 rodadas OK, GitHub main e759bf7. ✅ FEITO em
+   2026-12-07 (Gesto de alegria na entrega): braços em pivôs nos
+   ombros que sobem em "V" a cada entrega, pulinho e esticada, faíscas
+   douradas — 0,9s normal, 1,3s nas especiais — 1783 verificações no
+   teste de fumaça, 12/12 rodadas OK, GitHub main bd07f3c. O que
+   continua fraco: o rosto do jogador não tem outras expressões; o
+   corpo do Comedor continua uma esfera escura genérica.
 3. **Linguagem visual da interface** — tipografia, botões, painéis e
    ícones consistentes em todos os menus, bonitos e fáceis no celular.
    (Interface profissional)
@@ -72,7 +81,7 @@ Diretor de Arte (Isaac, 2026-12-06). A identidade visual do jogo se chama
    regra, posição ou tamanho. 1181 verificações no teste de fumaça,
    6/6 rodadas OK, GitHub main fbfcb58. O que continua fraco: o chão e
    as ruas (asfalto sem reflexo, sem textura e vida no solo) e o rosto
-   do jogador (sem outras expressões, braços sem reação na entrega).
+   do jogador (sem outras expressões).
 
 ## Regra de qualidade visual (7 verificações antes de aprovar)
 1. Melhora de verdade a aparência?
