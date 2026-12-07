@@ -117,6 +117,19 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 .tela h2 { margin: 10px 0 0; font-size: 16px; color: var(--dourado); text-transform: uppercase; letter-spacing: .08em; }
 .sub { color: var(--texto); max-width: 540px; margin: 0; line-height: 1.45; }
 .sub.menor { font-size: 13px; }
+/* 🌅 Resumo animado do fim de noite: as estrelas estalam uma a uma
+   (cada uma com a sua nota), o total de ⭐ conta de 0 até o valor e o
+   detalhe entra por último. A estrela cheia é dourada; a vazia é cinza
+   e apagada. O pulo usa só transform/opacidade (barato no celular) e
+   o delay de cada estrela vem do JS (estrelasIntervalo). */
+#fim-estrelas { font-size: 34px; letter-spacing: 8px; min-height: 42px; line-height: 1; }
+#fim-estrelas:empty { min-height: 0; }
+.fim-estrela { display: inline-block; opacity: 0; color: var(--texto-fraco); animation: estrela-pop .45s ease-out forwards; }
+.fim-estrela.cheia { color: var(--dourado); text-shadow: 0 0 14px rgba(255, 215, 0, .65); }
+@keyframes estrela-pop { 0% { opacity: 0; transform: scale(.3) rotate(-30deg); } 60% { opacity: 1; transform: scale(1.35) rotate(8deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+#fim-moedas { font-size: 22px; font-weight: 800; color: var(--dourado-claro); min-height: 28px; }
+#fim-moedas:empty { min-height: 0; }
+@keyframes fim-detalhe-entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 /* Botão principal: ouro de sonho com brilho quente — a ação principal
    de cada tela. O secundário é vidro índigo com texto dourado-claro,
    para a hierarquia se ler sem ler nada. O ENTREGAR do voo continua
@@ -366,6 +379,8 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 
   <div id="tela-fim-noite" class="tela" style="display:none">
     <h1 id="fim-titulo">Noite completa!</h1>
+    <div id="fim-estrelas" aria-hidden="true"></div>
+    <p class="sub" id="fim-moedas"></p>
     <p class="sub" id="fim-detalhe"></p>
     <button id="btn-fim-acao" class="btn-grande">IR PARA A LOJA</button>
     <button id="btn-fim-menu" class="btn-grande secundario" style="display:none">🏠 MENU</button>
@@ -1660,6 +1675,33 @@ const OFICINA = {
 // sentir a progressão logo) e o último é uma meta de muitas noites.
 // entregas = entregas totais para alcançar o título · bonus = ⭐ pagos
 // uma só vez ao subir (0 no título inicial, que já nasce com o jogador).
+// 🌅 Celebração da vitória da noite: a última entrega não corta para
+// o resumo na hora — o jogo segura a cena por um instante e a noite
+// termina com uma festa, para a vitória se SENTIR (o fio aberto nas
+// autocríticas dos ciclos do trovão, da reação e da festa: "o fim de
+// noite ainda é só texto e botões"). Na cena: o amanhecer sobe até o
+// máximo, uma explosão dourada estoura ao redor do jogador, o gesto
+// grande e a festa do Pirilampo tocam juntos e a fanfarra (o arpejo
+// ascendente que já existia) abre a festa. No resumo: as 3 estrelas
+// estalam uma a uma, cada uma com a sua nota ascendente, e o total de
+// ⭐ conta de 0 até o valor com ease-out — o mesmo padrão do Jelly
+// Mix ("your score counts up... and your stars pop in one by one,
+// each with its own note") e do Score Ticker (gamefeel.yalp.games:
+// a contagem estica um instante de recompensa num momento mais longo;
+// a duração escala com o ganho; nunca bloqueia a progressão).
+// duracao = ms de festa na cena antes do resumo · explosaoQtd =
+// faíscas douradas ao redor do jogador · estrelasIntervalo = ms entre
+// uma estrela e a próxima no resumo · contagemBase/contagemPorMoeda/
+// contagemMax = duração da contagem do total (escala com o ganho,
+// com teto — 10 ⭐ não podem demorar tanto quanto 200). Toque na tela
+// (ou Espaço/Enter) pula a festa e o resumo na hora, para o final.
+const CELEBRACAO = {
+  duracao: 2200,
+  explosaoQtd: 40,
+  estrelasIntervalo: 380,
+  contagemBase: 500, contagemPorMoeda: 4, contagemMax: 1600,
+};
+
 const TITULOS = [
   { icone: '🌱', nome: 'Aprendiz de Sonhos', entregas: 0, bonus: 0 },
   { icone: '🕯️', nome: 'Mensageiro da Noite', entregas: 10, bonus: 10 },
@@ -2451,6 +2493,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // padrão do raspão — contagem em JS puro, para o teste verificar
     // sem AudioContext; conta mesmo com a mochila vazia).
     let roubosSom = 0;
+    // 🌅 Celebração da vitória: quantas fanfarras e quantas notas de
+    // estrela já tocaram (mesmo padrão do raspão — contagem em JS puro,
+    // para o teste verificar sem AudioContext; a fanfarra é o arpejo
+    // ascendente que já existia, agora contado).
+    let vitoriasSom = 0, estrelasSom = 0;
     let cfg = { musica: true, sons: true };
     const ACORDES = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 196, 246.9]];
     function garantir() {
@@ -2789,7 +2836,15 @@ document.addEventListener('DOMContentLoaded', () => {
       rugido() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(98, t, 0.5, 'sawtooth', 0.05); nota(110, t + 0.08, 0.5, 'sawtooth', 0.045); },
       compra() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(784, t, 0.25, 'square', 0.06); nota(1174.7, t + 0.09, 0.4, 'square', 0.06); },
       clique() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(660, t, 0.12, 'square', 0.06); },
-      vitoria() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [392, 523.3, 659.3, 784, 1046.5].forEach((f, i) => nota(f, t + i * 0.11, 0.7, 'triangle', 0.1)); },
+      vitoria() { if (cfg.sons) vitoriasSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [392, 523.3, 659.3, 784, 1046.5].forEach((f, i) => nota(f, t + i * 0.11, 0.7, 'triangle', 0.1)); },
+      // quantas fanfarras já tocaram (só para o teste)
+      vitoriasSom() { return vitoriasSom; },
+      // 🌅 estrela do resumo: uma nota por estrela, subindo (523 → 659 →
+      // 784 Hz) — cada estrela estala com a sua própria nota, como no
+      // Jelly Mix. Conta mesmo sem AudioContext, no padrão do raspão.
+      estrela(i) { if (cfg.sons) estrelasSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota([523.3, 659.3, 784][Math.min(i, 2)], t, 0.5, 'triangle', 0.1); },
+      // quantas notas de estrela já tocaram (só para o teste)
+      estrelasSom() { return estrelasSom; },
       derrota() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [392, 329.6, 261.6].forEach((f, i) => nota(f, t + i * 0.16, 0.6, 'triangle', 0.09)); },
     };
   })();
@@ -2803,6 +2858,16 @@ document.addEventListener('DOMContentLoaded', () => {
   // ================= ESTADO =================
   let save, noiteAtual = 1, cfg;
   let jogando = false, tempoRestante = 0, inicioNoite = 0;
+  // 🌅 Celebração da vitória: a última entrega não corta para o resumo
+  // — celebrando=true segura a cena por CELEBRACAO.duracao ms (o voo,
+  // os Comedores e o cronômetro ficam parados; só a festa anda) e só
+  // então fimDaNoite(true) mostra o resumo. kCeuAtual guarda o nível
+  // da alvorada do frame anterior, para a festa subir o sol de onde a
+  // noite parou. O resumo animado tem o seu próprio relógio (rAF, não
+  // o loop do jogo): as estrelas estalam uma a uma e o total conta de
+  // 0 até o alvo — finalizarResumo() pula para o estado final.
+  let celebrando = false, celebrandoAte = 0, celebracaoDesafio = null, kCeuAtual = 0;
+  let resumoAnimando = false, resumoInicio = 0, resumoEstrelasTocadas = 0, resumoEstrelasTotal = 0, resumoMoedasAlvo = 0;
   let mochila = [], entregasFeitas = 0, pedidosRestantes = 0, moedasNoite = 0;
   // combo: entregas seguidas sem ser pego por um Comedor (um roubo zera)
   let comboAtual = 0;
@@ -5017,6 +5082,34 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!jogando) return false;
       return iniciarComemoracaoPirilampo(nivel);
     },
+    // 🌅 Celebração da vitória: estado da festa na cena e do resumo
+    // animado (só para o teste) — celebrando = a festa está rolando;
+    // kCeu = nível da alvorada (0 noite, 1 sol nascido); fanfarra =
+    // quantas vezes o arpejo da vitória tocou; resumo = estrelas que
+    // já estalaram, total exibido e se a contagem ainda rola.
+    estadoCelebracao: () => ({
+      celebrando,
+      kCeu: kCeuAtual,
+      gestoNivel,
+      gestoRestante,
+      fanfarra: Audio3.vitoriasSom(),
+      telaFim: document.getElementById('tela-fim-noite').style.display,
+      jogando,
+    }),
+    estadoResumo: () => ({
+      animando: resumoAnimando,
+      estrelasTocadas: resumoEstrelasTocadas,
+      estrelasTotal: resumoEstrelasTotal,
+      estrelasNotas: Audio3.estrelasSom(),
+      moedasTexto: document.getElementById('fim-moedas').textContent,
+      estrelasQtd: document.getElementById('fim-estrelas').children.length,
+      estrelasCheias: [...document.getElementById('fim-estrelas').children].filter(s => s.className.includes('cheia')).length,
+      detalhe: document.getElementById('fim-detalhe').textContent,
+    }),
+    // 🌅 pula a festa agora (só para o teste medir o pulo sem tocar na tela)
+    pularCelebracao: () => { encerrarCelebracao(); return !celebrando; },
+    // 🌅 pula o resumo animado agora (só para o teste medir o pulo)
+    pularResumo: () => { finalizarResumo(); return !resumoAnimando; },
     // 🎵 Música reativa: nível da tensão (0 calmo, 1 alerta, 2
     // perseguição), pulsos da batida e se a música está ligada; comedores
     // e distComedor para o teste confirmar o que dispara cada nível
@@ -9432,6 +9525,8 @@ document.addEventListener('DOMContentLoaded', () => {
   function comecarNoite(cfgNoite, textoAbertura) {
     retomar();
     modoFoto = false; // uma noite nova nunca começa no modo foto
+    celebrando = false; // 🌅 reiniciar na pausa durante a festa cancela a festa
+    resumoAnimando = false; // 🌅 e o resumo animado para junto
     $('dica-foto').style.display = 'none';
     cfg = cfgNoite;
     // Noite de Lua Cheia: a Noite 4 e as ondas múltiplas de 4 da Infinita
@@ -9730,7 +9825,11 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function tentarEntregar() {
-    if (!jogando || pausado || !casaPerto) return;
+    // 🌅 durante a festa da vitória não há entrega: a casa já
+    // entregou e casaPerto ainda aponta para ela (o ramo do jogando
+    // está desligado na celebração) — sem esta guarda, o Espaço
+    // repetiria a última entrega e pedidosRestantes iria para -1.
+    if (!jogando || pausado || celebrando || !casaPerto) return;
     const c = casaPerto;
     const idx = mochila.indexOf(c.pedido.id);
     if (idx === -1) {
@@ -9889,7 +9988,9 @@ document.addEventListener('DOMContentLoaded', () => {
         moedasNoite += bonus; pontosInfinito += bonus; save.moedas += bonus; Save.save(save);
         rDesafio = Desafio.registrar(save, 'onda', 1) || rDesafio;
         novaOndaInfinita(ondaInfinita + 1, bonus);
-      } else fimDaNoite(true, rDesafio);
+      } else iniciarCelebracao(rDesafio); // 🌅 a noite não corta para o
+        // resumo na hora: primeiro a festa na cena (amanhecer, gesto,
+        // fanfarra) e só então fimDaNoite(true) mostra o resumo animado
     }
     // noite continua (ou nova onda): avisa a conclusão do desafio do dia
     if (rDesafio && rDesafio.concluiu && (modoInfinito || pedidosRestantes > 0)) avisarDesafioConcluido(rDesafio);
@@ -9946,7 +10047,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function usarPo() {
-    if (!jogando || pausado || usosPo <= 0) return;
+    // 🌅 sem Pó durante a festa: os Comedores já estão parados e o
+    // uso seria gasto à toa no instante da vitória.
+    if (!jogando || pausado || celebrando || usosPo <= 0) return;
     usosPo--;
     congeladoAte = performance.now() + 3000;
     comedores3d.forEach(c => explosaoMagica(c.grupo.position.clone(), 0xa8d8ff, 16, 3.5));
@@ -9995,6 +10098,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   function voltarMenu() {
     retomar(); jogando = false;
+    celebrando = false; // 🌅 sair para o menu no meio da festa cancela a festa
+    resumoAnimando = false; // 🌅 e o resumo animado para junto
     modoInfinito = false; fimInfinito = false; // sair limpa o modo infinito
     esconderTutorial(); // a dica de voo não fica no menu
     esconderGuia(); // a guia de sistema não fica no menu
@@ -10034,9 +10139,127 @@ document.addEventListener('DOMContentLoaded', () => {
     atualizarMenu();
   }
 
+  // 🌅 Celebração da vitória da noite: a última entrega completa a
+  // noite, mas o resumo não aparece na hora — o jogo segura a cena e
+  // a noite termina com uma festa. O amanhecer sobe até o máximo (o
+  // sol nasce sobre a festa), uma explosão dourada estoura ao redor
+  // do jogador, o gesto grande e a festa do Pirilampo tocam juntos
+  // (a entrega já tinha disparado os dois; aqui eles recomeçam no
+  // nível grande) e a fanfarra abre a festa. Nada muda nas regras:
+  // as moedas, as estrelas e o desbloqueio já foram contados antes
+  // (o fimDaNoite só mostra). Toque na tela (ou Espaço/Enter) pula
+  // a festa e vai direto ao resumo — a celebração nunca bloqueia.
+  function iniciarCelebracao(rDesafio) {
+    celebrando = true;
+    celebrandoAte = performance.now() + CELEBRACAO.duracao;
+    celebracaoDesafio = rDesafio;
+    $('controles').style.display = 'none'; // a festa não tem joystick
+    $('dica-entregar').style.display = 'none'; // nem botão de entregar
+    iniciarGesto(2); // o grande: braços mais altos, pulinho maior
+    iniciarComemoracaoPirilampo(2); // o companheiro comemora junto
+    explosaoMagica(player.position.clone().add(new THREE.Vector3(0, 1, 0)), 0xffd700, CELEBRACAO.explosaoQtd, 6);
+    Audio3.vitoria(); // a fanfarra abre a festa, não o resumo
+  }
+  function encerrarCelebracao() {
+    if (!celebrando) return;
+    celebrando = false;
+    fimDaNoite(true, celebracaoDesafio);
+  }
+  function atualizarCelebracao(dt, agora) {
+    // a festa anda e o resto do jogo está parado: o voo, os Comedores,
+    // o cronômetro e os sistemas da noite não rodam aqui (o ramo do
+    // jogando está desligado enquanto celebrando) — só o personagem,
+    // o Pirilampo, os moradores, a coruja e o jardim continuam, e o
+    // sol nasce sobre eles. O relógio é performance.now(): a pausa e
+    // o modo foto congelam a festa (o bloco só roda com !pausado).
+    atualizarGesto(dt);
+    atualizarReacaoRoubo(dt);
+    atualizarVagalume(dt, agora);
+    atualizarCoruja(dt, agora);
+    atualizarMorador(dt, agora);
+    atualizarHistoriasJardim(dt, agora);
+    atualizarVagalumesBairro(dt, agora);
+    // o sol nasce sobre a festa: a alvorada sobe do nível da noite
+    // até 1 ao longo da festa (o loop já não mexe no céu aqui).
+    kCeuAtual = Math.min(1, kCeuAtual + dt / (CELEBRACAO.duracao / 1000));
+    atualizarCeu(kCeuAtual);
+    luzAmb.intensity = VISUAL.luzAmbiente + kCeuAtual * 0.45 + trovaoNivel * TROVAO.luzExtra;
+    if (agora >= celebrandoAte) encerrarCelebracao();
+  }
+
+  // 🌅 Resumo animado do fim de noite: o resumo não aparece pronto —
+  // as estrelas estalam uma a uma (cada uma com a sua nota), o total
+  // de ⭐ conta de 0 até o valor com ease-out e o detalhe entra por
+  // último. A contagem é só apresentação: o valor real já está no
+  // save (o ticker persegue o alvo e pousa exato nele, sem arredondar
+  // para baixo). O relógio é rAF próprio, fora do loop do jogo — o
+  // resumo anima mesmo com jogando=false. Toque na tela pula para o
+  // estado final na hora (a regra do Score Ticker: nunca bloquear a
+  // progressão enquanto o número rola).
+  function duracaoContagemResumo(moedas) {
+    return Math.min(CELEBRACAO.contagemMax, CELEBRACAO.contagemBase + moedas * CELEBRACAO.contagemPorMoeda);
+  }
+  function mostrarResumoAnimado(est, moedas, detalhe) {
+    resumoEstrelasTotal = est; resumoMoedasAlvo = moedas;
+    const el = $('fim-estrelas');
+    el.innerHTML = '';
+    for (let i = 0; i < 3; i++) {
+      const s = document.createElement('span');
+      s.className = 'fim-estrela' + (i < est ? ' cheia' : '');
+      s.textContent = i < est ? '★' : '☆';
+      s.style.animationDelay = (i * CELEBRACAO.estrelasIntervalo) + 'ms';
+      el.appendChild(s);
+    }
+    $('fim-moedas').textContent = '+0 ⭐';
+    const det = $('fim-detalhe');
+    det.textContent = detalhe;
+    det.style.animation = 'fim-detalhe-entra .5s ease-out both';
+    det.style.animationDelay = (3 * CELEBRACAO.estrelasIntervalo + duracaoContagemResumo(moedas)) + 'ms';
+    resumoAnimando = true; resumoInicio = performance.now(); resumoEstrelasTocadas = 0;
+    requestAnimationFrame(animarResumoPasso);
+  }
+  function animarResumoPasso() {
+    if (!resumoAnimando) return;
+    const dec = performance.now() - resumoInicio;
+    // cada estrela toca a sua nota ao estalar (só as cheias cantam)
+    const n = Math.min(3, Math.floor(dec / CELEBRACAO.estrelasIntervalo) + 1);
+    while (resumoEstrelasTocadas < n) {
+      if (resumoEstrelasTocadas < resumoEstrelasTotal) Audio3.estrela(resumoEstrelasTocadas);
+      resumoEstrelasTocadas++;
+    }
+    // contagem com ease-out: começa rápido e pousa legível no alvo
+    const dur = duracaoContagemResumo(resumoMoedasAlvo);
+    const p = Math.min(1, dec / dur);
+    const ease = 1 - (1 - p) * (1 - p);
+    const valor = p >= 1 ? resumoMoedasAlvo : Math.floor(ease * resumoMoedasAlvo);
+    $('fim-moedas').textContent = `+${valor} ⭐`;
+    if (dec < Math.max(3 * CELEBRACAO.estrelasIntervalo, dur)) requestAnimationFrame(animarResumoPasso);
+    else { resumoAnimando = false; $('fim-moedas').textContent = `+${resumoMoedasAlvo} ⭐`; }
+  }
+  // pulo do resumo: estado final exato, sem tocar as notas que faltam
+  // (pular não pode virar uma rajada de notas) — só o visual final.
+  function finalizarResumo() {
+    if (!resumoAnimando) return;
+    resumoAnimando = false;
+    resumoEstrelasTocadas = 3;
+    $('fim-moedas').textContent = `+${resumoMoedasAlvo} ⭐`;
+  }
+  // limpa o resumo animado (derrota, fim da corrida infinita e noite
+  // nova): as estrelas e o total são só da vitória da campanha.
+  function limparResumoAnimado() {
+    resumoAnimando = false;
+    $('fim-estrelas').innerHTML = '';
+    $('fim-moedas').textContent = '';
+    const det = $('fim-detalhe');
+    det.style.animation = '';
+    det.style.animationDelay = '';
+  }
+
   function fimDaNoite(venceu, rDesafio) {
     if (!jogando) return;
     jogando = false;
+    celebrando = false; // a festa acabou (ou nunca começou, na derrota)
+    limparResumoAnimado(); // o resumo animado é só da vitória da campanha
     // Oficina de Sonhos: as entregas por tipo desta noite viram a base
     // para lapidar — só dá para lapidar um tipo entregue 2+ vezes
     Oficina.garantir(save).ultimaNoite = Object.assign({}, entregasTipoNoite);
@@ -10137,9 +10360,14 @@ document.addEventListener('DOMContentLoaded', () => {
       // 👹 investidas do Alfa desviadas nesta noite entram no resumo
       const textoInvestida = investidasNoite > 0 ? ` · 👹 ${investidasNoite} investida${investidasNoite > 1 ? 's' : ''} desviada${investidasNoite > 1 ? 's' : ''}` : '';
       Save.save(save);
-      Audio3.vitoria();
+      // 🌅 a fanfarra já tocou no início da festa (iniciarCelebracao) —
+      // aqui só aparece o resumo animado: as estrelas estalam uma a
+      // uma, o total conta de 0 até o valor e o detalhe entra por último.
+      // O total já inclui o bônus de 20 ⭐ (ele fica explicado na 1ª
+      // linha do detalhe); as estrelas saíram do texto e ganharam a
+      // linha própria (#fim-estrelas).
       $('fim-titulo').textContent = `Noite ${noiteAtual} completa!`;
-      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoRasante}${textoNuvem}${textoAnel}${textoEspecial}${textoCadeia}${textoSegredo}${textoAceno}${textoPoste}${textoLua}${textoEvento}${textoInvestida}${textoTitulo}${textoDesbloqueio}${textoDesafio}`;
+      mostrarResumoAnimado(est, moedasNoite, `${entregasFeitas} entregas · +20 ⭐ de bônus por completar a noite${textoEstrela}${textoFragmento}${textoCorrente}${textoRasante}${textoNuvem}${textoAnel}${textoEspecial}${textoCadeia}${textoSegredo}${textoAceno}${textoPoste}${textoLua}${textoEvento}${textoInvestida}${textoTitulo}${textoDesbloqueio}${textoDesafio}`);
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
     } else {
       Save.save(save);
@@ -10158,6 +10386,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!jogando) return;
     jogando = false;
     fimInfinito = true;
+    limparResumoAnimado(); // 🌅 o fim da corrida não tem estrelas nem
+    // contagem — o resumo animado é só da vitória da campanha
     // Oficina de Sonhos: as entregas por tipo da última onda viram a
     // base para lapidar, como no fim de uma noite normal
     Oficina.garantir(save).ultimaNoite = Object.assign({}, entregasTipoNoite);
@@ -10781,7 +11011,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (setaGuia && !jogando) setaGuia.visible = false;
-    if (jogando && player && !pausado) {
+    // 🌅 durante a festa da vitória o ramo do jogando fica desligado
+    // (o voo, os Comedores e o cronômetro param) e só a celebração anda
+    if (jogando && player && !pausado && !celebrando) {
       tempoRestante -= dt;
       // o sol nasceu: na noite normal, a noite falha; na Infinita, a corrida acaba
       if (tempoRestante <= 0) { tempoRestante = 0; if (modoInfinito) fimDaNoiteInfinito('tempo'); else fimDaNoite(false); }
@@ -11064,12 +11296,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // --- céu clareando (alvorada): o domo e a névoa esquentam juntos ---
       const frac = tempoRestante / cfg.tempo;
-      atualizarCeu(Math.pow(1 - frac, 2) * 0.85);
+      kCeuAtual = Math.pow(1 - frac, 2) * 0.85; // 🌅 a festa sobe o sol daqui
+      atualizarCeu(kCeuAtual);
       luzAmb.intensity = VISUAL.luzAmbiente + (1 - frac) * 0.45 + trovaoNivel * TROVAO.luzExtra; // ⚡ o clarão levanta a luz ambiente junto com o céu
       $('tempo-fill').style.width = (frac * 100) + '%';
       const seg = Math.max(0, Math.ceil(tempoRestante));
       $('hud-tempo').textContent = `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`;
     }
+    // 🌅 festa da vitória: só a celebração anda (o resto do jogo parou)
+    if (celebrando && player && !pausado) atualizarCelebracao(dt, agora);
     renderer.render(scene, camera);
     // Minimapa: redesenha o bairro visto de cima a cada frame da noite
     desenharMinimapa(t);
@@ -11079,6 +11314,10 @@ document.addEventListener('DOMContentLoaded', () => {
   function ligarControles() {
     addEventListener('keydown', e => {
       teclas[e.code] = true;
+      // 🌅 pulo da festa: Espaço/Enter durante a celebração vão direto
+      // ao resumo (antes do tentarEntregar, que está guardado contra a
+      // festa) — a celebração nunca prende o jogador.
+      if (celebrando && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); encerrarCelebracao(); return; }
       if (e.code === 'Space') { e.preventDefault(); tentarEntregar(); }
       if (e.code === 'KeyX') usarPo();
       // modo foto: C entra/sai, Esc sai
@@ -11086,6 +11325,12 @@ document.addEventListener('DOMContentLoaded', () => {
       if (e.code === 'Escape' && modoFoto) sairModoFoto();
     });
     addEventListener('keyup', e => teclas[e.code] = false);
+    // 🌅 pulo da festa por toque: tocar na cena (o #gl, o mesmo que
+    // sai do modo foto) durante a celebração vai direto ao resumo.
+    $('gl').addEventListener('pointerdown', () => { if (celebrando) encerrarCelebracao(); });
+    // 🌅 pulo do resumo: tocar na tela de fim de noite enquanto as
+    // estrelas estalam e o total conta pula para o estado final.
+    $('tela-fim-noite').addEventListener('pointerdown', () => { if (resumoAnimando) finalizarResumo(); });
 
     const base = $('joy-base'), knob = $('joy-knob');
     const setKnob = (dx, dy) => knob.style.transform = `translate(calc(-50% + ${dx * 32}px), calc(-50% + ${dy * 32}px))`;
