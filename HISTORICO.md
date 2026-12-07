@@ -62,6 +62,12 @@ igualmente importante.
 - 🐾 Sinal do farejo dos Comedores (o farejo agora se lê de longe: "?" âmbar acima da cabeça, nariz para baixo farejando o chão e "snf" audível de perto, uma só vez por entrada no alcance — sem mudar nenhuma regra, a pausa continua não cegando; sprite, 0 meshes) — D/G
 - 🔍 Orçamento de meshes: geometria estática fundida (árvores 52→2 malhas, postes 16→1, faixas 35→1, calçadas 6→1, nuvens decorativas ~37→9 — economia de ~130 malhas nos arquivos e 170 na hospedada; Noite 4 de 910–914 para 781 nos arquivos e de 1020/938 para 850/768 na hospedada; censo padronizado por noite no teste de fumaça) — I
 - 🐾 Sinal da pinça dos Comedores (o interceptador mostra "!" laranja acima da cabeça, com o mesmo pulso do "?" do farejo — o cerco agora se lê de longe, sem regra, som ou mesh nova; a pinça com 3+ Comedores e com o Alfa interceptando foi exercitada no teste) — D/G
+- 🌬️ Tolerância na cavalgada das Correntes de Sonho (o "coyote time" da corrente: 600ms acumulados dentro da coluna, com 1,5s de tolerância fora — um roubo no meio da cavalgada não leva mais os 600ms junto com o sonho; flake da Infinita ~1/30 com mecanismo confirmado e fechado) — I/B
+- 👹 Investida do Alfa (o Alfa mira 0,8s com brilho roxo e rugido grave, investe a 26 u/s em linha reta travada para o ponto previsto e recupera o fôlego 1,2s, recarga 7s; desvio conta nas estatísticas) — D/A
+- 💧 Reflexos na rua molhada (na chuva, cada poste ganha um risco alongado de luz quente no asfalto — 12u × 1,6u, opacidade 0,30 × chuva × nível do poste, tremor ±12%; some junto com a lâmpada apagada e volta ao reacender; censo Noite 4: 797/750 nos arquivos, 862/780 na hospedada) — A
+- 🛫 Voo Rasante (voar a ≤3,5u e ≥12 u/s paga +1 ⭐ a cada 2s, teto de +10 ⭐ por noite, quebra por raspão ou roubo; chip '🛫 X.Xs'/'🛫 MAX', popup azul, assobio e vibração) — B
+- 🌬️ Correntes à deriva (cada corrente vaga devagar ao redor da âncora — órbita de até 4u, volta em ~50s, ~0,5 u/s — com a melhor âncora escolhida entre 40 sorteios e a órbita validada de forma exata; tubo, partículas, empurrão, recompensa e minimapa seguem a coluna viva; censo de meshes intacto) — C/B
+- 🎉 Gesto de alegria na entrega (a cada entrega o Jovem comemora — braços para cima em "V", pulinho e esticada, faíscas douradas; 0,9s normal, 1,3s nas especiais, com os braços subindo mais no grande; congela na pausa, zera na noite nova; 0 meshes novas) — A
 
 ## Observação do diretor
 - Muitos ciclos seguidos em F (progressão/colecionáveis) e C (conteúdo).
@@ -520,3 +526,314 @@ igualmente importante.
   dedicado, risco alto), 🔧 investigar o flake da corrente na Infinita
   (I/P1 — ~1/30, mecanismo aberto). O veredito do Isaac jogando no
   celular dele continua pendente para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 06:21 (🌬️ Tolerância na cavalgada, I/B)
+- O backlog estava vazio de novo: o ciclo investigou antes de implementar
+  e escolheu o último P1 aberto da auditoria — o flake da corrente na
+  Infinita (~1/30, mecanismo aberto desde 2026-12-06). A reprodução
+  instrumentada em 200 rodadas confirmou o mecanismo em 2 falhas: no
+  frame ~14 um Comedor rouba o jogador parado na coluna e o empurrão
+  de 6u do roubo o tira dela (d 0,30 → 5,56, y 11,38 → 14,41); o
+  relógio da cavalgada zerava na hora e o jogador parado nunca voltava.
+  A correção é o "coyote time" da corrente (pesquisa: paxl.co,
+  ignarts.dev, marty64.net — perdão invisível que faz o jogo parecer
+  justo): o relógio agora conta 600ms acumulados dentro da coluna, com
+  1,5s de tolerância fora — voltar dentro do prazo mantém o progresso,
+  passar disso recomeça do zero. O roubo continua punindo (sonho,
+  combo, ❤), mas não leva mais os 600ms junto. 1561 verificações no
+  teste de fumaça, 9/9 rodadas OK; validação extra em 200 rodadas com
+  jogador que volta: 0 falhas, 9 rodadas com roubo no meio da cavalgada
+  e as 9 pagaram mesmo assim. GitHub main 1d59d41; hospedada com edição
+  concluída e confirmada por handoff — node --check OK, harness novo
+  teste-hospedada-corrente-tolerancia.js com 32/32 verificações
+  (tolerância nos dois sentidos, pausa/foto congelando o relógio,
+  roubo real na Infinita pagando +2 nos pontos, malhas 808 → 808) e
+  regressões OK. Observação do builder: na hospedada o empurrão do
+  roubo é por velocidade (16 u/s) e o freio o dissipa antes de sair do
+  raio a partir do centro, então o harness posiciona o jogador a 8u do
+  centro para contar a ausência; e a regressão da colisão roda contra o
+  HTML exportado (snapshot anterior à mudança) — traço pré-existente
+  do harness, não deste ciclo.
+- Lição do ciclo: o teste media pontos totais, não o salto da recompensa
+  — numa rodada de validação a corrente pagou +2 e outro sistema pagou
+  +1 junto (pontos 0 → 3), e a asserção estrita `=== pAntes + 2` marcou
+  falha onde o jogo estava certo. A checagem certa mede o salto no
+  trecho em que a cavalgada paga, como o teste endurecido agora faz.
+  E o flake só se reproduz com o jogador parado: o modelo do teste
+  (jogador que não voa de volta) é que deixava o roubo ser fatal — o
+  jogador real sempre podia voltar, só perdia o progresso.
+
+## Observação do diretor — ciclo 2026-12-07 06:26 (👹 Investida do Alfa, D/A)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  e escolheu o fio aberto pelo ciclo do sinal da pinça — o Alfa era só
+  "um Comedor maior e mais rápido", sem reação própria de caça. A
+  pesquisa (Boss Fight Atlas, supagamesai) deu a forma: o ataque forte
+  do chefe mira, trava a direção e investe sem virar, sempre anunciado
+  (pausa, brilho, som). Agora o Alfa mira 0,8s (brilho roxo pulsante,
+  olhos inflamados, corpo recuado, rugido grave), investe a 26 u/s para
+  o ponto previsto do jogador e recupera o fôlego 1,2s, com recarga de
+  7s — só como perseguidor direto, nunca interceptando na pinça. O
+  desvio conta nas estatísticas, na noite e no resumo; roubo na
+  investida encerra sem contar desvio; névoa cancela; Pó congela os
+  relógios. 1606 verificações no teste de fumaça, 3/3 rodadas OK, ~45
+  novas da investida. GitHub main 397b203; hospedada com edição
+  concluída e confirmada por handoff — node --check OK, harness novo
+  teste-hospedada-investida.js com 60/60 verificações em 3/3 rodadas
+  (config, começo natural + aviso, brilho/olhos/recuo, Alfa pairando
+  na mira, 0 malhas, ponto travado, velocidade da investida, desvio
+  contando, recuperação + recarga cheia, roubo na investida sem contar
+  desvio, névoa cancelando, Pó congelando o relógio, pinça, sons
+  desligados, Infinita) e regressões da colisão, corrente-tolerância,
+  coruja, farejo, farejo-sinal, pinça-sinal, meteoros e malhas OK.
+- Lição do ciclo: três falhas da primeira rodada do teste novo eram do
+  teste, não do jogo — o rotZ era lido 1 frame antes do lerp da
+  inclinação (o valor atrasa um frame da máquina), a espera acumulava
+  logo após o reset da recarga (a checagem `< 0.1` era impossível
+  depois de 45 frames), e a investida forçada do cenário de roubo
+  virava desvio porque o jogador subia numa corrente durante a mira.
+  A correção certa é esperar por fase (poll) em vez de contar frames,
+  e limpar as correntes antes do cenário de roubo — a duração da
+  investida varia com o quanto o jogador voou na mira (até 28u, ~34
+  frames), então contar frames fixos é frágil por construção. E a
+  reprodução instrumentada provou o mecanismo antes de qualquer
+  mudança: o jogador parado no ponto travado sempre é pego; o desvio
+  é voar para frente.
+- Candidatos para os próximos ciclos: 🌙 Modo Noturno Silencioso (G —
+  toggle de nicho, agora com os sons da noite prontos), 💧 Reflexos na
+  rua molhada (A — só nas noites de chuva, só visual), 🌬️ Correntes à
+  deriva (C/B — risco médio, ganho médio), 🏠 fundir as casas por
+  material (I — maior economia restante, ciclo dedicado, risco alto).
+  O veredito do Isaac jogando no celular dele continua pendente para
+  tudo.
+
+## Observação do diretor — ciclo 2026-12-07 07:00 (💧 Reflexos na rua molhada, A)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (reflexos falsos em jogos — thequickstories.com, andersonmancini.dev,
+  shanebrumback.com: sem SSR nem espelho planar, que o Redmi Note 8 Pro
+  não aguenta; a rua molhada se faz baixando a rugosidade e "mentindo"
+  de onde vem a luz) e escolheu o ponto fraco que a auditoria listava
+  desde o início em P2 ("sem reflexos reais no asfalto molhado"): a
+  chuva molhava o asfalto, mas a rua não refletia nada. Agora cada poste
+  ganha um risco alongado de luz quente no chão (12u × 1,6u, cor #ffb45c,
+  brilho radial que o jogo já tem, material aditivo próprio), com
+  opacidade 0,30 × chuva × nível do poste e tremor de ±12% — o reflexo
+  some junto com a lâmpada quando o Comedor apaga o poste e volta ao
+  reacender, sem regra, som ou luz nova. É a primeira vez que a chuva
+  muda o que se vê no chão, não só o céu. 1620 verificações no teste de
+  fumaça, 6/6 rodadas OK; GitHub main 1091b6c; hospedada com harness
+  novo 34/34 (12 reflexos, Noite 2 média 0,185, Noite 3 média 0,259 na
+  faixa do tremor, Infinita 0,149; censo N4 862/780) e regressões OK.
+- Lição do ciclo: a 1ª validação falhou 3–4 checks porque o Comedor da
+  Noite 2 patrulhava e apagava um poste no meio da medição da opacidade
+  (um reflexo marcava 0,01 no meio dos outros a 0,18) — o jogo estava
+  certo e o teste media um estado que o próprio jogo muda. A correção é
+  o mesmo padrão da seção dos postes: estacionar os Comedores longe das
+  ruas e congelá-los com o Pó durante a medição. E o reflexo é o terceiro
+  sistema que lê o nível do poste (lâmpada, poça, reflexo) — se um dia
+  o fade do poste mudar, os três mudam juntos; o gancho estadoReflexos
+  mede isso.
+- Atenção: a média da Noite 3 na hospedada foi 0,259, não 0,27 exatos —
+  a média inclui a fase do tremor senoidal no instante da leitura, dentro
+  da faixa esperada; não é erro. O orçamento de meshes segue com folga
+  (797/750 nos arquivos e 862/780 na hospedada na Noite 4, teto 900).
+- Candidatos para os próximos ciclos: 🌙 Modo Noturno Silencioso (G —
+  toggle de nicho, agora com os sons da noite prontos), 🛫 Voo Rasante
+  (B — voar baixo e rápido pagaria bônus; o risco é fraco porque a
+  colisão só desliza e a rua aberta é farmável), 🌬️ Correntes à deriva
+  (C/B — risco médio, ganho médio), 🏠 fundir as casas por material (I —
+  maior economia restante, ciclo dedicado, risco alto). O veredito do
+  Isaac jogando no celular dele continua pendente para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 07:13 (🛫 Voo Rasante, B)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar (Altitude0, Wing Breakers, Sky Drop, Peregrine: Apex Stoop — o risco tem que se ler e o prêmio tem que ter teto) e escolheu o ponto fraco que a análise de game design listava: voar bem não pagava nada — o experiente não tinha o que dominar além de entregar. Agora voar a ≤3,5u e ≥12 u/s paga +1 ⭐ a cada 2s, com histerese (sai só acima de 4,0u ou abaixo de 10,5 u/s, zerando o relógio), teto de +10 ⭐ por noite (por corrida na Infinita) e quebra por raspão na parede ou roubo real (a Bolha não quebra). Chip '🛫 X.Xs'/'🛫 MAX' no HUD, popup azul, assobio ascendente, explosão azul e vibração de 15ms a cada pagamento. 1672 verificações no teste de fumaça, 20 rodadas OK no total (14 antes + 6 depois da correção do flake do vento); GitHub main d6e0864; hospedada com harness novo 71/71 (pagamento, histerese, raspão, roubo, Bolha preservando, pausa, teto, Infinita, resumos, estatísticas, chip no menu; regressões de entrega, colisão, correntes, segredos, loja e modos OK).
+- Lição do ciclo: a 6ª rodada falhou 1 check do VENTO, não do rasante — e a investigação provou o mecanismo antes de qualquer mudança: o traço reciclado renasce a 22–26u à frente e deriva 0,43u/frame para trás, então um renascimento no início da janela de 10 frames já está abaixo do limiar 20u na leitura (proj -8,9 → 19,4). O limiar fixo era frágil; o sinal certo da reciclagem é o salto de trás para frente, que sem ela nunca acontece (a projeção só diminui). A asserção foi corrigida no teste, não no jogo — e o flake era pré-existente (1 em 14 rodadas), não causado pelo rasante, que não toca em vento, traços ou Math.random. E a mesma rodada de testes provou outro padrão: limpar correntes e segredos antes de cada cenário de voo (uma corrente no caminho levantaria o jogador para fora do rasante e um segredo perto acenderia o farejo do Pirilampo, consumindo a mensagem única que a seção do farejo verifica depois).
+- Atenção: a vibração de 15ms e a explosão de partículas ficaram só no código nas duas versões — disparam nas mesmas linhas do pagamento verificado, mas nenhum harness observa a vibração física nem a partícula. E o teto de +10 ⭐ é um número de mesa: só o jogo real diz se o rasante paga demais ou de menos por noite.
+- Candidatos para os próximos ciclos: 🌙 Modo Noturno Silencioso (G — toggle de nicho, agora com os sons da noite prontos), 🌬️ Correntes à deriva (C/B — risco médio, ganho médio), 🏠 fundir as casas por material (I — maior economia restante, ciclo dedicado, risco alto). O veredito do Isaac jogando no celular dele continua pendente para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 08:15 (🌬️ Correntes à deriva, C/B)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (Windmancer — "See the air — gold where air rises"; gamecrew.ai —
+  térmicas dão estrutura invisível à paisagem; Project Feathers —
+  "Thermals gave the landscape invisible structure") e escolheu o ponto
+  fraco que a análise de game design listava: as correntes eram fixas —
+  o jogador decorava onde estavam e o céu não mudava. Agora cada
+  corrente vaga devagar ao redor da âncora (órbita de até 4u, volta em
+  ~50s, ~0,5 u/s), com a melhor âncora escolhida entre 40 sorteios
+  (raios típicos 4/4/4) e a órbita validada de forma exata pela âncora
+  (desigualdade triangular, sem amostrar o círculo); tubo, partículas,
+  empurrão, recompensa (+2 ⭐) e minimapa seguem a coluna viva, e
+  fragmentos, segredos, nuvens e anéis nascem longe da órbita inteira.
+  1686 verificações no teste de fumaça, 10/10 rodadas OK; GitHub main
+  e018dec; hospedada com harness novo 39/39 em 3/3 execuções e
+  regressões da colisão, corrente-tolerância, coruja, farejo,
+  farejo-sinal, pinça-sinal, meteoros, malhas, investida e reflexos OK;
+  censo de meshes idêntico ao anterior (N4 862/780, 0 malhas novas).
+- Lição do ciclo: a 1ª validação da órbita, por 8 amostras no círculo,
+  deixava a coluna roçar a quina de uma casa ENTRE duas amostras — o
+  teste da colisão pegou 1 vez em 8 rodadas ("alvos fora dos
+  colisores na Noite 2"). Amostrar um círculo nunca prova o círculo
+  inteiro; a validação certa exige da âncora cada regra com a folga
+  somada do raio — aí a desigualdade triangular garante todos os
+  pontos da órbita de uma vez. E a 1ª versão do nascimento pegava a
+  primeira âncora válida — os raios vinham 0,3,0 e o céu quase não
+  mudava; escolher a MELHOR âncora entre os 40 sorteios (não a
+  primeira) levou os raios para 4/4/4: a seleção é parte do desenho,
+  não detalhe.
+- Atenção: o builder da hospedada entregou o harness novo escrito mas
+  NÃO executado (alegou proibição de rodar exec/read sobre arquivos do
+  artifact) e sem regressões — o ciclo principal rodou tudo depois:
+  harness 39/39 em 3/3 execuções e as 10 regressões OK. O handoff
+  também trouxe uma divergência aparente (a inspeção dizia que a linha
+  de ajuda não tinha sido atualizada), mas a inspeção citada era de
+  03:20Z, anterior à edição — o export atual traz "vagam devagar" e o
+  ponto dourado no minimapa. Lição: inspeção com timestamp antigo não
+  prova o estado atual; conferir no export corrente. De quebra, a
+  validação expôs e corrigiu o cenário de histerese do rasante (a
+  flutuação idle integra o seno e pode levar o jogador até +0,32u
+  acima da altura do teletransporte conforme a fase — a 3,8u ela
+  cruzava os 4,0u de saída; o cenário agora usa 3,6u) e o regex do
+  harness da tolerância (exigia o literal CORRENTES terminado após
+  tolerancia e quebrava com o campo deriva novo).
+- Candidatos para os próximos ciclos: 🔗 Entregas em cadeia (C/H —
+  decisão de rota e narrativa emergente, custo alto), 🪟 Janelas que
+  escurecem com o perigo (D/H — a luz do bairro leria a caçada),
+  🌙 Modo Noturno Silencioso (G — toggle de nicho), 🏠 fundir as casas
+  por material (I — maior economia restante, ciclo dedicado, risco
+  alto). O veredito do Isaac jogando no celular dele continua pendente
+  para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 08:35 (🪟 Janelas que escurecem com o perigo, D/H)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (telegraphing — gamedesign.guide, appscale.blog: a mudança no ambiente
+  é um canal de telegraph e os mais fortes combinam 2+ canais; luz e
+  sombra como mecânica — newscans.com: a escuridão cria tensão sem
+  combate, porque tira informação) e escolheu o ponto fraco que o ciclo
+  das correntes tinha deixado listado: o bairro não reagia à caçada.
+  Agora, quando um Comedor caça, as janelas acesas das casas perto dele
+  (raio 14u) escurecem para 25% do brilho e voltam quando a caçada passa
+  — a casa do pedido atual e a do morador acenando ficam acesas, e a
+  Agência nunca escurece. É o terceiro sistema a ler a caçada (depois
+  da música reativa e do Pirilampo) e o primeiro no ambiente: a luz do
+  bairro agora conta onde está o perigo, até fora da câmera. 1706
+  verificações no teste de fumaça, 6/6 rodadas OK (20 novas); GitHub
+  main 13eb41c; hospedada com harness novo 24/24 em 3/3 execuções e
+  regressões OK (a colisão flakou 1 vez no snapshot antigo — traço
+  pré-existente do harness — e passou em 3/3 re-execuções); censo de
+  meshes idêntico (834 → 834, 0 malhas novas).
+- Lição do ciclo: o fade é um lerp com snap — o tempo até o snap depende
+  do dt do passo do teste (1/60 no harness da hospedada, ~1/30 no teste
+  de fumaça). Uma asserção de "chegou ao fim" precisa de frames para o
+  PIOR dt, não para o dt que o autor tinha na cabeça: 60 frames bastam
+  a 32ms, mas a 16ms o nível fica em 0,98 e o snap pede ~80 — o harness
+  agora usa 90. E a lição do ciclo das correntes se confirmou de novo:
+  o builder entregou o harness escrito mas não executado — o ciclo
+  principal rodou tudo depois e achou a única falha (que era do harness,
+  não do jogo).
+- Atenção: as janelas partilhavam 3 materiais no bairro todo — o clone
+  por casa é o que permite escurecer uma casa sem apagar as outras. Se
+  um dia as casas forem fundidas por material (o candidato técnico
+  futuro), o material da janela precisa continuar por casa, ou o
+  escurecimento morre junto com a fusão. O censo da hospedada segue
+  N1 820/713, N2 834/749, N4 862/780 — tudo abaixo de 900.
+- Candidatos para os próximos ciclos: 🔗 Entregas em cadeia (C/H —
+  decisão de rota e narrativa emergente, custo alto), 🌙 Modo Noturno
+  Silencioso (G — toggle de nicho, quase redundante com "música
+  desligada"), ⚡ Trovão distante nas noites de chuva (G/A — momento
+  atmosférico, não sistema; pede cuidado com fotossensibilidade), 🏠
+  fundir as casas por material (I — maior economia restante, ciclo
+  dedicado, risco alto). O veredito do Isaac jogando no celular dele
+  continua pendente para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 09:06 (🔗 Entregas em cadeia, C/H)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (quest chains — strayspark.studio, skillmd.com, slyflourish.com: cada
+  conclusão afeta a próxima e precisa apresentar uma escolha real;
+  juice — psu.com, gamedevacademy.org, cirrusoul.com: uma vitória que
+  ninguém anuncia mal parece vitória) e escolheu o ponto fraco que a
+  análise de game design listava desde o início: as entregas não se
+  encadeavam — cada pedido era independente e a noite se jogava seguindo
+  a seta do início ao fim. Agora, ao entregar um pedido especial, a casa
+  vizinha mais próxima sem pedido pendente também quer um sonho (o mesmo
+  tipo que o jogador carrega, ou um tipo novo), valendo +4 ⭐ fixos além
+  do ganho normal — bônus opcional que não conta nos pedidos da noite,
+  não encadeia a cadeia e expira ao amanhecer. É a segunda decisão que
+  nasce no meio da noite (depois do pedido especial) e a primeira que
+  nasce DE uma entrega: o bairro reage quando um sonho chega, e a mochila
+  vira recurso de rota — gastar um sonho que outra casa quer é o preço
+  legível da decisão. 1755 verificações no teste de fumaça, 6/6 rodadas
+  OK (~49 novas); GitHub main a823bd6; hospedada com harness novo 47/47
+  em 15/15 rodadas e regressões OK; censo de meshes idêntico (820 → 820,
+  0 malhas novas).
+- Lição do ciclo: a hospedada embaralha as casas com pedido a cada noite
+  — o índice da casa não é identidade. Um check que assume "as casas 0–2
+  têm os pedidos" passa nos arquivos e quebra na hospedada por motivo
+  errado (a cadeia estava na casa certa, o teste estava errado). A prova
+  certa de "casa sem pedido" conta as casas com sonho antes e depois
+  (3 → 4), não o índice. E a placa mostra o NOME do sonho (Jovem), não
+  o id (juventude) — o mesmo erro em outra roupagem: comparar a
+  representação visível com o identificador interno. Também: um contador
+  de som que só incrementa depois do AudioContext existir não é contável
+  sem áudio de verdade — o padrão da casa (raspoesSom) conta a tentativa
+  com sons ligados, antes do contexto; o sino da cadeia agora segue ele.
+- Atenção: a contagem de meshes medida no menu e no fim de muitas noites
+  soma os transitórios ainda vivos (bursts, morador acenando, popup) e
+  culpa a cadeia à toa (+56). A medida certa é dentro de uma noite, antes
+  da entrega e depois da cadeia, com tempo para os efeitos expirarem —
+  aí é 820 → 820. E o builder da hospedada entregou de novo o trabalho
+  sem rodar o harness dele — o ciclo principal rodou tudo depois e achou
+  2 divergências reais no jogo hospedado (restantes e o contador do
+  sino), que o builder corrigiu em seguida.
+- Candidatos para os próximos ciclos: 🎉 Gesto de alegria na entrega (A —
+  o entregador não reage ao entregar; ponto fraco da direção artística),
+  ⚡ Trovão distante nas noites de chuva (G/A — momento atmosférico, não
+  sistema; pede cuidado com fotossensibilidade), 🌙 Modo Noturno
+  Silencioso (G — toggle de nicho, quase redundante com "música
+  desligada"), 🏠 fundir as casas por material (I — maior economia
+  restante, ciclo dedicado, risco alto). O veredito do Isaac jogando no
+  celular dele continua pendente para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 09:30 (🎉 Gesto de alegria na entrega, A)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (juice/game feel — cirrusoul.com, gamedevacademy.org, getflikk.com,
+  charmotion.app: o juice confirma, comunica e recompensa o que o
+  jogador fez; a reação cresce com a importância do momento; uma
+  celebração por evento, com volta ao idle ao fim) e escolheu o ponto
+  fraco que a análise de game design e a direção artística listavam: o
+  entregador não reagia ao entregar — o giro já existia, mas os braços
+  não subiam e o corpo não pulava. Agora, a cada entrega, o Jovem
+  levanta os braços em "V", dá um pulinho e estica, com faíscas
+  douradas ao redor dele — 0,9s na entrega normal, 1,3s nas especiais
+  (dourado, relâmpago, especial, cadeia ou combo x3+), com os braços
+  subindo mais no grande. É o primeiro sistema que faz o PRÓPRIO
+  jogador reagir: o popup, o som e o morador acenando são todos
+  externos a ele. 1783 verificações no teste de fumaça, 12/12 rodadas
+  OK (28 novas); GitHub main bd07f3c; hospedada com harness novo 31/31
+  em 3/3 execuções e as 13 regressões OK; censo de meshes intacto
+  (820 → 820, 0 malhas novas).
+- Lição do ciclo: a 1ª casa da noite pode ser o pedido especial, o
+  dourado ou o relâmpago — um check que assume "a primeira entrega é
+  normal" passa numa rodada e quebra nas outras por motivo errado (o
+  jogo estava certo, o teste assumia demais). A prova certa verifica
+  que o nível casa com a duração e mede cada nível com o gancho
+  forçado. E a validação expôs um flake raro pré-existente do segredo
+  na Infinita (1 em ~23 rodadas): o cenário do segredo roda antes da
+  seção do gesto e nada do gesto toca em segredos, Comedores ou
+  coleta; a reprodução isolada passou 200/200 — o flake depende do
+  estado acumulado do teste completo (hipótese: roubo ou empurrão de
+  colisor no teletransporte do cenário). Registrado na AUDITORIA.md.
+- Atenção: na hospedada os braços apontam para +Z do pivô (nos
+  arquivos, o modelo olha para +x) — lá quem levanta é o rotation.x
+  do pivô, com rotation.y abrindo o "V", e o gestoBracoZ reporta esse
+  ângulo; o pulinho vive no grupo pose (Y de repouso 1,62) e o
+  gestoModeloY reporta o deslocamento sobre a base. É uma adaptação
+  legítima à geometria de cada versão, como o gatilho 16u vs 20u e a
+  cor da Festa — o comportamento é o mesmo nos dois lados (picos
+  medidos 1,15/1,34 rad na hospedada, 1,15/1,44 nos arquivos; a
+  diferença do pico grande é amostragem do seno, não do gesto).
+- Candidatos para os próximos ciclos: ⚡ Trovão distante nas noites de
+  chuva (G/A — momento atmosférico, não sistema; pede cuidado com
+  fotossensibilidade), 🌙 Modo Noturno Silencioso (G — toggle de
+  nicho, quase redundante com "música desligada"), 🏠 fundir as casas
+  por material (I — maior economia restante, ciclo dedicado, risco
+  alto). O veredito do Isaac jogando no celular dele continua pendente
+  para tudo.
