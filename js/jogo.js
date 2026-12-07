@@ -62,6 +62,10 @@
     // investida já tocaram (mesmo padrão do raspão — contagem em JS
     // puro, para o teste verificar sem AudioContext).
     let alfaMirarSom = 0, alfaInvestidaSom = 0;
+    // 🌕 Lua Vermelha: quantos gongos da lua de sangue já tocaram
+    // (mesmo padrão do raspão — contagem em JS puro, para o teste
+    // verificar sem AudioContext).
+    let luaVermelhaSom = 0;
     // 🔗 Entregas em cadeia: quantos sinos de cadeia já tocaram (mesmo
     // padrão do raspão — contagem em JS puro, para o teste verificar
     // sem AudioContext).
@@ -306,6 +310,13 @@
       meteoro() { if (cfg.sons) meteorosSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [1174.7, 1568, 2093].forEach((f, i) => nota(f, t + i * 0.07, 0.5, 'triangle', 0.1)); },
       // quantos sons de coleta de meteoro já tocaram (só para o teste)
       meteorosSom() { return meteorosSom; },
+      // 🌕 Lua Vermelha surgindo: gongo grave e longo — duas notas
+      // baixas (98 e 73,4 Hz, a oitava grave do sino do nevoeiro) com
+      // cauda de 1,2s, como um sino de igreja distante. A lua sangrou:
+      // o som tem que pesar, não brilhar — nada de sino agudo aqui.
+      luaVermelha() { if (cfg.sons) luaVermelhaSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(98, t, 1.2, 'sine', 0.12); nota(73.4, t + 0.15, 1.2, 'sine', 0.1); },
+      // quantos gongos da lua vermelha já tocaram (só para o teste)
+      luaVermelhaSom() { return luaVermelhaSom; },
       // 🛫 rasante pago: assobio rápido e ascendente — o vento do voo
       // baixo e rápido, curto para não brigar com a música (o rasante
       // paga a cada 2s, então o som não pode ser longo)
@@ -579,6 +590,10 @@
   let meteorosStreaks = null, meteorosTracos = [];
   let alfa = null, alfaRoubou = false, alfaBonus = 0, investidasNoite = 0;
   let nevoeiroEntregas = 0, nevoeiroBonus = 0;
+  // 🌕 Lua Vermelha: entregas feitas durante o evento e ⭐ extras
+  // pagos por elas nesta noite (o bônus de +50% é por entrega, não
+  // um prêmio no fim — como o nevoeiro, conta na noite e no resumo).
+  let luaVermelhaEntregas = 0, luaVermelhaBonus = 0;
   // Noite Infinita: modo sem fim desbloqueado ao completar as 4 noites.
   // modoInfinito = corrida em andamento; ondaInfinita = onda atual (1, 2, ...);
   // vidasInfinito = ❤ restantes (cada roubo tira 1); pontosInfinito e
@@ -1031,7 +1046,10 @@
   // gradiente e a cor da névoa (que segue o horizonte).
   function aplicarCeuModo() {
     if (!ceuCores) return;
-    const modo = luaCheia ? VISUAL.ceu.luaCheia : VISUAL.ceu.normal;
+    // 🌕 a Lua Vermelha pinta o céu por cima da lua cheia: a lua de
+    // sangue manda mais que a lua cheia (as duas podem coincidir na
+    // Noite 4) — o vermelho é o modo da noite enquanto o evento dura.
+    const modo = eventoAtivo === 'luaVermelha' ? VISUAL.ceu.luaVermelha : luaCheia ? VISUAL.ceu.luaCheia : VISUAL.ceu.normal;
     ceuCores.topo.setHex(modo.topo);
     ceuCores.meio.setHex(modo.meio);
     ceuCores.horizonte.setHex(modo.horizonte);
@@ -2377,6 +2395,14 @@
       streaksPrimeiro: meteorosTracos.length ? { x: meteorosTracos[0].x, y: meteorosTracos[0].y, z: meteorosTracos[0].z } : null,
       quedasSom: Audio3.quedasSom(), meteorosSom: Audio3.meteorosSom(),
       nevoeiroEntregas, nevoeiroBonus,
+      // 🌕 Lua Vermelha: entregas e bônus da noite, gongo, multiplicador
+      // da velocidade e as cores da lua, do halo e da luz da lua
+      luaVermelhaEntregas, luaVermelhaBonus,
+      luaVermelhaSom: Audio3.luaVermelhaSom(),
+      velComedorMult: eventoAtivo === 'luaVermelha' ? EVENTOS.luaVermelha.velComedor : 1,
+      luaCor: luaMesh ? '#' + luaMesh.material.color.getHexString() : null,
+      luaHaloCor: luaHalo ? '#' + luaHalo.material.color.getHexString() : null,
+      luzLuaCor: luzLua ? '#' + luzLua.color.getHexString() : null,
       nevoaPerto: scene && scene.fog ? scene.fog.near : null,
       nevoaLonge: scene && scene.fog ? scene.fog.far : null,
       setaCor: setaGuia ? '#' + setaGuia.line.material.color.getHexString() : null,
@@ -4556,6 +4582,7 @@
     meteorosColetados = 0; meteorosGanhos = 0;
     alfaBonus = 0; alfaRoubou = false;
     nevoeiroEntregas = 0; nevoeiroBonus = 0;
+    luaVermelhaEntregas = 0; luaVermelhaBonus = 0;
     const he = $('hud-evento');
     if (he) he.style.display = 'none';
   }
@@ -4590,6 +4617,15 @@
       if (meteorosStreaks) meteorosStreaks.visible = true;
       Audio3.estrelaSurgir();
       msg(`☄️ Chuva de Meteoros! Meteoros riscam o céu e caem nas ruas — voe baixo e pegue os fragmentos, +${EVENTOS.meteoros.recompensa} ⭐ cada!`, 3600);
+    } else if (eventoAtivo === 'luaVermelha') {
+      // 🌕 Lua Vermelha: a lua sangra e a noite inteira muda de cor —
+      // o céu avermelha, a lua fica vermelha e a luz dela banha o
+      // bairro. O anúncio diz as duas metades do evento (o risco E a
+      // recompensa) para a escolha ser informada: entregar valendo
+      // +50% ou se esconder até passar.
+      aplicarLuaVermelha();
+      Audio3.luaVermelha();
+      msg(`🌕 Lua Vermelha! A lua sangrou — os Comedores voam mais rápido, mas cada entrega vale +${Math.round((EVENTOS.luaVermelha.multGanho - 1) * 100)}%! Esconda-se ou aproveite!`, 4200);
     }
     atualizarHUD();
   }
@@ -4627,6 +4663,10 @@
       restaurarNevoa();
       if (setaGuia) { setaGuia.setColor(new THREE.Color(0xffe27a)); setaGuia.scale.setScalar(1); }
     }
+    // 🌕 a Lua Vermelha acaba: o céu, a lua, o halo e a luz voltam ao
+    // normal da noite (lua cheia ou comum). Sem bônus no fim — o bônus
+    // da lua é por entrega, já pago na hora de cada uma.
+    if (tipo === 'luaVermelha') restaurarLuaVermelha();
     const he = $('hud-evento');
     if (he) he.style.display = 'none';
   }
@@ -4903,7 +4943,7 @@
     if (he) {
       const seg = Math.max(0, Math.ceil(eventoRestante));
       he.style.display = 'inline';
-      he.textContent = eventoAtivo === 'chuva' ? `🌠 Chuva ${seg}s` : eventoAtivo === 'alfa' ? `👹 Alfa ${seg}s` : eventoAtivo === 'meteoros' ? `☄️ Meteoros ${seg}s` : `🌫️ Nevoeiro ${seg}s`;
+      he.textContent = eventoAtivo === 'chuva' ? `🌠 Chuva ${seg}s` : eventoAtivo === 'alfa' ? `👹 Alfa ${seg}s` : eventoAtivo === 'meteoros' ? `☄️ Meteoros ${seg}s` : eventoAtivo === 'luaVermelha' ? `🌕 Lua Vermelha ${seg}s` : `🌫️ Nevoeiro ${seg}s`;
     }
     if (eventoAtivo === 'chuva') atualizarEstrelasChuva(dt, agora);
     // ☄️ na Chuva de Meteoros os rastros riscam o céu e os fragmentos
@@ -6745,7 +6785,7 @@
       hev.style.display = eventoAtivo ? 'inline' : 'none';
       if (eventoAtivo) {
         const segEv = Math.max(0, Math.ceil(eventoRestante));
-        hev.textContent = eventoAtivo === 'chuva' ? `🌠 Chuva ${segEv}s` : eventoAtivo === 'alfa' ? `👹 Alfa ${segEv}s` : eventoAtivo === 'meteoros' ? `☄️ Meteoros ${segEv}s` : `🌫️ Nevoeiro ${segEv}s`;
+        hev.textContent = eventoAtivo === 'chuva' ? `🌠 Chuva ${segEv}s` : eventoAtivo === 'alfa' ? `👹 Alfa ${segEv}s` : eventoAtivo === 'meteoros' ? `☄️ Meteoros ${segEv}s` : eventoAtivo === 'luaVermelha' ? `🌕 Lua Vermelha ${segEv}s` : `🌫️ Nevoeiro ${segEv}s`;
       }
     }
     $('hud-mochila').textContent = 'Mochila: ' + (mochila.length
@@ -7098,6 +7138,32 @@
     if (ceuCorNoite) ceuCorNoite.setHex(luaCheia ? LUA_CHEIA.ceu : 0x0b1030);
     aplicarCeuModo(); // o domo segue o modo (lua cheia clareia o céu)
     atualizarCeu(0); // noite começando: céu cheio, sem alvorada
+  }
+
+  // 🌕 Lua Vermelha: pinta a noite de sangue — o céu (aplicarCeuModo
+  // já escolhe o modo luaVermelha quando o evento está ativo), a lua
+  // (o material tem mapa de crateras, então a cor tinta o disco sem
+  // apagar as crateras), o halo dela e a luz da lua no bairro. A névoa
+  // segue o horizonte sozinha (atualizarCeu copia o horizonte para a
+  // névoa todo frame) e a escala da lua não muda (na Noite 4 ela já é
+  // 1,6 pela lua cheia — a lua vermelha não precisa crescer, só sangrar).
+  function aplicarLuaVermelha() {
+    aplicarCeuModo();
+    if (luaMesh) luaMesh.material.color.setHex(EVENTOS.luaVermelha.luaCor);
+    if (luaHalo) luaHalo.material.color.setHex(EVENTOS.luaVermelha.haloCor);
+    if (luzLua) luzLua.color.setHex(EVENTOS.luaVermelha.luzCor);
+    if (ceuCorNoite) ceuCorNoite.setHex(VISUAL.ceu.luaVermelha.horizonte);
+  }
+  // Restaura a noite: lua branca, halo dourado e luz azul de volta, e o
+  // céu volta ao modo da noite (lua cheia ou normal — aplicarCeuModo
+  // lê o eventoAtivo, que já é null aqui). Não toca na escala da lua
+  // nem na intensidade da luz (a lua vermelha nunca mexeu nelas).
+  function restaurarLuaVermelha() {
+    if (luaMesh) luaMesh.material.color.setHex(0xffffff);
+    if (luaHalo) luaHalo.material.color.setHex(0xf7e8a0);
+    if (luzLua) luzLua.color.setHex(0xbdd7ff);
+    if (ceuCorNoite) ceuCorNoite.setHex(luaCheia ? LUA_CHEIA.ceu : 0x0b1030);
+    aplicarCeuModo();
   }
 
   // Núcleo comum de início de noite: recebe a configuração e o texto de
@@ -7472,6 +7538,15 @@
     const eraLapidado = !!(save.oficina && save.oficina.lapidado === c.pedido.id);
     ganho = Math.round(ganho * Oficina.multNivel(Oficina.nivel(save, c.pedido.id)) * (eraLapidado ? OFICINA.multLapidado : 1));
     if (eraLapidado) save.oficina.lapidado = null;
+    // 🌕 Lua Vermelha: entregar durante o evento vale +50% — o risco
+    // tem preço (os Comedores voam 30% mais rápido). O bônus é sobre o
+    // ganho já com dourado, lua cheia e Oficina, mas não sobre os bônus
+    // fixos (relâmpago, especial, cadeia, nevoeiro) — e soma nos
+    // pontos da Infinita como qualquer ganho.
+    if (eventoAtivo === 'luaVermelha') {
+      const extraLV = Math.round(ganho * (EVENTOS.luaVermelha.multGanho - 1));
+      ganho += extraLV; luaVermelhaEntregas++; luaVermelhaBonus += extraLV;
+    }
     if (eraRelampago) ganho += RELAMPAGO.bonus; // bônus do relâmpago: +5 ⭐ fixos
     if (eraEspecial) ganho += ESPECIAIS.bonus; // bônus do pedido especial: +8 ⭐ fixos
     if (eraCadeia) ganho += CADEIA.bonus; // bônus da cadeia: +4 ⭐ fixos (além do ganho normal)
@@ -7934,7 +8009,9 @@
           ? (alfaBonus > 0 ? ` · 👹 Comedor Alfa: escapou! +${alfaBonus} ⭐` : ` · 👹 Comedor Alfa${alfaRoubou ? ' roubou um sonho' : ''}`)
           : eventoSorteado === 'meteoros'
             ? ` · ☄️ Chuva de Meteoros: ${meteorosColetados} pego${meteorosColetados !== 1 ? 's' : ''} (+${meteorosGanhos} ⭐)`
-            : ` · 🌫️ Nevoeiro: ${nevoeiroEntregas} entrega${nevoeiroEntregas !== 1 ? 's' : ''} (+${nevoeiroBonus} ⭐)`;
+            : eventoSorteado === 'luaVermelha'
+              ? ` · 🌕 Lua Vermelha: ${luaVermelhaEntregas} entrega${luaVermelhaEntregas !== 1 ? 's' : ''} (+${luaVermelhaBonus} ⭐)`
+              : ` · 🌫️ Nevoeiro: ${nevoeiroEntregas} entrega${nevoeiroEntregas !== 1 ? 's' : ''} (+${nevoeiroBonus} ⭐)`;
       // 🏅 título novo nesta noite entra no resumo (só houve subida se
       // uma entrega cruzou o marco durante a noite)
       const textoTitulo = tituloSubiuNoite ? ` · 🏅 Novo título: ${tituloSubiuNoite.icone} ${tituloSubiuNoite.nome}!` : '';
@@ -8027,7 +8104,9 @@
         ? (alfaBonus > 0 ? ` · 👹 Alfa escapou! +${alfaBonus} ⭐` : ` · 👹 Alfa${alfaRoubou ? ' roubou' : ''}`)
         : eventoSorteado === 'meteoros'
           ? ` · ☄️ ${meteorosColetados} (+${meteorosGanhos} ⭐)`
-          : ` · 🌫️ ${nevoeiroEntregas} (+${nevoeiroBonus} ⭐)`;
+          : eventoSorteado === 'luaVermelha'
+            ? ` · 🌕 ${luaVermelhaEntregas} (+${luaVermelhaBonus} ⭐)`
+            : ` · 🌫️ ${nevoeiroEntregas} (+${nevoeiroBonus} ⭐)`;
     // 🏅 título novo nesta corrida entra no resumo (como no fim de noite)
     const textoTituloInf = tituloSubiuNoite ? ` · 🏅 ${tituloSubiuNoite.icone} ${tituloSubiuNoite.nome}` : '';
     // 👹 investidas do Alfa desviadas nesta corrida entram no resumo
@@ -8065,6 +8144,11 @@
     // uma nova fuga.
     const escondido = !!nuvemSobJogador();
     if (!escondido) nuvemFugaContada = false;
+    // 🌕 Lua Vermelha: os Comedores voam 30% mais rápido (patrulha E
+    // perseguição) — o multiplicador vive no evento, não no global
+    // (como o multAlfa), então fora do evento a velocidade é a de
+    // sempre e o gatilho de 20u e o roubo não mudam.
+    const multLV = eventoAtivo === 'luaVermelha' ? EVENTOS.luaVermelha.velComedor : 1;
     // 🧭 destino da patrulha com farejo: ao chegar ao ponto de
     // patrulha, o Comedor às vezes para e fareja o ar (fica parado
     // girando devagar, olhando ao redor) antes de escolher o próximo
@@ -8080,7 +8164,7 @@
         }
         c.alvo.set((Math.random() - 0.5) * 120, 6 + Math.random() * 7, (Math.random() - 0.5) * 76);
       }
-      return { destino: c.alvo, velocidade: velPatrulha * multAlfa };
+      return { destino: c.alvo, velocidade: velPatrulha * multAlfa * multLV };
     }
     for (const c of comedores3d) {
       const pos = c.grupo.position;
@@ -8210,7 +8294,7 @@
         // vez e voa até lá em velocidade de patrulha — sem o "cheiro"
         // fresco, ele não corre mais atrás do jogador
         if (!c.ultimoVisto) { c.ultimoVisto = player.position.clone(); c.perdeuDesde = agora; }
-        destino = c.ultimoVisto; velocidade = velPatrulha * multAlfa; c.interceptando = false;
+        destino = c.ultimoVisto; velocidade = velPatrulha * multAlfa * multLV; c.interceptando = false;
       } else if (escondido) {
         // em patrulha e sem enxergar o jogador escondido: continua a
         // ronda sem começar perseguição (com farejo, como em céu aberto)
@@ -8244,7 +8328,7 @@
           // e a fuga continua justa.
           const souPrimeiro = comedores3d.findIndex(o => o.perseguindo) === comedores3d.indexOf(c);
           if (!souPrimeiro) {
-            const t = Math.min(distJogador / velPerseguicao, IA_COMEDORES.pincaAntecipacaoMax);
+            const t = Math.min(distJogador / (velPerseguicao * multLV), IA_COMEDORES.pincaAntecipacaoMax);
             const L = IA_COMEDORES.pincaLimite;
             c.alvoPrevisto.set(
               Math.max(-L.x, Math.min(L.x, player.position.x + vel.x * t)),
@@ -8254,7 +8338,7 @@
           } else {
             destino = player.position; c.interceptando = false;
           }
-          velocidade = velPerseguicao * multAlfa;
+          velocidade = velPerseguicao * multAlfa * multLV;
         } else {
           c.interceptando = false;
           const pat = destinoPatrulha(c, agora, multAlfa);
