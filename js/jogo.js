@@ -113,6 +113,9 @@
       // segredo do bairro: arpejo dourado e ascendente — a descoberta
       // pede um som de "achou!", mais brilhante que o do fragmento
       segredo() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [880, 1174.7, 1568].forEach((f, i) => nota(f, t + i * 0.08, 0.6, 'triangle', 0.1)); },
+      // Comedor Alfa escapou sem roubar: fanfarra curta e alegre —
+      // sobreviver ao Alfa merece comemoração (e o bônus de +6 ⭐)
+      alfa() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; [392, 523.3, 659.3, 784].forEach((f, i) => nota(f, t + i * 0.09, 0.5, 'triangle', 0.1)); },
       // tique do cronômetro do relâmpago nos últimos 5 segundos
       tique() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(1568, t, 0.08, 'square', 0.05); },
       // lua cheia: duas notas suaves e ascendentes — a noite especial
@@ -218,6 +221,22 @@
   // noite); nuvemFugaContada = a fuga deste esconderijo já contou (um
   // esconderijo vale 1 fuga, mesmo que 2 Comedores percam o rastro).
   let nevoas3d = [], nuvensNoite = 0, nuvemFugaContada = false;
+  // 🌠 Eventos Noturnos Imprevisíveis: a partir da Noite 2, cada noite
+  // sorteia um evento no meio (chuva/alfa/nevoeiro). eventoSorteado = o
+  // tipo sorteado desta noite/onda (null = noite sem evento — a Noite 1
+  // nunca tem, para o jogador novo aprender em paz) · eventoAtivo = o
+  // tipo ativo agora (null = ainda não começou ou já acabou) ·
+  // eventoRestante = segundos até o evento acabar · estrelasChuva3d =
+  // as estrelinhas caindo no céu durante a Chuva · chuvaColetadas /
+  // chuvaGanhas = coletadas e ⭐ da chuva nesta noite · alfa = o Comedor
+  // Alfa (null = sem Alfa no céu) · alfaRoubou = o Alfa roubou um sonho
+  // nesta noite (sem bônus de fuga) · alfaBonus = ⭐ pagos por escapar
+  // do Alfa · nevoeiroEntregas / nevoeiroBonus = entregas e ⭐ de bônus
+  // feitas no Nevoeiro nesta noite.
+  let eventoSorteado = null, eventoAtivo = null, eventoRestante = 0;
+  let estrelasChuva3d = [], chuvaColetadas = 0, chuvaGanhas = 0, proximaChuvaEm = 0;
+  let alfa = null, alfaRoubou = false, alfaBonus = 0;
+  let nevoeiroEntregas = 0, nevoeiroBonus = 0;
   // Noite Infinita: modo sem fim desbloqueado ao completar as 4 noites.
   // modoInfinito = corrida em andamento; ondaInfinita = onda atual (1, 2, ...);
   // vidasInfinito = ❤ restantes (cada roubo tira 1); pontosInfinito e
@@ -1224,6 +1243,66 @@
       return true;
     },
     limparSegredos: () => { esconderSegredos(); return true; },
+    // 🌠 Eventos Noturnos Imprevisíveis: estado, forçar um evento,
+    // voar até uma estrela da chuva, mover o Alfa para perto e encerrar
+    // o evento (só para o teste). setaCor = cor da seta-guia (dourada
+    // clara no nevoeiro, dourada normal fora dele) · setaEscala = o
+    // pulso da seta no nevoeiro (1 fora do nevoeiro).
+    estadoEventos: () => ({
+      sorteado: eventoSorteado,
+      ativo: eventoAtivo,
+      restante: eventoRestante,
+      alfa: alfa ? {
+        escala: alfa.grupo.scale.x,
+        perseguindo: alfa.perseguindo,
+        x: alfa.grupo.position.x, y: alfa.grupo.position.y, z: alfa.grupo.position.z,
+        coroa: alfa.grupo.children.filter(o => o.geometry && o.geometry.type === 'ConeGeometry').length,
+        roubou: alfaRoubou, bonus: alfaBonus,
+      } : null,
+      comedores: comedores3d.length,
+      alfaBonus,
+      chuvaAtivas: estrelasChuva3d.length,
+      chuvaPrimeira: estrelasChuva3d.length
+        ? { x: estrelasChuva3d[0].grupo.position.x, y: estrelasChuva3d[0].grupo.position.y, z: estrelasChuva3d[0].grupo.position.z }
+        : null,
+      jogador: player ? { x: player.position.x, y: player.position.y, z: player.position.z } : null,
+      chuvaColetadas, chuvaGanhas,
+      nevoeiroEntregas, nevoeiroBonus,
+      nevoaPerto: scene && scene.fog ? scene.fog.near : null,
+      nevoaLonge: scene && scene.fog ? scene.fog.far : null,
+      setaCor: setaGuia ? '#' + setaGuia.line.material.color.getHexString() : null,
+      setaEscala: setaGuia ? setaGuia.scale.x : null,
+      hud: document.getElementById('hud-evento').style.display,
+      hudTexto: document.getElementById('hud-evento').textContent,
+      eventosEstatisticas: save.estatisticas.eventos || 0,
+      moedas: save.moedas,
+      moedasNoite,
+      pontosInfinito,
+      msg: document.getElementById('msg').textContent,
+    }),
+    forcarEvento: tipo => {
+      if (!EVENTOS.tipos.includes(tipo)) return false;
+      if (eventoAtivo) encerrarEvento('fim');
+      eventoSorteado = tipo;
+      iniciarEvento();
+      return eventoAtivo === tipo;
+    },
+    voarAteEstrelaChuva: () => {
+      if (!estrelasChuva3d.length) return false;
+      player.position.copy(estrelasChuva3d[0].grupo.position);
+      vel.set(0, 0, 0);
+      return true;
+    },
+    moverAlfaPerto: dist => {
+      if (!alfa || !player) return false;
+      alfa.grupo.position.set(player.position.x + dist, player.position.y, player.position.z);
+      return true;
+    },
+    definirEventoRestante: s => { eventoRestante = s; return true; },
+    encerrarEventoTeste: () => { encerrarEvento('tempo'); return true; },
+    // Pó do Sono: muda o nível comprado e recarrega os usos da noite
+    // (só para o teste — o Nv.1 não tem nenhum uso)
+    definirPo: nv => { save.niveis.po = nv; usosPo = LOJA.po.valor(nv); atualizarHUD(); return usosPo; },
     // Nuvens de Névoa: estado, voar até a primeira e forçar uma nuvem
     // no jogador (só para o teste). comedores traz o estado de cada
     // Comedor (perseguindo ou patrulhando) para o teste confirmar que
@@ -2204,6 +2283,203 @@
       Save.save(save);
       atualizarHUD();
     }
+  }
+
+  // ================= EVENTOS NOTURNOS IMPREVISÍVEIS =================
+  // A partir da Noite 2 (e da onda 2 na Infinita), cada noite sorteia um
+  // evento no meio — Chuva de Estrelas, Comedor Alfa ou Nevoeiro Espesso
+  // — para nenhuma noite se repetir. O evento começa quando 45% da noite
+  // já passou (tempoRestante <= 55% do total) e dura o tempo da config;
+  // o relógio é o tempoRestante, que congela na pausa e no modo foto,
+  // então o evento nunca começa (nem anda) com o jogo parado. Todos os
+  // eventos recompensam, nunca punem: a Chuva paga por coletar, o Alfa
+  // paga por escapar sem roubo e o Nevoeiro paga por entregar no escuro.
+  function sortearEvento() {
+    // a Noite 1 é só para aprender a voar e entregar — sem surpresa
+    const pode = modoInfinito ? ondaInfinita >= EVENTOS.aPartirDeOnda : noiteAtual >= EVENTOS.aPartirDeNoite;
+    eventoSorteado = pode ? EVENTOS.tipos[Math.floor(Math.random() * EVENTOS.tipos.length)] : null;
+    eventoAtivo = null; eventoRestante = 0;
+    chuvaColetadas = 0; chuvaGanhas = 0;
+    alfaBonus = 0; alfaRoubou = false;
+    nevoeiroEntregas = 0; nevoeiroBonus = 0;
+    const he = $('hud-evento');
+    if (he) he.style.display = 'none';
+  }
+  // Começa o evento sorteado: anuncia com som e mensagem, liga o efeito
+  // e conta nas estatísticas (eventos vividos). O Alfa nasce longe do
+  // jogador; o Nevoeiro fecha a névoa e deixa a seta-guia mais brilhante.
+  function iniciarEvento() {
+    if (!eventoSorteado || eventoAtivo) return;
+    eventoAtivo = eventoSorteado;
+    eventoRestante = EVENTOS[eventoAtivo].duracao;
+    save.estatisticas.eventos = (save.estatisticas.eventos || 0) + 1;
+    Save.save(save);
+    if (eventoAtivo === 'chuva') {
+      proximaChuvaEm = performance.now();
+      Audio3.estrelaSurgir();
+      msg(`🌠 Chuva de Estrelas! Estrelas caem do céu — voe até elas e ganhe +${EVENTOS.chuva.recompensa} ⭐ cada!`, 3600);
+    } else if (eventoAtivo === 'alfa') {
+      alfa = criarAlfa();
+      alfaRoubou = false;
+      Audio3.rugido();
+      msg('👹 Um Comedor Alfa apareceu! Maior e mais rápido! Fuja dele até ele ir embora!', 3600);
+    } else if (eventoAtivo === 'nevoeiro') {
+      if (scene.fog) { scene.fog.near = EVENTOS.nevoeiro.nevoaPerto; scene.fog.far = EVENTOS.nevoeiro.nevoaLonge; }
+      if (setaGuia) setaGuia.setColor(new THREE.Color(0xfff3a0));
+      Audio3.nevoa();
+      msg(`🌫️ Nevoeiro Espesso! A névoa fechou — siga a seta dourada: cada entrega no nevoeiro vale +${EVENTOS.nevoeiro.bonus} ⭐!`, 3600);
+    }
+    atualizarHUD();
+  }
+  // Termina o evento: limpa o efeito e, se foi pelo tempo (não pelo fim
+  // da noite), paga o bônus de fuga do Alfa. motivo 'tempo' = o evento
+  // acabou sozinho · 'fim' = a noite (ou a corrida) acabou antes dele.
+  function encerrarEvento(motivo) {
+    if (!eventoAtivo) return;
+    const tipo = eventoAtivo;
+    eventoAtivo = null;
+    if (tipo === 'chuva') esconderEstrelasChuva();
+    if (tipo === 'alfa') {
+      if (alfa) {
+        const idx = comedores3d.indexOf(alfa);
+        if (idx !== -1) comedores3d.splice(idx, 1);
+        scene.remove(alfa.grupo);
+        alfa = null;
+      }
+      // escapar do Alfa sem nenhum roubo paga o bônus — só quando ele
+      // vai embora pelo tempo (se a noite acabou antes, a noite já
+      // pagou o prêmio dela e não há bônus extra)
+      if (motivo === 'tempo' && !alfaRoubou) {
+        alfaBonus = EVENTOS.alfa.bonus;
+        moedasNoite += alfaBonus; save.moedas += alfaBonus;
+        if (modoInfinito) pontosInfinito += alfaBonus;
+        explosaoMagica(player.position.clone().add(new THREE.Vector3(0, 1, 0)), 0xffd700, 26, 5);
+        Audio3.alfa();
+        msg(`👹 Você escapou do Comedor Alfa! +${alfaBonus} ⭐`, 3000);
+        Save.save(save);
+        atualizarHUD();
+      }
+    }
+    if (tipo === 'nevoeiro') {
+      restaurarNevoa();
+      if (setaGuia) { setaGuia.setColor(new THREE.Color(0xffe27a)); setaGuia.scale.setScalar(1); }
+    }
+    const he = $('hud-evento');
+    if (he) he.style.display = 'none';
+  }
+  // A névoa volta ao normal da noite: perto/longe com chuva ou sem ela
+  // (os mesmos valores que configurarChuva() usa).
+  function restaurarNevoa() {
+    if (!scene || !scene.fog) return;
+    if (chuvaIntensidade > 0) { scene.fog.near = 40; scene.fog.far = 115; }
+    else { scene.fog.near = 55; scene.fog.far = 150; }
+  }
+  // Cria o Comedor Alfa: um Comedor normal, maior, com coroa dourada de
+  // espinhos e barriga vermelha — nasce longe do jogador e some quando
+  // o evento acaba. Ele é um Comedor de verdade (entra em comedores3d):
+  // o Pó do Sono congela ele, a névoa esconde você dele e a Bolha
+  // bloqueia o roubo dele, como qualquer Comedor.
+  function criarAlfa() {
+    const c = criarComedor();
+    c.alfa = true;
+    c.grupo.scale.set(EVENTOS.alfa.escala, EVENTOS.alfa.escala, EVENTOS.alfa.escala);
+    const coroaMat = new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xaa7700, emissiveIntensity: 0.8 });
+    [-0.5, 0, 0.5].forEach(z => {
+      const espinho = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.7, 6), coroaMat);
+      espinho.position.set(-0.1, 1.5, z);
+      c.grupo.add(espinho);
+    });
+    c.corpoMat.emissive.setHex(0x3a0a1a);
+    c.velPatrulha = cfg.velComedor * EVENTOS.alfa.vel;
+    c.grupo.position.set(
+      Math.max(-60, Math.min(60, player.position.x + (Math.random() < 0.5 ? -38 : 38))),
+      10, (Math.random() - 0.5) * 60);
+    comedores3d.push(c);
+    return c;
+  }
+  // Estrela da Chuva: menor que a Estrela Cadente (cabeça 0,5u, halo
+  // 0,9u) e caindo, não cruzando — nasce no alto do céu e desce devagar
+  // para o jogador ter tempo de ir até ela.
+  function criarEstrelaChuva() {
+    const g = new THREE.Group();
+    const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 12),
+      new THREE.MeshBasicMaterial({ color: 0xfff6c0 }));
+    g.add(cabeca);
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.9, 12, 12),
+      new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.3 }));
+    g.add(halo);
+    scene.add(g);
+    return { grupo: g };
+  }
+  // Faz uma estrela da chuva nascer: alto no céu, num ponto sorteado do
+  // bairro — sempre ao alcance do voo (o jogador voa até y=20 e o raio
+  // de coleta é 4, então uma estrela a y=24 ainda dá para pegar).
+  function nascerEstrelaChuva() {
+    const visual = criarEstrelaChuva();
+    const y = EVENTOS.chuva.altura[0] + Math.random() * (EVENTOS.chuva.altura[1] - EVENTOS.chuva.altura[0]);
+    visual.grupo.position.set((Math.random() - 0.5) * 120, y, (Math.random() - 0.5) * 80);
+    estrelasChuva3d.push(visual);
+  }
+  // Esconde as estrelas da chuva (fim do evento, fim de noite, menu).
+  function esconderEstrelasChuva() {
+    estrelasChuva3d.forEach(e => scene.remove(e.grupo));
+    estrelasChuva3d = [];
+  }
+  // Coleta da estrela da chuva: +2 ⭐ (soma nos pontos da Infinita),
+  // com brilho, popup e o som da estrela.
+  function coletarEstrelaChuva(e) {
+    const ganho = EVENTOS.chuva.recompensa;
+    moedasNoite += ganho; save.moedas += ganho;
+    if (modoInfinito) pontosInfinito += ganho;
+    chuvaColetadas++; chuvaGanhas += ganho;
+    explosaoMagica(e.grupo.position.clone(), 0xffd700, 22, 5);
+    mostrarPopupPontos(`+${ganho} ⭐`, e.grupo.position, 'chuva');
+    Audio3.estrela();
+    if (navigator.vibrate) navigator.vibrate(20);
+    scene.remove(e.grupo);
+    estrelasChuva3d.splice(estrelasChuva3d.indexOf(e), 1);
+    Save.save(save);
+    atualizarHUD();
+  }
+  // Move as estrelas da chuva (nascem de tempos em tempos, caem devagar
+  // e somem ao chegar perto do chão) e coleta quando o jogador voa perto.
+  function atualizarEstrelasChuva(dt, agora) {
+    if (!jogando) return;
+    if (agora >= proximaChuvaEm) {
+      nascerEstrelaChuva();
+      proximaChuvaEm = agora + EVENTOS.chuva.intervalo * 1000;
+    }
+    for (let i = estrelasChuva3d.length - 1; i >= 0; i--) {
+      const e = estrelasChuva3d[i];
+      e.grupo.position.y -= EVENTOS.chuva.velocidade * dt;
+      e.grupo.position.x += 1.5 * dt; // cai de lado, como uma estrela de verdade
+      if (e.grupo.position.y < 3) {
+        scene.remove(e.grupo);
+        estrelasChuva3d.splice(i, 1);
+        continue;
+      }
+      if (player.position.distanceTo(e.grupo.position) <= EVENTOS.chuva.raioColeta) coletarEstrelaChuva(e);
+    }
+  }
+  // Relógio do evento: começa no meio da noite, conta os segundos no
+  // chip do HUD e termina sozinho. Só roda com o jogo em andamento e
+  // sem pausa — na pausa e no modo foto o evento congela junto.
+  function atualizarEvento(dt, agora) {
+    if (!jogando) return;
+    if (!eventoAtivo && eventoSorteado && tempoRestante <= cfg.tempo * EVENTOS.inicioFrac) iniciarEvento();
+    if (!eventoAtivo) return;
+    eventoRestante -= dt;
+    const he = $('hud-evento');
+    if (he) {
+      const seg = Math.max(0, Math.ceil(eventoRestante));
+      he.style.display = 'inline';
+      he.textContent = eventoAtivo === 'chuva' ? `🌠 Chuva ${seg}s` : eventoAtivo === 'alfa' ? `👹 Alfa ${seg}s` : `🌫️ Nevoeiro ${seg}s`;
+    }
+    if (eventoAtivo === 'chuva') atualizarEstrelasChuva(dt, agora);
+    // no nevoeiro a seta-guia pulsa para brilhar mais — é a bússola do
+    // jogador no escuro (o tamanho volta ao normal no encerrarEvento)
+    if (eventoAtivo === 'nevoeiro' && setaGuia) setaGuia.scale.setScalar(1 + Math.sin(agora / 1000 * 4) * 0.15);
+    if (eventoRestante <= 0) encerrarEvento('tempo');
   }
 
   // ================= FRAGMENTOS DE SONHO =================
@@ -3283,6 +3559,17 @@
     // a Lua Cheia aparece no HUD durante a noite de lua cheia
     const hl = $('hud-lua');
     if (hl) hl.style.display = luaCheia ? 'inline' : 'none';
+    // o Evento Noturno aparece no HUD enquanto está ativo — o texto com
+    // os segundos é atualizado todo frame por atualizarEvento() e aqui
+    // também, para o chip nunca mostrar o texto do evento anterior
+    const hev = $('hud-evento');
+    if (hev) {
+      hev.style.display = eventoAtivo ? 'inline' : 'none';
+      if (eventoAtivo) {
+        const segEv = Math.max(0, Math.ceil(eventoRestante));
+        hev.textContent = eventoAtivo === 'chuva' ? `🌠 Chuva ${segEv}s` : eventoAtivo === 'alfa' ? `👹 Alfa ${segEv}s` : `🌫️ Nevoeiro ${segEv}s`;
+      }
+    }
     $('hud-mochila').textContent = 'Mochila: ' + (mochila.length
       // o sonho dourado carregado aparece com ✦ na mochila, o lapidado
       // com 💎 e o nível do tipo com ★ (Nv.2 = ★, Nv.3 = ★★)
@@ -3650,6 +3937,8 @@
     for (let i = 0; i < qtdSegredosNoite(); i++) nascerSegredo();
     esconderMoradores(); // noite nova começa sem ninguém na janela
     acenosNoite = 0; // o contador de acenos é por noite
+    encerrarEvento('fim'); // noite nova começa sem o evento da anterior
+    sortearEvento(); // a partir da Noite 2, um evento no meio da noite
     agendarEstrelaCadente(true); // a primeira estrela vem depois de 18–35s
     mostrarVagalume(); // o Pirilampo voa com você nesta noite
     limparRelampago(); // noite nova começa sem pedido relâmpago
@@ -3850,6 +4139,14 @@
     if (eraLapidado) save.oficina.lapidado = null;
     if (eraRelampago) ganho += RELAMPAGO.bonus; // bônus do relâmpago: +5 ⭐ fixos
     if (eraEspecial) ganho += ESPECIAIS.bonus; // bônus do pedido especial: +8 ⭐ fixos
+    // Nevoeiro Espesso: entregar no escuro paga +3 ⭐ de bônus (fixos,
+    // fora dos multiplicadores, como o relâmpago e o especial) — o
+    // nevoeiro é risco, e o jogo paga por enfrentá-lo
+    const eraNevoeiro = eventoAtivo === 'nevoeiro';
+    if (eraNevoeiro) {
+      ganho += EVENTOS.nevoeiro.bonus;
+      nevoeiroEntregas++; nevoeiroBonus += EVENTOS.nevoeiro.bonus;
+    }
     moedasNoite += ganho; save.moedas += ganho;
     // na Noite Infinita a entrega também soma nos pontos da corrida
     if (modoInfinito) { pontosInfinito += ganho; entregasInfinito++; }
@@ -3886,9 +4183,10 @@
     const textoLua = luaCheia ? ' 🌕 Lua Cheia!' : '';
     const textoLapidado = eraLapidado ? ' 💎 Sonho Lapidado!' : '';
     const textoEspecial = eraEspecial ? ` 💗 ${morador.nome} agradece! (inclui +${ESPECIAIS.bonus} ⭐ de bônus!)` : '';
+    const textoNevoeiro = eraNevoeiro ? ` 🌫️ Entrega no nevoeiro! (inclui +${EVENTOS.nevoeiro.bonus} ⭐ de bônus!)` : '';
     msg((eraDourado ? `✦ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)`
       : eraRelampago ? `⚡ ENTREGA RELÂMPAGO! +${ganho} ⭐ (inclui +${RELAMPAGO.bonus} de bônus!)`
-      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoLua + textoLapidado + textoEspecial);
+      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoLua + textoLapidado + textoEspecial + textoNevoeiro);
     if (rAlbum.recompensa > 0) Audio3.vitoria();
     atualizarHUD();
     // Desafio Diário: a entrega conta para o desafio do dia (entregas,
@@ -3975,6 +4273,7 @@
     esconderMoradores(); // ninguém fica acenando na janela do menu
     limparRelampago(); // o relâmpago não fica no menu
     limparEspeciais(); // os pedidos especiais não ficam no menu
+    encerrarEvento('fim'); // o evento não fica no menu (a névoa abre de novo)
     luaCheia = false; aplicarLuaCheia(); // a lua volta ao normal no menu
     configurarChuva(0); Audio3.chuva(0);
     ventoAtual = { x: 0, z: 0 };
@@ -4004,6 +4303,7 @@
     esconderMoradores(); // a noite acabou: ninguém fica na janela
     limparRelampago(); // a noite acabou: o relâmpago expira junto
     limparEspeciais(); // a noite acabou: os pedidos especiais expiram junto
+    encerrarEvento('fim'); // a noite acabou: o evento termina sem bônus de fuga
     Audio3.vento(0);
     Audio3.chuva(0);
     $('controles').style.display = 'none';
@@ -4054,10 +4354,17 @@
       const textoAceno = acenosNoite > 0 ? ` · 👋 ${acenosNoite} aceno${acenosNoite > 1 ? 's' : ''} na janela` : '';
       // noite de lua cheia entra no resumo
       const textoLua = luaCheia ? ' · 🌕 Lua Cheia' : '';
+      // evento noturno desta noite entra no resumo (só houve evento se
+      // a noite sorteou um — a Noite 1 nunca tem)
+      const textoEvento = !eventoSorteado ? '' : eventoSorteado === 'chuva'
+        ? ` · 🌠 Chuva de Estrelas: ${chuvaColetadas} pega${chuvaColetadas !== 1 ? 's' : ''} (+${chuvaGanhas} ⭐)`
+        : eventoSorteado === 'alfa'
+          ? (alfaBonus > 0 ? ` · 👹 Comedor Alfa: escapou! +${alfaBonus} ⭐` : ` · 👹 Comedor Alfa${alfaRoubou ? ' roubou um sonho' : ''}`)
+          : ` · 🌫️ Nevoeiro: ${nevoeiroEntregas} entrega${nevoeiroEntregas !== 1 ? 's' : ''} (+${nevoeiroBonus} ⭐)`;
       Save.save(save);
       Audio3.vitoria();
       $('fim-titulo').textContent = `Noite ${noiteAtual} completa!`;
-      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoNuvem}${textoAnel}${textoEspecial}${textoSegredo}${textoAceno}${textoLua}${textoDesbloqueio}${textoDesafio}`;
+      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoNuvem}${textoAnel}${textoEspecial}${textoSegredo}${textoAceno}${textoLua}${textoEvento}${textoDesbloqueio}${textoDesafio}`;
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
     } else {
       Save.save(save);
@@ -4091,6 +4398,7 @@
     esconderMoradores(); // a corrida acabou: ninguém fica na janela
     limparRelampago(); // a corrida acabou: o relâmpago expira junto
     limparEspeciais(); // a corrida acabou: os pedidos especiais expiram junto
+    encerrarEvento('fim'); // a corrida acabou: o evento termina sem bônus de fuga
     Audio3.vento(0);
     Audio3.chuva(0);
     $('controles').style.display = 'none';
@@ -4110,7 +4418,13 @@
     const textoSegredoInf = segredosNoite > 0 ? ` · 🔍 ${segredosNoite}` : '';
     const textoAcenoInf = acenosNoite > 0 ? ` · 👋 ${acenosNoite}` : '';
     const textoLuaInf = luaCheia ? ' · 🌕 Lua Cheia' : '';
-    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoSegredoInf}${textoAcenoInf}${textoLuaInf}`
+    // evento noturno da onda entra no resumo da corrida
+    const textoEventoInf = !eventoSorteado ? '' : eventoSorteado === 'chuva'
+      ? ` · 🌠 ${chuvaColetadas} (+${chuvaGanhas} ⭐)`
+      : eventoSorteado === 'alfa'
+        ? (alfaBonus > 0 ? ` · 👹 Alfa escapou! +${alfaBonus} ⭐` : ` · 👹 Alfa${alfaRoubou ? ' roubou' : ''}`)
+        : ` · 🌫️ ${nevoeiroEntregas} (+${nevoeiroBonus} ⭐)`;
+    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoSegredoInf}${textoAcenoInf}${textoLuaInf}${textoEventoInf}`
       + (recorde ? ' — NOVO RECORDE! 🌙' : ` · recorde: ${save.estatisticas.melhorInfinito} ⭐`);
     $('btn-fim-acao').textContent = '🌙 DE NOVO';
     $('btn-fim-menu').style.display = 'block';
@@ -4161,16 +4475,19 @@
       }
       if (congelado) continue;
       let destino, velocidade;
+      // Comedor Alfa: 20% mais rápido que o Comedor comum, em patrulha
+      // e em perseguição (o multiplicador vive no evento, não no global)
+      const multAlfa = c.alfa ? EVENTOS.alfa.vel : 1;
       if (escondido && c.perseguindo) {
         // perseguidor sem ver o jogador: guarda onde viu ele pela última
         // vez e voa até lá em velocidade de patrulha — sem o "cheiro"
         // fresco, ele não corre mais atrás do jogador
         if (!c.ultimoVisto) { c.ultimoVisto = player.position.clone(); c.perdeuDesde = agora; }
-        destino = c.ultimoVisto; velocidade = velPatrulha;
+        destino = c.ultimoVisto; velocidade = velPatrulha * multAlfa;
       } else if (escondido) {
         // em patrulha e sem enxergar o jogador escondido: continua a
         // ronda sem começar perseguição
-        destino = c.alvo; velocidade = velPatrulha;
+        destino = c.alvo; velocidade = velPatrulha * multAlfa;
         if (pos.distanceTo(c.alvo) < 3) {
           c.alvo.set((Math.random() - 0.5) * 120, 6 + Math.random() * 7, (Math.random() - 0.5) * 76);
         }
@@ -4184,9 +4501,9 @@
         if (perseguindo && !c.perseguindo) mostrarGuia('comedor');
         if (perseguindo && !c.perseguindo && agora - c.rugiuEm > 5000) { Audio3.rugido(); c.rugiuEm = agora; }
         c.perseguindo = perseguindo;
-        if (perseguindo) { destino = player.position; velocidade = velPerseguicao; }
+        if (perseguindo) { destino = player.position; velocidade = velPerseguicao * multAlfa; }
         else {
-          destino = c.alvo; velocidade = velPatrulha;
+          destino = c.alvo; velocidade = velPatrulha * multAlfa;
           if (pos.distanceTo(c.alvo) < 3) {
             c.alvo.set((Math.random() - 0.5) * 120, 6 + Math.random() * 7, (Math.random() - 0.5) * 76);
           }
@@ -4206,7 +4523,9 @@
       if (escondido && c.perseguindo && (dist < 3 || agora - c.perdeuDesde >= NUVENS.perderRastroEm)) perderRastro(c);
       // roubo: o Comedor te pegou — rouba um sonho e zera o combo da
       // noite. Escondido na névoa, o Comedor não te acha: sem roubo.
-      if (!escondido && agora > invulneravelAte && distJogador < 2.6) aplicarRoubo(c);
+      // O Alfa é maior (escala 1,35), então o alcance do roubo dele é
+      // um pouco maior também — na mesma proporção do corpo dele.
+      if (!escondido && agora > invulneravelAte && distJogador < 2.6 * (c.alfa ? EVENTOS.alfa.escala : 1)) aplicarRoubo(c);
     }
   }
 
@@ -4233,6 +4552,10 @@
       atualizarHUD();
       return;
     }
+    // Comedor Alfa: se ele roubou, não há bônus de fuga quando ele for
+    // embora — a marca fica aqui (depois do bloqueio da Bolha, que não
+    // conta como roubo e mantém o bônus vivo)
+    if (c.alfa) alfaRoubou = true;
     roubosNaNoite++; // a noite deixa de ser "limpa" para o Desafio Diário
     invulneravelAte = performance.now() + 2500;
     if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
@@ -4462,6 +4785,9 @@
       // --- entrega relâmpago: o cronômetro do pedido com pressa ---
       atualizarRelampago(dt);
 
+      // --- evento noturno: começa no meio da noite e dura o tempo dele ---
+      atualizarEvento(dt, agora);
+
       // seta-guia: aponta para a casa da próxima entrega (ou para a Agência)
       if (setaGuia) {
         let alvo = agenciaPos, melhorD = 1e9;
@@ -4660,6 +4986,7 @@
       $('estat-especiais').textContent = e.especiais || 0;
       $('estat-segredos').textContent = e.segredos || 0;
       $('estat-acenos').textContent = e.acenos || 0;
+      $('estat-eventos').textContent = e.eventos || 0;
       $('estat-roubos').textContent = e.roubos;
       $('estat-infinito').textContent = e.melhorInfinito + ' ⭐';
       mostrar('tela-estatisticas');
