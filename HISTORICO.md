@@ -57,6 +57,8 @@ igualmente importante.
 - 🏅 Títulos de Entregador (a carreira do entregador: 7 títulos por entregas totais, de Aprendiz de Sonhos a Lenda da Noite, cartão no menu com barra até o próximo e bônus finito de 785 ⭐) — F
 - 🌙 Sons da noite (a noite passou a soar viva: cama de grilos baixa por baixo da música e pio distante de coruja em intervalos irregulares — mais baixo e mais raro na chuva) — G
 - 🦉 Coruja do bairro (uma coruja de verdade mora nos telhados: ela é o corpo do pio dos Sons da noite — inclina a cabeça e abre o bico junto com o "hu-hu" — vira a cabeça, pisca e foge em arco para outro telhado quando o jogador chega perto, com 2,5s de graça ao pousar; cada fuga conta nas estatísticas) — C
+- 🔥 Pirilampo fareja segredos (o companheiro sente um segredo por perto: halo mais forte e rápido, luz maior, asinhas mais rápidas, na medida de 1 − dist/30 — sem apontar direção, sem voar até o segredo; sino suave uma vez por segredo por noite e mensagem de texto uma só vez por sessão, após 5s de noite) — D/C
+- 🌠 Chuva de Meteoros (4º evento noturno: o céu risca com 40 rastros laranja e os fragmentos caem nas ruas, +3 ⭐ cada para coletar voando baixo — a noite muda de altitude, não só de cor; chip, anúncio, sons próprios, minimapa laranja, resumo contando os meteoros, +3 nos pontos da Infinita) — C/G
 
 ## Observação do diretor
 - Muitos ciclos seguidos em F (progressão/colecionáveis) e C (conteúdo).
@@ -325,4 +327,87 @@ igualmente importante.
   repete a fórmula dos eventos), 🌙 Modo Noturno Silencioso (G —
   toggle de nicho; agora faz mais sentido, com os sons da noite
   prontos). O veredito do Isaac jogando no celular dele continua
+  pendente para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 04:19 (🔥 Pirilampo fareja segredos, D/C)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (companheiros como guias diegéticos — gdp3; Indiana Jones: a dica tem
+  que ser opcional, só quando pedem; o contra-exemplo é a Navi, que
+  vira ruído de tanto avisar) e escolheu a ideia Média do MUSE 2.0 que
+  tinha sido descartada duas vezes como "apontar o segredo" — desta vez
+  na forma certa: o Pirilampo não aponta nada, só fica animado perto do
+  segredo (halo mais forte e rápido, luz 0,55→1,0, asinhas até 1,6x,
+  na medida de 1 − dist/30). É "quente/frio" sem texto, no mesmo idioma
+  da Luz do Sonho — e o mistério continua: o segredo só se revela a
+  15u, e o Pirilampo nunca voa até ele. O sino toca uma vez por segredo
+  por noite; a mensagem de texto é tutorial, uma só vez por sessão e
+  só após 5s de noite. 1448 verificações no teste de fumaça, 6/6
+  rodadas OK; GitHub main 0a8aa29; hospedada com harness 43/43 em 5
+  execuções.
+- Lição do ciclo: a 1ª versão anunciava a cada frame dentro do raio e
+  engolia a mensagem de abertura da noite e a do anel — o teste pegou
+  as duas. A regra certa para avisos na linha única de msg é: borda de
+  subida + mensagem uma só vez por sessão + portão de tempo (5s, porque
+  a abertura dura 4,2s). E a espera do teste não pode ser por frames:
+  o relógio falso avança em ritmo variável, então a espera é pelo tempo
+  medido (gancho tempoNoite). De quebra, o segredo forçado a 2u era
+  coletado antes da leitura (raio de coleta 3,5u) — o teste usa 5u.
+- Atenção: na hospedada o halo calmo do Pirilampo tem base 0,65, não
+  0,18 como nos arquivos — o pulso do farejo entra misturado pela
+  própria proximidade para não escurecer de repente ao cruzar a borda
+  do raio; em cima do segredo vale a fórmula do pedido integralmente.
+  É uma adaptação legítima (aplicar 0,18 lá deixaria o Pirilampo mais
+  escuro quando animado, ao contrário do efeito), registrada na
+  AUDITORIA.md como divergência. O orçamento de meshes não se moveu:
+  862 nos arquivos, 870 visíveis na hospedada, teto 900 — o farejo
+  não soma nenhuma malha.
+- Candidatos para os próximos ciclos: 🌠 Chuva de Meteoros (C/G —
+  repete a fórmula dos eventos), 🌙 Modo Noturno Silencioso (G —
+  toggle de nicho; agora faz mais sentido, com os sons da noite
+  prontos), 👹 Comedor Alfa com reação própria de caça (D/A — o Alfa
+  aparece raramente, pouca visibilidade por ciclo). O veredito do Isaac
+  jogando no celular dele continua pendente para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 04:43 (🌠 Chuva de Meteoros, C/G)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (Heartopia — chuva de meteoros rara com fragmentos fixos para coletar;
+  99 Nights in the Forest — céu em chamas, meteoros viram recurso) e
+  escolheu a ideia Baixa do MUSE 2.0, agora sem concorrente melhor: o
+  4º evento noturno. O diferencial contra a Chuva de Estrelas (que se
+  coleta no alto, y 20–24) é que os meteoros CAEM e ficam no chão das
+  ruas — o jogador precisa descer e voar baixo para coletar, então a
+  noite muda de altitude, não só de cor. 1478 verificações no teste de
+  fumaça, 12/12 rodadas OK; GitHub main 221c4a0; hospedada com harness
+  46/46 em 3 execuções (coruja, colisão e farejo em regressão OK).
+  ⚠️ Achado do builder: a Noite 3 da hospedada mediu 921 malhas
+  visíveis antes do evento — acima do teto de referência 900; o evento
+  em si soma só 5 malhas, então o excedente não veio deste ciclo, mas
+  precisa ser investigado (diferença de estado de medição ou
+  crescimento real) — registrado na AUDITORIA.md.
+- De quebra, o ciclo resolveu os dois flakes P1 da névoa com os
+  mecanismos confirmados por reprodução instrumentada em 30 rodadas:
+  (A) a mensagem da fuga era coberta 1 frame depois pelo aviso do poste
+  apagado ou do Pirilampo e o polling a cada 2 frames perdia — o teste
+  agora usa um diário de mensagens; (B) o procedimento de saída da nuvem
+  afastava o jogador 12u por desvio e com 1 desvio ele já ficava a 22u,
+  fora do gatilho de 20u — o teste agora traz o Comedor de volta para
+  10u depois de sair da nuvem. O jogo estava certo nos dois casos; o
+  teste é que media errado. E a validação ainda expôs e corrigiu o flake
+  da Chuva de Estrelas (uma estrela caía em cima do jogador parado em
+  y=5 — a coleta agora é medida pelo delta) e um flake novo do próprio
+  teste dos meteoros (o rastro renascia no topo no meio da janela de
+  5 frames — agora mede 2 frames e aceita cair ou renascer).
+- Lição do ciclo: o texto do chip do evento é montado em DOIS lugares
+  (atualizarEvento e atualizarHUD) — o segundo não conhecia meteoros e
+  o chip mostrava "Nevoeiro" logo após forçar o evento. Todo texto que
+  depende do tipo do evento precisa ser conferido nos dois. E o gancho
+  estadoMinimapa enumera os campos explicitamente — um campo novo no
+  minimapa precisa entrar lá também. O flake da corrente na Infinita
+  não reapareceu em nenhuma das 38 rodadas de validação deste ciclo;
+  mecanismo continua aberto.
+- Candidatos para os próximos ciclos: 🌙 Modo Noturno Silencioso (G —
+  toggle de nicho, agora com os sons da noite prontos), 👹 Comedor Alfa
+  com reação própria de caça (D/A — pouca visibilidade por ciclo),
+  🐾 sinal do farejo dos Comedores (D/G — polimento pequeno, vale como
+  "de quebra"). O veredito do Isaac jogando no celular dele continua
   pendente para tudo.
