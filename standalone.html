@@ -85,6 +85,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 .popup-pontos.anel { font-size: 22px; color: var(--ouro); text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(255,215,0,.8); }
 .popup-pontos.especial { font-size: 30px; color: #ff7ab8; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(255,122,184,.8); }
 .popup-pontos.segredo { font-size: 26px; color: #ffe9a8; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(255,217,122,.8); }
+.popup-pontos.poste { font-size: 20px; color: #ffe9a8; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 14px rgba(255,180,92,.8); }
 .popup-pontos.chuva { font-size: 22px; color: #fff3b0; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 14px rgba(255,226,122,.8); }
 @keyframes sobe-pontos { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 12% { opacity: 1; transform: translate(-50%, -70%) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1); } }
 
@@ -276,7 +277,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
   <div id="tela-inicial" class="tela">
     <h1>🌙 Entregador de Sonhos <span class="tresd">3D</span></h1>
     <p class="sub">Voe pelo bairro 3D, carregue sonhos na <b>Agência</b> e entregue o sonho certo em cada casa antes do amanhecer. Fuja dos <b>Comedores de Pesadelos</b>! 🌠 Estrelas cadentes cruzam o céu de tempos em tempos — voe até elas e ganhe +10 ⭐!</p>
-    <p class="sub menor">📱 Celular: joystick voa · ▲▼ sobe/desce · ENTREGAR entrega<br>🛫 Primeira vez? A história te apresenta e a Noite 1 ensina tudo passo a passo!<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>🗺️ Minimapa no canto superior direito mostra as casas com pedidos, a Agência e você!<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!<br>✨ Fragmentos de sonho brilham no céu — voe até eles para ganhar +1 ⭐ cada! O 🧲 Ímã de Sonhos na loja atrai os fragmentos de longe!<br>🌬️ Correntes de sonho douradas sobem no céu — voe dentro delas para subir rápido, recarregar o turbo e ganhar +2 ⭐!<br>💍 Anéis de sonho dourados flutuam no céu — atravesse um para ganhar +2 ⭐ e encher o turbo! Em cadeia, valem mais!<br>🔥 Pirilampo, seu vaga-lume, voa com você e avisa quando um Comedor se aproxima!<br>☁️ Nuvens de névoa escondem você — entre numa nuvem e os Comedores perdem seu rastro!<br>🌕 A Noite 4 é noite de Lua Cheia: entregas valem 50% a mais — mas os Comedores voam mais rápido! Na Noite Infinita, a Lua Cheia volta a cada 4 ondas!<br>🧪 Oficina de Sonhos na Agência: melhore cada tipo de sonho para valer mais ⭐ e lapide sonhos raros para valer o dobro!<br>💗 Pedidos especiais: alguns moradores pedem um sonho específico — entregue o pedido certo e ganhe +8 ⭐ e um agradecimento!<br>🔍 Segredos do bairro: 3 estrelas escondidas por noite valem +5 ⭐ cada — explore além da seta-guia, atrás das casas e no alto do céu!<br>🪟 Ao entregar um sonho, o morador aparece na janela e acena para agradecer!<br>🌠 A partir da Noite 2, cada noite sorteia um evento no meio — Chuva de Estrelas, Comedor Alfa ou Nevoeiro Espesso! Os eventos pagam bônus, nunca punem.<br>✨ Cada sonho brilha do seu jeito — o pulso do orbe no céu conta o tipo de longe, sem ler a placa!<br>🧱 Casas e árvores são sólidas — voe por cima dos telhados ou deslize pelas paredes, mas não tente atravessá-las!</p>
+    <p class="sub menor">📱 Celular: joystick voa · ▲▼ sobe/desce · ENTREGAR entrega<br>🛫 Primeira vez? A história te apresenta e a Noite 1 ensina tudo passo a passo!<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>🗺️ Minimapa no canto superior direito mostra as casas com pedidos, a Agência e você!<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!<br>✨ Fragmentos de sonho brilham no céu — voe até eles para ganhar +1 ⭐ cada! O 🧲 Ímã de Sonhos na loja atrai os fragmentos de longe!<br>🌬️ Correntes de sonho douradas sobem no céu — voe dentro delas para subir rápido, recarregar o turbo e ganhar +2 ⭐!<br>💍 Anéis de sonho dourados flutuam no céu — atravesse um para ganhar +2 ⭐ e encher o turbo! Em cadeia, valem mais!<br>🔥 Pirilampo, seu vaga-lume, voa com você e avisa quando um Comedor se aproxima!<br>☁️ Nuvens de névoa escondem você — entre numa nuvem e os Comedores perdem seu rastro!<br>🌕 A Noite 4 é noite de Lua Cheia: entregas valem 50% a mais — mas os Comedores voam mais rápido! Na Noite Infinita, a Lua Cheia volta a cada 4 ondas!<br>🧪 Oficina de Sonhos na Agência: melhore cada tipo de sonho para valer mais ⭐ e lapide sonhos raros para valer o dobro!<br>💗 Pedidos especiais: alguns moradores pedem um sonho específico — entregue o pedido certo e ganhe +8 ⭐ e um agradecimento!<br>🔍 Segredos do bairro: 3 estrelas escondidas por noite valem +5 ⭐ cada — explore além da seta-guia, atrás das casas e no alto do céu!<br>🪟 Ao entregar um sonho, o morador aparece na janela e acena para agradecer!<br>🌠 A partir da Noite 2, cada noite sorteia um evento no meio — Chuva de Estrelas, Comedor Alfa ou Nevoeiro Espesso! Os eventos pagam bônus, nunca punem.<br>✨ Cada sonho brilha do seu jeito — o pulso do orbe no céu conta o tipo de longe, sem ler a placa!<br>🧱 Casas e árvores são sólidas — voe por cima dos telhados ou deslize pelas paredes, mas não tente atravessá-las!<br>💡 Comedores apagam os postes por onde passam — voe perto de um poste apagado para reacendê-lo e ganhar +1 ⭐!</p>
     <button id="btn-jogar" class="btn-grande">▶ JOGAR</button>
     <button id="btn-continuar" class="btn-grande secundario" style="display:none">CONTINUAR</button>
     <button id="btn-infinito" class="btn-grande secundario" style="display:none">🌙 NOITE INFINITA</button>
@@ -320,6 +321,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
       <div class="estat-linha"><span>👋 Acenos na janela</span><b id="estat-acenos">0</b></div>
       <div class="estat-linha"><span>🌠 Eventos noturnos</span><b id="estat-eventos">0</b></div>
       <div class="estat-linha"><span>🧱 Raspões em casas e árvores</span><b id="estat-raspoes">0</b></div>
+      <div class="estat-linha"><span>💡 Postes reacendidos</span><b id="estat-postes">0</b></div>
       <div class="estat-linha"><span>😱 Roubos de Comedor</span><b id="estat-roubos">0</b></div>
       <div class="estat-linha"><span>🌙 Melhor Noite Infinita</span><b id="estat-infinito">0 ⭐</b></div>
     </div>
@@ -600,6 +602,27 @@ const VISUAL = {
   lua: { raio: 6, halo: 30, opacidadeHalo: 0.5 },
   estrelas: { camadaA: 300, camadaB: 120 },
   pocaLuz: { raio: 3.0, opacidade: 0.10 },
+};
+
+// 💡 Comedores apagam postes: o Comedor apaga a luz do poste por onde
+// passa (a poça de luz some e a lâmpada escurece) e voar perto reacende.
+// Ideia da pesquisa de luz e sombra como mecânica (newscans.com: a luz
+// vira recurso interativo e a escuridão tira informação sem combater;
+// A Plague Tale: a dualidade luz/escuridão molda a navegação; Darkshaper:
+// os NPCs reagem a uma luz apagada): a luz apagada é o sinal legível de
+// onde o perigo esteve, e reacender é uma decisão pequena com recompensa
+// clara — nunca uma punição. apagarDist = distância 3D do Comedor à
+// lâmpada para apagar · reacenderDist = distância 3D do jogador à
+// lâmpada para reacender · apagarRecarga = ms por Comedor entre um
+// poste apagado e o próximo (a escuridão se espalha aos poucos, em vez
+// de apagar o bairro todo de uma vez) · recompensa = ⭐ na primeira vez
+// que cada poste é reacendido por noite (na Infinita, por corrida —
+// reacender de novo o mesmo poste não paga, para não virar fazenda de
+// ⭐) · fade = segundos do apagar/acender · lampadaApagada = brilho
+// que resta na lâmpada apagada (um fio de luz, nunca preto total).
+const POSTES = {
+  apagarDist: 4, reacenderDist: 6, apagarRecarga: 8000,
+  recompensa: 1, fade: 0.5, lampadaApagada: 0.05,
 };
 
 // Estrela Cadente: evento-surpresa no céu — de tempos em tempos, uma
@@ -1131,7 +1154,7 @@ const Save = (() => {
     infinitoDesbloqueado: false, // Noite Infinita libera ao completar as 4 noites
     estrelasTotal: 0,
     // estatísticas da tela de estatísticas do menu (zeram com "apagar save")
-    estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0 },
+    estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0 },
     // desafio diário: null até o primeiro acesso sortear o de hoje
     desafio: null,
     // Asas de Sonho: asas compradas na loja e a equipada no voo
@@ -1155,7 +1178,7 @@ const Save = (() => {
     const out = Object.assign(base, salvo || {});
     out.niveis = Object.assign({ mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1, ima: 1 }, (salvo && salvo.niveis) || {});
     // saves antigos não têm estatísticas: completam com zeros
-    out.estatisticas = Object.assign({ entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0 }, (salvo && salvo.estatisticas) || {});
+    out.estatisticas = Object.assign({ entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0 }, (salvo && salvo.estatisticas) || {});
     // saves antigos não têm o desbloqueio da Noite Infinita: começa bloqueada
     if (typeof out.infinitoDesbloqueado !== 'boolean') out.infinitoDesbloqueado = false;
     // saves antigos não têm o desafio diário: começa sem desafio (o primeiro acesso sorteia o de hoje)
@@ -1775,6 +1798,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // JS puro, mesmo padrão da tensão — o teste verifica que o som
     // respeita "sons desligados" sem precisar de AudioContext).
     let raspoesSom = 0;
+    // 💡 Postes apagados: quantos sons de apagar e de reacender já
+    // tocaram (mesmo padrão do raspão — contagem em JS puro, para o
+    // teste verificar sem AudioContext).
+    let apagouSom = 0, reacendeuSom = 0;
     let cfg = { musica: true, sons: true };
     const ACORDES = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 196, 246.9]];
     function garantir() {
@@ -1933,6 +1960,14 @@ document.addEventListener('DOMContentLoaded', () => {
       raspao() { if (cfg.sons) raspoesSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(190, t, 0.14, 'triangle', 0.08); nota(140, t + 0.05, 0.18, 'triangle', 0.06); },
       // quantos sons de raspão já tocaram (só para o teste)
       raspoesSom() { return raspoesSom; },
+      // 💡 poste apagado: "fiu" grave e curto que desce — a luz se foi,
+      // sem susto (o jogo é de sonhos, não de susto). A contagem roda
+      // mesmo sem AudioContext, para o teste verificar sem som.
+      apagar() { if (cfg.sons) apagouSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(330, t, 0.2, 'triangle', 0.07); nota(220, t + 0.1, 0.3, 'triangle', 0.06); },
+      // 💡 poste reacendido: sino claro que sobe — a luz voltou.
+      reacender() { if (cfg.sons) reacendeuSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(660, t, 0.2, 'sine', 0.08); nota(990, t + 0.09, 0.3, 'sine', 0.08); },
+      // quantos sons de poste já tocaram (só para o teste)
+      sonsPostes() { return { apagou: apagouSom, reacendeu: reacendeuSom }; },
       roubo() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(320, t, 0.35, 'sawtooth', 0.07); nota(210, t + 0.12, 0.45, 'sawtooth', 0.07); },
       // Bolha de Sonho estourando: "pop" agudo que cai — protegeu o jogador
       bolha() { if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(880, t, 0.1, 'sine', 0.12); nota(520, t + 0.06, 0.22, 'sine', 0.1); },
@@ -2017,6 +2052,12 @@ document.addEventListener('DOMContentLoaded', () => {
   // na cena (com baseY para o balanço e fase para o pulso); segredosNoite
   // = coletados nesta noite (para o chip do HUD e o resumo do fim de noite).
   let segredos3d = [], segredosNoite = 0;
+  // 💡 Comedores apagam postes: postes3d = os postes do bairro (com a
+  // lâmpada, a poça de luz, se está aceso, se o ⭐ da primeira vez já
+  // foi pago e o nível do fade); postesNoite = reacendidos nesta
+  // noite/onda (para o resumo); postesAvisouApagou = o aviso do
+  // primeiro poste apagado da noite já apareceu (uma só vez por noite).
+  let postes3d = [], postesNoite = 0, postesAvisouApagou = false;
   // 🪟 Morador na janela: ao entregar, o morador da casa aparece na
   // janela de cima e acena. moradores3d = um grupo por casa (criado em
   // criarCasas, escondido até a entrega — corpo, cabeça, cabelo, braço
@@ -3163,6 +3204,40 @@ document.addEventListener('DOMContentLoaded', () => {
       return true;
     },
     limparSegredos: () => { esconderSegredos(); return true; },
+    // 💡 Comedores apagam postes: estado, apagar um poste à força, voar
+    // até um poste e mover um Comedor para perto de um poste (só para
+    // o teste). emissiva = brilho da lâmpada (1,6 acesa, 0,05 apagada)
+    // · poca = opacidade da poça de luz no chão (0,10 acesa, 0 apagada).
+    estadoPostes: () => ({
+      total: postes3d.length,
+      acesos: postes3d.filter(p => p.aceso).length,
+      apagados: postes3d.filter(p => !p.aceso).length,
+      reacendidos: postesNoite,
+      totalEstatisticas: save.estatisticas.postes || 0,
+      moedas: save.moedas,
+      moedasNoite,
+      pontosInfinito,
+      jogador: player ? { x: player.position.x, y: player.position.y, z: player.position.z } : null,
+      postes: postes3d.map(p => ({
+        x: p.x, z: p.z, aceso: p.aceso, pago: p.pago, nivel: p.nivel,
+        emissiva: p.lampMat.emissiveIntensity, poca: p.pocaMat.opacity, pocaVisivel: p.poca.visible,
+      })),
+      comedores: comedores3d.map(c => ({ x: c.grupo.position.x, y: c.grupo.position.y, z: c.grupo.position.z, apagouEm: c.apagouEm || 0 })),
+      msg: document.getElementById('msg').textContent,
+      sons: Audio3.sonsPostes(),
+    }),
+    apagarPosteTeste: i => { const p = postes3d[i]; if (!p) return false; apagarPoste(p); return true; },
+    voarAtePoste: i => {
+      const p = postes3d[i]; if (!p || !player) return false;
+      player.position.set(p.x, 5.7, p.z); vel.set(0, 0, 0);
+      return true;
+    },
+    moverComedorPertoPoste: (ci, pi) => {
+      const c = comedores3d[ci], p = postes3d[pi];
+      if (!c || !p) return false;
+      c.grupo.position.set(p.x + 2, 5.7, p.z);
+      return true;
+    },
     // 🌠 Eventos Noturnos Imprevisíveis: estado, forçar um evento,
     // voar até uma estrela da chuva, mover o Alfa para perto e encerrar
     // o evento (só para o teste). setaCor = cor da seta-guia (dourada
@@ -3652,6 +3727,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function criarPostesEArvores() {
     pocasLuz = 0; // recriação das árvores/postes zera o contador
     arvores3d = []; // recriação zera as árvores junto com os postes
+    postes3d = []; // 💡 recriação zera os postes junto com as árvores
     const troncoMat = mat(0x5a4230);
     const folhaMat = mat(0x2c5d33);
     const posteMat = mat(0x30364a);
@@ -3661,19 +3737,32 @@ document.addEventListener('DOMContentLoaded', () => {
         const p = new THREE.Group();
         const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 5.6, 8), posteMat);
         poste.position.y = 2.8; poste.castShadow = true; p.add(poste);
-        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 12),
-          new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffb45c, emissiveIntensity: 1.6 }));
+        // 💡 cada lâmpada tem o material próprio (não partilhado): é ele
+        // que escurece quando um Comedor apaga o poste e volta quando o
+        // jogador reacende — sem ele, apagar um poste apagaria todos.
+        const lampMat = new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffb45c, emissiveIntensity: 1.6 });
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 12), lampMat);
         lamp.position.y = 5.7; p.add(lamp);
         p.position.set(x, 0, z); scene.add(p);
         // 🌌 poça de luz: círculo quente e suave no chão sob o poste — luz
         // falsa, sem PointLight: o bairro ganha calor sem custar FPS.
-        const poca = new THREE.Mesh(new THREE.CircleGeometry(VISUAL.pocaLuz.raio, 20),
-          new THREE.MeshBasicMaterial({ color: 0xffb45c, transparent: true, opacity: VISUAL.pocaLuz.opacidade, depthWrite: false }));
+        // 💡 a poça também tem material próprio: é ela que some quando o
+        // poste apaga e volta quando o jogador reacende.
+        const pocaMat = new THREE.MeshBasicMaterial({ color: 0xffb45c, transparent: true, opacity: VISUAL.pocaLuz.opacidade, depthWrite: false });
+        const poca = new THREE.Mesh(new THREE.CircleGeometry(VISUAL.pocaLuz.raio, 20), pocaMat);
         poca.rotation.x = -Math.PI / 2;
         poca.position.set(x, 0.06, z);
         poca.userData.pocaLuz = true;
         scene.add(poca);
         pocasLuz++;
+        // 💡 o poste entra na lista dos apagáveis: lampPos é a posição
+        // da lâmpada no mundo (o poste fica em y=0, a lâmpada em y=5.7)
+        // — é dela que se mede a distância do Comedor e do jogador.
+        postes3d.push({
+          x, z, lamp, lampMat, poca, pocaMat,
+          lampPos: new THREE.Vector3(x, 5.7, z),
+          aceso: true, pago: false, nivel: 1, alvo: 1,
+        });
       });
     }
     for (let i = 0; i < 26; i++) {
@@ -3691,6 +3780,81 @@ document.addEventListener('DOMContentLoaded', () => {
       // 🧱 a árvore entra na lista de colisores: a copa é uma esfera e
       // o tronco um cilindro — o jogador não atravessa mais as árvores
       arvores3d.push({ x, z, copa: copaR });
+    }
+  }
+
+  // ================= 💡 POSTES APAGADOS =================
+  // O Comedor apaga a luz do poste por onde passa (a poça de luz some
+  // e a lâmpada escurece); voar perto do poste apagado reacende a luz.
+  // A luz apagada é o sinal legível de onde o perigo esteve — e
+  // reacender paga +1 ⭐ na primeira vez de cada poste por noite (na
+  // Infinita, por corrida). Reacender de novo o mesmo poste não paga,
+  // para não virar fazenda de ⭐. As janelas das casas continuam acesas:
+  // só a rua escurece, a identidade "Noite Acolhedora" não se perde.
+  function aplicarPoste(p) {
+    // a lâmpada escurece e a poça some junto — sem PointLight nova, só
+    // o brilho que já existe. A poça some de vez abaixo de 0,02 para
+    // não deixar um disco fantasma no chão; a lâmpada apagada guarda
+    // um fio de luz (nunca preto total).
+    p.lampMat.emissiveIntensity = POSTES.lampadaApagada + p.nivel * (1.6 - POSTES.lampadaApagada);
+    p.pocaMat.opacity = p.nivel * VISUAL.pocaLuz.opacidade;
+    p.poca.visible = p.nivel > 0.02;
+  }
+  function apagarPoste(p) {
+    if (!p.aceso) return;
+    p.aceso = false; p.alvo = 0;
+    explosaoMagica(p.lampPos.clone(), 0x8a5cff, 10, 2.5);
+    Audio3.apagar();
+    // o aviso do primeiro poste apagado da noite explica a mecânica
+    // uma só vez — depois disso, a rua escura fala por si
+    if (!postesAvisouApagou) {
+      postesAvisouApagou = true;
+      msg('💡 Um Comedor apagou um poste! Voe perto dele para reacendê-lo!');
+    }
+  }
+  function reacenderPoste(p) {
+    if (p.aceso) return;
+    p.aceso = true; p.alvo = 1;
+    explosaoMagica(p.lampPos.clone(), 0xffd97a, 12, 3);
+    Audio3.reacender();
+    if (navigator.vibrate) navigator.vibrate(20);
+    if (!p.pago) {
+      p.pago = true;
+      const ganho = POSTES.recompensa;
+      moedasNoite += ganho; save.moedas += ganho;
+      if (modoInfinito) pontosInfinito += ganho;
+      postesNoite++;
+      save.estatisticas.postes = (save.estatisticas.postes || 0) + 1;
+      mostrarPopupPontos(`+${ganho} ⭐ 💡`, p.lampPos, 'poste');
+      Save.save(save);
+      atualizarHUD();
+    }
+  }
+  // Acende todos os postes na hora (menu, fim de noite, fim da corrida):
+  // a rua volta a ficar quente fora da noite, sem mexer no pago.
+  function acenderPostes() {
+    postes3d.forEach(p => { p.aceso = true; p.alvo = 1; p.nivel = 1; aplicarPoste(p); });
+  }
+  // Noite nova: postes acesos, aviso zerado e o contador da noite zerado.
+  // O pago só zera na noite normal ou na onda 1 da Infinita — nas ondas
+  // seguintes o poste já pago não paga de novo (a corrida é uma só).
+  function resetarPostes() {
+    const zerarPago = !modoInfinito || ondaInfinita === 1;
+    postes3d.forEach(p => { p.aceso = true; p.alvo = 1; p.nivel = 1; aplicarPoste(p); if (zerarPago) p.pago = false; });
+    postesNoite = 0; postesAvisouApagou = false;
+  }
+  // Move os postes: o fade do apagar/acender e o reacender ao voar
+  // perto. Só roda com o jogo em andamento — na pausa e no modo foto
+  // os postes congelam junto com o resto (o loop só chama com jogando).
+  function atualizarPostes(dt, agora) {
+    if (!jogando) return;
+    for (const p of postes3d) {
+      if (p.nivel !== p.alvo) {
+        p.nivel += (p.alvo - p.nivel) * Math.min(1, dt / POSTES.fade * 2);
+        if (Math.abs(p.alvo - p.nivel) < 0.01) p.nivel = p.alvo;
+        aplicarPoste(p);
+      }
+      if (!p.aceso && player && player.position.distanceTo(p.lampPos) <= POSTES.reacenderDist) reacenderPoste(p);
     }
   }
 
@@ -6391,6 +6555,7 @@ document.addEventListener('DOMContentLoaded', () => {
     esconderMoradores(); // noite nova começa sem ninguém na janela
     acenosNoite = 0; // o contador de acenos é por noite
     raspoesNoite = 0; // 🧱 o contador de raspões é por noite
+    resetarPostes(); // 💡 noite nova começa com a rua acesa
     encerrarEvento('fim'); // noite nova começa sem o evento da anterior
     sortearEvento(); // a partir da Noite 2, um evento no meio da noite
     agendarEstrelaCadente(true); // a primeira estrela vem depois de 18–35s
@@ -6727,6 +6892,7 @@ document.addEventListener('DOMContentLoaded', () => {
     esconderVagalume(); // o Pirilampo não fica no céu do menu
     esconderMoradores(); // ninguém fica acenando na janela do menu
     esconderVentoVisual(); // o vento não fica no céu do menu
+    acenderPostes(); // 💡 os postes voltam a acender no menu
     Audio3.vento(0); // o vento cala no menu (antes ficava no último ganho)
     limparRelampago(); // o relâmpago não fica no menu
     limparEspeciais(); // os pedidos especiais não ficam no menu
@@ -6760,6 +6926,7 @@ document.addEventListener('DOMContentLoaded', () => {
     esconderVagalume(); // a noite acabou: o Pirilampo volta para a Agência
     esconderMoradores(); // a noite acabou: ninguém fica na janela
     esconderVentoVisual(); // a noite acabou: o vento some com ela
+    acenderPostes(); // 💡 a noite acabou: os postes voltam a acender
     limparRelampago(); // a noite acabou: o relâmpago expira junto
     limparEspeciais(); // a noite acabou: os pedidos especiais expiram junto
     encerrarEvento('fim'); // a noite acabou: o evento termina sem bônus de fuga
@@ -6812,6 +6979,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const textoSegredo = segredosNoite > 0 ? ` · 🔍 ${segredosNoite} segredo${segredosNoite > 1 ? 's' : ''} do bairro` : '';
       // moradores que acenaram na janela nesta noite entram no resumo
       const textoAceno = acenosNoite > 0 ? ` · 👋 ${acenosNoite} aceno${acenosNoite > 1 ? 's' : ''} na janela` : '';
+      // postes reacendidos nesta noite entram no resumo
+      const textoPoste = postesNoite > 0 ? ` · 💡 ${postesNoite} poste${postesNoite > 1 ? 's' : ''} reacendido${postesNoite > 1 ? 's' : ''}` : '';
       // noite de lua cheia entra no resumo
       const textoLua = luaCheia ? ' · 🌕 Lua Cheia' : '';
       // evento noturno desta noite entra no resumo (só houve evento se
@@ -6824,7 +6993,7 @@ document.addEventListener('DOMContentLoaded', () => {
       Save.save(save);
       Audio3.vitoria();
       $('fim-titulo').textContent = `Noite ${noiteAtual} completa!`;
-      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoNuvem}${textoAnel}${textoEspecial}${textoSegredo}${textoAceno}${textoLua}${textoEvento}${textoDesbloqueio}${textoDesafio}`;
+      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoNuvem}${textoAnel}${textoEspecial}${textoSegredo}${textoAceno}${textoPoste}${textoLua}${textoEvento}${textoDesbloqueio}${textoDesafio}`;
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
     } else {
       Save.save(save);
@@ -6857,6 +7026,7 @@ document.addEventListener('DOMContentLoaded', () => {
     esconderVagalume(); // a corrida acabou: o Pirilampo volta para a Agência
     esconderMoradores(); // a corrida acabou: ninguém fica na janela
     esconderVentoVisual(); // a corrida acabou: o vento some com ela
+    acenderPostes(); // 💡 a corrida acabou: os postes voltam a acender
     limparRelampago(); // a corrida acabou: o relâmpago expira junto
     limparEspeciais(); // a corrida acabou: os pedidos especiais expiram junto
     encerrarEvento('fim'); // a corrida acabou: o evento termina sem bônus de fuga
@@ -6879,6 +7049,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const textoEspecialInf = especiaisNoite > 0 ? ` · 💗 ${especiaisNoite} (+${especiaisBonusNoite} ⭐)` : '';
     const textoSegredoInf = segredosNoite > 0 ? ` · 🔍 ${segredosNoite}` : '';
     const textoAcenoInf = acenosNoite > 0 ? ` · 👋 ${acenosNoite}` : '';
+    const textoPosteInf = postesNoite > 0 ? ` · 💡 ${postesNoite}` : '';
     const textoLuaInf = luaCheia ? ' · 🌕 Lua Cheia' : '';
     // evento noturno da onda entra no resumo da corrida
     const textoEventoInf = !eventoSorteado ? '' : eventoSorteado === 'chuva'
@@ -6886,7 +7057,7 @@ document.addEventListener('DOMContentLoaded', () => {
       : eventoSorteado === 'alfa'
         ? (alfaBonus > 0 ? ` · 👹 Alfa escapou! +${alfaBonus} ⭐` : ` · 👹 Alfa${alfaRoubou ? ' roubou' : ''}`)
         : ` · 🌫️ ${nevoeiroEntregas} (+${nevoeiroBonus} ⭐)`;
-    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoSegredoInf}${textoAcenoInf}${textoLuaInf}${textoEventoInf}`
+    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoSegredoInf}${textoAcenoInf}${textoPosteInf}${textoLuaInf}${textoEventoInf}`
       + (recorde ? ' — NOVO RECORDE! 🌙' : ` · recorde: ${save.estatisticas.melhorInfinito} ⭐`);
     $('btn-fim-acao').textContent = '🌙 DE NOVO';
     $('btn-fim-menu').style.display = 'block';
@@ -7001,6 +7172,18 @@ document.addEventListener('DOMContentLoaded', () => {
         c.grupo.rotation.y += ((alvoRumo - c.grupo.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * Math.min(1, dt * 4);
       }
       pos.y += Math.sin(c.fase * 0.7) * dt * 1.2;
+      // 💡 o Comedor apaga o poste por onde passa: a luz da rua some
+      // onde o perigo esteve — mas um Comedor só apaga um poste a cada
+      // 8s, para a escuridão se espalhar aos poucos em vez de apagar o
+      // bairro todo de uma vez. O congelado pelo Pó não apaga (este
+      // trecho vem depois do "continue" do congelado, de propósito).
+      if (agora - (c.apagouEm || 0) >= POSTES.apagarRecarga) {
+        for (const p of postes3d) {
+          if (p.aceso && pos.distanceTo(p.lampPos) <= POSTES.apagarDist) {
+            apagarPoste(p); c.apagouEm = agora; break;
+          }
+        }
+      }
       // perdeu o rastro: chegou onde viu o jogador pela última vez sem
       // encontrar nada, ou passou o tempo sem ver o jogador
       if (escondido && c.perseguindo && (dist < 3 || agora - c.perdeuDesde >= NUVENS.perderRastroEm)) perderRastro(c);
@@ -7308,6 +7491,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
       atualizarComedores(dt, agora);
 
+      // --- postes apagados: o Comedor apaga, o jogador reacende ---
+      atualizarPostes(dt, agora);
+
       // --- música reativa: a batida da tensão segue o perigo ---
       atualizarMusicaReativa(dt, agora);
 
@@ -7544,6 +7730,7 @@ document.addEventListener('DOMContentLoaded', () => {
       $('estat-acenos').textContent = e.acenos || 0;
       $('estat-eventos').textContent = e.eventos || 0;
       $('estat-raspoes').textContent = e.raspoes || 0;
+      $('estat-postes').textContent = e.postes || 0;
       $('estat-roubos').textContent = e.roubos;
       $('estat-infinito').textContent = e.melhorInfinito + ' ⭐';
       mostrar('tela-estatisticas');
