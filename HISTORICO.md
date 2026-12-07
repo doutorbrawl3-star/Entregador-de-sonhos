@@ -59,6 +59,8 @@ igualmente importante.
 - 🦉 Coruja do bairro (uma coruja de verdade mora nos telhados: ela é o corpo do pio dos Sons da noite — inclina a cabeça e abre o bico junto com o "hu-hu" — vira a cabeça, pisca e foge em arco para outro telhado quando o jogador chega perto, com 2,5s de graça ao pousar; cada fuga conta nas estatísticas) — C
 - 🔥 Pirilampo fareja segredos (o companheiro sente um segredo por perto: halo mais forte e rápido, luz maior, asinhas mais rápidas, na medida de 1 − dist/30 — sem apontar direção, sem voar até o segredo; sino suave uma vez por segredo por noite e mensagem de texto uma só vez por sessão, após 5s de noite) — D/C
 - 🌠 Chuva de Meteoros (4º evento noturno: o céu risca com 40 rastros laranja e os fragmentos caem nas ruas, +3 ⭐ cada para coletar voando baixo — a noite muda de altitude, não só de cor; chip, anúncio, sons próprios, minimapa laranja, resumo contando os meteoros, +3 nos pontos da Infinita) — C/G
+- 🐾 Sinal do farejo dos Comedores (o farejo agora se lê de longe: "?" âmbar acima da cabeça, nariz para baixo farejando o chão e "snf" audível de perto, uma só vez por entrada no alcance — sem mudar nenhuma regra, a pausa continua não cegando; sprite, 0 meshes) — D/G
+- 🔍 Orçamento de meshes: geometria estática fundida (árvores 52→2 malhas, postes 16→1, faixas 35→1, calçadas 6→1, nuvens decorativas ~37→9 — economia de ~130 malhas nos arquivos e 170 na hospedada; Noite 4 de 910–914 para 781 nos arquivos e de 1020/938 para 850/768 na hospedada; censo padronizado por noite no teste de fumaça) — I
 
 ## Observação do diretor
 - Muitos ciclos seguidos em F (progressão/colecionáveis) e C (conteúdo).
@@ -411,3 +413,79 @@ igualmente importante.
   🐾 sinal do farejo dos Comedores (D/G — polimento pequeno, vale como
   "de quebra"). O veredito do Isaac jogando no celular dele continua
   pendente para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 05:38 (🐾 Sinal do farejo dos Comedores, D/G)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (telegraphing de IA — seemerce.com, datafield.dev cap. 27, unity.com,
+  aigamedev.ai: "legibilidade vence esperteza"; a regra de honestidade de
+  Damian Isla, Halo 2: "se não se lê na tela, é como se não existisse")
+  e escolheu o ponto fraco que o ciclo da IA tinha deixado aberto: o
+  farejo existia desde as 02:10, mas era só uma rotação lenta — invisível
+  a distância, o jogador não sabia se o Comedor estava distraído ou
+  prestes a caçar. Agora o estado se lê: "?" âmbar acima da cabeça,
+  nariz para baixo farejando o chão e "snf" audível de perto, uma só vez
+  por entrada no alcance. Sem regra nova: a pausa continua não cegando
+  e a caçada apaga o sinal na hora. 1508 verificações no teste de
+  fumaça, 12/12 rodadas OK; GitHub main 45905f9; hospedada com harness
+  novo 21/21 (inclinação média −0,267 farejando, −0,011 depois da
+  pausa; malhas 907 → 907 na Noite 2 — o sprite soma 0).
+- Lição do ciclo: a medida do retorno do nariz falhou 1 vez em 13
+  rodadas porque um farejo novo sorteado no ponto de patrulha rebaixava
+  o nariz de novo no meio da janela de 40 frames — o jogo estava certo
+  e o teste media duas pausas. A correção é o mesmo padrão da seção da
+  IA: afastar o alvo da patrulha a 40u antes de medir. E a contagem de
+  sons é global na sessão: o teste mede o delta, nunca o zero absoluto
+  (a 1ª versão do check assumia contador zerado e falhou porque outras
+  seções já tinham feito Comedores farejarem perto).
+- ⚠️ Confirmação do builder: a Noite 3 da hospedada mede 921 malhas
+  visíveis em estado inicial — o valor do ciclo dos meteoros não era
+  erro de medição pontual; é o segundo registro acima do teto 900.
+  A investigação do orçamento de meshes (categoria I, P1) é o
+  candidato natural do próximo ciclo: medição padronizada (mesma noite,
+  mesmo estado) e, se o crescimento for real, redução.
+- Candidatos para os próximos ciclos: 🔍 investigação do teto de meshes
+  na hospedada (I/P1 — 921 na Noite 3, confirmado duas vezes), 🌙 Modo
+  Noturno Silencioso (G — toggle de nicho), 👹 Comedor Alfa com reação
+  própria de caça (D/A — pouca visibilidade por ciclo). O veredito do
+  Isaac jogando no celular dele continua pendente para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 05:57 (🔍 Orçamento de meshes: geometria estática fundida, I/P1)
+- O backlog estava vazio de novo: o ciclo investigou antes de implementar
+  (censo padronizado por noite, no mesmo estado) e escolheu o candidato
+  P1 que o ciclo do farejo tinha deixado: o teto de 900 malhas estava
+  furado nas duas versões, e pior do que o registrado — os arquivos
+  chegavam a 910–914 no total na Noite 4 e a hospedada a 1020 no total
+  e 938 visíveis na Noite 4 (os 921 da Noite 3 eram crescimento real:
+  a diferença entre noites é exatamente os Comedores, 0/14/28/42
+  malhas). A correção funde geometria estática com o mesmo material
+  (árvores, postes, faixas, calçadas, nuvens decorativas): ~130 malhas
+  a menos nos arquivos (Noite 4: 781/734) e 170 a menos na hospedada
+  (Noite 4: 850/768), visual idêntico — caixas envolventes conferidas
+  nos arquivos e contagem de vértices no harness da hospedada — e o
+  teste de fumaça agora mede o censo em todas as noites, para o teto
+  nunca mais ser furado em silêncio. 1522 verificações no teste de
+  fumaça, 5/6 rodadas OK (a falha é o flake conhecido da corrente na
+  Infinita, sem relação com o ciclo); GitHub main 6d3a392; hospedada
+  com harness novo (teste-hospedada-malhas.js) verde e regressões
+  (colisão 46, coruja 50, farejo 42, farejo-sinal 20, meteoros 46) OK.
+- Lição do ciclo: o número que o teste media ("meshes na cena: 862")
+  era o estado leve do fim do teste, não o pior estado do jogo — um
+  teto só vale se for medido no pior estado, em todas as noites, no
+  mesmo estado. E o boot mostra a intro do jogador novo antes da
+  noite: medir "Noite 1" logo após o JOGAR mede a intro, não a noite
+  (592 vs 729) — o censo certo chama novaNoite.
+- Atenção: as casas são agora o maior contribuidor isolado (470
+  malhas nos arquivos, 508 na hospedada — mais da metade da cena) e
+  o próximo teto a apertar se o jogo crescer: fundir as casas por
+  material é o candidato técnico futuro, mas é um ciclo dedicado
+  (janelas com materiais individuais, ≥40 filhos por casa no teste,
+  colisores por arquétipo). O harness de colisão da hospedada lê a
+  cópia exportada antiga — traço pré-existente dele, não deste ciclo
+  — e seus invariantes foram reverificados na fonte atual pelo harness
+  novo de malhas.
+- Candidatos para os próximos ciclos: 🌙 Modo Noturno Silencioso (G —
+  toggle de nicho, agora com os sons da noite prontos), 👹 Comedor Alfa
+  com reação própria de caça (D/A — pouca visibilidade por ciclo),
+  🏠 fundir as casas por material (I — maior economia restante, ciclo
+  dedicado, risco alto). O veredito do Isaac jogando no celular dele
+  continua pendente para tudo.
