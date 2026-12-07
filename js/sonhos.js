@@ -1010,11 +1010,27 @@ const RASTROS = [
 // curvas, câmera que olha para onde o jogador vai e FOV que abre com a
 // velocidade — voar tem que parecer voar, não deslizar.
 // aceleracao = u/s² com entrada (era 30 — o voo respondia devagar) ·
-// arrasto = arrasto com entrada (era 2.4) · arrastoFreio = arrasto sem
-// nenhuma entrada — soltar o joystick freia rápido, para parar com
-// precisão perto da janela · vertical = fração da aceleração para
-// subir/descer (era 0.8 — subir era mais fraco que voar) ·
-// zonaMortaJoy = o joystick ignora tremor do dedo parado ·
+// arrastoFreio = arrasto sem nenhuma entrada — soltar o joystick freia
+// rápido, para parar com precisão perto da janela · vertical = fração
+// da aceleração para subir/descer (era 0.8 — subir era mais fraco que
+// voar) · zonaMortaJoy = o joystick ignora tremor do dedo parado ·
+// ⚖️ o arrasto COM entrada não é mais um número fixo: ele é derivado
+// a cada frame em jogo.js — arrasto = aceleracao / (teto × 1,14).
+// Antes era 2.6 fixo, e o equilíbrio aceleração/arrasto (~15,4 u/s)
+// travava o cruzeiro antes do teto: a Asa Nv.2 (teto 16,9) e a Nv.3
+// (teto 20,3) voavam na MESMA velocidade, e o turbo (teto 23) dava só
+// ~+14% — a loja prometia +25%/+50% e o jogador pagava 60 ⭐ por nada.
+// Agora o arrasto escala com a asa e o cruzeiro encosta no teto dela.
+// Os 14% de folga (15,4/13,5) são o desenho antigo preservado: com o
+// equilíbrio acima do teto, o clamp segura o cruzeiro firme contra
+// vento e curvas, em vez de o cruzeiro cair a cada rajada — e na Nv.1
+// o arrasto volta a ser exatamente 2.6, como era. O turbo é cortado
+// no teto do vento (VENTO.velMax, 23 u/s — o mesmo que a corrente já
+// alcançava): a asa melhor cruza mais rápido, o turbo leva qualquer
+// asa ao teto. Pesquisa: flukz.org (o arrasto se afina separado da
+// aceleração) e Battlescape ("when drag reaches thrust capacity, you
+// hit terminal velocity" — o arrasto é o que define a velocidade
+// terminal).
 // bancoMax = inclinação máxima do corpo nas curvas (rad) ·
 // fovRetrato/fovPaisagem = campo de visão por orientação — em retrato
 // o FOV era 58° fixo e o campo horizontal ficava um túnel de ~35°,
@@ -1025,7 +1041,7 @@ const RASTROS = [
 // olharPorVelocidade = quanto o olhar avança por u/s de velocidade ·
 // olharMax = teto dessa distância.
 const VOO = {
-  aceleracao: 40, arrasto: 2.6, arrastoFreio: 5.5, vertical: 1.0,
+  aceleracao: 40, arrastoFreio: 5.5, vertical: 1.0,
   zonaMortaJoy: 0.12, bancoMax: 0.55,
   fovRetrato: 76, fovPaisagem: 58,
   fovVelocidade: 8, fovTurbo: 4,
