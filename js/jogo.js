@@ -756,6 +756,22 @@
     g.fillText('?', 64, 62);
     return new THREE.CanvasTexture(cv);
   }
+  // 🐾 "!" da pinça: exclamação laranja com brilho suave, desenhada
+  // num canvas (mesmo padrão do "?" do farejo) — o sinal do Comedor
+  // interceptador, o que corta o caminho do jogador em vez de correr
+  // atrás dele. Laranja, não âmbar nem vermelho: é alerta (ele está
+  // vindo pela frente), distinto da curiosidade do farejo e da caçada
+  // direta. A cor vem de IA_COMEDORES.sinalPinca.
+  function criarTexturaExclamacao() {
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+    const g = cv.getContext('2d');
+    g.fillStyle = IA_COMEDORES.sinalPinca.cor;
+    g.font = 'bold 96px system-ui, Arial';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = IA_COMEDORES.sinalPinca.cor; g.shadowBlur = 16;
+    g.fillText('!', 64, 62);
+    return new THREE.CanvasTexture(cv);
+  }
   // 🔦 Brilho branco (mesmo desenho do halo, sem cor): o sprite da luz
   // do sonho usa esta textura e ganha a cor do sonho no material — com
   // o halo dourado da lua, um sonho azul viraria verde-musgo.
@@ -2073,9 +2089,12 @@
     // e teletransportar um Comedor para um ponto (só para o teste).
     // farejando = parado farejando agora · previsto* = o ponto para
     // onde o interceptador está voando (só vale com interceptando).
-    // 🐾 farejoSinal = o "?" âmbar está visível · inclinacao = quanto
-    // o nariz está para baixo (rotation.z, negativo = farejando) ·
-    // farejoComedorSom = quantos "snf" já tocaram nesta sessão.
+    // 🐾 farejoSinal = o "?" âmbar está visível · pincaSinal = o "!"
+    // laranja está visível (o Comedor está interceptando, cortando o
+    // caminho) · alfa = este Comedor é o Alfa do evento · inclinacao
+    // = quanto o nariz está para baixo (rotation.z, negativo =
+    // farejando) · farejoComedorSom = quantos "snf" já tocaram nesta
+    // sessão.
     estadoIA: () => ({
       farejoComedorSom: Audio3.farejoComedorSom(),
       comedores: comedores3d.map(c => ({
@@ -2083,6 +2102,8 @@
         interceptando: c.interceptando,
         farejando: performance.now() < c.pausaAte,
         farejoSinal: c.farejoSinal.visible,
+        pincaSinal: c.pincaSinal.visible,
+        alfa: !!c.alfa,
         inclinacao: c.grupo.rotation.z,
         pausaAte: c.pausaAte,
         rotY: c.grupo.rotation.y,
@@ -3564,9 +3585,24 @@
     farejoSinal.position.set(0, IA_COMEDORES.sinalFarejo.altura, 0);
     farejoSinal.scale.setScalar(IA_COMEDORES.sinalFarejo.escala);
     farejoSinal.visible = false; g.add(farejoSinal);
+    // 🐾 sinal da pinça: "!" laranja acima da cabeça enquanto
+    // intercepta — o papel do Comedor na caçada precisa se ler de
+    // longe: o perseguidor direto e o interceptador parecem iguais
+    // sem ele, e o jogador só percebe o cerco quando o segundo
+    // aparece na frente. Sprite, não mesh: não conta no orçamento
+    // de meshes. Começa escondido; atualizarComedores() mostra
+    // quando ele corta o caminho. Na mesma altura do "?" (3,2) sem
+    // sobrepor: os dois nunca coexistem, porque a caçada cancela o
+    // farejo; e fica acima do sinal da lanterna (2,4), como o "?".
+    const pincaSinal = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: criarTexturaExclamacao(), transparent: true, depthWrite: false, opacity: 0.85,
+    }));
+    pincaSinal.position.set(0, IA_COMEDORES.sinalPinca.altura, 0);
+    pincaSinal.scale.setScalar(IA_COMEDORES.sinalPinca.escala);
+    pincaSinal.visible = false; g.add(pincaSinal);
     scene.add(g);
     return {
-      grupo: g, asasC, corpo, olhosC, corpoMat, sinal, farejoSinal, velPatrulha: 5.5,
+      grupo: g, asasC, corpo, olhosC, corpoMat, sinal, farejoSinal, pincaSinal, velPatrulha: 5.5,
       alvo: new THREE.Vector3((Math.random() - 0.5) * 80, 7 + Math.random() * 5, (Math.random() - 0.5) * 50),
       perseguindo: false, rugiuEm: 0, fase: Math.random() * 6,
       // 🧚 tremor do rugido: até quando (ms) o Comedor treme ao começar
@@ -6863,6 +6899,26 @@
       const pertoFarejo = distJogador <= IA_COMEDORES.sinalFarejo.somAlcance;
       if (farejando && pertoFarejo && !c.farejoSomTocou && !congelado) { Audio3.farejoComedor(); c.farejoSomTocou = true; }
       if (!farejando || !pertoFarejo) c.farejoSomTocou = false;
+      // 🐾 sinal da pinça: o interceptador precisa se LER — sem
+      // sinal, os dois Comedores perseguindo parecem iguais e o
+      // jogador só percebe que está sendo cercado quando o segundo
+      // aparece na frente dele (datafield.dev, cap. 27: "role
+      // assignment" — engager vs flanker — e "show the player what
+      // the AI sees"). "!" laranja acima da cabeça enquanto ele
+      // corta o caminho (mirando o ponto previsto, não o jogador),
+      // com o mesmo pulso suave do "?". Sem regra nova: o papel é
+      // decidido pela pinça, o sinal só o mostra. Congelado pelo Pó,
+      // o sinal fica como estava (como o "?" e os olhos da caçada) —
+      // este bloco vem antes do "continue" de propósito. O "!" nunca
+      // aparece junto com o "?" (a caçada cancela o farejo) e some
+      // na hora quando o Comedor vira o perseguidor direto (o papel
+      // passa ao próximo se o primeiro desistir).
+      c.pincaSinal.visible = c.interceptando;
+      if (c.interceptando) {
+        const pulsoPinca = 1 + Math.sin(c.fase * 2) * 0.12;
+        c.pincaSinal.scale.setScalar(IA_COMEDORES.sinalPinca.escala * pulsoPinca);
+        c.pincaSinal.material.opacity = 0.75 + Math.sin(c.fase * 2) * 0.15;
+      }
       // inclinação de farejo: nariz para baixo (negativo = +x para −y
       // no eixo local, que é o rumo do voo depois do giro de heading)
       // com um balanço leve, como quem cheira o chão — e volta a 0
