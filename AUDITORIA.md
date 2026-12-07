@@ -80,7 +80,7 @@ jogando no celular dele.
   números flutuantes "+N ⭐", som de entrega que sobe com o combo,
   Pedidos Especiais dos Moradores (1–2 por noite, +8 ⭐, morador agradece).
 - **Versões:** hospedada (artifact), arquivos locais (index/standalone/offline)
-  e GitHub (main no commit d8a7e45 em 2026-12-07, ciclo do Mergulho que acelera). Publicação via token (branch dev → main), sem cartão de aprovação.
+  e GitHub (main no commit 3a29bac em 2026-12-07, ciclo do HUD enxugado). Publicação via token (branch dev → main), sem cartão de aprovação.
 
 ## Pontos fracos encontrados (por prioridade)
 
@@ -367,6 +367,26 @@ jogando no celular dele.
   mudar regra, posição ou tamanho — 1181 verificações no teste de
   fumaça, 6/6 rodadas OK, GitHub main fbfcb58. Falta o veredito do Isaac
   vendo rodar no celular dele (o teste é de código).
+- ✅ RESOLVIDO em 2026-12-07 (HUD enxugado, categoria E — Missão 02,
+  Fase B, item "HUD"): a linha única do HUD não quebrava — numa noite
+  cheia a soma dos chips passava da largura do celular e os botões de
+  foto/pausa, últimos da fila, saíam da tela. Agora são duas fileiras
+  com prioridade: a principal só com o vital da noite (noite, tempo, ⭐,
+  entregas, vidas) e um espaço elástico empurrando foto/pausa para a
+  direita; a contextual só com os 12 chips do momento, menor (13px),
+  mais apertada (gap 6px) e com quebra de linha. Os contadores de
+  progresso (corrente, anel, segredo) só aparecem depois da primeira
+  coleta da noite (o do segredo some de novo com os 3 coletados); o chip
+  que aparece entra com fade curto (só opacidade) e quem prefere
+  movimento reduzido não vê a animação; o chip do rasante ganhou a
+  pílula de vidro e a cor azul que faltavam — 2194 verificações no teste
+  de fumaça, 6/6 rodadas OK, GitHub main 3a29bac; hospedada com harness
+  novo 68/68 em 3/3 execuções e regressões OK, 0 malhas novas. Falta o
+  veredito do Isaac vendo rodar no celular dele — a quebra de linha foi
+  verificada no CSS e na estrutura, não vista numa tela estreita de
+  verdade. A Fase B continua aberta: faltam logotipo, tipografia de
+  sistema, hierarquia dos botões, telas numa só linguagem e animações
+  de menu.
 - ✅ RESOLVIDO em 2026-12-07 (Celebração da vitória da noite, E/H — o
   fio aberto das autocríticas do trovão, da reação e da festa: "o próximo
   momento sem dois canais é a vitória da noite"): a última entrega não
