@@ -5683,6 +5683,16 @@ document.addEventListener('DOMContentLoaded', () => {
     esvaziarMochila: () => { mochila = []; return true; },
     // teletransporta o jogador (só para o teste do Pirilampo seguir ele)
     moverJogador: (x, y, z) => { if (!player) return false; player.position.set(x, y, z); vel.set(0, 0, 0); return true; },
+    // 📦 ENTREGAR legível: a janela de uma casa (só para o teste medir
+    // a dica e o botão perto da janela, com e sem o sonho na mochila)
+    janelaDe: i => {
+      const c = casas3d[i];
+      return c && c.janelaPos ? {
+        x: c.janelaPos.x, y: c.janelaPos.y, z: c.janelaPos.z,
+        pedido: c.pedido ? c.pedido.id : null, nome: c.pedido ? c.pedido.nome : null,
+        entregue: !!c.entregue, frente: c.frente,
+      } : null;
+    },
     // 🪟 Morador na janela: estado, forçar o morador de uma casa a
     // aparecer (só para o teste) e esconder todos (só para o teste).
     // brilhoCor = cor do brilho da janela · bracoZ = ângulo do braço
@@ -11831,14 +11841,33 @@ document.addEventListener('DOMContentLoaded', () => {
         const d = player.position.distanceTo(c.janelaPos);
         if (d < menor) { menor = d; casaPerto = c; }
       }
+      // 📦 o botão ENTREGAR só convida quando o sonho está na mochila:
+      // perto de uma casa cujo sonho o jogador NÃO carrega, a dica diz
+      // qual sonho falta e onde buscar (a Agência) e o botão fica
+      // apagado — sem isso, o jogador voava até a casa, apertava
+      // ENTREGAR e só então descobria que faltava o sonho (o botão
+      // verde e pulsante prometia uma entrega que não podia acontecer:
+      // falsa affordance). O toque continua valendo: tentarEntregar()
+      // mostra a mesma mensagem, para quem apertar mesmo assim.
+      const temSonhoPerto = !!(casaPerto && mochila.includes(casaPerto.pedido.id));
+      const faltaSonho = !!(casaPerto && !temSonhoPerto);
       $('dica-entregar').style.display = casaPerto ? 'block' : 'none';
-      if (casaPerto) $('dica-entregar').textContent = casaPerto.dourado ? 'ENTREGAR ✦ DOURADO' : casaPerto.relampago ? 'ENTREGAR ⚡ RELÂMPAGO' : casaPerto.cadeia ? 'ENTREGAR 🔗 CADEIA' : 'ENTREGAR';
-      // botão dourado quando a casa perto é a do sonho dourado, vermelho quando é relâmpago, verde-menta quando é cadeia
+      if (casaPerto) $('dica-entregar').textContent = temSonhoPerto
+        ? (casaPerto.dourado ? 'ENTREGAR ✦ DOURADO' : casaPerto.relampago ? 'ENTREGAR ⚡ RELÂMPAGO' : casaPerto.cadeia ? 'ENTREGAR 🔗 CADEIA' : 'ENTREGAR')
+        : '🧳 Falta o sonho de ' + casaPerto.pedido.nome + ' — volte à Agência';
+      // a dica apagada quando falta o sonho: sem o verde que convida e
+      // sem o pulo (o estado "falta o sonho" se lê antes do toque)
+      $('dica-entregar').style.background = faltaSonho ? 'linear-gradient(180deg,#5a6a8c,#3c4a66)' : '';
+      $('dica-entregar').style.color = faltaSonho ? '#dbe4f5' : '';
+      $('dica-entregar').style.animation = faltaSonho ? 'none' : '';
+      // botão dourado quando a casa perto é a do sonho dourado, vermelho quando é relâmpago, verde-menta quando é cadeia; apagado quando falta o sonho
       $('btn-entregar').style.background = !casaPerto ? 'linear-gradient(180deg,#5effa2,#28c76f)'
+        : faltaSonho ? 'linear-gradient(180deg,#7b8aa8,#4a5878)'
         : casaPerto.dourado ? 'linear-gradient(180deg,#fff3a0,#ffd700)'
         : casaPerto.relampago ? 'linear-gradient(180deg,#ffb08a,#ff5e3a)'
         : casaPerto.cadeia ? 'linear-gradient(180deg,#b8ffd9,#3ddc97)'
         : 'linear-gradient(180deg,#ffe27a,#ffb02e)';
+      $('btn-entregar').style.opacity = faltaSonho ? '0.7' : '';
 
       atualizarComedores(dt, agora);
 
