@@ -84,10 +84,24 @@ de uma vez.
   nas árvores, baixos sob a música (a noite passa a soar viva sem
   arquivo novo). Ideia nova do ciclo dos Títulos (2026-12-07), da
   pesquisa de ambiência (sonusgearflow.com, frekans.studio).
+  ✅ FEITO em 2026-12-07: cama de grilos (4200 Hz, pulso 18 Hz,
+  volume 0.012, ×0.5 na chuva) + pio de coruja a cada 18–45s (×1.5 na
+  chuva), tudo sintetizado em WebAudio; GitHub main ca21922, hospedada
+  com harness 48/48. A brisa ficou de fora (o vento do voo já cobre
+  esse som) — não é falta, é escopo.
+- **Média — Coruja do bairro** (C): uma coruja pousada num telhado que
+  pia e voa quando o jogador se aproxima — dá corpo ao pio dos Sons da
+  noite. Ideia nova do ciclo dos Sons da noite (2026-12-07).
+  ✅ FEITO em 2026-12-07: a coruja pousa num telhado por noite, pia
+  junto com o som (cabeça para cima, bico aberto, 0,9s), vira a cabeça,
+  pisca e foge em arco para outro telhado a menos de 8u (2,5s de graça
+  ao pousar), com contagem nas estatísticas; GitHub main fbbf501,
+  hospedada com harness 51/51.
 - **Baixa — Noite de Chuva de Meteoros** (C/G): evento raro com céu
   cheio de meteoros e trilha mais intensa.
 - **Baixa — Modo Noturno Silencioso** (G): noite sem música, só sons
-  da noite (grilos, vento, passos distantes) — imersão pura.
+  da noite (grilos, vento, passos distantes) — imersão pura. Agora
+  viável, com os Sons da noite prontos (2026-12-07).
 
 ## 8. Rotação permanente
 Alternar visual, técnica, criativa, sonora, mecânica, narrativa e
