@@ -54,8 +54,9 @@ Priorizada a **B (vento e velocidade visíveis)**: maior ganho de sensação
 por custo, menor risco de regressão, e faz o voo refeito ser *sentido*.
 ✅ IMPLEMENTADA em 2026-12-06 (categoria B): traços de vento + som do
 vento corrigido — 1052 verificações no teste de fumaça, 6/6 rodadas OK,
-GitHub main 0b81950; hospedada com edição despachada, aguardando
-confirmação do builder. A colisão suave (A) vem em seguida, com
+GitHub main 0b81950; hospedada confirmada por handoff (harness 37/37,
+com correção extra do builder: o loop força o ganho do vento a 0 em
+todo frame fora do voo). A colisão suave (A) vem em seguida, com
 calibragem cuidadosa para não prender o jogador; a câmera vertical (C)
 depois dela.
 
