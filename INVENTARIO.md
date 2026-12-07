@@ -312,8 +312,16 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   Desafio do Dia), Configurações (música, sons, sombras, minimapa, Pirilampo),
   Loja da Agência, Estatísticas, Álbum, Pausa (continuar/reiniciar/menu),
   Fim de noite, Fim de jogo, Modo foto (esconde a interface).
-- HUD: timer, noite, moedas, entregas, mochila, combo, chips (relâmpago,
-  lua cheia, anéis, vento), minimapa, seta-guia, botões ENTREGAR/PÓ/TURBO/⏸/📷.
+- HUD (2026-12-07, Missão 02 Fase B — enxugado): duas fileiras com
+  prioridade — a principal só com o vital (noite, tempo, moedas,
+  entregas, vidas na Infinita) e os botões 📷/⏸ sempre ao alcance
+  (espaço elástico empurrando para a direita); a contextual só com os
+  chips do momento (combo, bolha, corrente, rasante, anel, segredo,
+  nuvem, lua, relâmpago, especial, evento, vento), menor e com quebra
+  de linha; os contadores de corrente/anel/segredo só aparecem depois
+  da 1ª coleta da noite (o do segredo some com os 3 coletados); o chip
+  que aparece entra com fade curto (só opacidade). Minimapa, seta-guia,
+  botões ENTREGAR/PÓ/TURBO.
 
 ## Áudio (tudo sintetizado em WebAudio)
 - Música ambiente (acordes), vento de voo, entrega (sobe de tom com o combo),
