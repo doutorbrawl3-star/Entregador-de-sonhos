@@ -292,3 +292,37 @@ igualmente importante.
   Silencioso (G — toggle de nicho; agora faz mais sentido, com os sons
   da noite prontos). O veredito do Isaac jogando no celular dele
   continua pendente para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 04:14 (🔦 Luz do Sonho, B/H)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (luz como guia — GameDev Academy, John Romero "use lighting to guide
+  the player", vgleaks: a luz é "uma mão suave no ombro, não uma voz
+  dando ordens") e escolheu a ideia Alta do MUSE 2.0 que vinha sendo
+  adiada desde o ciclo dos Postes com a nota "só vale com brilho de
+  proximidade": o sonho carregado na mochila agora brilha — um halo na
+  cor do sonho ao redor do jogador e uma poça de luz no chão abaixo
+  dele — e a luz fica mais forte quanto mais perto da casa certa
+  (proximidade = 1 − dist/60, com respiração de ±6%). Não é uma
+  terceira seta: é presença (a carga ganha corpo) e "quente/frio" sem
+  texto. A cor segue o marcador da casa-alvo (dourado, relâmpago,
+  especial rosa ou o tipo do sonho); sem casa pendente, o alvo é a
+  Agência. Sem PointLight nova: só um sprite aditivo e 1 mesh no chão.
+  1419 verificações no teste de fumaça, 5/6 rodadas OK (a 3ª falhou em
+  3 checks da seção de Eventos/Chuva de Estrelas — flake pré-existente
+  da família "coleta extra no caminho", sem relação com o ciclo);
+  GitHub main b9890b9; hospedada com harness 62/62 em 3 execuções.
+- Lição do ciclo: ao editar com âncora de texto, o `}` que fecha a
+  função anterior pode ser consumido pela âncora — o node --check
+  quebra no fim do arquivo e o saldo de chaves aponta o lugar exato.
+- Atenção: na hospedada a cor do tipo Festa é #b78bff, não #ff6bd5
+  como nos arquivos — mais uma divergência de paleta entre as versões
+  (como id 'juventude' e o gatilho 16u vs 20u); a luz usa a cor do
+  marcador de cada versão, então o comportamento está certo nos dois
+  lados, mas a paleta dos tipos diverge. O orçamento de meshes está
+  em 858–863 no fim do teste dos arquivos (884 visíveis na hospedada,
+  teto 900) — a luz soma só 1 mesh, mas o teto segue apertado.
+- Candidatos para os próximos ciclos: 🌠 Chuva de Meteoros (C/G —
+  repete a fórmula dos eventos), 🌙 Modo Noturno Silencioso (G —
+  toggle de nicho; agora faz mais sentido, com os sons da noite
+  prontos). O veredito do Isaac jogando no celular dele continua
+  pendente para tudo.
