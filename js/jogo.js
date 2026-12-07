@@ -787,6 +787,15 @@
       pocasLuz,
       luzAmbiente: luzAmb ? luzAmb.intensity : null,
     }),
+    // 🏠 Casas com identidade: arquétipo de cada casa (só para o teste) —
+    // telhado, varanda, jardim e chaminé, filhos no grupo e morador presente.
+    estadoCasas: () => casas3d.map((c, i) => ({
+      i, telhado: c.arq.telhado, varanda: c.arq.varanda,
+      jardim: c.arq.jardim, chamine: c.arq.chamine,
+      filhos: c.grupo.children.length,
+      morador: !!moradores3d[i],
+      x: c.x, z: c.z,
+    })),
     // Lanterna Lunar: muda o nível comprado e aplica (só para o teste)
     definirLanterna: nv => { save.niveis.lanterna = nv; aplicarLanterna(); },
     // Bolha de Sonho: estado da bolha na noite atual (só para o teste)
@@ -1734,12 +1743,25 @@
     const chamineMat = mat(0x6b5a52);
     const persianaMat = mat(0x33415e);
     const madeiraMat = mat(0x8a6a48); // piso e colunas da varanda
+    // 🏠 Casas com identidade: materiais partilhados pelos detalhes novos
+    // (ouro dos pináculos, luz quente das lanternas de jardim, cerca
+    // branca, caixa d'água, pedras e arbustos) — sem luz nova, só cor e
+    // brilho, para não pesar no Redmi Note 8 Pro.
+    const ouroMat = new THREE.MeshStandardMaterial({ color: 0xffd34a, emissive: 0xffb02e, emissiveIntensity: 0.8 });
+    const lanternaMat = new THREE.MeshStandardMaterial({ color: 0xffe0a0, emissive: 0xffb45c, emissiveIntensity: 1.2 });
+    const cercaMat = mat(0xf5f0e0);
+    const caixaMat = mat(0x9ab8c8);
+    const pedraMat = mat(0x9a8a7a);
+    const arbustoMat = mat(0x3a6a3a, { roughness: 1 });
     // 8 casas: 4 de cada lado da rua, de x=-45 a x=+45 (bairro maior, Noite 4)
     for (let i = 0; i < 8; i++) {
       const norte = i < 4;
       const x = -45 + (i % 4) * 30;
       const z = norte ? -24 : 24;
       const g = new THREE.Group();
+      // 🏠 o arquétipo da casa (ver CASAS em sonhos.js): telhado, varanda,
+      // jardim e chaminé próprios — a casa da Dona Lúcia não é a do Beto.
+      const arq = (typeof CASAS !== 'undefined' && CASAS[i]) || { telhado: 'piramide', varanda: 'padrao', jardim: 'pedras', chamine: 'direita' };
       // cada casa tem largura e altura próprias, para o bairro não parecer repetido
       const altura = 5 + (i % 3);
       const largura = 8.5 + (i % 3) * 0.7;
@@ -1751,21 +1773,94 @@
       // beiral: laje que ultrapassa as paredes e protege da chuva, sob o telhado
       const beiral = new THREE.Mesh(new THREE.BoxGeometry(largura + 1.4, 0.35, prof + 1.4), beiralMat);
       beiral.position.y = altura + 0.15; beiral.castShadow = true; g.add(beiral);
-      // telhado piramidal com cumeeira (ornamento dourado no ápice)
-      const raioTelhado = Math.max(largura, prof) / Math.SQRT2 + 0.9;
-      const telhado = new THREE.Mesh(new THREE.ConeGeometry(raioTelhado, 3.4, 4), telhadoMat);
-      telhado.position.y = altura + 0.3 + 1.7; telhado.rotation.y = Math.PI / 4; telhado.castShadow = true; g.add(telhado);
-      const pinaculo = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10),
-        new THREE.MeshStandardMaterial({ color: 0xffd34a, emissive: 0xffb02e, emissiveIntensity: 0.8 }));
-      pinaculo.position.y = altura + 0.3 + 3.4 + 0.15; g.add(pinaculo);
-      // chaminé de verdade: corpo de tijolo, boca escura e tampa de pedra
-      const chamX = largura / 2 - 2.2, chamZ = -1.2;
-      const cham = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.4, 1.1), chamineMat);
-      cham.position.set(chamX, altura + 1.9, chamZ); cham.castShadow = true; g.add(cham);
-      const bocaCham = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.25, 0.8), mat(0x1a1210));
-      bocaCham.position.set(chamX, altura + 3.15, chamZ); g.add(bocaCham);
-      const tampaCham = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 1.5), mat(0x8a7a6a));
-      tampaCham.position.set(chamX, altura + 3.35, chamZ); tampaCham.castShadow = true; g.add(tampaCham);
+      // 🏠 telhado: cada casa tem a sua silhueta no céu do bairro
+      if (arq.telhado === 'duas-aguas') {
+        // telhado de duas águas: duas águas inclinadas com cumeeira e
+        // frontão triangular fechando o vão entre a parede e as águas
+        const subida = 2.4, beirada = prof / 2 + 0.8; // 4.8
+        const comp = Math.sqrt(beirada * beirada + subida * subida);
+        const ang = Math.atan2(subida, beirada);
+        [1, -1].forEach(lado => {
+          const agua = new THREE.Mesh(new THREE.BoxGeometry(largura + 1.2, 0.28, comp), telhadoMat);
+          agua.position.set(0, altura + 0.3 + subida / 2, frente * lado * beirada / 2);
+          agua.rotation.x = frente * lado * ang; agua.castShadow = true; g.add(agua);
+        });
+        const triangulo = new THREE.Shape();
+        triangulo.moveTo(-largura / 2, 0); triangulo.lineTo(largura / 2, 0); triangulo.lineTo(0, subida); triangulo.closePath();
+        const geoFrontao = new THREE.ExtrudeGeometry(triangulo, { depth: 0.15, bevelEnabled: false });
+        [1, -1].forEach(lado => {
+          const frontao = new THREE.Mesh(geoFrontao, mat(CORES_CASAS[i]));
+          frontao.position.set(0, altura + 0.3, frente * lado * (prof / 2 - 0.2));
+          if (frente * lado < 0) frontao.rotation.y = Math.PI;
+          g.add(frontao);
+        });
+        const cumeeira = new THREE.Mesh(new THREE.BoxGeometry(largura + 1.3, 0.22, 0.5), telhadoMat);
+        cumeeira.position.y = altura + 0.3 + subida + 0.02; g.add(cumeeira);
+        [-1, 1].forEach(s => {
+          const bola = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), ouroMat);
+          bola.position.set(s * (largura / 2 + 0.15), altura + 0.3 + subida + 0.05, 0); g.add(bola);
+        });
+      } else if (arq.telhado === 'inclinado') {
+        // telhado de uma água só: uma laje inclinada, baixa na frente
+        const laje = new THREE.Mesh(new THREE.BoxGeometry(largura + 1.2, 0.28, prof + 1.6), telhadoMat);
+        laje.position.set(0, altura + 0.3 + 0.9, 0); laje.rotation.x = frente * 0.18; laje.castShadow = true; g.add(laje);
+      } else if (arq.telhado === 'plano') {
+        // telhado plano: laje + platibanda + caixa d'água (bem brasileira)
+        const laje = new THREE.Mesh(new THREE.BoxGeometry(largura + 1.0, 0.3, prof + 1.0), telhadoMat);
+        laje.position.y = altura + 0.45; laje.castShadow = true; g.add(laje);
+        [[0, prof / 2 + 0.38, largura + 1.0, 0.25], [0, -(prof / 2 + 0.38), largura + 1.0, 0.25]].forEach(([px, pz, w, d]) => {
+          const mureta = new THREE.Mesh(new THREE.BoxGeometry(w, 0.7, d), telhadoMat);
+          mureta.position.set(px, altura + 0.95, pz); g.add(mureta);
+        });
+        [[largura / 2 + 0.38, 0], [-(largura / 2 + 0.38), 0]].forEach(([px, pz]) => {
+          const mureta = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.7, prof + 1.0), telhadoMat);
+          mureta.position.set(px, altura + 0.95, pz); g.add(mureta);
+        });
+        const caixa = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 1.5, 12), caixaMat);
+        caixa.position.set(largura / 2 - 2.0, altura + 0.6 + 0.75, -1.5); caixa.castShadow = true; g.add(caixa);
+        const tampaCaixa = new THREE.Mesh(new THREE.ConeGeometry(1.15, 0.5, 12), telhadoMat);
+        tampaCaixa.position.set(largura / 2 - 2.0, altura + 0.6 + 1.5 + 0.25, -1.5); g.add(tampaCaixa);
+      } else {
+        // 'piramide' (e 'torre', que usa a pirâmide no corpo principal):
+        // telhado piramidal com cumeeira (ornamento dourado no ápice)
+        const raioTelhado = Math.max(largura, prof) / Math.SQRT2 + 0.9;
+        const telhado = new THREE.Mesh(new THREE.ConeGeometry(raioTelhado, 3.4, 4), telhadoMat);
+        telhado.position.y = altura + 0.3 + 1.7; telhado.rotation.y = Math.PI / 4; telhado.castShadow = true; g.add(telhado);
+        const pinaculo = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), ouroMat);
+        pinaculo.position.y = altura + 0.3 + 3.4 + 0.15; g.add(pinaculo);
+        if (arq.telhado === 'torre') {
+          // torreão redondo na lateral, com telhado cônico e janela redonda
+          // ("olho de boi") — a casa da Luna se reconhece de qualquer lado
+          const torreX = -(largura / 2 + 1.0);
+          const torre = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.1, altura + 2.5, 14), mat(CORES_CASAS[i]));
+          torre.position.set(torreX, (altura + 2.5) / 2, 0); torre.castShadow = true; g.add(torre);
+          const coneTorre = new THREE.Mesh(new THREE.ConeGeometry(2.7, 2.6, 12), telhadoMat);
+          coneTorre.position.set(torreX, altura + 2.5 + 1.3, 0); coneTorre.castShadow = true; g.add(coneTorre);
+          const bolaTorre = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), ouroMat);
+          bolaTorre.position.set(torreX, altura + 2.5 + 2.6 + 0.1, 0); g.add(bolaTorre);
+          const aroJanela = new THREE.Mesh(new THREE.CircleGeometry(0.8, 20), molduraMat);
+          aroJanela.position.set(torreX, altura - 1.6, frente * 2.02);
+          if (!norte) aroJanela.rotation.y = Math.PI;
+          g.add(aroJanela);
+          const olhoBoi = new THREE.Mesh(new THREE.CircleGeometry(0.65, 20), janelaAcesa);
+          olhoBoi.position.set(torreX, altura - 1.6, frente * 2.06);
+          if (!norte) olhoBoi.rotation.y = Math.PI;
+          g.add(olhoBoi);
+        }
+      }
+      // 🏠 chaminé: a posição muda por casa — algumas têm duas, duas não têm
+      const criarChamine = (cx, hCham) => {
+        const cham = new THREE.Mesh(new THREE.BoxGeometry(1.1, hCham, 1.1), chamineMat);
+        cham.position.set(cx, altura + 0.7 + hCham / 2, -1.2); cham.castShadow = true; g.add(cham);
+        const bocaCham = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.25, 0.8), mat(0x1a1210));
+        bocaCham.position.set(cx, altura + 0.7 + hCham + 0.12, -1.2); g.add(bocaCham);
+        const tampaCham = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 1.5), mat(0x8a7a6a));
+        tampaCham.position.set(cx, altura + 0.7 + hCham + 0.32, -1.2); tampaCham.castShadow = true; g.add(tampaCham);
+      };
+      if (arq.chamine === 'esquerda') criarChamine(-(largura / 2 - 2.2), 2.4);
+      else if (arq.chamine === 'direita') criarChamine(largura / 2 - 2.2, 2.4);
+      else if (arq.chamine === 'dupla') { criarChamine(-(largura / 2 - 2.2), 2.0); criarChamine(largura / 2 - 2.2, 2.0); }
+      // 'nenhuma': sem chaminé — a casa do Beto e a do Theo se aquecem de outro jeito
       // janelas iluminadas com moldura, cruzeta e peitoril — cada uma com
       // seu estado de luz: (casa*7 + janela)%5 dá 0,1,2 acesa, 3 morna e 4
       // apagada (20 acesas, 6 mornas e 6 apagadas no bairro de 8 casas).
@@ -1805,21 +1900,99 @@
       const macaneta = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10),
         new THREE.MeshStandardMaterial({ color: 0xffd34a, metalness: 0.7, roughness: 0.3 }));
       macaneta.position.set(0.62, 1.5, faceZ + frente * 0.28); g.add(macaneta);
-      // varanda: piso de madeira, duas colunas, telhadinho inclinado e degrau
-      const piso = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.3, 2.6), madeiraMat);
-      piso.position.set(0, 0.15, frente * (prof / 2 + 1.3)); piso.castShadow = true; piso.receiveShadow = true; g.add(piso);
-      [-2.3, 2.3].forEach(cx => {
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 2.7, 10), molduraMat);
-        col.position.set(cx, 1.65, frente * (prof / 2 + 2.2)); col.castShadow = true; g.add(col);
-      });
-      const telhadinho = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.22, 3.0), telhadoMat);
-      telhadinho.position.set(0, 3.05, frente * (prof / 2 + 1.3));
-      telhadinho.rotation.x = -frente * 0.12; telhadinho.castShadow = true; g.add(telhadinho);
+      // 🏠 varanda: cada casa recebe a sua — corrida, sacada, toldo ou a padrão
+      if (arq.varanda === 'corrida') {
+        // varanda corrida: ocupa a frente toda, com 4 colunas
+        const piso = new THREE.Mesh(new THREE.BoxGeometry(largura + 1.6, 0.3, 2.6), madeiraMat);
+        piso.position.set(0, 0.15, frente * (prof / 2 + 1.3)); piso.castShadow = true; piso.receiveShadow = true; g.add(piso);
+        [-1, 1].forEach(s => [0.8, 3.4].forEach(dx => {
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 2.7, 10), molduraMat);
+          col.position.set(s * (largura / 2 - dx), 1.65, frente * (prof / 2 + 2.2)); col.castShadow = true; g.add(col);
+        }));
+        const telhadinho = new THREE.Mesh(new THREE.BoxGeometry(largura + 2.0, 0.22, 3.0), telhadoMat);
+        telhadinho.position.set(0, 3.05, frente * (prof / 2 + 1.3));
+        telhadinho.rotation.x = -frente * 0.12; telhadinho.castShadow = true; g.add(telhadinho);
+      } else if (arq.varanda === 'sacada') {
+        // sacada no andar de cima: balcão com grade, apoiado em 2 colunas,
+        // e um toldo sobre a porta no lugar da varanda de baixo
+        const sacada = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.25, 1.8), madeiraMat);
+        sacada.position.set(0, altura - 2.5, frente * (prof / 2 + 0.9)); sacada.castShadow = true; g.add(sacada);
+        [-2.3, 2.3].forEach(cx => {
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, altura - 2.5, 8), molduraMat);
+          col.position.set(cx, (altura - 2.5) / 2, frente * (prof / 2 + 1.7)); col.castShadow = true; g.add(col);
+        });
+        const grade = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.09, 0.09), molduraMat);
+        grade.position.set(0, altura - 1.55, frente * (prof / 2 + 1.72)); g.add(grade);
+        [-2.1, -0.7, 0.7, 2.1].forEach(bx => {
+          const bala = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.85, 0.08), molduraMat);
+          bala.position.set(bx, altura - 2.0, frente * (prof / 2 + 1.72)); g.add(bala);
+        });
+        [-2.76, 2.76].forEach(bx => {
+          const lateral = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 1.8), molduraMat);
+          lateral.position.set(bx, altura - 1.55, frente * (prof / 2 + 0.9)); g.add(lateral);
+        });
+        const toldo = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.18, 1.2), telhadoMat);
+        toldo.position.set(0, 3.6, frente * (prof / 2 + 0.55)); toldo.rotation.x = -frente * 0.15; toldo.castShadow = true; g.add(toldo);
+      } else if (arq.varanda === 'toldo') {
+        // só um toldo sobre a porta, sem varanda — a casa respira mais
+        const toldo = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.18, 1.2), telhadoMat);
+        toldo.position.set(0, 3.6, frente * (prof / 2 + 0.55)); toldo.rotation.x = -frente * 0.15; toldo.castShadow = true; g.add(toldo);
+      } else {
+        // 'padrao': piso de madeira, duas colunas, telhadinho inclinado
+        const piso = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.3, 2.6), madeiraMat);
+        piso.position.set(0, 0.15, frente * (prof / 2 + 1.3)); piso.castShadow = true; piso.receiveShadow = true; g.add(piso);
+        [-2.3, 2.3].forEach(cx => {
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 2.7, 10), molduraMat);
+          col.position.set(cx, 1.65, frente * (prof / 2 + 2.2)); col.castShadow = true; g.add(col);
+        });
+        const telhadinho = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.22, 3.0), telhadoMat);
+        telhadinho.position.set(0, 3.05, frente * (prof / 2 + 1.3));
+        telhadinho.rotation.x = -frente * 0.12; telhadinho.castShadow = true; g.add(telhadinho);
+      }
+      // degrau na porta, em todas as casas
       const degrau = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.16, 1.0), mat(0x9a8a7a));
       degrau.position.set(0, 0.08, frente * (prof / 2 + 3.0)); g.add(degrau);
       // jardim
       const jardim = new THREE.Mesh(new THREE.PlaneGeometry(10, 5), mat(0x2e5231, { roughness: 1 }));
       jardim.rotation.x = -Math.PI / 2; jardim.position.set(0, 0.03, frente * 6.4); g.add(jardim);
+      // 🏠 jardim: cada casa cuida do seu de um jeito — flores, pedras,
+      // arbustos, lampioezinhos ou cerca branca
+      if (arq.jardim === 'flores') {
+        const coresFlor = [0xff6bd5, 0xffd34a, 0xff8a5e];
+        for (let k = 0; k < 6; k++) {
+          const fx = -3.6 + (k % 3) * 3.6, fz = frente * (5.2 + Math.floor(k / 3) * 2.2);
+          const haste = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.55, 6), mat(0x3a6a3a));
+          haste.position.set(fx, 0.28, fz); g.add(haste);
+          const flor = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), mat(coresFlor[k % 3]));
+          flor.position.set(fx, 0.62, fz); g.add(flor);
+        }
+      } else if (arq.jardim === 'pedras') {
+        for (let k = 0; k < 5; k++) {
+          const pedra = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.75, 0.1, 10), pedraMat);
+          pedra.position.set(k % 2 ? 0.4 : -0.4, 0.06, frente * (7.4 + k * 1.4)); g.add(pedra);
+        }
+      } else if (arq.jardim === 'arbusto') {
+        [[-(largura / 2 + 1.2), 5.5], [largura / 2 + 1.2, 5.5], [largura / 2 - 1.5, 7.8]].forEach(([ax, az]) => {
+          const arb = new THREE.Mesh(new THREE.SphereGeometry(0.75, 10, 10), arbustoMat);
+          arb.scale.y = 0.8; arb.position.set(ax, 0.55, frente * az); arb.castShadow = true; g.add(arb);
+        });
+      } else if (arq.jardim === 'lanterna') {
+        [-3.2, 3.2].forEach(lx => {
+          const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 1.1, 8), mat(0x2e2233));
+          poste.position.set(lx, 0.55, frente * 7.0); g.add(poste);
+          const globo = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 10), lanternaMat);
+          globo.position.set(lx, 1.25, frente * 7.0); g.add(globo);
+        });
+      } else if (arq.jardim === 'cerca') {
+        for (let k = 0; k < 9; k++) {
+          const ripa = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.95, 0.14), cercaMat);
+          ripa.position.set(-4.4 + k * 1.1, 0.48, frente * 8.6); g.add(ripa);
+        }
+        [0.35, 0.8].forEach(ry => {
+          const trilho = new THREE.Mesh(new THREE.BoxGeometry(9.9, 0.1, 0.08), cercaMat);
+          trilho.position.set(0, ry, frente * 8.6); g.add(trilho);
+        });
+      }
       // 🪟 morador da casa: aparece na janela de cima quando o sonho
       // dele é entregue — um grupo por casa, escondido até a entrega
       const morador = criarMorador(i, altura, largura, frente, faceZ);
@@ -1828,7 +2001,7 @@
       g.position.set(x, 0, z);
       scene.add(g);
       casas3d.push({
-        grupo: g, x, z, frente, altura, largura,
+        grupo: g, x, z, frente, altura, largura, arq,
         janelaPos: new THREE.Vector3(x, altura - 1.2, z + frente * 4.6),
         pedido: null, entregue: false, marcador: null, dourado: false,
       });
