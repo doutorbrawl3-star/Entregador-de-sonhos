@@ -314,6 +314,30 @@ const JANELAS_PERIGO = {
   fade: 3,
 };
 
+// 🏠 O bairro acorda com as entregas (2026-12-07): cada entrega deixa a
+// casa acesa — as janelas dela ficam mais quentes e uma poça de luz
+// quente aparece no jardim da frente — e o bairro vai clareando com o
+// jogador, entrega a entrega. O progresso da noite passa a se ler no
+// mundo, sem HUD e sem texto: no fim da noite, o bairro inteiro está
+// acordado. (pesquisa: Hollow Knight — "state-driven world updates": a
+// ação do jogador muda o ambiente e o mundo parece vivo; thedesignlab —
+// o juice confirma o que o jogador fez com luz e som; nextleveldesign —
+// a luz quente é o marco que orienta sem texto.) A casa com pedido
+// pendente não está acordada (ainda falta o sonho dela); a cadeia
+// reabre a casa (ela ganha um pedido novo e o brilho apaga até a
+// entrega da cadeia). O perigo continua valendo por cima: a casa
+// acordada também escurece na caçada e volta ao brilho quente depois.
+// brilho = multiplicador da emissiva das janelas da casa entregue ·
+// pocaRaio/pocaOp = poça de luz quente no jardim da frente (mesmo
+// padrão da poça do poste) · fade = velocidade do acordar/apagar
+// (mesmo padrão do fade do perigo, ~1s até o brilho cheio).
+const BAIRRO_ACORDA = {
+  brilho: 1.5,
+  pocaRaio: 3.4,
+  pocaOp: 0.14,
+  fade: 3,
+};
+
 // 🛣️ Chão e ruas com vida: o chão deixa de ser um plano liso — a grama
 // e o asfalto ganham textura procedural (canvas, sem arquivo externo,
 // para o jogo continuar offline), a rua transversal ganha faixas e
