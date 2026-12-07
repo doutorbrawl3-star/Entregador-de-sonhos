@@ -1207,3 +1207,53 @@ igualmente importante.
   momento raro), 🌙 Noite 5 (C/F — mais do mesmo, a Infinita já é o
   "depois da Noite 4"). O veredito do Isaac jogando no celular dele
   continua pendente para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 13:57 (🏠 O bairro acorda com as entregas, A/H)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (o mundo reagindo ao progresso — Hollow Knight; iluminação dinâmica
+  confirmando as ações do jogador — thedesignlab.blog; feedback como a
+  voz do jogo — datafield.dev cap. 8; marcos como orientação —
+  nextleveldesign.org; música adaptativa por camadas — rottenwifi.com,
+  GNOG) e escolheu o ponto fraco que o diagnóstico apontou: o bairro
+  não guardava o progresso da noite — depois de 8 entregas ele parecia
+  o mesmo do começo e o avanço só se lia no HUD. Agora cada casa
+  entregue fica acordada: janelas 1,5x mais quentes e uma poça de luz
+  quente no jardim da frente, com fade de ~1s; no fim da noite o bairro
+  inteiro está aceso. A cadeia reabre a casa e o perigo escurece por
+  cima (janelas E poça). 2071 verificações no teste de fumaça, 6/6
+  rodadas OK (~31 novas); GitHub main 3dd5a5d; hospedada com harness
+  novo 42/42 em 6/6 execuções (verificação própria, não só do builder)
+  e regressões da cadeia, colisão, janelas-perigo, malhas e
+  personalidades OK; +8 meshes (N4 com 870 na hospedada, abaixo de 900).
+- Lição do ciclo: a primeira passagem do builder QUEBROU o boot do jogo
+  — BAIRRO_ACORDA foi definido depois da criação das casas e a poça lia
+  pocaRaio de undefined, abortando a inicialização 3D; a primeira
+  verificação do builder declarou "SUCCEEDED" com o jogo quebrado e o
+  problema só apareceu nos attested_over_findings. A correção (build 2)
+  moveu a definição para antes do primeiro uso. A regra que fica, mais
+  forte que a do ciclo anterior: conferir a lista de itens do pedido
+  contra o que chegou, item por item, antes de validar — E NUNCA
+  aceitar um "SUCCEEDED" do builder sem rodar o harness próprio: o
+  handoff do builder não substitui a verificação, nem quando ele diz
+  que verificou. O harness próprio achou o jogo são (42/42 em 6/6) só
+  depois de corrigir três expectativas do teste, não do jogo: o fade
+  precisa de 100 passos para o snap (60 dão ~0,95), a tabela vive
+  dentro de startGame() e se lê pelo gancho (não é global), e no menu
+  o `acesa` exato não vale por causa do cintilar ambiente pré-existente
+  (1,1 ± 0,18) — o check aceita a banda do cintilar.
+- A regressão endureceu dois harnesses antigos: o das janelas do perigo
+  tinha flake de sorteio (o Comedor nasce perto do jogador e a caçada
+  já rola no baseline; o registro da caçada precisa de mais de 2
+  passos) — agora o Comedor é estacionado longe antes do 1º passo e os
+  checks de caçada usam 5 passos; o das malhas assertava 508 malhas de
+  casas — agora 516 (508 base + 8 poças). Nenhum dos dois era bug do
+  jogo.
+- Candidatos para os próximos ciclos: 🎵 Música por noite (G — trilha
+  diferente por noite; som não verificável de ouvido no Node; segue o
+  principal candidato de áudio), 🏠 fundir as casas por material (I —
+  risco alto, invisível), 🔦 Farol da Agência (A/E — decorativo),
+  💨 Poeira ao raspar o chão no rasante (A/B — quinto sinal),
+  vaga-lumes do bairro reagem ao jogador (A/C — pouco perceptível),
+  toque especial na vitória da Noite 4 (E/H — momento raro), 🌙 Noite 5
+  (C/F — mais do mesmo, a Infinita já é o "depois da Noite 4"). O
+  veredito do Isaac jogando no celular dele continua pendente para tudo.
