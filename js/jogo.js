@@ -2581,6 +2581,10 @@
     // Pó do Sono: muda o nível comprado e recarrega os usos da noite
     // (só para o teste — o Nv.1 não tem nenhum uso)
     definirPo: nv => { save.niveis.po = nv; usosPo = LOJA.po.valor(nv); atualizarHUD(); return usosPo; },
+    // 👆 Ação no toque (Missão 02, Fase D, 2026-12-07): o estado do Pó
+    // para o teste conferir que um toque gasta exatamente 1 dose e
+    // congela os Comedores (só para o teste)
+    estadoPo: () => ({ usos: usosPo, congelado: congeladoAte > performance.now() }),
     // Nuvens de Névoa: estado, voar até a primeira e forçar uma nuvem
     // no jogador (só para o teste). comedores traz o estado de cada
     // Comedor (perseguindo ou patrulhando) para o teste confirmar que
@@ -9340,8 +9344,30 @@
     // reiniciar: na Noite Infinita recomeça a corrida (novaNoite(5) não existe — o jogo só tem 4 noites)
     $('btn-reiniciar-noite').onclick = () => { tocarSom('clique'); if (modoInfinito) iniciarInfinito(); else novaNoite(save.noite); };
     $('btn-pausa-menu').onclick = () => { tocarSom('clique'); voltarMenu(); };
-    $('btn-entregar').addEventListener('click', tentarEntregar);
-    $('btn-po').addEventListener('click', usarPo);
+    // 👆 Ação no toque (Missão 02, Fase D, 2026-12-07): ENTREGAR e PÓ
+    // respondiam no 'click' — só quando o dedo LEVANTA. Num jogo de
+    // voo, isso se lê como atraso: o botão afunda no toque (:active)
+    // mas a ação só acontece na soltura, e se o dedo escorregar para
+    // fora do botão o toque se perde sem fazer nada. Os outros
+    // controles já respondem no toque (▲/▼/TURBO no touchstart, o
+    // joystick no touchstart, a cena no pointerdown) — ENTREGAR e PÓ
+    // eram os únicos que esperavam a soltura. Agora a ação dispara no
+    // 'pointerdown' e o 'click' da soltura é ignorado por 500ms: sem a
+    // guarda, o mesmo toque entregaria/usaria o pó duas vezes (o Pó
+    // gastaria 2 doses de uma vez). O clique de teclado não tem
+    // pointerdown antes, então continua valendo — e Espaço/X já
+    // chamam as ações direto pelo teclado. Pesquisa: skills.cat
+    // (feedback no pointer-down; o botão que só muda no click
+    // responde quando o dedo sai, e isso se lê como lag mesmo com
+    // 0ms) e astabyte.com (a resposta tem que chegar em 100ms, no
+    // pointer down, não no click).
+    const acaoNoToque = (id, fn) => {
+      const el = $(id); let ultimoToque = 0;
+      el.addEventListener('pointerdown', () => { ultimoToque = Date.now(); fn(); });
+      el.addEventListener('click', () => { if (Date.now() - ultimoToque > 500) fn(); });
+    };
+    acaoNoToque('btn-entregar', tentarEntregar);
+    acaoNoToque('btn-po', usarPo);
   }
 
   // ================= CONFIGURAÇÕES =================
