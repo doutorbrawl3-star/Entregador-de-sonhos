@@ -7,6 +7,9 @@ const Save = (() => {
     noite: 1,          // próxima noite a jogar (1..4); 5 = jogo completo
     infinitoDesbloqueado: false, // Noite Infinita libera ao completar as 4 noites
     estrelasTotal: 0,
+    // 🏅 Títulos de Entregador: maior título já alcançado (0 = Aprendiz
+    // de Sonhos); sobe com as entregas totais e paga o bônus uma só vez
+    titulo: 0,
     // estatísticas da tela de estatísticas do menu (zeram com "apagar save")
     estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0 },
     // desafio diário: null até o primeiro acesso sortear o de hoje
@@ -35,6 +38,8 @@ const Save = (() => {
     out.estatisticas = Object.assign({ entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0 }, (salvo && salvo.estatisticas) || {});
     // saves antigos não têm o desbloqueio da Noite Infinita: começa bloqueada
     if (typeof out.infinitoDesbloqueado !== 'boolean') out.infinitoDesbloqueado = false;
+    // saves antigos não têm o título de entregador: começam como Aprendiz
+    if (typeof out.titulo !== 'number' || out.titulo < 0) out.titulo = 0;
     // saves antigos não têm o desafio diário: começa sem desafio (o primeiro acesso sorteia o de hoje)
     if (!out.desafio || typeof out.desafio !== 'object') out.desafio = null;
     // saves antigos não têm as Asas de Sonho: começam com a padrão comprada e equipada
