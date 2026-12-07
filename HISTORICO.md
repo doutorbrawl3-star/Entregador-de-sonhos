@@ -54,6 +54,9 @@ igualmente importante.
 - 🛣️ Chão e ruas com vida (grama e asfalto com textura procedural em canvas, rua transversal com faixas e calçadas, faixa de pedestres no cruzamento, 36 vaga-lumes dançando baixo sobre jardins e ruas; chuva molha as duas ruas juntas) — A
 - 🧭 IA dos Comedores menos previsível (farejo em patrulha: 45% de chance de parar 1,2–2,5s girando ao chegar ao ponto; pinça: com 2+ perseguindo, só o 1º vai direto e os outros interceptam o ponto previsto do jogador) — D
 - 🌱 Histórias sem texto nos jardins (o jardim de cada casa ganhou um objeto que conta quem mora ali — pipa, telescópio, cadeira de balanço, casinha de passarinho, banco, bicicleta, regador, vara de pescar; 3 animados) — H
+- 🏅 Títulos de Entregador (a carreira do entregador: 7 títulos por entregas totais, de Aprendiz de Sonhos a Lenda da Noite, cartão no menu com barra até o próximo e bônus finito de 785 ⭐) — F
+- 🌙 Sons da noite (a noite passou a soar viva: cama de grilos baixa por baixo da música e pio distante de coruja em intervalos irregulares — mais baixo e mais raro na chuva) — G
+- 🦉 Coruja do bairro (uma coruja de verdade mora nos telhados: ela é o corpo do pio dos Sons da noite — inclina a cabeça e abre o bico junto com o "hu-hu" — vira a cabeça, pisca e foge em arco para outro telhado quando o jogador chega perto, com 2,5s de graça ao pousar; cada fuga conta nas estatísticas) — C
 
 ## Observação do diretor
 - Muitos ciclos seguidos em F (progressão/colecionáveis) e C (conteúdo).
@@ -230,3 +233,62 @@ igualmente importante.
   carregado ilumina o caminho (B/H — só vale com brilho de
   proximidade), 🌙 Modo Noturno Silencioso (G — toggle de nicho). O
   veredito do Isaac jogando no celular dele continua pendente para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 03:32 (🌙 Sons da noite, G)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (ambiência — spritepilot.com, itch.io "Procedural Wildlife",
+  zaghaghi.github.io: cama + chamados isolados em intervalos aleatórios,
+  cada chamado com tom, notas, distância e lado sorteados) e escolheu a
+  ideia que o ciclo dos Títulos tinha deixado como próxima oportunidade
+  de áudio: a noite agora soa viva — cama de grilos baixa por baixo da
+  música (4200 Hz pulsando 18x/s, 0.012) e pio distante de coruja a cada
+  18–45s, mais baixo e mais raro na chuva. 1357 verificações no teste de
+  fumaça, 23 novas; GitHub main ca21922; hospedada com harness 48/48.
+- Atenção: a validação diagnosticou o mecanismo do flake do teste da
+  colisão (2 falhas em ~14 rodadas): uma Corrente de Sonho nascida sobre
+  o caminho do teste levanta o jogador por cima do telhado (y 3 → 11,6)
+  — o jogo está certo, o teste é que não limpa as correntes antes do
+  cenário da parede. Candidato P1 para um ciclo futuro: o cenário da
+  parede deve limpar as correntes (ou desviar o caminho) antes de voar.
+  O flake conhecido da corrente na Infinita (~1/30) reapareceu na mesma
+  validação. Nenhum dos dois tem relação com este ciclo.
+- Candidatos para os próximos ciclos: 🌠 Chuva de Meteoros (C/G —
+  repete a fórmula dos eventos), 🔦 sonho carregado ilumina o caminho
+  (B/H — só vale com brilho de proximidade), 🌙 Modo Noturno
+  Silencioso (G — toggle de nicho; agora faz mais sentido, com os sons
+  da noite prontos — seria a noite só com grilos, vento e coruja, sem
+  música), 🦉 Coruja do bairro (C — uma coruja pousada num telhado que
+  pia e voa quando o jogador se aproxima; reaproveita o pio deste
+  ciclo). O veredito do Isaac jogando no celular dele continua pendente
+  para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 03:33 (🦉 Coruja do bairro, C)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (vida ambiente — Ghosthold/itch.io, Red Dead Redemption 2, joyplayx:
+  o bicho reage e volta à rotina; o encontro é uma interrupção na vida
+  dele) e escolheu a ideia Média do MUSE 2.0 que o ciclo dos Sons da
+  noite tinha deixado como próxima: o pio da coruja agora tem corpo —
+  uma coruja de verdade pousa nos telhados, inclina a cabeça e abre o
+  bico junto com o "hu-hu", vira a cabeça, pisca e foge em arco para
+  outro telhado quando o jogador chega perto (2,5s de graça ao pousar).
+  É a primeira vez que um som do jogo ganha uma fonte visível no mundo.
+  1394 verificações no teste de fumaça, 5/6 rodadas OK (a falha é o
+  flake conhecido da corrente na Infinita, sem relação com o ciclo);
+  GitHub main fbbf501; hospedada com harness 51/51.
+- De quebra, o flake P1 do cenário da parede foi corrigido no teste (o
+  cenário limpa as correntes antes de voar — o mecanismo tinha sido
+  diagnosticado no ciclo anterior). Lição do ciclo: o relógio falso do
+  teste avança 16ms por chamada de performance.now() e o loop chama
+  duas vezes por frame — um frame vale ~32ms, não 16ms; as contagens
+  de frames de tempos (graça 2,5s, voo 1,6s) precisam usar 32ms.
+- Atenção: o orçamento de meshes está em 855 no fim do teste dos
+  arquivos (883 visíveis na hospedada, teto 900) — os próximos ciclos
+  visuais precisam contar antes de adicionar. E a pinça com 3+
+  Comedores e com o Alfa interceptando ficou só no código (o harness
+  testou com 2) — vale exercitar num ciclo futuro.
+- Candidatos para os próximos ciclos: 🌠 Chuva de Meteoros (C/G —
+  repete a fórmula dos eventos), 🔦 sonho carregado ilumina o caminho
+  (B/H — só vale com brilho de proximidade), 🌙 Modo Noturno
+  Silencioso (G — toggle de nicho; agora faz mais sentido, com os sons
+  da noite prontos). O veredito do Isaac jogando no celular dele
+  continua pendente para tudo.
