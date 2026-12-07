@@ -6,17 +6,17 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 ## Arquitetura do código (arquivos)
 - `index.html` (~184 linhas): telas, HUD, controles, minimapa.
 - `style.css` (~139 linhas): tema noturno, botões, painéis, HUD.
-- `js/sonhos.js` (~515 linhas): dados — 7 tipos de sonho, noites, loja, asas,
+- `js/sonhos.js` (~538 linhas): dados — 7 tipos de sonho, noites, loja, asas,
   rastros, relâmpago, dourado, lua cheia, estrela cadente, fragmentos,
   correntes, anéis, nuvens, vagalume, minimapa, infinito, oficina, visual,
   segredos, eventos.
-- `js/jogo.js` (~5.000 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
+- `js/jogo.js` (~5.080 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
 - `js/loja.js` (~173 linhas): compras e equipamentos.
 - `js/save.js` (~125 linhas): save com migração de versões antigas.
 - `js/album.js` (~55 linhas): Álbum de Sonhos.
 - `js/desafio.js` (~145 linhas): Desafio Diário (sorteio por data).
 - `js/oficina.js` (~115 linhas): Oficina de Sonhos (níveis e lapidação).
-- `teste-fumaca.js` (~3.107 linhas): 985 verificações de lógica em Node.
+- `teste-fumaca.js` (~3.225 linhas): 1013 verificações de lógica em Node.
 
 ## Sistemas e mecânicas
 - Céu e luz: tone mapping ACES (exposição 1.15), céu em gradiente com domo
@@ -79,6 +79,11 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 ## Áudio (tudo sintetizado em WebAudio)
 - Música ambiente (acordes), vento de voo, entrega (sobe de tom com o combo),
   roubo, compra, vitória, derrota, zap do relâmpago, chuva, som da lua cheia.
+- Música reativa: camada de tensão com 3 níveis (calmo/alerta/perseguição)
+  — pulso grave Lá+Mi ("tum-tum", 1,1s no alerta, 0,55s na perseguição),
+  mesma tonalidade e andamento dos acordes; zera com o Pó do Sono,
+  congela na pausa/modo foto, some no fim da noite/menu, respeita
+  "música desligada".
 
 ## O que NÃO existe ainda (verificado)
 - Colisão real com casas/árvores (só distância).
