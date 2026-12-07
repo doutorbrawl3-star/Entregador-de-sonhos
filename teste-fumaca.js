@@ -126,9 +126,40 @@ ok(!!aventura && aventura.nome === 'Aventura', `nome do tipo novo: ${aventura &&
 ok(!!aventura && aventura.cor === '#ff6a1a', `cor da Aventura: ${aventura && aventura.cor} (esperado #ff6a1a, laranja)`);
 ok(new Set(SONHOS.map(s => s.cor)).size === SONHOS.length, 'todos os tipos de sonho têm cores distintas');
 
+// ---------- 🏠 Casas com identidade: cada casa tem arquétipo próprio ----------
+// (direção artística: telhado, varanda, jardim e chaminé variam por casa,
+// amarrados ao morador — o jogador reconhece cada casa de longe, sem ler nada)
+ok(!!CASAS && CASAS.length === 8, `CASAS: ${CASAS && CASAS.length} arquétipos (esperado 8)`);
+const telhadosValidos = ['piramide', 'duas-aguas', 'inclinado', 'plano', 'torre'];
+const varandasValidas = ['padrao', 'corrida', 'sacada', 'toldo'];
+const jardinsValidos = ['flores', 'pedras', 'arbusto', 'lanterna', 'cerca'];
+const chaminesValidas = ['esquerda', 'direita', 'dupla', 'nenhuma'];
+ok(CASAS.every(c => telhadosValidos.includes(c.telhado)), 'todos os telhados são tipos válidos');
+ok(CASAS.every(c => varandasValidas.includes(c.varanda)), 'todas as varandas são tipos válidos');
+ok(CASAS.every(c => jardinsValidos.includes(c.jardim)), 'todos os jardins são tipos válidos');
+ok(CASAS.every(c => chaminesValidas.includes(c.chamine)), 'todas as chaminés são tipos válidos');
+ok(new Set(CASAS.map(c => `${c.telhado}/${c.varanda}/${c.jardim}/${c.chamine}`)).size === 8,
+  'as 8 casas têm combinações diferentes (nenhuma casa é cópia de outra)');
+ok(new Set(CASAS.map(c => c.telhado)).size === 5, `5 tipos de telhado em uso (${[...new Set(CASAS.map(c => c.telhado))].join(', ')})`);
+ok(new Set(CASAS.map(c => c.varanda)).size === 4, '4 tipos de varanda em uso');
+ok(new Set(CASAS.map(c => c.jardim)).size === 5, '5 tipos de jardim em uso');
+ok(new Set(CASAS.map(c => c.chamine)).size === 4, '4 variantes de chaminé em uso');
+
 // ---------- chuva: Noite 2 tem chuva leve, Noite 1 não ----------
 const teste = global.__jogoTeste;
 ok(!!teste, 'gancho de teste (__jogoTeste) exposto');
+// o estado do jogo espelha a tabela (nada de casa com arquétipo trocado)
+const ec = teste.estadoCasas();
+ok(ec.length === 8, `estadoCasas: ${ec.length} casas (esperado 8)`);
+ok(ec.every((c, i) => c.telhado === CASAS[i].telhado && c.varanda === CASAS[i].varanda && c.jardim === CASAS[i].jardim && c.chamine === CASAS[i].chamine),
+  'estadoCasas espelha a tabela CASAS em todas as 8 casas');
+ok(ec.every(c => c.morador), 'toda casa com identidade continua tendo seu morador');
+ok(ec.every(c => c.filhos >= 40), `filhos por casa com identidade: ${ec.map(c => c.filhos).join(', ')} (>= 40 cada)`);
+ok(totalMeshes < 900, `meshes na cena com as casas novas: ${totalMeshes} (< 900, sem estourar o celular)`);
+// regressão: as janelas com variação de vida continuam 20 acesas / 6 mornas / 6 apagadas
+const ceuCasas = teste.estadoCeu();
+ok(ceuCasas.janelas.acesa === 20 && ceuCasas.janelas.morna === 6 && ceuCasas.janelas.apagada === 6,
+  `janelas: ${ceuCasas.janelas.acesa} acesas / ${ceuCasas.janelas.morna} mornas / ${ceuCasas.janelas.apagada} apagadas (esperado 20/6/6)`);
 if (teste) {
   teste.novaNoite(2);
   rodarFrames(5);
