@@ -85,6 +85,20 @@ jogando no celular dele.
 ## Pontos fracos encontrados (por prioridade)
 
 ### P1 — Bugs e robustez
+- ✅ RESOLVIDO em 2026-12-07 (ciclo do Multi-toque do joystick, B/P3):
+  o fim do joystick era global — QUALQUER touchend na janela zerava
+  `joy.dx/dy`, então segurar o joystick com um polegar e soltar o TURBO
+  (ou o PÓ) com o outro parava o avião até o jogador tocar de novo na
+  base; o touchmove já filtrava pelo identifier e o touchend não, e o
+  touchcancel nem era ouvido (um toque interrompido pelo sistema
+  deixava o joystick preso no último rumo). Correção: o fim só vale
+  para o dedo piloto, o touchstart na base ignora o 2º dedo enquanto o
+  piloto estiver vivo (vivacidade em `e.touches`) e o touchcancel vira
+  fim — 2332 verificações no teste de fumaça, 3/3 rodadas OK, GitHub
+  main 8c10147; hospedada com harness novo 30/30 em 3/3 (Pointer
+  Events: o fim já comparava o pointerId e o roubo vivia só no
+  pointerdown da base). Prova de sensibilidade nos dois lados: sem a
+  correção, os testes falham exatamente nos checks do roubo.
 - Teste da chuva tem flakiness conhecido (gota reiniciando no topo falhou 1x).
 - ✅ RESOLVIDO em 2026-12-07 (ciclo da Chuva de Meteoros, de quebra):
   os dois flakes do cenário das Nuvens de Névoa, com os mecanismos
@@ -228,6 +242,35 @@ jogando no celular dele.
   vendo rodar no celular dele (o teste é de código).
 
 ### P3 — Jogabilidade e sensação de voo
+- ✅ RESOLVIDO em 2026-12-07 (ciclo do Multi-toque do joystick,
+  categoria B, primeiro item da Fase D da Missão 02): o gesto básico
+  do celular — um polegar pilota, o outro aperta botão — se
+  autodestruía a cada toque (ver P1). Agora o joystick pertence ao
+  dedo piloto até ele soltar, e o avião continua virando enquanto o
+  TURBO, o PÓ ou o ENTREGAR é apertado — 2332 verificações no teste
+  de fumaça, 3/3 rodadas OK, GitHub main 8c10147; hospedada com
+  harness novo 30/30 em 3/3. Falta o veredito do Isaac jogando no
+  celular dele.
+- Auditoria da Fase D (2026-12-07, feita no mesmo ciclo): zona morta
+  0,12 com reescalonamento, knob dentro da base no curso máximo,
+  alvos de toque ≥44px, safe-area respeitada — confirmados. ACHADO
+  ABERTO: em paisagem baixa a coluna de botões cobre o minimapa — a
+  coluna tem ~266px (▲ 40 + PÓ 38 + TURBO ~40 + ENTREGAR 84 + ▼ 40 +
+  gaps) e o mapa vive em top 96px com 92px de altura: o ▲ sobrepõe o
+  círculo em telas de ~411px de altura e o TURBO junto em telas de
+  ~360px. Em retrato está limpo (a coluna termina em H−336 e o mapa
+  em 250px). Próximo item da Fase D.
+- ✅ RESOLVIDO em 2026-12-07 (ciclo da coluna em grade, categoria B/E):
+  em paisagem a coluna virou grade 2×3 (▲▼ à esquerda, PÓ/TURBO/
+  ENTREGAR à direita, ENTREGAR 76px) e o mapa encolheu para 80px —
+  a grade tem ~161px e começa em 187px numa tela de 360px, 11px
+  abaixo do mapa; nível extra (≤380px) com mapa 64px e ENTREGAR 68px
+  para telas muito baixas (folga de 6px em 320px) — 2347 verificações
+  no teste de fumaça, 5/5 rodadas OK, GitHub main f85e2ca; na hospedada
+  o defeito nem existia em 360px (as duas linhas .rowBtns já deixam a
+  coluna com 139px) e só o nível extra (≤360px) foi adicionado, com
+  harness novo 24/24 em 3/3. Falta o veredito do Isaac jogando no
+  celular dele.
 - ✅ RESOLVIDO em 2026-12-06 (ciclo de voo): aceleração 40, freio ao soltar,
   banking com teto, arfagem por subir/descer, joystick com zona morta,
   câmera com olhar suavizado + FOV por velocidade e orientação, tutorial
@@ -355,6 +398,34 @@ jogando no celular dele.
   fumaça, 6/6 rodadas OK, GitHub main 1bd3084; hospedada com harness
   novo 45/45 em 3/3 execuções e regressões OK. Falta o veredito do
   Isaac jogando no celular dele.
+- ✅ AUDITADO em 2026-12-07 (ciclo do ENTREGAR legível, categoria C/E
+  — Missão 02, Fase C): a perseguição é justa — os Comedores nascem
+  longe da Agência (o 1º a ~68u do jogador), a festa da vitória congela
+  os Comedores (atualizarComedores não roda celebrando), o Pirilampo
+  avisa a 26u antes do gatilho de 20u, o rugido, a música reativa e os
+  olhos inflamados telegrafam a caçada, o cruzeiro (13,5 u/s na Asa
+  Nv.1) é mais rápido que a perseguição (10,6) e o roubo dá 2,5s de
+  invulnerabilidade. O único ponto macio é a Lua Vermelha (13,78
+  contra 13,5 na Asa Nv.1), mas é o evento de risco anunciado e o
+  turbo (~23) escapa — não é injustiça, é o preço anunciado. Nenhuma
+  mudança de regra. O que a auditoria achou de defeito foi na entrega,
+  não na perseguição: o botão ENTREGAR acendia perto de qualquer casa
+  com pedido pendente, mesmo sem o sonho na mochila (o `casaPerto` do
+  loop era só distância) — corrigido no mesmo ciclo (a dica agora
+  nomeia o sonho que falta e manda voltar à Agência e o botão fica
+  apagado; o toque continua mostrando a mensagem de sempre — 2320
+  verificações no teste de fumaça, GitHub main 85279f8; hospedada com
+  harness novo 39/39).
+- ⚠️ FLAKE NOVO (exposto na validação deste ciclo, 2026-12-07): a seção
+  da Celebração falhou 1 vez em 10 rodadas — a fanfarra marcou +2 em
+  vez de +1 (fanfarra=35, antes 33). Mecanismo: a 3ª entrega da Noite 1
+  coincidiu com uma subida de título ou a conclusão do Desafio Diário,
+  que também tocam Audio3.vitoria() — o jogo está certo (os dois sons
+  devem tocar) e o teste não isola a fanfarra da festa: o check lê a
+  fanfarra antes da 1ª entrega e espera +1 exato depois da 3ª. A
+  correção é ler a fanfarra logo antes da 3ª entrega (o delta da festa,
+  não da noite). Candidato P1/I para um ciclo futuro — o teste é que
+  mede errado, não o jogo. Depois da falha: 6/6 rodadas OK.
 
 ### P4 — Menus e interface
 - ✅ RESOLVIDO em 2026-12-07 (Linguagem visual da interface, item nº 3
@@ -387,6 +458,53 @@ jogando no celular dele.
   verdade. A Fase B continua aberta: faltam logotipo, tipografia de
   sistema, hierarquia dos botões, telas numa só linguagem e animações
   de menu.
+- ✅ RESOLVIDO em 2026-12-07 (Relógio fundido na barra de tempo,
+  categoria E — Missão 02, Fase B, o candidato deixado pelo ciclo do
+  logotipo): o "2:00" vivia solto na linha principal e a barra de tempo
+  era uma faixa muda de 8px — o jogador não ligava uma coisa à outra.
+  Agora o relógio mora dentro da barra (18px, "m:ss" centrado sobre o
+  preenchimento, números tabulares) e a linha principal fica mais curta;
+  o mesmo id, então o JS continua escrevendo nele sem mudar nada, 0
+  meshes, nenhuma regra muda — 2244 verificações no teste de fumaça,
+  18 novas, GitHub main 2605887; hospedada com harness novo 31/31 em
+  3/3 execuções e regressões OK (HUD enxugado 69/69, logotipo 36/36,
+  malhas). Na hospedada a barra foi criada do zero (não existia) e o
+  perigo (<=20s) mudou de dono junto — o chip sumiu por inteiro. Falta
+  o veredito do Isaac vendo rodar no celular dele — a leitura do relógio
+  dentro da barra numa tela estreita foi verificada no CSS e na
+  estrutura, não vista de verdade. A Fase B continua aberta: faltam
+  hierarquia dos botões, telas numa só linguagem e animações de menu
+  (a tipografia de sistema já está atendida nos arquivos: nenhuma fonte
+  externa, --fonte-corpo é system-ui).
+- ✅ RESOLVIDO em 2026-12-07 (Menus com vida, categoria E — Missão 02,
+  Fase B, os itens "animações de menu" e "hierarquia/resposta dos
+  botões"): abrir uma tela era um flash e metade dos botões não
+  respondia ao toque. Agora a tela em si só some/aparece (fade) e os
+  filhos entram em cascata (fade + subida de 12px, 0,3s, passo de 40ms,
+  teto no 8º filho, última peça em ~0,6s); todo botão tem :active (PÓ
+  .93, TURBO .95, cfg .97 + hover, foto/pausa .88) e foco visível
+  dourado no teclado; o movimento reduzido cobre telas, filhos, chips e
+  dica (o comentário do chip-entra prometia, mas não havia regra) — 2263
+  verificações no teste de fumaça, 6/6 rodadas OK, GitHub main c79936a;
+  hospedada com harness novo 27/27 em 3/3 execuções e regressões OK
+  (relógio 31/31, logotipo 36/36, HUD enxugado 69/69), 0 malhas novas.
+  Falta o veredito do Isaac vendo rodar no celular dele — a cascata ao
+  vivo foi verificada no CSS e na estrutura, não vista de verdade.
+- ✅ RESOLVIDO em 2026-12-07 (Telas numa só linguagem, categoria E —
+  Missão 02, Fase B, o último item da Fase B): a pausa era a única tela
+  com cartão interno (.painel) e título h2 e o erro era a única sem
+  botão — agora a pausa é h1 com filete + subtítulo .sub + 3 botões
+  direto na tela (com cascata) e o erro termina com RECARREGAR (ligado
+  no script inline, porque o jogo nem roda quando o THREE falha); a
+  regra .painel morta saiu do CSS — 2296 verificações no teste de
+  fumaça, 6/6 rodadas OK, GitHub main 46c761c; na hospedada as 11 telas
+  já estavam unificadas (.panel + h1.title + bigbtn/ghostbtn) e o
+  boot/erro já tinha o TENTAR DE NOVO com o gradiente do bigbtn — sem
+  edição lá, só o harness novo 17/17 travando o contrato. Com este
+  ciclo a Fase B está COMPLETA e o loop passa à Fase C (jogabilidade).
+  Falta o veredito do Isaac vendo rodar no celular dele — a pausa sem
+  cartão e o RECARREGAR ao vivo foram verificados no código e na
+  estrutura, não vistos de verdade.
 - ✅ RESOLVIDO em 2026-12-07 (Celebração da vitória da noite, E/H — o
   fio aberto das autocríticas do trovão, da reação e da festa: "o próximo
   momento sem dois canais é a vitória da noite"): a última entrega não
@@ -806,3 +924,4 @@ jogando no celular dele.
 8. Registrar no BACKLOG.md e no log do dia.
 
 - 2026-12-07 — 🎵 Música por noite: resolvido — cada noite tem tema próprio (raiz/andamento/volume/brilho por noite, sino na lua cheia, pulso da tensão transposto junto). Verificado por teste de fumaça (30 checks novos) e harness da hospedada 54/54 (verificação própria).
+- 2026-12-07 — 🌕 Lua que atravessa o céu: resolvido — a lua nasce no leste, sobe até o alto no meio da noite e se põe no oeste (arco x ±135, y 18→96, z -110, progresso 1 − tempoRestante/cfg.tempo), com o halo viajando junto; congela na pausa/modo foto/festa e recomeça a cada noite e onda da Infinita. Verificado por teste de fumaça (14 checks novos, 2277 no total) e harness da hospedada 29/29 (verificação própria). Divergência nova medida: na hospedada a lua é criada em (-85, 72, -120), não (95, 62, -110) como nos arquivos — o menu não muda, o arco só vale na noite.
