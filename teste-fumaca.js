@@ -7809,8 +7809,11 @@ if (teste) {
   const principal = htmlHud.slice(iPrin, iCtx);
   const contexto = htmlHud.slice(iCtx, iTempoBar);
   // a principal só tem o vital da noite + os botões — nenhum chip contextual
-  for (const id of ['hud-noite', 'hud-tempo', 'hud-moedas', 'hud-entregas', 'hud-vidas', 'btn-foto', 'btn-pausa'])
+  // e nenhum relógio: o "2:00" mora dentro da barra de tempo (ciclo do
+  // relógio fundido, Missão 02 Fase B), não na linha principal
+  for (const id of ['hud-noite', 'hud-moedas', 'hud-entregas', 'hud-vidas', 'btn-foto', 'btn-pausa'])
     ok(principal.includes(`id="${id}"`), `linha principal tem ${id}`);
+  ok(!principal.includes('id="hud-tempo"'), 'linha principal NÃO tem mais o relógio (ele mora na barra de tempo)');
   for (const id of ['hud-combo', 'hud-bolha', 'hud-corrente', 'hud-rasante', 'hud-anel', 'hud-segredo', 'hud-nuvem', 'hud-lua', 'hud-relampago', 'hud-especial', 'hud-evento', 'hud-vento'])
     ok(!principal.includes(`id="${id}"`), `linha principal NÃO tem ${id}`);
   // a contextual tem os 12 chips do momento — e nenhum botão nem vital
@@ -7839,8 +7842,9 @@ if (teste) {
   ok(!!h0.c && h0.c.hud === 'none' && h0.c.aproveitadas === 0, `corrente escondida no início (hud=${h0.c && h0.c.hud})`);
   ok(!!h0.a && h0.a.hud === 'none' && h0.a.coletados === 0, `anel escondido no início (hud=${h0.a && h0.a.hud})`);
   ok(!!h0.s && h0.s.hud === 'none' && h0.s.coletados === 0, `segredo escondido no início (hud=${h0.s && h0.s.hud})`);
-  for (const id of ['hud-noite', 'hud-tempo', 'hud-moedas', 'hud-entregas'])
+  for (const id of ['hud-noite', 'hud-moedas', 'hud-entregas'])
     ok(elementos[id].style.display !== 'none', `linha principal: ${id} visível durante a noite`);
+  ok(elementos['hud-tempo'].style.display !== 'none', 'relógio dentro da barra visível durante a noite');
   ok(elementos['btn-foto'].style.display !== 'none' && elementos['btn-pausa'].style.display !== 'none',
     'botões de foto e pausa visíveis durante a noite');
   // encontrar o primeiro segredo acende o chip 🔍 1/3; coletar os 3
@@ -7872,6 +7876,68 @@ if (teste) {
   const h1 = teste.estadoCorrentes();
   ok(!!h1 && h1.aproveitadas === 1 && h1.hud === 'inline' && h1.hudTexto === '🌬️ 1/3',
     `corrente aparece com 1/3 (hud=${h1 && h1.hud}, texto=${h1 && h1.hudTexto})`);
+}
+
+// ---------- Relógio fundido na barra de tempo (Missão 02, Fase B, 2026-12-07) ----------
+// O "2:00" vivia solto na linha principal e a barra de tempo era uma
+// faixa muda de 8px — o jogador não ligava uma coisa à outra. Agora o
+// relógio mora DENTRO da barra (o mesmo id, então o JS continua
+// escrevendo nele sem mudar nada) e a linha principal fica mais curta.
+// A barra virou o relógio da noite: 18px, com o "m:ss" centrado por
+// cima do preenchimento, legível tanto sobre o gradiente quanto sobre o
+// trilho escuro no fim da noite.
+{
+  const htmlRel = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  const iBar = htmlRel.indexOf('id="tempo-bar"');
+  const iMochila = htmlRel.indexOf('id="hud-mochila"');
+  const barra = htmlRel.slice(iBar, iMochila);
+  ok(barra.includes('id="tempo-fill"'), 'a barra de tempo continua com o preenchimento');
+  ok(barra.includes('id="hud-tempo"'), 'o relógio mora dentro da barra de tempo');
+  ok(barra.indexOf('id="hud-tempo"') > barra.indexOf('id="tempo-fill"'),
+    'o relógio vem depois do preenchimento (fica por cima dele)');
+  ok(barra.includes('>2:00<'), 'o relógio dentro da barra começa em 2:00');
+  const cssRel = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  ok(/#tempo-bar\s*\{[^}]*position:\s*relative/.test(cssRel),
+    'CSS: a barra é o referencial do relógio (position: relative)');
+  ok(/#tempo-bar\s*\{[^}]*height:\s*18px/.test(cssRel),
+    'CSS: a barra tem 18px (virou o relógio, não é mais uma faixa de 8px)');
+  ok(/#hud-tempo\s*\{[^}]*position:\s*absolute/.test(cssRel),
+    'CSS: o relógio é absoluto dentro da barra');
+  ok(/#hud-tempo\s*\{[^}]*left:\s*50%/.test(cssRel) && /#hud-tempo\s*\{[^}]*transform:\s*translate\(-50%,\s*-50%\)/.test(cssRel),
+    'CSS: o relógio fica centrado na barra (left 50% + translate -50%,-50%)');
+  ok(/#hud-tempo\s*\{[^}]*text-shadow/.test(cssRel),
+    'CSS: o relógio tem sombra para ler sobre o gradiente e sobre o trilho');
+  ok(/#hud-tempo\s*\{[^}]*font-variant-numeric:\s*tabular-nums/.test(cssRel),
+    'CSS: o relógio usa números tabulares (não dança a cada segundo)');
+  // comportamento: o texto e o preenchimento continuam andando juntos —
+  // o mesmo JS de antes escreve nos dois, só o lugar mudou
+  teste.novaNoite(1);
+  rodarFrames(5);
+  teste.forcarTempo(65);
+  rodarFrames(3);
+  ok(elementos['hud-tempo'].textContent === '1:05',
+    `relógio marca 1:05 com 65s restantes (texto="${elementos['hud-tempo'].textContent}")`);
+  const larg65 = parseFloat(elementos['tempo-fill'].style.width);
+  ok(Math.abs(larg65 - (65 / 120) * 100) < 1,
+    `preenchimento em ~54% com 65s de 120s (width=${elementos['tempo-fill'].style.width})`);
+  teste.forcarTempo(120);
+  rodarFrames(3);
+  ok(elementos['hud-tempo'].textContent === '2:00' && parseFloat(elementos['tempo-fill'].style.width) > 99,
+    `noite cheia: 2:00 e barra em 100% (texto="${elementos['hud-tempo'].textContent}", width=${elementos['tempo-fill'].style.width})`);
+  teste.forcarTempo(5);
+  rodarFrames(3);
+  ok(elementos['hud-tempo'].textContent === '0:05',
+    `fim da noite: 0:05 (texto="${elementos['hud-tempo'].textContent}")`);
+  const larg5 = parseFloat(elementos['tempo-fill'].style.width);
+  ok(larg5 > 3 && larg5 < 6,
+    `fim da noite: barra quase vazia (width=${elementos['tempo-fill'].style.width})`);
+  // o relógio viaja junto nos standalones (o build embute index.html + CSS)
+  const stR = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffR = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stR.includes('id="hud-tempo">2:00<') && stR.includes('id="tempo-bar"'),
+    'standalone.html tem o relógio dentro da barra');
+  ok(stOffR.includes('id="hud-tempo">2:00<') && stOffR.includes('id="tempo-bar"'),
+    'standalone-offline.html tem o relógio dentro da barra');
 }
 
 // ---------- Logotipo da tela inicial (Missão 02, Fase B, 2026-12-07) ----------
