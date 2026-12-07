@@ -61,9 +61,9 @@ jogando no celular dele.
 
 ## Inventário do que já existe (verificado no código)
 
-- **Código:** `js/jogo.js` ~5.975 linhas, `js/sonhos.js` ~742, `js/loja.js` ~173,
+- **Código:** `js/jogo.js` ~6.272 linhas, `js/sonhos.js` ~796, `js/loja.js` ~173,
   `js/save.js` ~125, `js/album.js` ~55, `js/desafio.js` ~145, `js/oficina.js`
-  ~115, `teste-fumaca.js` ~4.062 linhas (1.227 verificações). Total ~11.800 linhas.
+  ~115, `teste-fumaca.js` ~4.264 linhas (1.287 verificações). Total ~12.200 linhas.
 - **Campanha:** 4 noites (3→8 entregas), Noite Infinita com ondas, 3 vidas, recorde.
 - **Sonhos:** 7 tipos (Voar, Mar, Praia, Jovem, Festa, Tesouro, Aventura) + Dourado
   (triplo, 50%/noite) + Relâmpago (cronômetro 20s, +5 ⭐).
@@ -78,8 +78,8 @@ jogando no celular dele.
   números flutuantes "+N ⭐", som de entrega que sobe com o combo,
   Pedidos Especiais dos Moradores (1–2 por noite, +8 ⭐, morador agradece).
 - **Versões:** hospedada (artifact), arquivos locais (index/standalone/offline)
-  e GitHub (main no commit a3f34a9 em 2026-12-07, ciclo dos Comedores
-  apagam postes). Publicação via token
+  e GitHub (main no commit 71d5b5e em 2026-12-07, ciclo da IA dos
+  Comedores menos previsível). Publicação via token
   (branch dev → main), sem cartão de aprovação.
 
 ## Pontos fracos encontrados (por prioridade)
@@ -100,6 +100,17 @@ jogando no celular dele.
   posições (eram 10).
 - Deriva entre hospedada e arquivos: id interno do tipo Jovem é `juventude`
   na hospedada e `jovem` nos arquivos (nome visível já unificado).
+- ⚠️ DIVERGÊNCIA NOVA (exposta pelo builder no ciclo da IA, 2026-12-07):
+  na hospedada o gatilho da perseguição dos Comedores é 16u, não 20u
+  como nos arquivos — ou seja, lá um jogador a 18u de um Comedor
+  farejando não dispara a perseguição até a pausa acabar. É uma
+  diferença de afinação pré-existente entre as versões (a hospedada
+  sempre perseguiu a 16u), não uma regressão do ciclo da IA: a
+  mecânica do farejo funciona corretamente dentro das regras de cada
+  versão. Fica como item de unificação futura (junto com o id
+  `juventude`): alinhar o gatilho muda a dificuldade da versão
+  hospedada (Comedores mais agressivos), então não se mexe sem o
+  veredito do Isaac.
 - ✅ INVESTIGADO em 2026-12-06 (ciclo dos Orbes): Pó do Sono Nv.1 com 0
   usos — veredito: design intencional, não bug. A loja mostra "Sem pó
   ainda" e o próximo nível ("Congela Comedores 3s · 1 uso/noite"), o
@@ -188,6 +199,17 @@ jogando no celular dele.
   verificações no teste de fumaça, 6/6 rodadas OK, GitHub main ea02656.
   Falta o veredito do Isaac jogando no celular dele.
 - IA dos Comedores é patrulha/perseguição simples; escapável, mas previsível.
+  ✅ RESOLVIDO em 2026-12-07 (IA menos previsível, categoria D): o
+  Comedor fareja (45% de chance de parar 1,2–2,5s girando ao chegar ao
+  ponto de patrulha, sem nunca ficar cego — a perseguição é decidida
+  antes da pausa) e, com 2+ perseguindo, só o primeiro vai direto ao
+  jogador — os outros interceptam o ponto previsto dele (antecipação
+  com teto de 0,9s, presa aos limites do voo; virar quebra a previsão).
+  Com 1 Comedor perseguindo, nada mudou (perseguição direta). 1287
+  verificações no teste de fumaça, 6/6 rodadas OK, GitHub main 71d5b5e;
+  hospedada com harness 39/39. Falta o veredito do Isaac jogando no
+  celular dele — e a pinça com 3+ Comedores e com o Alfa interceptando
+  ficou só no código (o harness testou com 2).
   ✅ PARCIALMENTE RESOLVIDO em 2026-12-07 (Comedores apagam postes): os
   Comedores agora interagem com o bairro — apagam a luz dos postes por
   onde passam (1 a cada 8s por Comedor, nunca congelados pelo Pó) e o
@@ -244,6 +266,16 @@ jogando no celular dele.
 - Sem medição real de FPS no aparelho do Isaac (Redmi Note 8 Pro).
 - Partículas crescendo (chuva ~500 pingos, névoa, rastros, faíscas) sem
   orçamento medido; sombras e pixelRatio já foram reduzidos no mobile.
+- Orçamento de meshes apertando: a cena está em 677 meshes no boot e
+  ~814 no fim do teste (teto do teste: 900) — os próximos ciclos que
+  adicionarem meshes precisam contar, ou o teto estoura (observado no
+  ciclo do chão e ruas com vida, 2026-12-07). Atualizado em 2026-12-07
+  (ciclo dos jardins): 847 meshes no fim do teste dos arquivos (as
+  histórias somam 33); na hospedada as visíveis são 872 em jogo, mas a
+  contagem bruta incluindo reservatórios escondidos já era 929 antes
+  desta mudança — o teto de 900 do teste dos arquivos não mede a mesma
+  coisa que a hospedada; alinhar o que se conta antes de um ciclo
+  visual pesado.
 
 ## Top 3 para os próximos ciclos (ordem de prioridade)
 
@@ -263,7 +295,21 @@ jogando no celular dele.
    em 2026-12-07 (Comedores apagam postes, D/H): a luz da rua agora muda
    durante a noite — os Comedores apagam os postes por onde passam e o
    jogador reacende voando perto (+1 ⭐ na 1ª vez por poste) — 1227
-   verificações, GitHub main a3f34a9. O chão em si continua liso.
+   verificações, GitHub main a3f34a9. ✅ RESOLVIDO em 2026-12-07 (Chão
+   e ruas com vida, A/P2): grama e asfalto com textura procedural em
+   canvas, rua transversal com faixas e calçadas, faixa de pedestres no
+   cruzamento e 36 vaga-lumes dançando baixo sobre jardins e ruas; a
+   chuva molha as duas ruas juntas — 1252 verificações no teste de
+   fumaça, 6/6 rodadas OK, GitHub main 720958d. O chão em si deixou de
+   ser liso; o que falta agora é o veredito do Isaac vendo rodar no
+   celular dele (o teste é de código).
+   ✅ RESOLVIDO em 2026-12-07 (Histórias sem texto nos jardins, H):
+   cada jardim ganhou um objeto que conta quem mora ali — casinha de
+   passarinho, banco, cadeira de balanço, bicicleta, regador, vara de
+   pescar, telescópio e pipa voando com corda; 3 animados; sem luz, som
+   ou textura nova — 1304 verificações no teste de fumaça, 6/6 rodadas
+   OK, GitHub main a486021; hospedada com harness 50/50. Falta o
+   veredito do Isaac vendo rodar no celular dele (o teste é de código).
    ✅ RESOLVIDO em 2026-12-06 (Casas com identidade): o ponto
    fraco nº 1 da auditoria visual (casas todas parecidas) foi resolvido
    — 5 telhados, 4 varandas, 5 jardins, 4 chaminés, 8 combinações únicas.
