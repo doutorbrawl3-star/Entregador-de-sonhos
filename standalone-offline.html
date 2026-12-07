@@ -129,6 +129,14 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 @keyframes sobe-pontos { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 12% { opacity: 1; transform: translate(-50%, -70%) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1); } }
 
 #controles { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+/* 🎯 Joystick flutuante (Missão 02, Fase D, 2026-12-07): a zona onde o
+   polegar pousa para pilotar — metade esquerda, abaixo do HUD (topo
+   120px), sem visual nenhum; a base aparece no ponto do toque. Fica
+   antes da base e dos botões no DOM, para um toque num botão continuar
+   caindo no botão, não na zona; a zona só existe enquanto os controles
+   estão visíveis (o #controles some nos menus, na pausa, no modo foto
+   e na festa). */
+#joy-zona { position: absolute; left: 0; top: 120px; width: 50%; height: calc(100% - 120px); pointer-events: auto; touch-action: none; }
 #joy-base { position: absolute; left: 20px; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); width: 124px; height: 124px; border-radius: 50%; background: rgba(255,255,255,.10); border: 2px solid rgba(255,255,255,.35); pointer-events: auto; touch-action: none; }
 #joy-knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.45); transform: translate(-50%, -50%); }
 #botoes-acao { position: absolute; right: 20px; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); display: flex; flex-direction: column; gap: 9px; align-items: center; pointer-events: auto; }
@@ -418,6 +426,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
   <div id="dica-foto" style="display:none">📷 Modo foto — toque na tela para sair</div>
 
   <div id="controles" style="display:none">
+    <div id="joy-zona"></div>
     <div id="joy-base"><div id="joy-knob"></div></div>
     <div id="botoes-acao">
       <button id="btn-cima" class="btn-voo">▲</button>
@@ -499,7 +508,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
       <h1>Entregador de Sonhos <span class="tresd">3D</span></h1>
     </div>
     <p class="sub">Voe pelo bairro 3D, carregue sonhos na <b>Agência</b> e entregue o sonho certo em cada casa antes do amanhecer. Fuja dos <b>Comedores de Pesadelos</b>! 🌠 Estrelas cadentes cruzam o céu de tempos em tempos — voe até elas e ganhe +10 ⭐!</p>
-    <p class="sub menor">📱 Celular: joystick voa · ▲▼ sobe/desce · ENTREGAR entrega<br>🛫 Primeira vez? A história te apresenta e a Noite 1 ensina tudo passo a passo!<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>🗺️ Minimapa no canto superior direito mostra as casas com pedidos, a Agência e você!<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!<br>✨ Fragmentos de sonho brilham no céu — voe até eles para ganhar +1 ⭐ cada! O 🧲 Ímã de Sonhos na loja atrai os fragmentos de longe!<br>🌬️ Correntes de sonho douradas sobem no céu e vagam devagar — voe dentro delas para subir rápido, recarregar o turbo e ganhar +2 ⭐! Acompanhe o tubo dourado (o pontinho dourado no minimapa se move junto)!<br>🛫 Voo rasante: voe baixo (perto do chão) e rápido para ganhar +1 ⭐ a cada 2s — até +10 ⭐ por noite! Um raspão na parede ou um roubo quebra o rasante!<br>🕊️ Mergulho: desça em picada para ganhar velocidade — a altura vira velocidade, e o embalo dura pouco depois da saída! Subir forte gasta o embalo mais rápido!<br>💍 Anéis de sonho dourados flutuam no céu — atravesse um para ganhar +2 ⭐ e encher o turbo! Em cadeia, valem mais!<br>🔥 Pirilampo, seu vaga-lume, voa com você e avisa quando um Comedor se aproxima! Quando ele fica animado (brilho mais forte, asas mais rápidas), há um segredo escondido por perto — explore o bairro! E a cada entrega ele comemora junto com você — uma volta rápida ao redor de você com um chilro alegre!<br>☁️ Nuvens de névoa escondem você — entre numa nuvem e os Comedores perdem seu rastro!<br>🌕 A Noite 4 é noite de Lua Cheia: entregas valem 50% a mais — mas os Comedores voam mais rápido! Na Noite Infinita, a Lua Cheia volta a cada 4 ondas!<br>🌕 A lua atravessa o céu durante a noite — nasce no leste e se põe no oeste: quando ela está baixa no oeste, o amanhecer está chegando!<br>🧪 Oficina de Sonhos na Agência: melhore cada tipo de sonho para valer mais ⭐ e lapide sonhos raros para valer o dobro!<br>💗 Pedidos especiais: alguns moradores pedem um sonho específico — entregue o pedido certo e ganhe +8 ⭐ e um agradecimento!<br>🔗 Entregas em cadeia: ao entregar um pedido especial, o vizinho mais próximo também quer um sonho — o marcador verde-menta mostra a casa! Entregue se quiser e ganhe +4 ⭐ (a cadeia é um bônus, não conta nos pedidos da noite)!<br>🔍 Segredos do bairro: 3 estrelas escondidas por noite valem +5 ⭐ cada — explore além da seta-guia, atrás das casas e no alto do céu!<br>🪟 Ao entregar um sonho, o morador aparece na janela e acena para agradecer!<br>🎉 Ao entregar, o Jovem comemora — braços para cima, pulinho e faíscas douradas! Nas entregas especiais (dourado, relâmpago, especial, cadeia ou combo x3+), a festa é maior!<br>😖 Se um Comedor roubar seu sonho, o Jovem sente — braços caem, corpo murcha e o sonho escapa num sopro lilás!<br>🌠 A partir da Noite 2, cada noite sorteia um evento no meio — Chuva de Estrelas, Comedor Alfa, Nevoeiro Espesso, Chuva de Meteoros ou Lua Vermelha! Os eventos pagam bônus, nunca punem — exceto a Lua Vermelha, que avisa na hora: os Comedores voam mais rápido, mas cada entrega vale +50%!<br>🌕 Lua Vermelha: a lua sangra por 30s — o céu fica vermelho, os Comedores voam 30% mais rápido e cada entrega vale +50%! Entregue valendo mais ou esconda-se na névoa até passar!<br>☄️ Na Chuva de Meteoros, os meteoros riscam o céu e caem nas ruas — voe baixo até o fragmento laranja para ganhar +3 ⭐ cada! Pontinhos laranja no minimapa mostram onde caiu!<br>✨ Cada sonho brilha do seu jeito — o pulso do orbe no céu conta o tipo de longe, sem ler a placa!<br>🧱 Casas e árvores são sólidas — voe por cima dos telhados ou deslize pelas paredes, mas não tente atravessá-las!<br>💡 Comedores apagam os postes por onde passam — voe perto de um poste apagado para reacendê-lo e ganhar +1 ⭐!<br>🪟 Quando um Comedor caça, as janelas das casas perto dele escurecem — os moradores se escondem! A casa do seu pedido fica acesa, e a Agência nunca escurece.<br>🏠 O bairro acorda com você: cada casa entregue fica com as janelas mais quentes e uma luz no jardim — no fim da noite, o bairro inteiro está aceso!<br>💧 Na chuva, a rua molhada reflete a luz dos postes — o brilho some junto quando um Comedor apaga o poste!<br>🛣️ As ruas ganharam vida: asfalto e grama com textura, faixa de pedestres no cruzamento e ✨ vaga-lumes dançando baixo sobre os jardins!<br>🌱 Cada jardim conta uma história sem palavras — a pipa do Theo, o telescópio da Luna, a cadeira de balanço da Vovó Nina... repare nos objetos de cada morador!<br>🏅 Títulos de Entregador: cada entrega conta para a sua carreira — suba de título (de Aprendiz de Sonhos até Lenda da Noite) e ganhe ⭐ de bônus a cada subida!<br>🌙 A noite tem som: grilos cantam baixinho por baixo da música e uma coruja pia de longe de tempos em tempos — na chuva, os grilos cantam mais baixo e a coruja pia menos!<br>🎵 Cada noite tem sua música: a Noite 1 é calma, a de chuva é mais lenta e grave, a de lua cheia brilha mais alto — e a Noite Infinita empurra sem parar! A abertura da noite apresenta o tema dela.<br>⚡ Nas noites de chuva, um trovão distante pode rolar — o clarão vem primeiro, lá no horizonte, e o estrondo grave chega 1–3s depois!<br>🦉 Uma coruja mora nos telhados do bairro — ela pia de verdade quando você ouve o "hu-hu", vira a cabeça para olhar você e voa para outro telhado se você chegar perto!<br>🔦 O sonho na mochila brilha — um halo na cor do sonho ao seu redor e luz no chão abaixo de você: quanto mais perto da casa certa, mais forte a luz!<br>🐾 Comedor farejando? O "?" âmbar acima dele e o nariz para baixo contam que ele parou para cheirar o ar — ele ainda pode te ver, mas está distraído!<br>⚠️ Dois Comedores perseguindo? O "!" laranja acima de um deles avisa que ele está cortando o seu caminho — vire de repente para quebrar a previsão dele!<br>👹 Cada Comedor caça do seu jeito — o Caçador (olhos vermelhos) vai direto em você, o Emboscador (laranja) corta o seu caminho, o Volúvel (azul) flanqueia pelo outro lado e o Tímido (amarelo) foge quando chega perto demais — mas volta mais corajoso!<br>👹 O Comedor Alfa investe: quando ele parar, brilhar roxo e rugir grave, desvie para o lado — a investida é em linha reta e não vira! Cada investida desviada conta nas estatísticas!</p>
+    <p class="sub menor">📱 Celular: joystick flutuante — toque em qualquer lugar da metade esquerda e arraste para voar · ▲▼ sobe/desce · ENTREGAR entrega<br>🛫 Primeira vez? A história te apresenta e a Noite 1 ensina tudo passo a passo!<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>🗺️ Minimapa no canto superior direito mostra as casas com pedidos, a Agência e você!<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!<br>✨ Fragmentos de sonho brilham no céu — voe até eles para ganhar +1 ⭐ cada! O 🧲 Ímã de Sonhos na loja atrai os fragmentos de longe!<br>🌬️ Correntes de sonho douradas sobem no céu e vagam devagar — voe dentro delas para subir rápido, recarregar o turbo e ganhar +2 ⭐! Acompanhe o tubo dourado (o pontinho dourado no minimapa se move junto)!<br>🛫 Voo rasante: voe baixo (perto do chão) e rápido para ganhar +1 ⭐ a cada 2s — até +10 ⭐ por noite! Um raspão na parede ou um roubo quebra o rasante!<br>🕊️ Mergulho: desça em picada para ganhar velocidade — a altura vira velocidade, e o embalo dura pouco depois da saída! Subir forte gasta o embalo mais rápido!<br>💍 Anéis de sonho dourados flutuam no céu — atravesse um para ganhar +2 ⭐ e encher o turbo! Em cadeia, valem mais!<br>🔥 Pirilampo, seu vaga-lume, voa com você e avisa quando um Comedor se aproxima! Quando ele fica animado (brilho mais forte, asas mais rápidas), há um segredo escondido por perto — explore o bairro! E a cada entrega ele comemora junto com você — uma volta rápida ao redor de você com um chilro alegre!<br>☁️ Nuvens de névoa escondem você — entre numa nuvem e os Comedores perdem seu rastro!<br>🌕 A Noite 4 é noite de Lua Cheia: entregas valem 50% a mais — mas os Comedores voam mais rápido! Na Noite Infinita, a Lua Cheia volta a cada 4 ondas!<br>🌕 A lua atravessa o céu durante a noite — nasce no leste e se põe no oeste: quando ela está baixa no oeste, o amanhecer está chegando!<br>🧪 Oficina de Sonhos na Agência: melhore cada tipo de sonho para valer mais ⭐ e lapide sonhos raros para valer o dobro!<br>💗 Pedidos especiais: alguns moradores pedem um sonho específico — entregue o pedido certo e ganhe +8 ⭐ e um agradecimento!<br>🔗 Entregas em cadeia: ao entregar um pedido especial, o vizinho mais próximo também quer um sonho — o marcador verde-menta mostra a casa! Entregue se quiser e ganhe +4 ⭐ (a cadeia é um bônus, não conta nos pedidos da noite)!<br>🔍 Segredos do bairro: 3 estrelas escondidas por noite valem +5 ⭐ cada — explore além da seta-guia, atrás das casas e no alto do céu!<br>🪟 Ao entregar um sonho, o morador aparece na janela e acena para agradecer!<br>🎉 Ao entregar, o Jovem comemora — braços para cima, pulinho e faíscas douradas! Nas entregas especiais (dourado, relâmpago, especial, cadeia ou combo x3+), a festa é maior!<br>😖 Se um Comedor roubar seu sonho, o Jovem sente — braços caem, corpo murcha e o sonho escapa num sopro lilás!<br>🌠 A partir da Noite 2, cada noite sorteia um evento no meio — Chuva de Estrelas, Comedor Alfa, Nevoeiro Espesso, Chuva de Meteoros ou Lua Vermelha! Os eventos pagam bônus, nunca punem — exceto a Lua Vermelha, que avisa na hora: os Comedores voam mais rápido, mas cada entrega vale +50%!<br>🌕 Lua Vermelha: a lua sangra por 30s — o céu fica vermelho, os Comedores voam 30% mais rápido e cada entrega vale +50%! Entregue valendo mais ou esconda-se na névoa até passar!<br>☄️ Na Chuva de Meteoros, os meteoros riscam o céu e caem nas ruas — voe baixo até o fragmento laranja para ganhar +3 ⭐ cada! Pontinhos laranja no minimapa mostram onde caiu!<br>✨ Cada sonho brilha do seu jeito — o pulso do orbe no céu conta o tipo de longe, sem ler a placa!<br>🧱 Casas e árvores são sólidas — voe por cima dos telhados ou deslize pelas paredes, mas não tente atravessá-las!<br>💡 Comedores apagam os postes por onde passam — voe perto de um poste apagado para reacendê-lo e ganhar +1 ⭐!<br>🪟 Quando um Comedor caça, as janelas das casas perto dele escurecem — os moradores se escondem! A casa do seu pedido fica acesa, e a Agência nunca escurece.<br>🏠 O bairro acorda com você: cada casa entregue fica com as janelas mais quentes e uma luz no jardim — no fim da noite, o bairro inteiro está aceso!<br>💧 Na chuva, a rua molhada reflete a luz dos postes — o brilho some junto quando um Comedor apaga o poste!<br>🛣️ As ruas ganharam vida: asfalto e grama com textura, faixa de pedestres no cruzamento e ✨ vaga-lumes dançando baixo sobre os jardins!<br>🌱 Cada jardim conta uma história sem palavras — a pipa do Theo, o telescópio da Luna, a cadeira de balanço da Vovó Nina... repare nos objetos de cada morador!<br>🏅 Títulos de Entregador: cada entrega conta para a sua carreira — suba de título (de Aprendiz de Sonhos até Lenda da Noite) e ganhe ⭐ de bônus a cada subida!<br>🌙 A noite tem som: grilos cantam baixinho por baixo da música e uma coruja pia de longe de tempos em tempos — na chuva, os grilos cantam mais baixo e a coruja pia menos!<br>🎵 Cada noite tem sua música: a Noite 1 é calma, a de chuva é mais lenta e grave, a de lua cheia brilha mais alto — e a Noite Infinita empurra sem parar! A abertura da noite apresenta o tema dela.<br>⚡ Nas noites de chuva, um trovão distante pode rolar — o clarão vem primeiro, lá no horizonte, e o estrondo grave chega 1–3s depois!<br>🦉 Uma coruja mora nos telhados do bairro — ela pia de verdade quando você ouve o "hu-hu", vira a cabeça para olhar você e voa para outro telhado se você chegar perto!<br>🔦 O sonho na mochila brilha — um halo na cor do sonho ao seu redor e luz no chão abaixo de você: quanto mais perto da casa certa, mais forte a luz!<br>🐾 Comedor farejando? O "?" âmbar acima dele e o nariz para baixo contam que ele parou para cheirar o ar — ele ainda pode te ver, mas está distraído!<br>⚠️ Dois Comedores perseguindo? O "!" laranja acima de um deles avisa que ele está cortando o seu caminho — vire de repente para quebrar a previsão dele!<br>👹 Cada Comedor caça do seu jeito — o Caçador (olhos vermelhos) vai direto em você, o Emboscador (laranja) corta o seu caminho, o Volúvel (azul) flanqueia pelo outro lado e o Tímido (amarelo) foge quando chega perto demais — mas volta mais corajoso!<br>👹 O Comedor Alfa investe: quando ele parar, brilhar roxo e rugir grave, desvie para o lado — a investida é em linha reta e não vira! Cada investida desviada conta nas estatísticas!</p>
     <button id="btn-jogar" class="btn-grande">▶ JOGAR</button>
     <button id="btn-continuar" class="btn-grande secundario" style="display:none">CONTINUAR</button>
     <button id="btn-infinito" class="btn-grande secundario" style="display:none">🌙 NOITE INFINITA</button>
@@ -1949,7 +1958,7 @@ const VENTO = {
 // (o jogador começa ao lado da Agência), então sem ele o passo 2 piscaria
 // sem ser lido — com 3s o jogador lê, entende e só então avança.
 const TUTORIAL_VOO = [
-  { texto: '🕹️ Empurre o joystick para voar', maxSeg: 9 },
+  { texto: '🕹️ O joystick flutua: toque na metade esquerda e arraste para voar', maxSeg: 9 },
   { texto: '▲ Segure ▲ para subir · ▼ para descer', maxSeg: 9 },
   { texto: '🏢 Voe até a AGÊNCIA roxa e pouse nela para carregar sonhos', maxSeg: 20, minSeg: 3 },
   { texto: '➡️ Siga a seta dourada até a casa do pedido', maxSeg: 10 },
@@ -5815,6 +5824,11 @@ document.addEventListener('DOMContentLoaded', () => {
       })() : null,
       stamina,
     }),
+    // 🎯 Joystick flutuante (Missão 02, Fase D, 2026-12-07): o centro
+    // atual da base (o ponto do toque que pilota), se o joystick está
+    // ativo e a direção — só para o teste medir que a base segue o
+    // polegar, sem navegador.
+    estadoJoy: () => ({ ativo: joy.ativo, cx: joy.cx, cy: joy.cy, dx: joy.dx, dy: joy.dy }),
     // 💨 Vento e velocidade visíveis: estado dos traços de vento (só
     // para o teste) — proj0 = projeção do traço 0 na direção do rumo
     // (diminui quando o traço corre para trás, em relação ao jogador)
@@ -12043,21 +12057,57 @@ document.addEventListener('DOMContentLoaded', () => {
     // estrelas estalam e o total conta pula para o estado final.
     $('tela-fim-noite').addEventListener('pointerdown', () => { if (resumoAnimando) finalizarResumo(); });
 
-    const base = $('joy-base'), knob = $('joy-knob');
+    const base = $('joy-base'), knob = $('joy-knob'), zona = $('joy-zona');
     const setKnob = (dx, dy) => knob.style.transform = `translate(calc(-50% + ${dx * 32}px), calc(-50% + ${dy * 32}px))`;
-    base.addEventListener('touchstart', e => {
+    // 🎯 Joystick flutuante (Missão 02, Fase D, 2026-12-07): a base
+    // aparece onde o polegar pousa na metade esquerda, em vez de exigir
+    // acertar os 124px fixos — o primeiro contato sempre lê zero (o
+    // centro É o toque), então não há tranco ao pousar o dedo e não há
+    // como "errar" o joystick. A base fica onde o polegar a deixou (é a
+    // nova "casa" dela) e o próximo toque noutro lugar a move de novo.
+    // O centro é travado dentro da zona (com a margem do raio da base),
+    // para a base nunca sair da tela nem subir por cima do HUD; num
+    // toque na beirada o centro trava na borda e o primeiro movimento já
+    // lê a diferença — a base visível explica o deslocamento. A zona e
+    // a base ouvem o mesmo começo: um toque direto na base também
+    // flutua (o centro vira o toque), e a zona vive dentro do
+    // #controles, então some junto nos menus, na pausa, no modo foto e
+    // na festa. Pesquisa: paxl.co ("Floating stick: the stick appears
+    // wherever the thumb first touches inside a large zone, usually the
+    // left half of the screen"), new2games.com ("if you're new to touch
+    // controls, use a floating joystick: its centre appears wherever
+    // your thumb lands, so nothing moves until you mean it to") e
+    // simplified.media ("a floating origin ... is the better default
+    // for action games").
+    const iniciarJoy = (x, y, id) => {
+      const r = base.getBoundingClientRect().width / 2;
+      const zr = zona.getBoundingClientRect();
+      // o centro é travado dentro da zona com a margem do raio — a conta
+      // usa left+width/top+height (não right/bottom), porque o retângulo
+      // pode vir sem as bordas calculadas.
+      const cx = Math.min(Math.max(x, zr.left + r), zr.left + zr.width - r);
+      const cy = Math.min(Math.max(y, zr.top + r), zr.top + zr.height - r);
+      base.style.left = (cx - r) + 'px';
+      base.style.top = (cy - r) + 'px';
+      base.style.bottom = 'auto';
+      joy.ativo = true; joy.id = id; joy.cx = cx; joy.cy = cy;
+      joy.dx = 0; joy.dy = 0; setKnob(0, 0);
+    };
+    const comecoToqueJoy = e => {
       // 🖐️ Multi-toque (Missão 02, Fase D, 2026-12-07): o joystick
       // pertence ao dedo que começou a pilotar — um segundo dedo na
-      // base não rouba o id. A checagem é por vivacidade (o id ainda
+      // zona não rouba o id. A checagem é por vivacidade (o id ainda
       // está em e.touches), não por joy.ativo puro: se o toque do
       // piloto sumiu sem touchend (aba oculta, por exemplo), um toque
       // novo pode assumir o joystick em vez de ficar ignorado.
       const pilotoVivo = joy.ativo && e.touches && [...e.touches].some(t => t.identifier === joy.id);
       if (pilotoVivo) return;
-      const t = e.changedTouches[0]; joy.ativo = true; joy.id = t.identifier;
-      const r = base.getBoundingClientRect(); joy.cx = r.left + r.width / 2; joy.cy = r.top + r.height / 2;
-    }, { passive: true });
-    base.addEventListener('mousedown', e => { joy.ativo = true; joy.id = 'mouse'; const r = base.getBoundingClientRect(); joy.cx = r.left + r.width / 2; joy.cy = r.top + r.height / 2; });
+      const t = e.changedTouches[0]; iniciarJoy(t.clientX, t.clientY, t.identifier);
+    };
+    zona.addEventListener('touchstart', comecoToqueJoy, { passive: true });
+    base.addEventListener('touchstart', comecoToqueJoy, { passive: true });
+    zona.addEventListener('mousedown', e => iniciarJoy(e.clientX, e.clientY, 'mouse'));
+    base.addEventListener('mousedown', e => iniciarJoy(e.clientX, e.clientY, 'mouse'));
     addEventListener('touchmove', e => {
       if (!joy.ativo) return;
       const t = [...e.changedTouches].find(x => x.identifier === joy.id); if (!t) return;
