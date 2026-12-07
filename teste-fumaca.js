@@ -1379,6 +1379,9 @@ ok(antigoMapa.config.minimapa === true && antigoMapa.moedas === 7 && antigoMapa.
 if (teste) {
   teste.novaNoite(1);
   rodarFrames(5);
+  // 🔗 sem especial na noite, a entrega não pode criar cadeia (a cadeia
+  // também é um pedido pendente no mapa, e a contagem abaixo espera 2)
+  teste.limparEspecial();
   const mm = teste.estadoMinimapa();
   ok(mm.canvas === true, 'canvas do minimapa existe no HUD');
   ok(mm.config === true, 'minimapa ligado na configuração');
@@ -3491,6 +3494,195 @@ if (teste) {
   const cssEsp = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
   ok(cssEsp.includes('#hud-especial'), 'CSS tem a cor do chip do especial (#hud-especial)');
   ok(cssEsp.includes('.popup-pontos.especial'), 'CSS tem o popup do coração (.popup-pontos.especial)');
+}
+
+// ---------- 🔗 Entregas em cadeia: o vizinho ouviu o sino e pede um sonho também ----------
+// constantes de tuning: 1 cadeia por especial entregue (no máximo 2 por
+// noite na campanha, 1 por onda na Infinita); a cadeia vale +4 ⭐ fixos
+// além do ganho normal, não conta nos pedidos da noite e nunca encadeia
+ok(!!CADEIA && CADEIA.bonus === 4, `CADEIA: bonus=${CADEIA && CADEIA.bonus} ⭐ (esperado 4)`);
+ok(CADEIA.cor === '#8affd1', `CADEIA: cor=${CADEIA && CADEIA.cor} (esperado #8affd1, verde-menta)`);
+ok(Save.padrao().estatisticas.cadeias === 0, 'save padrão: cadeias zerado');
+{
+  // save antigo sem cadeias: a migração completa sem perder as moedas
+  localStorage.setItem('entregadorSonhosSaveV2', JSON.stringify({ moedas: 7, noite: 2 }));
+  const antigo = Save.load();
+  ok(antigo.estatisticas.cadeias === 0 && antigo.moedas === 7,
+    `migração: save antigo ganha cadeias zerado sem perder moedas (moedas=${antigo.moedas})`);
+}
+if (teste) {
+  teste.zerarEstatisticas();
+  // Noite 1: entregar o especial cria a cadeia no vizinho livre mais
+  // próximo — marcador verde-menta, placa 🔗, sino e anúncio na msg.
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  const somAntesCad = teste.estadoCadeias().som;
+  const marcAntesCad = teste.estadoNoite().marcadores;
+  ok(marcAntesCad === 3, `Noite 1 começa com 3 marcadores (marcadores=${marcAntesCad})`);
+  const casaEspCad = teste.forcarEspecial();
+  const tipoEspCad = casaEspCad && casaEspCad.pedido.id;
+  const nvEspCad = teste.estadoOficina().niveis[tipoEspCad];
+  const esperadoEspCad = Math.round(15 * Oficina.multNivel(nvEspCad)) + ESPECIAIS.bonus;
+  const entEspCad = teste.entregarEspecial();
+  ok(!!entEspCad && entEspCad.ganho === esperadoEspCad,
+    `entrega do especial vale o esperado antes da cadeia (ganho=${entEspCad && entEspCad.ganho}, esperado ${esperadoEspCad})`);
+  const cad1 = teste.estadoCadeias();
+  ok(!!cad1 && cad1.quantidade === 1 && cad1.restantes === 1,
+    `entregar o especial cria 1 cadeia (quantidade=${cad1 && cad1.quantidade}, restantes=${cad1 && cad1.restantes})`);
+  ok(!!cad1 && !!cad1.lista[0].morador && !!cad1.lista[0].tipo,
+    `a cadeia tem morador e tipo (${cad1 && cad1.lista[0].morador} quer ${cad1 && cad1.lista[0].tipo})`);
+  ok(!!cad1 && cad1.lista[0].indice >= 3,
+    `a cadeia nasce numa casa sem pedido (indice=${cad1 && cad1.lista[0].indice}, as casas 0-2 têm os pedidos da Noite 1)`);
+  ok(!!cad1 && cad1.lista[0].marcadorMenta, 'marcador da cadeia é verde-menta (orbe #8affd1)');
+  ok(!!cad1 && String(cad1.lista[0].placa).includes('🔗') && String(cad1.lista[0].placa).includes(cad1.lista[0].curto)
+    && String(cad1.lista[0].placa).includes(cad1.lista[0].tipo.toUpperCase()),
+    `placa da cadeia mostra o morador e o sonho ("${cad1 && cad1.lista[0].placa}")`);
+  ok(!!cad1 && !cad1.lista[0].dourado && !cad1.lista[0].relampago && !cad1.lista[0].especial,
+    'a cadeia nunca é dourada, relâmpago nem especial ao mesmo tempo');
+  ok(!!cad1 && cad1.som === somAntesCad + 1, `o sino da cadeia tocou 1x (som=${cad1 && cad1.som}, antes ${somAntesCad})`);
+  ok(String(entEspCad.msg).includes('🔗') && String(entEspCad.msg).includes(cad1.lista[0].morador),
+    `a entrega do especial anuncia a cadeia na mensagem (msg="${entEspCad && entEspCad.msg}")`);
+  ok(teste.estadoNoite().marcadores === 3, `a cadeia ocupa o lugar do marcador do especial (marcadores=${teste.estadoNoite().marcadores}, sem somar malha)`);
+  rodarFrames(3); // o minimapa só redesenha no loop
+  ok(teste.estadoMinimapa().cadeias === 1, `minimapa marca 1 cadeia (cadeias=${teste.estadoMinimapa().cadeias})`);
+  // o sonho da cadeia aparece com 🔗 na mochila (é um sonho carregado)
+  const tipoCadNome = (SONHOS.find(s => s.id === cad1.lista[0].tipo) || {}).nome;
+  ok(String(elementos['hud-mochila'].textContent).includes('🔗') && String(elementos['hud-mochila'].textContent).includes(tipoCadNome),
+    `a mochila marca o sonho da cadeia com 🔗 (mochila="${elementos['hud-mochila'].textContent}")`);
+  // entregar a cadeia: ganho normal + 4 de bônus, sem tocar nos
+  // pedidos da noite (o contador 🎁 não anda) e com popup verde-menta
+  const nvCad = teste.estadoOficina().niveis[cad1.lista[0].tipo];
+  const lapCad = teste.estadoOficina().lapidado === cad1.lista[0].tipo ? OFICINA.multLapidado : 1;
+  const esperadoCad = Math.round(15 * Oficina.multNivel(nvCad) * lapCad) + CADEIA.bonus;
+  const hudAntesCad = String(elementos['hud-entregas'].textContent);
+  const popAntesCad = teste.estadoPopup().ativos;
+  const totalAntesCad = teste.estadoCadeias().total;
+  const entCad = teste.entregarCadeia();
+  ok(!!entCad && entCad.ganho === esperadoCad,
+    `entrega em cadeia vale ganho normal + 4 (ganho=${entCad && entCad.ganho}, esperado ${esperadoCad} = 15 × ${Oficina.multNivel(nvCad)}${lapCad > 1 ? ' × 2' : ''} + 4)`);
+  ok(!!entCad && entCad.cadeiaEntregue, 'casa da cadeia marcada como entregue');
+  ok(!!entCad && entCad.restantesAntes === entCad.restantesDepois,
+    `a cadeia não mexe nos pedidos restantes (antes=${entCad && entCad.restantesAntes}, depois=${entCad && entCad.restantesDepois})`);
+  ok(String(elementos['hud-entregas'].textContent) === hudAntesCad,
+    `o contador 🎁 não anda com a cadeia (hud="${elementos['hud-entregas'].textContent}", antes "${hudAntesCad}")`);
+  ok(!!entCad && entCad.cadeias === totalAntesCad + 1, `estatística conta 1 cadeia (cadeias=${entCad && entCad.cadeias})`);
+  ok(teste.estadoCadeias().entreguesNoite === 1 && teste.estadoCadeias().bonusNoite === CADEIA.bonus,
+    `contadores da noite: 1 cadeia e +${CADEIA.bonus} ⭐ (entreguesNoite=${teste.estadoCadeias().entreguesNoite}, bonusNoite=${teste.estadoCadeias().bonusNoite})`);
+  ok(String(entCad.msg).includes('Entrega em cadeia') && String(entCad.msg).includes('+4 ⭐'),
+    `mensagem da cadeia conta o bônus (msg="${entCad && entCad.msg}")`);
+  const pqCad = teste.estadoPopup();
+  ok(!!pqCad && pqCad.lista.slice(popAntesCad).some(p => p.texto.startsWith(`+${entCad.ganho} ⭐ 🔗`) && p.classe === 'cadeia'),
+    `popup da cadeia "+${entCad.ganho} ⭐ 🔗" verde-menta (novos=${JSON.stringify(pqCad && pqCad.lista.slice(popAntesCad))})`);
+  rodarFrames(3);
+  ok(teste.estadoMinimapa().cadeias === 0, 'minimapa não marca mais a cadeia entregue');
+  // entregarPrimeira pula a cadeia: ela é opcional e não pode ocupar o
+  // lugar de um pedido da noite nos testes de contagem fixa
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  teste.forcarEspecial();
+  teste.entregarEspecial();
+  ok(teste.estadoCadeias().quantidade === 1, 'cadeia criada de novo para o teste do pulo');
+  const hudAposEsp = String(elementos['hud-entregas'].textContent);
+  teste.entregarPrimeira();
+  rodarFrames(2);
+  ok(teste.estadoCadeias().quantidade === 1 && teste.estadoCadeias().restantes === 1,
+    'entregarPrimeira não entrega a cadeia (ela continua pendente)');
+  ok(String(elementos['hud-entregas'].textContent) !== hudAposEsp,
+    `entregarPrimeira entregou um pedido normal (hud="${elementos['hud-entregas'].textContent}", antes "${hudAposEsp}")`);
+  // a cadeia nunca rouba o tipo dourado nem o relâmpago: com os dois
+  // marcados na noite, o tipo da cadeia não é nenhum deles
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparEspecial();
+  teste.forcarDourado();
+  teste.forcarRelampago();
+  const tipoDou = teste.estadoNoite().douradoTipo;
+  const tipoRel = teste.estadoRelampago().tipo;
+  teste.forcarEspecial();
+  teste.entregarEspecial();
+  const cad2 = teste.estadoCadeias();
+  ok(!!cad2 && cad2.quantidade === 1, 'cadeia criada com dourado e relâmpago na noite');
+  ok(!!cad2 && cad2.lista[0].tipo !== tipoDou && cad2.lista[0].tipo !== tipoRel,
+    `o tipo da cadeia não é o dourado nem o relâmpago (cadeia=${cad2 && cad2.lista[0].tipo}, dourado=${tipoDou}, relâmpago=${tipoRel})`);
+  // sem sons, o sino da cadeia não toca (mas a cadeia aparece igual)
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  teste.definirSons(false);
+  const somAntesMudo = teste.estadoCadeias().som;
+  teste.forcarEspecial();
+  teste.entregarEspecial();
+  ok(teste.estadoCadeias().quantidade === 1 && teste.estadoCadeias().som === somAntesMudo,
+    `sem sons, a cadeia aparece mas o sino não toca (som=${teste.estadoCadeias().som}, antes ${somAntesMudo})`);
+  teste.definirSons(true);
+  // o especial que fecha a noite não cria cadeia: a noite acabou, e a
+  // cadeia nasceria para expirar no mesmo instante, sem ninguém ver
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.forcarEspecial();
+  const entUltimo = teste.entregarEspecial();
+  ok(!!entUltimo && entUltimo.especialEntregue, 'o último especial da noite foi entregue');
+  ok(teste.estadoCadeias().quantidade === 0, 'o especial que fecha a noite não cria cadeia');
+  ok(elementos['tela-fim-noite'].style.display === 'flex', 'a noite terminou com os 3 pedidos');
+  // Noite 4: sem vizinho livre no começo (as 8 casas têm pedido), o
+  // primeiro especial não cria cadeia; depois de uma entrega normal,
+  // o segundo especial cria a cadeia numa casa já entregue
+  teste.novaNoite(4);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  teste.forcarEspecial();
+  teste.entregarEspecial();
+  ok(teste.estadoCadeias().quantidade === 0, 'sem vizinho livre, o especial não cria cadeia (Noite 4 no começo)');
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.forcarEspecial();
+  teste.entregarEspecial();
+  const cad4 = teste.estadoCadeias();
+  ok(!!cad4 && cad4.quantidade === 1, 'com uma casa entregue, o segundo especial cria a cadeia');
+  ok(!!cad4 && (cad4.lista[0].indice === 0 || cad4.lista[0].indice === 1),
+    `a cadeia nasceu numa casa já entregue (indice=${cad4 && cad4.lista[0].indice}, esperado 0 ou 1)`);
+  // fim de noite com cadeia entregue: o resumo cita as cadeias
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  teste.forcarEspecial();
+  teste.entregarEspecial();
+  teste.entregarCadeia();
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  ok(elementos['tela-fim-noite'].style.display === 'flex', 'a noite terminou com a cadeia entregue');
+  ok(String(elementos['fim-detalhe'].textContent).includes('🔗') && String(elementos['fim-detalhe'].textContent).includes('cadeia'),
+    `resumo do fim de noite cita as cadeias ("${elementos['fim-detalhe'].textContent}")`);
+  ok(teste.estadoCadeias().total >= 1, `total de cadeias no save cresceu (total=${teste.estadoCadeias().total})`);
+  // Noite Infinita: a cadeia funciona na onda (1 especial por onda) e
+  // nunca trava a onda — depois dela, os 6 pedidos restantes fecham
+  teste.iniciarInfinito();
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  teste.entregarPrimeira(); rodarFrames(2); // 1 casa entregue, vizinho livre
+  teste.forcarEspecial();
+  teste.entregarEspecial();
+  const cadInf = teste.estadoCadeias();
+  ok(!!cadInf && cadInf.quantidade === 1, 'a cadeia nasce na onda da Infinita');
+  const pontosAntesInf = teste.estadoInfinito().pontos;
+  const entCadInf = teste.entregarCadeia();
+  ok(!!entCadInf && entCadInf.ganho > CADEIA.bonus,
+    `a cadeia paga na Infinita (ganho=${entCadInf && entCadInf.ganho})`);
+  ok(teste.estadoInfinito().pontos === pontosAntesInf + entCadInf.ganho,
+    `os pontos da corrida somam o ganho da cadeia (pontos=${teste.estadoInfinito().pontos}, antes ${pontosAntesInf} + ${entCadInf.ganho})`);
+  for (let k = 0; k < 6; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  rodarFrames(3);
+  ok(teste.estadoInfinito().onda === 2, `a onda fecha depois da cadeia (onda=${teste.estadoInfinito().onda})`);
+  // HTML e CSS batem com o JS novo
+  const htmlCad = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(htmlCad.includes('id="estat-cadeias"'), 'index.html tem a linha de cadeias nas estatísticas');
+  ok(htmlCad.includes('Entregas em cadeia'), 'index.html explica as entregas em cadeia no menu');
+  const cssCad = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  ok(cssCad.includes('.popup-pontos.cadeia'), 'CSS tem o popup da cadeia (.popup-pontos.cadeia)');
 }
 
 // ---------- 🔍 Segredos do Bairro: estrelas escondidas que recompensam explorar ----------
