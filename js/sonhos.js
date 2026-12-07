@@ -270,6 +270,25 @@ const POSTES = {
   recompensa: 1, fade: 0.5, lampadaApagada: 0.05,
 };
 
+// 🪟 Janelas que escurecem com o perigo (2026-12-07): quando um Comedor
+// está caçando, as janelas acesas das casas perto dele escurecem — os
+// moradores se escondem e o bairro prende a respiração. A luz do bairro
+// passa a ler a caçada (pesquisa: telegraphing — gamedesign.guide e
+// appscale.blog: a mudança no ambiente é um canal de telegraph, e os
+// telegraphs mais fortes combinam 2+ canais; newscans.com: a escuridão
+// cria tensão sem combate, porque tira informação). A casa do pedido
+// atual e a do morador acenando ficam acesas — a janela de entrega tem
+// que continuar legível — e a Agência nunca escurece (é o porto seguro).
+// raio = distância XZ do Comedor caçando ao centro da casa · fator =
+// emissive que resta quando escura (um fio de luz, nunca preto total —
+// a escuridão é azul, nunca preta) · fade = velocidade do fade (lerp por
+// segundo, mesmo padrão dos reflexos).
+const JANELAS_PERIGO = {
+  raio: 14,
+  fator: 0.25,
+  fade: 3,
+};
+
 // 🛣️ Chão e ruas com vida: o chão deixa de ser um plano liso — a grama
 // e o asfalto ganham textura procedural (canvas, sem arquivo externo,
 // para o jogo continuar offline), a rua transversal ganha faixas e
