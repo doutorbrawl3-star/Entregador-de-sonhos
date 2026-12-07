@@ -74,17 +74,69 @@ const Loja = (() => {
     render();
   }
 
+  // 🛒 Próxima compra: a loja mostra preços e saldo, mas não diz qual
+  // é o próximo objetivo ao alcance do jogador — o jogador junta ⭐ sem
+  // saber para quê (achado da auditoria da Fase E, Missão 02). A
+  // referência é punchev.com: "show progress before you ask players to
+  // pay" e "show locked rewards instead of hiding them — the lock
+  // becomes a goal". A próxima compra é a mais barata que ainda falta
+  // (próximo nível de melhoria, asa ou rastro ainda não comprado); em
+  // empate de preço, vale a ordem da loja (melhorias, depois asas,
+  // depois rastros). Sem nada para comprar, devolve null.
+  function proximaCompra() {
+    if (!estado) return null;
+    let melhor = null;
+    const considerar = (c) => { if (!melhor || c.preco < melhor.preco) melhor = c; };
+    Object.keys(LOJA).forEach(chave => {
+      const item = LOJA[chave];
+      const nv = estado.niveis[chave];
+      if (nv < item.max) {
+        const preco = item.custos[nv - 1];
+        considerar({ tipo: 'upgrade', chave, nome: item.nome + ' Nv.' + (nv + 1),
+          preco, falta: Math.max(0, preco - estado.moedas), pode: estado.moedas >= preco });
+      }
+    });
+    ASAS.forEach(asa => {
+      if (!estado.asas.compradas.includes(asa.id) && asa.preco > 0) {
+        considerar({ tipo: 'asa', id: asa.id, nome: asa.nome, preco: asa.preco,
+          falta: Math.max(0, asa.preco - estado.moedas), pode: estado.moedas >= asa.preco });
+      }
+    });
+    RASTROS.forEach(rastro => {
+      if (!estado.rastros.comprados.includes(rastro.id) && rastro.preco > 0) {
+        considerar({ tipo: 'rastro', id: rastro.id, nome: rastro.nome, preco: rastro.preco,
+          falta: Math.max(0, rastro.preco - estado.moedas), pode: estado.moedas >= rastro.preco });
+      }
+    });
+    return melhor;
+  }
+
   function render() {
     document.getElementById('loja-moedas').textContent = estado.moedas;
     document.getElementById('loja-noite').textContent =
       estado.noite > 3 ? 'Você completou as 3 noites!' : 'Próxima: Noite ' + estado.noite;
+    // 🛒 Próxima compra: o banner diz o próximo objetivo e o que falta;
+    // quando dá para comprar, ele vira dourado ("pode comprar agora")
+    const prox = proximaCompra();
+    const banner = document.getElementById('loja-proxima');
+    if (!prox) {
+      banner.textContent = '🎉 Tudo comprado — você tem tudo da loja!';
+      banner.className = 'loja-proxima tudo';
+    } else if (prox.pode) {
+      banner.textContent = `🛒 PRÓXIMA COMPRA: ${prox.nome} · ${prox.preco} ⭐ — você pode comprar agora!`;
+      banner.className = 'loja-proxima pode';
+    } else {
+      banner.textContent = `🛒 PRÓXIMA COMPRA: ${prox.nome} · ${prox.preco} ⭐ — faltam ${prox.falta} ⭐`;
+      banner.className = 'loja-proxima';
+    }
     const lista = document.getElementById('loja-itens');
     lista.innerHTML = '';
     Object.keys(LOJA).forEach(chave => {
       const item = LOJA[chave];
       const nv = estado.niveis[chave];
       const card = document.createElement('div');
-      card.className = 'loja-card';
+      const ehProxima = !!prox && prox.tipo === 'upgrade' && prox.chave === chave;
+      card.className = 'loja-card' + (ehProxima ? ' proxima' : '');
       let botao;
       if (nv >= item.max) {
         botao = '<button class="btn-loja" disabled>NÍVEL MÁXIMO</button>';
@@ -94,7 +146,7 @@ const Loja = (() => {
         botao = `<button class="btn-loja" data-compra="${chave}" ${pode ? '' : 'disabled'}>COMPRAR · ${preco} ⭐</button>`;
       }
       card.innerHTML = `
-        <div class="loja-nome">${item.nome} <span class="loja-nv">Nv.${nv}</span></div>
+        <div class="loja-nome">${item.nome} <span class="loja-nv">Nv.${nv}</span>${ehProxima ? ' <span class="loja-tag-proxima">⭐ PRÓXIMA</span>' : ''}</div>
         <div class="loja-desc">${item.desc(nv)}</div>
         <div class="loja-prox">${nv < item.max ? 'Próximo nível: ' + item.desc(nv + 1) : 'Melhoria completa!'}</div>
         ${botao}`;
@@ -111,7 +163,8 @@ const Loja = (() => {
       const tem = estado.asas.compradas.includes(asa.id);
       const equipada = estado.asas.equipada === asa.id;
       const card = document.createElement('div');
-      card.className = 'loja-card' + (equipada ? ' equipada' : '');
+      const ehProxima = !!prox && prox.tipo === 'asa' && prox.id === asa.id;
+      card.className = 'loja-card' + (equipada ? ' equipada' : '') + (ehProxima ? ' proxima' : '');
       let botao;
       if (equipada) {
         botao = '<button class="btn-loja equipado" disabled>EQUIPADA ✓</button>';
@@ -122,7 +175,7 @@ const Loja = (() => {
         botao = `<button class="btn-loja" data-compra-asa="${asa.id}" ${pode ? '' : 'disabled'}>COMPRAR · ${asa.preco} ⭐</button>`;
       }
       card.innerHTML = `
-        <div class="loja-nome">${asa.emoji} ${asa.nome}</div>
+        <div class="loja-nome">${asa.emoji} ${asa.nome}${ehProxima ? ' <span class="loja-tag-proxima">⭐ PRÓXIMA</span>' : ''}</div>
         <div class="loja-desc">${asa.desc}</div>
         <div class="loja-prox">${tem ? (equipada ? 'Em uso no voo' : 'Na sua coleção') : 'Ainda não coletada'}</div>
         ${botao}`;
@@ -141,7 +194,8 @@ const Loja = (() => {
       const tem = estado.rastros.comprados.includes(rastro.id);
       const equipado = estado.rastros.equipado === rastro.id;
       const card = document.createElement('div');
-      card.className = 'loja-card' + (equipado ? ' equipada' : '');
+      const ehProxima = !!prox && prox.tipo === 'rastro' && prox.id === rastro.id;
+      card.className = 'loja-card' + (equipado ? ' equipada' : '') + (ehProxima ? ' proxima' : '');
       let botao;
       if (equipado) {
         botao = '<button class="btn-loja equipado" disabled>EQUIPADO ✓</button>';
@@ -152,7 +206,7 @@ const Loja = (() => {
         botao = `<button class="btn-loja" data-compra-rastro="${rastro.id}" ${pode ? '' : 'disabled'}>COMPRAR · ${rastro.preco} ⭐</button>`;
       }
       card.innerHTML = `
-        <div class="loja-nome">${rastro.emoji} ${rastro.nome}</div>
+        <div class="loja-nome">${rastro.emoji} ${rastro.nome}${ehProxima ? ' <span class="loja-tag-proxima">⭐ PRÓXIMA</span>' : ''}</div>
         <div class="loja-desc">${rastro.desc}</div>
         <div class="loja-prox">${tem ? (equipado ? 'Em uso no voo' : 'Na sua coleção') : 'Ainda não coletado'}</div>
         ${botao}`;
@@ -164,7 +218,7 @@ const Loja = (() => {
       b.addEventListener('click', () => equiparRastro(b.getAttribute('data-equipar-rastro'))));
   }
 
-  return { abrir, fechar };
+  return { abrir, fechar, proximaCompra };
 })();
 
 document.addEventListener('DOMContentLoaded', () => {
