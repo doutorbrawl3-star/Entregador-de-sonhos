@@ -1380,3 +1380,73 @@ Imprevisíveis) continuam no backlog como próximas oportunidades.
   — um tipo novo de evento precisa entrar nos dois; e o gancho
   estadoMinimapa enumera os campos explicitamente — um campo novo no
   minimapa precisa entrar lá também.
+
+## Ciclo 2026-12-07 — 🔍 Orçamento de meshes: geometria estática fundida (I/P1)
+- Diagnóstico: o jogo cresceu sem ninguém medir o custo — a Noite 4
+  chegava a 910–914 malhas no total nos arquivos (e a Infinita a 902)
+  e a hospedada passava de 900 em TODAS as noites (978–1020 no total,
+  907–938 visíveis). O teste só media o total em estados leves, então
+  o teto foi furado em silêncio. A causa é o crescimento com a noite:
+  os sistemas da noite somam ~190 malhas entre a Noite 1 e a Noite 4
+  (na hospedada, a diferença entre noites é exatamente os Comedores:
+  0/14/28/42 malhas). Cinco ideias avaliadas:
+  1. 🔍 Fundir geometria estática (I) — ESCOLHIDA: árvores, postes,
+     faixas, calçadas e nuvens decorativas fundidas por material.
+     Diversão: nula direta — mas FPS é jogabilidade no Redmi Note 8
+     Pro: cada malha é 1 draw call, e 130–170 draw calls a menos é a
+     diferença entre voar liso e engasgar na Noite 4. Experiência:
+     alta e invisível (o jogador não vê a fusão — vê o jogo não
+     travando). Universo: neutra (nada muda no mundo). Novidade:
+     nenhuma (é engenharia, não conteúdo). Custo: baixo (uma função
+     de fusão + 5 pontos de aplicação). Desempenho: alto (o objetivo
+     do ciclo). Risco: baixo (só peças estáticas com o mesmo material;
+     lâmpadas e poças, que apagam uma a uma, ficam separadas).
+  2. 🏠 Fundir as casas por material (I) — fica para um ciclo
+     dedicado: maior economia restante (470 malhas nos arquivos, 508
+     na hospedada), mas risco alto (janelas com materiais individuais,
+     ≥40 filhos por casa no teste, colisores por arquétipo).
+  3. 🌙 Modo Noturno Silencioso (G) — fica no backlog: toggle de
+     nicho, pouco percebido pela maioria dos jogadores (Baixa no
+     MUSE 2.0).
+  4. 👹 Comedor Alfa com reação própria de caça (D/A) — fica no
+     backlog: reutiliza o padrão da reação de caça, mas o Alfa aparece
+     raramente — pouca visibilidade por ciclo.
+  5. P1 — investigar o flake da corrente na Infinita (I) — fica
+     aberto: reapareceu 1 vez em 6 rodadas de validação deste ciclo
+     (a mesma taxa documentada de ~1/30); o mecanismo continua sem
+     ser encontrado e não se caça às cegas.
+- Decisão: a Ideia 1 — P1 real (o teto furado é o único problema
+  grave aberto na auditoria) com custo baixo e risco baixo, I na
+  rotação após o ciclo D/G do farejo. O que decide não é a novidade
+  (não há nenhuma), e sim que o jogo estava ficando mais pesado a
+  cada noite sem ninguém perceber — e que agora o teste mede o censo
+  em todas as noites, no mesmo estado, para o teto nunca mais ser
+  furado em silêncio.
+
+## Implementação do ciclo 2026-12-07 — 🔍 Orçamento de meshes (I/P1)
+- FEITO 2026-12-07: fundirGeometrias em js/jogo.js (concatena
+  position/normal/uv + índice com offset, Uint16/Uint32 conforme o
+  total de vértices) e fusões em criarCena (faixas 35→1, calçadas
+  6→1, nuvens decorativas ~37→9, uma por grupo) e em
+  criarPostesEArvores (troncos 26→1, copas 26→1, postes 16→1, com
+  remoção da malha antiga em caso de recriação) + gancho estadoMeshes
+  (total, visíveis, por-sistema, fundidos) e seção de censo no
+  teste-fumaca.js (Noites 1–4 no mesmo estado). Nenhuma regra mudou.
+  Teste de fumaça com 1522 verificações OK em 5/6 rodadas (a 6ª
+  falhou só no flake conhecido da corrente na Infinita); GitHub main
+  6d3a392; hospedada com harness novo (teste-hospedada-malhas.js)
+  verde — censo antes/depois por noite, economia exata de 170 malhas,
+  regressões (colisão 46, coruja 50, farejo 42, farejo-sinal 20,
+  meteoros 46) OK. O que mudou para o jogador: nada no visual e nada
+  nas regras — o jogo só ficou mais leve (Noite 4: 781/734 nos
+  arquivos, 850/768 na hospedada, total/visíveis) e o teto de 900
+  voltou a ter folga.
+- Próximas oportunidades (do diagnóstico do ciclo): 🌙 Modo Noturno
+  Silencioso (G — toggle de nicho), 👹 Comedor Alfa com reação própria
+  de caça (D/A — pouca visibilidade), 🏠 fundir as casas por material
+  (I — maior economia restante, ciclo dedicado, risco alto),
+  investigar o flake da corrente na Infinita (I — mecanismo aberto).
+  Atenção: o boot mostra a intro do jogador novo antes da noite —
+  medir "Noite 1" logo após o JOGAR mede a intro, não a noite (592
+  vs 729); o censo certo chama novaNoite. E o harness de colisão da
+  hospedada lê a cópia exportada antiga — traço pré-existente dele.
