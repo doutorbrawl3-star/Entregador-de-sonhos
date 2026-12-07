@@ -6,17 +6,17 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 ## Arquitetura do código (arquivos)
 - `index.html` (~184 linhas): telas, HUD, controles, minimapa.
 - `style.css` (~139 linhas): tema noturno, botões, painéis, HUD.
-- `js/sonhos.js` (~515 linhas): dados — 7 tipos de sonho, noites, loja, asas,
+- `js/sonhos.js` (~565 linhas): dados — 7 tipos de sonho, noites, loja, asas,
   rastros, relâmpago, dourado, lua cheia, estrela cadente, fragmentos,
   correntes, anéis, nuvens, vagalume, minimapa, infinito, oficina, visual,
-  segredos, eventos.
-- `js/jogo.js` (~5.000 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
+  segredos, eventos, casas com identidade (CASAS).
+- `js/jogo.js` (~5.254 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
 - `js/loja.js` (~173 linhas): compras e equipamentos.
 - `js/save.js` (~125 linhas): save com migração de versões antigas.
 - `js/album.js` (~55 linhas): Álbum de Sonhos.
 - `js/desafio.js` (~145 linhas): Desafio Diário (sorteio por data).
 - `js/oficina.js` (~115 linhas): Oficina de Sonhos (níveis e lapidação).
-- `teste-fumaca.js` (~3.107 linhas): 985 verificações de lógica em Node.
+- `teste-fumaca.js` (~3.256 linhas): 1029 verificações de lógica em Node.
 
 ## Sistemas e mecânicas
 - Céu e luz: tone mapping ACES (exposição 1.15), céu em gradiente com domo
@@ -65,8 +65,11 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 - Entregador: modelo com corpo, rosto, cachecol, asas com penas, mochila.
 - Pirilampo: vaga-lume companheiro verde-dourado, orbita e avisa perigo.
 - Comedores: corpo escuro, olhos vermelhos brilhantes, barriga e rabo.
-- Bairro: 6–8 casas com beiral/chaminé/varanda/janelas com moldura, Agência,
-  ruas, postes com cone de luz, árvores, jardins, prédios distantes.
+- Bairro: 8 casas com identidade própria (5 telhados, 4 varandas, 5 jardins,
+  4 chaminés — 8 combinações únicas, amarradas ao morador: torreão com
+  janela redonda na casa da Luna, caixa d'água na do Beto, cerca branca na
+  da Dona Cida), Agência, ruas, postes com cone de luz, árvores, jardins,
+  prédios distantes.
 
 ## Telas e menus
 - Menu principal (Jogar, Continuar, Configurações, Loja, Estatísticas, Álbum,
@@ -79,6 +82,11 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 ## Áudio (tudo sintetizado em WebAudio)
 - Música ambiente (acordes), vento de voo, entrega (sobe de tom com o combo),
   roubo, compra, vitória, derrota, zap do relâmpago, chuva, som da lua cheia.
+- Música reativa: camada de tensão com 3 níveis (calmo/alerta/perseguição)
+  — pulso grave Lá+Mi ("tum-tum", 1,1s no alerta, 0,55s na perseguição),
+  mesma tonalidade e andamento dos acordes; zera com o Pó do Sono,
+  congela na pausa/modo foto, some no fim da noite/menu, respeita
+  "música desligada".
 
 ## O que NÃO existe ainda (verificado)
 - Colisão real com casas/árvores (só distância).
