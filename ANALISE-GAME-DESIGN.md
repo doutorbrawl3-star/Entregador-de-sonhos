@@ -1129,3 +1129,101 @@ Imprevisíveis) continuam no backlog como próximas oportunidades.
   exercitar num ciclo futuro; o orçamento de meshes está em 855/900
   no fim do teste dos arquivos (883 visíveis na hospedada) — os
   próximos ciclos visuais precisam contar antes de adicionar.
+
+## Análise de oportunidades — ciclo 2026-12-07 (🔦 Luz do Sonho, B/H)
+- Diagnóstico: o backlog estava vazio; a coruja tinha dado corpo ao
+  pio e os jardins contam histórias, mas o coração do jogo — o sonho
+  que o jogador carrega — continua invisível: a mochila é um número
+  no HUD e nada no mundo mostra que você está levando um sonho. O
+  jogador voa atrás da seta e do minimapa, dois sinais de interface,
+  e o sonho em si não tem presença nenhuma no voo. É o fio aberto da
+  ideia Alta do MUSE 2.0 ("sonho que ilumina o caminho"), adiada em
+  quatro ciclos com a nota "só vale com brilho de proximidade" — e a
+  pesquisa de luz como guia (GameDev Academy, John Romero, vgleaks)
+  diz que a luz funciona quando é sutil e constante, não quando grita:
+  o brilho mínimo nunca some e o máximo só chega colado na casa.
+  Três pontos em categorias diferentes, por prioridade do Isaac:
+  (1) B/H — o sonho carregado não se sente (a carga é invisível no
+  voo); (2) C/P5 — as noites se parecem (um 4º evento ajudaria, mas
+  repete a fórmula dos Eventos); (3) G/P6 — Modo Noturno Silencioso
+  (toggle de nicho, pouco percebido).
+- Pesquisa: luz como guia e navegação (gamedevacademy.org "How To
+  Guide Players Through Games": a luz atrai o olhar sem quebrar a
+  imersão — a guia sutil faz o jogador sentir que descobriu sozinho;
+  John Romero: "use lighting to guide the player"; vgleaks.com "How
+  Open-World Games Guide Players Without Obvious Instructions": uma
+  luz quente ao longe parece segura e importante — "a luz é uma mão
+  suave no ombro, não uma voz dando ordens"; theseus.fi "Enhancing
+  Player Experience Through Lighting Design": a luz dirige a atenção
+  e comunica o que importa sem palavras). A lição comum: a luz guia
+  quando é um sinal do mundo, não um marcador de interface — e o
+  "quente/frio" por proximidade é o jeito mais antigo de dizer "você
+  está no caminho certo" sem falar nada.
+- Cinco ideias avaliadas nos 7 critérios (diversão, experiência,
+  universo, novidade, custo, desempenho, risco):
+  1. 🔦 Sonho carregado ilumina o caminho (B/H) — ESCOLHIDA: a
+     mochila ganha corpo (halo na cor do sonho + poça de luz no chão)
+     e a proximidade vira feedback contínuo — longe é um sussurro,
+     perto acende. Diversão: média-alta (o voo ganha uma leitura
+     nova sem ler nada). Experiência: alta (o jogador sente o sonho
+     que carrega e sente quando está chegando — é "quente/frio" sem
+     texto). Universo: perfeita (brilho = magia; a luz quente contra
+     a noite é a identidade). Novidade: média-alta (nenhum sistema
+     faz a mochila brilhar; conecta sonho → luz → navegação).
+     Custo: baixo-médio (um sprite + um círculo no chão, reaproveita
+     o padrão das poças dos postes). Desempenho: desprezível (sem
+     luz nova, 1 mesh). Risco: baixo (não toca regras; congela na
+     pausa e no modo foto; some no menu).
+  2. 🌠 Chuva de Meteoros (C/G) — fica no backlog: 4º evento
+     noturno, repete a fórmula dos 3 que já existem (Baixa no
+     MUSE 2.0).
+  3. 🌙 Modo Noturno Silencioso (G) — fica no backlog: toggle de
+     nicho, pouco percebido pela maioria dos jogadores (Baixa no
+     MUSE 2.0).
+  4. 🐾 Pirilampo fareja segredos (D/C) — descartada de novo: o
+     mistério dos segredos é "sem ajuda" por desenho; apontar o
+     segredo enfraquece o que os Segredos do Bairro construíram.
+  5. 👹 Comedor Alfa com reação própria de caça (D/A) — fica no
+     backlog: reutiliza o padrão da reação de caça, mas o Alfa
+     aparece raramente (1 evento em 3, a partir da Noite 2) — pouca
+     visibilidade por ciclo.
+- Decisão: a Ideia 1 — maior benefício em experiência + universo por
+  custo e risco baixos, B/H (rotação após o ciclo C da coruja; o voo
+  não tinha ciclo próprio desde a câmera), ideia de prioridade Alta
+  do MUSE 2.0, e ataca o ponto fraco atual (o sonho carregado é
+  invisível — o coração do jogo não se sente no voo). A regra de
+  ouro foi respeitada: a luz nunca pune nem obriga — é só um brilho
+  que cresce quando você está no caminho certo, e a seta e o minimapa
+  continuam lá para quem prefere.
+
+## Implementação do ciclo 2026-12-07 — 🔦 Luz do Sonho (B/H)
+- FEITO 2026-12-07: LUZ_SONHO em js/sonhos.js (distMax 60, halo op
+  0,10→0,55 e 2,2→4,5u, poça 2,0→4,0u e op 0,05→0,22, respiração
+  0,06 a 2,2 rad/s, halo +0,2u) e criarTexturaBrilho (gradiente
+  radial branco — com o halo dourado da lua, um sonho azul viraria
+  verde-musgo) + criarLuzSonho/esconderLuzSonho/alvoLuzSonho/
+  corLuzSonho/atualizarLuzSonho em js/jogo.js (o alvo é o mesmo da
+  seta-guia; sem casa, a Agência com a cor do 1º sonho da mochila;
+  a cor só é aplicada quando muda; ganchos estadoLuzSonho/
+  esvaziarMochila; linha 🔦 na ajuda). Congela na pausa/modo foto,
+  some no menu e no fim de noite/corrida, volta na noite nova e na
+  Infinita. Nenhuma regra mudou — só o voo ganhou presença e
+  feedback de proximidade. Teste de fumaça com 1419 verificações OK
+  (25 novas da luz) em 5/6 rodadas — a 3ª falhou no flake
+  pré-existente da Chuva de Estrelas, sem relação com o ciclo;
+  GitHub main b9890b9; hospedada com harness 62/62 em 3 execuções
+  (o ramo da Agência foi testado por mecânica real de jogo; a cor
+  do tipo Festa lá é #b78bff, não #ff6bd5 — a luz usa a cor do
+  marcador de cada versão). O que mudou para o jogador: carregar um
+  sonho agora se vê — o entregador brilha na cor do sonho e a luz
+  no chão acende quando a casa certa está perto, sem precisar ler
+  nada.
+- Próximas oportunidades (do diagnóstico do ciclo): Chuva de
+  Meteoros (C/G — repete a fórmula dos eventos), Modo Noturno
+  Silencioso (G — toggle de nicho, agora com os sons da noite
+  prontos), Comedor Alfa com reação própria de caça (D/A — pouca
+  visibilidade). Atenção: a paleta dos tipos de sonho diverge entre
+  as versões (Festa #ff6bd5 nos arquivos × #b78bff na hospedada) —
+  vale um item de unificação futura junto com o id 'juventude' e o
+  gatilho 16u vs 20u; e o orçamento de meshes está em 858–863/900
+  nos arquivos (884 visíveis na hospedada).
