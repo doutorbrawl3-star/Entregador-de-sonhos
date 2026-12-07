@@ -122,8 +122,8 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 /* Painéis: uma só linguagem — gradiente índigo, borda fina, canto
    arredondado e sombra suave. Os cartões de destaque do menu (desafio
    do dia, álbum) e os passos da introdução usam a borda dourada. */
-.loja-card, .desafio-card, .album-card, .estat-linha, .intro-passo { background: linear-gradient(180deg, var(--painel-claro), var(--painel)); border: 1px solid var(--borda); box-shadow: var(--sombra-painel); }
-.desafio-card, .album-card, .intro-passo { border-color: var(--borda-dourada); }
+.loja-card, .desafio-card, .album-card, .titulo-card, .estat-linha, .intro-passo { background: linear-gradient(180deg, var(--painel-claro), var(--painel)); border: 1px solid var(--borda); box-shadow: var(--sombra-painel); }
+.desafio-card, .album-card, .titulo-card, .intro-passo { border-color: var(--borda-dourada); }
 .painel { background: linear-gradient(180deg, var(--painel-claro), var(--painel)); border: 1px solid var(--borda); border-radius: 20px; padding: 22px 26px; display: flex; flex-direction: column; align-items: center; gap: 12px; box-shadow: var(--sombra-painel); }
 #loja-itens, #loja-asas, #loja-rastros, #oficina-niveis, #oficina-lapidar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 640px; }
 #loja-colecao, #loja-colecao-rastros { color: var(--dourado); font-weight: 800; }
@@ -215,3 +215,9 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 .album-tipo { font-size: 12.5px; font-weight: 700; color: var(--cor, var(--texto)); border: 1px solid var(--cor, var(--texto-apagado)); border-radius: 12px; padding: 3px 8px; }
 .album-tipo.falta { color: var(--texto-apagado); border-color: var(--cinza-botao); }
 .album-recompensa { font-size: 12.5px; color: var(--texto-fraco); margin-top: 8px; }
+
+/* 🏅 Títulos de Entregador: cartão no menu com o título atual e a barra
+   até o próximo (reusa a barra do Desafio Diário, mesma linguagem) */
+.titulo-card { border-radius: var(--raio-painel); padding: 12px 16px; width: min(420px, 92%); text-align: left; }
+.titulo-titulo { font-weight: 800; font-size: 13px; color: var(--dourado); letter-spacing: .5px; text-transform: uppercase; }
+.titulo-texto { font-size: 15px; font-weight: 700; margin-top: 4px; }
