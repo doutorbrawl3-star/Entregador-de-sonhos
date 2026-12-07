@@ -319,6 +319,22 @@ jogando no celular dele.
   (834 → 834, 0 malhas novas). É o terceiro sistema a ler a caçada
   (música reativa, Pirilampo, janelas) e o primeiro no ambiente.
 
+  ✅ RESOLVIDO em 2026-12-07 (Reação do entregador ao roubo, B/G): o
+  pior momento do jogo não tinha juice — o roubo só tirava o sonho,
+  zerava o combo e mostrava uma mensagem, enquanto a entrega tem
+  gesto, faíscas, som ascendente e popup. Agora o susto é o espelho
+  da festa: braços caem (−0,9 rad), corpo afunda (−0,14u) e achata
+  (0,90, alarga 1,05) com tremor curto (0,05u a 34 Hz), sopro lilás
+  ao redor do jogador e "tum" grave sob o som descendente — 1,0s, só
+  visual e sonoro, sem tirar o controle (flinch, não stagger); a
+  Bolha bloqueia roubo, reação e som juntos; gesto e reação se
+  cancelam (o último evento vence). De quebra, corrigido um defeito
+  real: roubar de mochila vazia era silencioso — agora o som (e a
+  reação) disparam nos dois casos. 1851 verificações no teste de
+  fumaça, 6/6 rodadas OK, GitHub main 1bd3084; hospedada com harness
+  novo 45/45 em 3/3 execuções e regressões OK. Falta o veredito do
+  Isaac jogando no celular dele.
+
 ### P4 — Menus e interface
 - ✅ RESOLVIDO em 2026-12-07 (Linguagem visual da interface, item nº 3
   da direção artística — fecha a trilogia): a interface deixou de ser
