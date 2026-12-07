@@ -343,3 +343,60 @@ Imprevisíveis) continuam no backlog como próximas oportunidades.
   ciclo de direção artística; rotação após o ciclo G da música), e ataca
   o ponto fraco nº 1 da auditoria visual (casas todas parecidas). A Ideia 2
   segue como próxima oportunidade visual; a Ideia 3 entra no backlog.
+
+## Diagnóstico do ciclo — 2026-12-06 (💨 Vento e velocidade visíveis, categoria B)
+
+- O que mudou desde a última análise: as casas ganharam identidade e o
+  bairro virou lugar — mas o voo em si continuava sem sensação: voar a
+  13 u/s parecia igual a voar a 3 u/s, e só o FOV mudava. O Isaac tinha
+  colocado o voo e a pilotagem como PRIORIDADE MÁXIMA, e a física
+  (FISICA-GAMEFEEL.md) listava exatamente isto como o problema nº 2:
+  "falta de sensação de velocidade e vento". O som do vento já existia
+  e já seguia a velocidade — mas ninguém tinha percebido que ele
+  ignorava "sons desligados" e ficava soprando na pausa, no modo foto
+  e no menu. Pelas 5 personas (MUSE 2.0): o novato não sente quando
+  está rápido (e velocidade é o primeiro prazer do voo); o casual de
+  5 minutos sente o voo "morto" antes de qualquer sistema aparecer.
+- Três ideias avaliadas (7 critérios) neste ciclo:
+  1. **💨 Vento e velocidade visíveis (ESCOLHIDA)** — 64 traços de
+     vento azul-claros que correm para trás conforme a velocidade
+     (pool reciclado, mesmo padrão da chuva), invisíveis parado,
+     opacidade e comprimento crescendo com a velocidade, sumindo em
+     baixo desempenho; e o som do vento corrigido (respeita sons
+     desligados, cala na pausa/modo foto/menu). Diversão: alta (o voo
+     é o coração do jogo e agora tem sensação — a velocidade vira algo
+     que se vê). Experiência: alta (o jogador sente quando está
+     rápido sem ler nada). Universo: perfeita (vento e ar fazem parte
+     da noite, sem inventar nada fora do universo). Novidade: média
+     (polimento do voo que existe, não sistema novo). Custo: baixo
+     (um LineSegments + reaproveitar o som que já existia).
+     Desempenho: desprezível (64 traços reciclados, sem alocação por
+     frame, some em baixo desempenho). Risco: baixo (não toca o laço
+     base; congela na pausa e no modo foto; não muda regras).
+  2. **✨ Orbes de sonho com identidade por tipo (A/P2)** — os orbes
+     dos marcadores são esferas simples; o brilho deveria contar a
+     diferença entre os 7 tipos de sonho (cor, forma do brilho, ritmo
+     do pulso). Diversão: média. Experiência: média-alta (legibilidade
+     dos tipos de longe, sem ler a placa). Universo: ótima (brilho =
+     magia, e cada sonho brilha do seu jeito). Novidade: média. Custo:
+     médio (7 variações de orbe). Desempenho: baixo. Risco: baixo-médio
+     (mexe nos marcadores, que todo o resto usa). Fica no backlog: é
+     o próximo passo visual — e está também na lista de ideias futuras
+     do MUSE 2.0 (prioridade média).
+  3. **🎨 Linguagem visual da interface (A/P4)** — tipografia, botões,
+     painéis e ícones consistentes em todos os menus, bonitos e fáceis
+     no celular. Diversão: média-baixa (não muda o jogar, muda o
+     olhar). Experiência: alta (menus bonitos e consistentes, sem
+     susto de tela em tela). Universo: boa. Novidade: média. Custo:
+     alto (todos os menus e painéis). Desempenho: desprezível. Risco:
+     médio (mexe em todas as telas de uma vez). Fica no backlog: o
+     swing maior de interface, que merece um ciclo só para ele.
+- Decisão: a Ideia 1 — maior impacto perceptível na experiência do
+  jogador por custo e risco baixos, P3 (o voo é a prioridade máxima do
+  Isaac), categoria B (rotação após o ciclo A das casas; física/game
+  feel não tinha ciclo próprio desde o voo refeito), e fecha o problema
+  nº 2 da física. De quebra, o ciclo expôs e corrigiu dois defeitos
+  reais do som do vento (sons desligados ignorados; vento soprando na
+  pausa/modo foto/menu). A Ideia 2 segue como próxima oportunidade
+  visual; a Ideia 3 entra no backlog. Próximo na fila da física:
+  🧱 Colisão suave com casas e árvores.
