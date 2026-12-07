@@ -1032,6 +1032,33 @@ const VOO = {
   olharFrente: 5, olharPorVelocidade: 0.35, olharMax: 11,
 };
 
+// 🕊️ Mergulho: descer em picada troca altura por velocidade — altura e
+// velocidade são um orçamento só, como no voo de verdade (a gravidade
+// alimenta o mergulho e a subida "gasta" o embalo). Ideia da pesquisa
+// de voo por energia (Peregrine: Apex Stoop v2.2 — "speed is now earned
+// through altitude, commitment, and gravity"; gamecrew.ai — "trading
+// altitude for airspeed... feel exhilarating and predictable"; Tall
+// Move — "climbs and turns cost speed for the next turn and dives add
+// it"). Não é botão novo nem ⭐: é física — o jogador sente o mergulho
+// pelo vento, pelo FOV e pelo som do vento, que já escalam com a
+// velocidade, mais um "fiu" ao engatar e uma guia uma só vez por save.
+// velYMin = vel.y abaixo disso é mergulho de verdade (a flutuação idle
+// é ±0,35 e a descida mansa não passa de -4) · gravidade = u/s² que a
+// gravidade soma ao longo da direção do voo enquanto mergulha ·
+// extraMax = u/s a mais no teto de velocidade (13,5 → 18,5 sem turbo;
+// o arrasto segura o resto, então o mergulho é o jeito mais rápido de
+// voar, mas custa altura) · crescimento = u/s por segundo que o
+// orçamento enche mergulhando (cheio em 1s) · decaimento = u/s por
+// segundo que o orçamento esvazia nivelado (~1,7s de embalo depois da
+// saída) · velYSubida/decaimentoSubida = subindo forte o embalo se
+// gasta 2x mais rápido (a subida "paga" a velocidade que o mergulho
+// "ganhou").
+const MERGULHO = {
+  velYMin: -4, gravidade: 10, extraMax: 5,
+  crescimento: 5, decaimento: 3,
+  velYSubida: 4, decaimentoSubida: 6,
+};
+
 // 🎥 Câmera com antecipação vertical (física/game feel, problema nº 3
 // da FISICA-GAMEFEEL.md): a câmera já olhava à frente no plano
 // horizontal, mas subir e descer brusco não tinha antecipação nem
@@ -1143,6 +1170,7 @@ const INTRO = {
 const GUIAS = {
   turbo: { texto: '⚡ Turbo! Você voa mais rápido, mas gasta a barra amarela — ela recarrega sozinha!', duracaoMs: 7000 },
   comedor: { texto: '😱 Um Comedor de Pesadelo te viu! Fuja — ou toque em PÓ para fazê-lo dormir!', duracaoMs: 7000 },
+  mergulho: { texto: '🕊️ Mergulho! Descer em picada ganha velocidade — mergulhe para cruzar o bairro rápido ou fugir de um Comedor!', duracaoMs: 7000 },
 };
 
 // Oficina de Sonhos: na Agência, os sonhos são fabricados e melhorados.
