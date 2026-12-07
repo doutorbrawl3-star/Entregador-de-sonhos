@@ -511,12 +511,15 @@
   // 🌅 Celebração da vitória: a última entrega não corta para o resumo
   // — celebrando=true segura a cena por CELEBRACAO.duracao ms (o voo,
   // os Comedores e o cronômetro ficam parados; só a festa anda) e só
-  // então fimDaNoite(true) mostra o resumo. kCeuAtual guarda o nível
+  // então fimDaNoite(true) mostra o resumo. 🎉 Na Noite 4 é o Grande
+  // Final: dura CELEBRACAO.duracaoFinal ms e solta os fogos em
+  // sequência. kCeuAtual guarda o nível
   // da alvorada do frame anterior, para a festa subir o sol de onde a
   // noite parou. O resumo animado tem o seu próprio relógio (rAF, não
   // o loop do jogo): as estrelas estalam uma a uma e o total conta de
   // 0 até o alvo — finalizarResumo() pula para o estado final.
-  let celebrando = false, celebrandoAte = 0, celebracaoDesafio = null, kCeuAtual = 0;
+  let celebrando = false, celebrandoAte = 0, celebracaoDesafio = null, kCeuAtual = 0,
+    celebracaoFinal = false, celebracaoFogos = 0, celebracaoFogosEstourados = 0, celebracaoProximoFogo = 0;
   let resumoAnimando = false, resumoInicio = 0, resumoEstrelasTocadas = 0, resumoEstrelasTotal = 0, resumoMoedasAlvo = 0;
   let mochila = [], entregasFeitas = 0, pedidosRestantes = 0, moedasNoite = 0;
   // combo: entregas seguidas sem ser pego por um Comedor (um roubo zera)
@@ -2833,8 +2836,12 @@
     // kCeu = nível da alvorada (0 noite, 1 sol nascido); fanfarra =
     // quantas vezes o arpejo da vitória tocou; resumo = estrelas que
     // já estalaram, total exibido e se a contagem ainda rola.
+    // 🎉 final = a festa é o Grande Final da Noite 4; fogos = quantos
+    // fogos dourados já estouraram nesta festa (1 na normal, 3 no final).
     estadoCelebracao: () => ({
       celebrando,
+      final: celebracaoFinal,
+      fogos: celebracaoFogosEstourados,
       kCeu: kCeuAtual,
       gestoNivel,
       gestoRestante,
@@ -8017,15 +8024,36 @@
   // (o fimDaNoite só mostra). Toque na tela (ou Espaço/Enter) pula
   // a festa e vai direto ao resumo — a celebração nunca bloqueia.
   function iniciarCelebracao(rDesafio) {
+    // 🎉 Grande Final: na Noite 4 a festa dura mais e tem fogos em
+    // sequência — é o fim da campanha, não só de uma noite. Nas Noites
+    // 1–3 tudo continua como era: 1 fogo, 2,2s, 1 fanfarra.
+    celebracaoFinal = noiteAtual >= 4;
+    celebracaoFogos = celebracaoFinal ? CELEBRACAO.fogosFinal : 1;
+    celebracaoFogosEstourados = 0;
+    const agora = performance.now();
     celebrando = true;
-    celebrandoAte = performance.now() + CELEBRACAO.duracao;
+    celebrandoAte = agora + (celebracaoFinal ? CELEBRACAO.duracaoFinal : CELEBRACAO.duracao);
     celebracaoDesafio = rDesafio;
     $('controles').style.display = 'none'; // a festa não tem joystick
     $('dica-entregar').style.display = 'none'; // nem botão de entregar
     iniciarGesto(2); // o grande: braços mais altos, pulinho maior
     iniciarComemoracaoPirilampo(2); // o companheiro comemora junto
-    explosaoMagica(player.position.clone().add(new THREE.Vector3(0, 1, 0)), 0xffd700, CELEBRACAO.explosaoQtd, 6);
+    dispararFogoCelebracao(agora); // o 1º fogo estoura na hora
     Audio3.vitoria(); // a fanfarra abre a festa, não o resumo
+  }
+  // 🎉 os fogos da festa: um por vez, em desvios espalhados ao redor do
+  // jogador; no último fogo do Grande Final a fanfarra toca de novo
+  // (o "bis"). O relógio é performance.now(), o mesmo da festa — a
+  // pausa congela os fogos junto com ela, porque o bloco só roda com
+  // !pausado (ver atualizarCelebracao).
+  function dispararFogoCelebracao(agora) {
+    if (celebracaoFogos <= 0) return;
+    const d = CELEBRACAO.fogosDesvios[celebracaoFogosEstourados % CELEBRACAO.fogosDesvios.length] || [0, 1, 0];
+    explosaoMagica(player.position.clone().add(new THREE.Vector3(d[0], d[1], d[2])), 0xffd700, CELEBRACAO.explosaoQtd, 6);
+    celebracaoFogos--;
+    celebracaoFogosEstourados++;
+    if (celebracaoFogos === 0 && celebracaoFinal) Audio3.vitoria(); // bis no último fogo
+    celebracaoProximoFogo = agora + CELEBRACAO.fogosIntervalo;
   }
   function encerrarCelebracao() {
     if (!celebrando) return;
@@ -8047,10 +8075,13 @@
     atualizarHistoriasJardim(dt, agora);
     atualizarVagalumesBairro(dt, agora);
     // o sol nasce sobre a festa: a alvorada sobe do nível da noite
-    // até 1 ao longo da festa (o loop já não mexe no céu aqui).
-    kCeuAtual = Math.min(1, kCeuAtual + dt / (CELEBRACAO.duracao / 1000));
+    // até 1 ao longo da festa (o loop já não mexe no céu aqui) — no
+    // Grande Final ela sobe devagar, no ritmo dos 4,5s da festa.
+    kCeuAtual = Math.min(1, kCeuAtual + dt / ((celebracaoFinal ? CELEBRACAO.duracaoFinal : CELEBRACAO.duracao) / 1000));
     atualizarCeu(kCeuAtual);
     luzAmb.intensity = VISUAL.luzAmbiente + kCeuAtual * 0.45 + trovaoNivel * TROVAO.luzExtra;
+    // 🎉 Grande Final: os fogos seguintes estouram no ritmo da festa
+    if (celebracaoFogos > 0 && agora >= celebracaoProximoFogo) dispararFogoCelebracao(agora);
     if (agora >= celebrandoAte) encerrarCelebracao();
   }
 
@@ -8235,7 +8266,7 @@
       // O total já inclui o bônus de 20 ⭐ (ele fica explicado na 1ª
       // linha do detalhe); as estrelas saíram do texto e ganharam a
       // linha própria (#fim-estrelas).
-      $('fim-titulo').textContent = `Noite ${noiteAtual} completa!`;
+      $('fim-titulo').textContent = noiteAtual >= 4 ? '🌟 Campanha completa!' : `Noite ${noiteAtual} completa!`;
       mostrarResumoAnimado(est, moedasNoite, `${entregasFeitas} entregas · +20 ⭐ de bônus por completar a noite${textoEstrela}${textoFragmento}${textoCorrente}${textoRasante}${textoNuvem}${textoAnel}${textoEspecial}${textoCadeia}${textoSegredo}${textoAceno}${textoPoste}${textoLua}${textoEvento}${textoInvestida}${textoTitulo}${textoDesbloqueio}${textoDesafio}`);
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
     } else {
