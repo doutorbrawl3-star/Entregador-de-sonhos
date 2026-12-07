@@ -707,6 +707,36 @@ const VAGALUME = {
   cor: '#a8ff6a', corAlerta: '#ff5e3a',
 };
 
+// 🧚 Personagens com vida (direção artística, item nº 2): personagem,
+// Pirilampo e Comedores com animação própria — o cachecol esvoaça, os
+// olhos piscam, o vaga-lume bate as asinhas e o Comedor mostra quando
+// está caçando. Só movimento e proporção do que já existe: nenhuma luz
+// nova, nenhuma regra nova, nenhum som novo.
+// cachecol: a ponta do cachecol é uma cauda de 3 segmentos encadeados —
+// a onda viaja de segmento em segmento (defasagem), com amplitude que
+// cresce com a velocidade; rápido, o cachecol estica para trás
+// (caimento cai de 0,25 para 0,05). segmentos = elos da cauda · comp =
+// comprimento de cada elo (u) · freq = oscilações por segundo ·
+// defasagem = atraso da onda entre elos (rad) · ampBase/ampVel =
+// amplitude parado e o quanto a velocidade soma · velRef = velocidade
+// em que a amplitude chega ao máximo.
+// piscar: os olhos do jogador fecham por 0,12s a cada 2,5–5,5s
+// (sorteio por piscar, para não parecer metrônomo) — um rosto que
+// nunca pisca parece boneco.
+// vagalume: duas asinhas translúcidas que batem rápido (30x/s) e dois
+// olhinhos — ele olha para onde voa e respira (o corpo pulsa de leve
+// quando calmo, e incha um pouco em alerta).
+// comedor: em perseguição os olhos inflam (escala e brilho) e o corpo
+// estica para a frente — a ameaça se LÊ de longe, antes do rugido; ao
+// começar a perseguição ele dá um tremor curto (o rugido ganha corpo)
+// e as asas batem quase 2x mais rápido.
+const PERSONAGENS = {
+  cachecol: { segmentos: 3, comp: 0.34, freq: 6, defasagem: 1.1, ampBase: 0.12, ampVel: 0.35, velRef: 14 },
+  piscar: { duracao: 0.12, min: 2.5, max: 5.5 },
+  vagalume: { asaComprimento: 0.4, batida: 30, olho: 0.05, respiro: 0.06 },
+  comedor: { olhoEscala: 1.35, emissivaCaca: 3.2, emissivaNormal: 2.4, esticar: 1.15, achatar: 0.92, tremorDuracao: 0.4, tremorAmp: 0.06, batidaCaca: 11, batidaPatrulha: 6 },
+};
+
 // 🎵 Música reativa à perseguição: o loop de acordes ganha uma camada
 // de tensão que segue o perigo — calmo (só os acordes), alerta (um
 // Comedor perto, sem perseguir) e perseguição (o pulso acelera e fica
@@ -1979,6 +2009,12 @@ document.addEventListener('DOMContentLoaded', () => {
   // Pirilampo, o vaga-lume companheiro: grupo 3D (corpo, halo e luz), o
   // ângulo da órbita preguiçosa e se ele está em alerta (Comedor perto)
   let vagalume = null, vagalumeAng = 0, vagalumeAlerta = false;
+  // 🧚 Personagens com vida: cachecol em 3 segmentos, olhos do jogador
+  // que piscam, asinhas do Pirilampo e reação de caça do Comedor.
+  // cachecolSegs = pivôs da cauda do cachecol · olhosJogador = pares
+  // {olho, brilho} dos olhos do jogador · proximoPiscar/piscandoAte =
+  // o relógio do piscar (ms, performance.now).
+  let cachecolSegs = [], olhosJogador = [], proximoPiscar = 0, piscandoAte = 0;
   // Rastros de Sonho: próxima soltura (ms) e a cor da última nuvenzinha
   // (o teste lê a cor para confirmar o rastro equipado)
   let rastroAte = 0, rastroCorUltima = null;
@@ -3176,6 +3212,39 @@ document.addEventListener('DOMContentLoaded', () => {
       c.grupo.position.set(player.position.x + dist, player.position.y, player.position.z);
       return true;
     },
+    // 🧚 Personagens com vida: estado do cachecol, do piscar, das
+    // asinhas do Pirilampo e da reação de caça do Comedor (só para o
+    // teste). cachecolZ0 = ângulo do 1º elo (a onda e o caimento
+    // aparecem nele) · olhoEscalaY = 0,12 piscando, 1 aberto.
+    estadoPersonagens: () => ({
+      cachecolSegmentos: cachecolSegs.length,
+      cachecolZ0: cachecolSegs.length ? cachecolSegs[0].rotation.z : null,
+      cachecolY0: cachecolSegs.length ? cachecolSegs[0].rotation.y : null,
+      olhos: olhosJogador.length,
+      olhoEscalaY: olhosJogador.length ? olhosJogador[0].olho.scale.y : null,
+      piscando: performance.now() < piscandoAte,
+      vagalumeAsas: vagalume ? vagalume.asas.length : null,
+      vagalumeAsaX0: vagalume && vagalume.asas.length ? vagalume.asas[0].piv.rotation.x : null,
+      vagalumeOlhos: vagalume ? vagalume.olhos.length : null,
+      vagalumeCorpoEscala: vagalume ? vagalume.corpo.scale.x : null,
+      comedores: comedores3d.map(c => ({
+        perseguindo: c.perseguindo,
+        fase: c.fase,
+        olhoEscala: c.olhosC.length ? c.olhosC[0].scale.x : null,
+        olhoBrilho: c.olhosC.length ? c.olhosC[0].material.emissiveIntensity : null,
+        corpoX: c.corpo.scale.x,
+        tremor: performance.now() < c.tremorAte,
+        rotZ: c.grupo.rotation.z,
+      })),
+    }),
+    // força um piscar agora (só para o teste) e adia o próximo piscar
+    // natural por 10s, para o teste medir o fechar e o abrir sem um
+    // piscar sorteado entrar no meio da medição
+    piscarAgora: () => {
+      piscandoAte = performance.now() + PERSONAGENS.piscar.duracao * 1000;
+      proximoPiscar = performance.now() + 10000;
+      return true;
+    },
     // 🎵 Música reativa: nível da tensão (0 calmo, 1 alerta, 2
     // perseguição), pulsos da batida e se a música está ligada; comedores
     // e distComedor para o teste confirmar o que dispara cada nível
@@ -4005,6 +4074,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const g = new THREE.Group();
     const modelo = new THREE.Group(); modelo.rotation.y = -Math.PI / 2;
     g.add(modelo); // sem isto o modelo não entra na cena
+    // 🧚 Personagens com vida: o jogador nasce de novo aqui (só no boot),
+    // então os registros da animação são zerados — sem isto, recriar o
+    // jogador duplicaria os olhos e os elos do cachecol.
+    olhosJogador = []; cachecolSegs = [];
     const peleMat = mat(0xffd9a0);
     const pijamaMat = mat(0x2f6fd0);
     // tronco arredondado de pijama, com barriga mais clara na frente (+x)
@@ -4024,6 +4097,9 @@ document.addEventListener('DOMContentLoaded', () => {
       olho.position.set(0.44, 1.14, oz); modelo.add(olho);
       const brilhoOlho = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), brilhoOlhoMat);
       brilhoOlho.position.set(0.51, 1.18, oz); modelo.add(brilhoOlho);
+      // 🧚 o par olho+brilho fica registrado para o piscar (o loop
+      // achata os dois juntos por 0,12s)
+      olhosJogador.push({ olho, brilho: brilhoOlho });
       const bochecha = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), mat(0xff9fb0));
       bochecha.scale.set(0.5, 1, 1); bochecha.position.set(0.42, 0.98, oz * 1.7); modelo.add(bochecha);
       const orelha = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), peleMat);
@@ -4040,11 +4116,23 @@ document.addEventListener('DOMContentLoaded', () => {
     barraGorro.rotation.x = Math.PI / 2; barraGorro.position.y = 1.35; modelo.add(barraGorro);
     const pompom = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10), mat(0xffffff));
     pompom.position.set(0.5, 2.05, 0); modelo.add(pompom);
-    // cachecol com a ponta esvoaçando para trás
+    // cachecol ao redor do pescoço, com a ponta esvoaçando para trás:
+    // cauda de 3 segmentos encadeados (cada pivô é filho do anterior,
+    // na ponta do elo de trás) — o loop anima cada um com uma onda
+    // defasada, para o tecido ondular de verdade em vez de ser um bloco
+    // parado atrás do pescoço. A cauda nasce na borda de trás do
+    // cachecol e estica ~1u para trás.
     const cachecol = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.14, 8, 16), mat(0xff5a78));
     cachecol.rotation.x = Math.PI / 2; cachecol.position.y = 0.62; modelo.add(cachecol);
-    const pontaCachecol = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.16, 0.1), mat(0xff5a78));
-    pontaCachecol.position.set(-0.55, 0.55, 0.25); pontaCachecol.rotation.z = 0.25; modelo.add(pontaCachecol);
+    let paiCachecol = modelo;
+    for (let i = 0; i < PERSONAGENS.cachecol.segmentos; i++) {
+      const piv = new THREE.Group();
+      if (i === 0) piv.position.set(-0.35, 0.62, 0.25);
+      else piv.position.set(-PERSONAGENS.cachecol.comp, 0, 0);
+      const elo = new THREE.Mesh(new THREE.BoxGeometry(PERSONAGENS.cachecol.comp, 0.16, 0.1), mat(0xff5a78));
+      elo.position.x = -PERSONAGENS.cachecol.comp / 2; piv.add(elo);
+      paiCachecol.add(piv); cachecolSegs.push(piv); paiCachecol = piv;
+    }
     // braços estendidos para a frente, em pose de voo (Super-homem)
     [-0.5, 0.5].forEach(oz => {
       const braco = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.85, 10), pijamaMat);
@@ -4154,10 +4242,13 @@ document.addEventListener('DOMContentLoaded', () => {
       ch.position.set(0, 1.05, z); ch.rotation.x = z > 0 ? 0.3 : -0.3; g.add(ch);
     });
     // olhos vermelhos brilhantes
+    // 🧚 Personagens com vida: os olhos ficam guardados para a reação
+    // de caça (inflam e brilham mais em perseguição)
+    const olhosC = [];
     [-0.38, 0.38].forEach(z => {
       const olho = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10),
         new THREE.MeshStandardMaterial({ color: 0xff2233, emissive: 0xff2233, emissiveIntensity: 2.4 }));
-      olho.position.set(0.92, 0.25, z); g.add(olho);
+      olho.position.set(0.92, 0.25, z); g.add(olho); olhosC.push(olho);
     });
     // boca com dentes
     const boca = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.28, 0.7), mat(0x0a0616));
@@ -4190,9 +4281,12 @@ document.addEventListener('DOMContentLoaded', () => {
     sinal.position.set(0, 2.4, 0); sinal.visible = false; g.add(sinal);
     scene.add(g);
     return {
-      grupo: g, asasC, corpoMat, sinal, velPatrulha: 5.5,
+      grupo: g, asasC, corpo, olhosC, corpoMat, sinal, velPatrulha: 5.5,
       alvo: new THREE.Vector3((Math.random() - 0.5) * 80, 7 + Math.random() * 5, (Math.random() - 0.5) * 50),
       perseguindo: false, rugiuEm: 0, fase: Math.random() * 6,
+      // 🧚 tremor do rugido: até quando (ms) o Comedor treme ao começar
+      // a perseguição (0 = sem tremor agora)
+      tremorAte: 0,
       // Nuvens de Névoa: onde o Comedor viu o jogador pela última vez
       // (null = não está procurando) e quando começou a procurar
       ultimoVisto: null, perdeuDesde: 0,
@@ -5495,9 +5589,28 @@ document.addEventListener('DOMContentLoaded', () => {
     g.add(halo);
     const luz = new THREE.PointLight(0xa8ff6a, 0.55, 10);
     g.add(luz);
+    // 🧚 Personagens com vida: duas asinhas translúcidas que batem
+    // rápido e dois olhinhos — ele olha para onde voa (o grupo vira
+    // para a direção do movimento em atualizarVagalume, então os olhos
+    // ficam na frente dele, +z). As asas usam o mesmo padrão das asas
+    // do jogador: plano deitado na horizontal, batendo ao redor do
+    // eixo do voo.
+    const asasV = [];
+    [-1, 1].forEach(lado => {
+      const piv = new THREE.Group(); piv.position.set(-0.05, 0.1, lado * 0.18);
+      const asa = new THREE.Mesh(new THREE.PlaneGeometry(0.22, PERSONAGENS.vagalume.asaComprimento),
+        new THREE.MeshBasicMaterial({ color: 0xd8ffd0, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+      asa.rotation.x = lado * Math.PI / 2; asa.position.z = lado * PERSONAGENS.vagalume.asaComprimento / 2; piv.add(asa);
+      g.add(piv); asasV.push({ piv, lado });
+    });
+    const olhosV = [];
+    [-0.09, 0.09].forEach(ox => {
+      const olho = new THREE.Mesh(new THREE.SphereGeometry(PERSONAGENS.vagalume.olho, 8, 8), mat(0x1c1430));
+      olho.position.set(ox, 0.05, 0.22); g.add(olho); olhosV.push(olho);
+    });
     g.visible = false;
     scene.add(g);
-    vagalume = { grupo: g, corpo, halo, luz };
+    vagalume = { grupo: g, corpo, halo, luz, asas: asasV, olhos: olhosV };
     return vagalume;
   }
 
@@ -5567,6 +5680,18 @@ document.addEventListener('DOMContentLoaded', () => {
       ? 0.15 + 0.35 * (0.5 + 0.5 * Math.sin(t * 12))
       : 0.18 + 0.08 * Math.sin(t * 3);
     vagalume.luz.intensity = emAlerta ? 0.8 : 0.55;
+    // 🧚 Personagens com vida: as asinhas batem rápido o tempo todo e
+    // ele olha para onde voa — o grupo vira para a direção do movimento
+    // (só no plano horizontal, para não balançar ao subir e descer).
+    // Sem direção (quase parado), mantém a orientação que já tinha.
+    vagalume.asas.forEach(a => a.piv.rotation.x = Math.sin(t * PERSONAGENS.vagalume.batida) * 0.9 * a.lado);
+    const dirVoo = alvo.clone().sub(vagalume.grupo.position);
+    dirVoo.y = 0;
+    if (dirVoo.length() > 0.05) vagalume.grupo.lookAt(vagalume.grupo.position.clone().add(dirVoo));
+    // calmo, o corpo respira (pulsa de leve); em alerta ele incha um
+    // pouco, como quem se assusta
+    const respiro = emAlerta ? 1.08 : 1 + Math.sin(t * 2.5) * PERSONAGENS.vagalume.respiro;
+    vagalume.corpo.scale.set(respiro, respiro, respiro);
   }
 
   // ================= MORADOR NA JANELA =================
@@ -6721,7 +6846,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!escondido) nuvemFugaContada = false;
     for (const c of comedores3d) {
       const pos = c.grupo.position;
-      c.fase += dt * 6;
+      // 🧚 em perseguição as asas batem quase 2x mais rápido — o voo
+      // dele fica visivelmente mais urgente
+      c.fase += dt * (c.perseguindo ? PERSONAGENS.comedor.batidaCaca : PERSONAGENS.comedor.batidaPatrulha);
       c.asasC.forEach(a => a.piv.rotation.x = Math.sin(c.fase) * 0.7 * a.lado);
       c.corpoMat.emissive.setHex(congelado ? 0x2a6db0 : 0x120a24);
       // sinal da Lanterna Lunar: mostra o Comedor quando ele está dentro
@@ -6735,6 +6862,22 @@ document.addEventListener('DOMContentLoaded', () => {
         const pulso = 1 + Math.sin(c.fase * 2) * 0.25;
         c.sinal.scale.set(pulso, pulso, pulso);
       }
+      // 🧚 Personagens com vida: em perseguição os olhos inflam (maiores
+      // e mais brilhantes) e o corpo estica para a frente — a ameaça se
+      // LÊ de longe, antes do rugido. Ao começar a perseguição ele treme
+      // por 0,4s (o rugido ganha corpo). Congelado pelo Pó, a reação
+      // fica como estava (o olho arregalado de quem foi pego no meio
+      // da caçada) — este bloco vem antes do "continue" de propósito.
+      const cacando = c.perseguindo;
+      c.olhosC.forEach(o => {
+        o.scale.setScalar(cacando ? PERSONAGENS.comedor.olhoEscala : 1);
+        o.material.emissiveIntensity = cacando ? PERSONAGENS.comedor.emissivaCaca : PERSONAGENS.comedor.emissivaNormal;
+      });
+      c.corpo.scale.set(
+        cacando ? PERSONAGENS.comedor.esticar : 1,
+        cacando ? PERSONAGENS.comedor.achatar : 1,
+        cacando ? PERSONAGENS.comedor.achatar : 1);
+      c.grupo.rotation.z = agora < c.tremorAte ? Math.sin(agora / 28) * PERSONAGENS.comedor.tremorAmp : 0;
       if (congelado) continue;
       let destino, velocidade;
       // Comedor Alfa: 20% mais rápido que o Comedor comum, em patrulha
@@ -6762,6 +6905,9 @@ document.addEventListener('DOMContentLoaded', () => {
         // tem Comedores, então a dica só aparece a partir da Noite 2)
         if (perseguindo && !c.perseguindo) mostrarGuia('comedor');
         if (perseguindo && !c.perseguindo && agora - c.rugiuEm > 5000) { Audio3.rugido(); c.rugiuEm = agora; }
+        // 🧚 o tremor do rugido começa em TODA perseguição, não só
+        // quando o som toca (o rugido tem 5s de espera entre um e outro)
+        if (perseguindo && !c.perseguindo) c.tremorAte = agora + PERSONAGENS.comedor.tremorDuracao * 1000;
         c.perseguindo = perseguindo;
         if (perseguindo) { destino = player.position; velocidade = velPerseguicao * multAlfa; }
         else {
@@ -6905,6 +7051,26 @@ document.addEventListener('DOMContentLoaded', () => {
       // batida das asas e flutuação
       const flap = jogando ? 14 : 6;
       asas.forEach(a => a.piv.rotation.x = Math.sin(t * flap) * 0.85 * a.lado);
+      // 🧚 Personagens com vida: o cachecol esvoaça e os olhos piscam.
+      // A onda viaja elo a elo (defasagem) e a amplitude cresce com a
+      // velocidade — parado, balança de leve; em turbo, estica para
+      // trás e tremula. O caimento cai com a velocidade: o tecido
+      // "deita" para trás em vez de ficar pendurado.
+      const fVel = Math.min(1, vel.length() / PERSONAGENS.cachecol.velRef);
+      const ampCachecol = PERSONAGENS.cachecol.ampBase + PERSONAGENS.cachecol.ampVel * fVel;
+      const caimento = 0.25 - fVel * 0.2;
+      cachecolSegs.forEach((piv, i) => {
+        piv.rotation.z = caimento + Math.sin(t * PERSONAGENS.cachecol.freq - i * PERSONAGENS.cachecol.defasagem) * ampCachecol;
+        piv.rotation.y = Math.sin(t * PERSONAGENS.cachecol.freq * 0.7 - i * PERSONAGENS.cachecol.defasagem) * ampCachecol * 0.6;
+      });
+      // piscar: a cada 2,5–5,5s os olhos fecham por 0,12s (o sorteio é
+      // por piscar, para o ritmo não parecer metrônomo)
+      if (agora > proximoPiscar) {
+        piscandoAte = agora + PERSONAGENS.piscar.duracao * 1000;
+        proximoPiscar = agora + PERSONAGENS.piscar.min * 1000 + Math.random() * (PERSONAGENS.piscar.max - PERSONAGENS.piscar.min) * 1000;
+      }
+      const piscando = agora < piscandoAte;
+      olhosJogador.forEach(o => { o.olho.scale.y = piscando ? 0.12 : 1; o.brilho.scale.y = piscando ? 0.12 : 1; });
       // Asas Arco-íris: o matiz das asas gira sem parar enquanto voa
       if (save.asas && save.asas.equipada === 'arcoiris') {
         const matiz = (t * 0.08) % 1;
