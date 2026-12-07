@@ -7831,6 +7831,110 @@ if (teste) {
   ok(meshesFesta < 900, `meshes na cena com a festa: ${meshesFesta} (< 900)`);
 }
 
+// ---------- 🎉 Grande Final da Noite 4: o fim da campanha tem festa maior ----------
+// (antes, a Noite 4 terminava com a mesma festa de 2,2s e 1 fogo da
+// Noite 1 — o maior momento do jogo não se distinguia de uma noite
+// comum. Agora o final dura 4,5s, solta 3 fogos dourados em sequência
+// ao redor do jogador e a fanfarra toca de novo no último fogo; o
+// resumo vira "🌟 Campanha completa!". As Noites 1–3 não mudam: 1 fogo,
+// 2,2s, 1 fanfarra e o título "Noite N completa!".)
+if (teste) {
+  // config: festa final mais longa, 3 fogos a cada 800ms, em 3 desvios
+  ok(!!CELEBRACAO && CELEBRACAO.duracaoFinal === 4500 && CELEBRACAO.duracaoFinal > CELEBRACAO.duracao
+    && CELEBRACAO.fogosFinal === 3 && CELEBRACAO.fogosIntervalo === 800
+    && Array.isArray(CELEBRACAO.fogosDesvios) && CELEBRACAO.fogosDesvios.length === 3
+    && CELEBRACAO.fogosDesvios.every(d => Array.isArray(d) && d.length === 3),
+    `config do grande final (duracaoFinal=${CELEBRACAO && CELEBRACAO.duracaoFinal}, fogosFinal=${CELEBRACAO && CELEBRACAO.fogosFinal}, intervalo=${CELEBRACAO && CELEBRACAO.fogosIntervalo}, desvios=${CELEBRACAO && CELEBRACAO.fogosDesvios && CELEBRACAO.fogosDesvios.length})`);
+  // a Noite 1 continua com a festa de sempre: 1 fogo, sem final — e a
+  // festa acaba nos 2,2s (70 frames passam dos 2200ms no relógio falso)
+  teste.novaNoite(1);
+  rodarFrames(5);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  const n1 = teste.estadoCelebracao();
+  ok(!!n1 && n1.celebrando && !n1.final && n1.fogos === 1, `Noite 1: festa normal, 1 fogo, sem final (final=${n1 && n1.final}, fogos=${n1 && n1.fogos})`);
+  rodarFrames(70);
+  const n1b = teste.estadoCelebracao();
+  ok(!!n1b && !n1b.celebrando && n1b.fogos === 1 && n1b.telaFim === 'flex',
+    `Noite 1: a festa acaba nos 2,2s com 1 fogo só (fogos=${n1b && n1b.fogos})`);
+  ok(String(elementos['fim-titulo'].textContent).includes('Noite 1 completa'),
+    `o resumo da Noite 1 mantém o título de sempre ("${elementos['fim-titulo'].textContent}")`);
+  // a Noite 4: 8 entregas, sem festa antes da última
+  teste.novaNoite(4);
+  rodarFrames(5);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  for (let i = 0; i < 7; i++) { const g = teste.entregarPrimeira(); rodarFrames(2); ok(!!g && g.entregue, `Noite 4: entrega ${i + 1}/8 feita`); }
+  ok(!teste.estadoCelebracao().celebrando, 'sem festa antes da 8ª entrega da Noite 4');
+  const fanfarraAntes = teste.estadoCelebracao().fanfarra;
+  const diarioAntes8 = diarioMsg.length;
+  const tInicio = tempoFake;
+  const g8 = teste.entregarPrimeira();
+  ok(!!g8 && g8.entregue, '8ª entrega feita — campanha completa');
+  const f0 = teste.estadoCelebracao();
+  ok(!!f0 && f0.celebrando && f0.final && f0.fogos === 1,
+    `a 8ª entrega abre o GRANDE final (final=${f0 && f0.final}, fogos=${f0 && f0.fogos})`);
+  // 🔧 o mesmo isolamento da seção da celebração: a 8ª entrega pode
+  // completar o Álbum ou subir de título e tocar a vitória dela antes
+  // da festa — a base é lida logo antes da 8ª e o diário conta o extra
+  const msgs8 = diarioMsg.slice(diarioAntes8).map(m => String(m.texto)).join(' ');
+  const extras8 = (msgs8.includes('Álbum completo') ? 1 : 0) + (msgs8.includes('Novo título') ? 1 : 0);
+  ok(!!f0 && f0.fanfarra === fanfarraAntes + 1 + extras8,
+    `a fanfarra abriu o final 1x (+${extras8} extra de Álbum/título na 8ª) (fanfarra=${f0 && f0.fanfarra}, antes ${fanfarraAntes})`);
+  // os fogos seguintes estouram no ritmo: o 2º por volta dos 800ms
+  let fA = f0, passosAte2 = 0;
+  while (fA.fogos < 2 && passosAte2 < 20) { rodarFrames(5); passosAte2++; fA = teste.estadoCelebracao(); }
+  const tAte2 = tempoFake - tInicio;
+  ok(!!fA && fA.fogos === 2 && tAte2 >= 700 && tAte2 <= 1300,
+    `o 2º fogo veio ~800ms depois do 1º (fogos=${fA && fA.fogos}, ${tAte2}ms)`);
+  ok(!!fA && fA.fanfarra === fanfarraAntes + 1 + extras8,
+    `sem bis antes do último fogo (fanfarra=${fA && fA.fanfarra})`);
+  // o 3º por volta dos 1600ms — e o bis toca junto com ele
+  let fB = fA, passosAte3 = 0;
+  while (fB.fogos < 3 && passosAte3 < 20) { rodarFrames(5); passosAte3++; fB = teste.estadoCelebracao(); }
+  const tAte3 = tempoFake - tInicio;
+  ok(!!fB && fB.fogos === 3 && tAte3 >= 1500 && tAte3 <= 2100,
+    `o 3º fogo veio ~1600ms depois do 1º (fogos=${fB && fB.fogos}, ${tAte3}ms)`);
+  ok(!!fB && fB.fanfarra === fanfarraAntes + 2 + extras8,
+    `o bis tocou no último fogo (fanfarra=${fB && fB.fanfarra}, antes ${fanfarraAntes})`);
+  // a festa final dura mais que a normal: termina sozinha por volta
+  // dos 4,5s (não dos 2,2s) e abre o resumo da campanha
+  let fFim = teste.estadoCelebracao(), passosFim = 0;
+  while (fFim.celebrando && passosFim < 60) { rodarFrames(5); passosFim++; fFim = teste.estadoCelebracao(); }
+  const tFim = tempoFake - tInicio;
+  ok(!!fFim && !fFim.celebrando && fFim.telaFim === 'flex', 'o grande final termina sozinho e abre o resumo');
+  ok(tFim >= 4400 && tFim <= 5100, `a festa durou ~4,5s, não 2,2s (${tFim}ms)`);
+  ok(String(elementos['fim-titulo'].textContent).includes('Campanha completa'),
+    `o resumo é da campanha ("${elementos['fim-titulo'].textContent}")`);
+  // o pulo no meio do final: pular na 2ª explosão vai direto ao resumo
+  // da campanha (a festa nunca bloqueia)
+  teste.novaNoite(4);
+  rodarFrames(5);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  for (let i = 0; i < 8; i++) { teste.entregarPrimeira(); rodarFrames(2); }
+  const s0 = teste.estadoCelebracao();
+  ok(!!s0 && s0.celebrando && s0.final && s0.fogos === 1, '2º final aberto (festa da Noite 4, 1º fogo)');
+  let sA = s0, passosAte2b = 0;
+  while (sA.fogos < 2 && passosAte2b < 20) { rodarFrames(5); passosAte2b++; sA = teste.estadoCelebracao(); }
+  ok(!!sA && sA.fogos === 2, 'o 2º fogo do 2º final também estourou');
+  ok(teste.pularCelebracao(), 'pular no meio do final funciona');
+  rodarFrames(2);
+  const s1 = teste.estadoCelebracao();
+  ok(!!s1 && !s1.celebrando && s1.telaFim === 'flex', 'o pulo abre o resumo na hora');
+  ok(String(elementos['fim-titulo'].textContent).includes('Campanha completa'),
+    'o resumo pulado também é da campanha');
+  // regressão: o grande final não soma malha nova (os fogos são Points)
+  let meshesFinal = 0;
+  ultimaCena.traverse(o => { if (o.isMesh) meshesFinal++; });
+  ok(meshesFinal < 900, `meshes na cena com o grande final: ${meshesFinal} (< 900)`);
+  // os standalones carregam o grande final (o build embute os JS)
+  const stFinal = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffFinal = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stFinal.includes('duracaoFinal') && stFinal.includes('Campanha completa'), 'standalone.html com o grande final');
+  ok(stOffFinal.includes('duracaoFinal') && stOffFinal.includes('Campanha completa'), 'standalone-offline.html com o grande final');
+}
+
 // ---------- 👹 Personalidades dos Comedores: cada um caça do seu jeito ----------
 // (antes, todos os Comedores eram iguais e o papel na caçada vinha do
 // índice entre os que perseguiam — o jogador não sabia quem era quem e
