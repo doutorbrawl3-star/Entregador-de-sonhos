@@ -61,9 +61,9 @@ jogando no celular dele.
 
 ## Inventário do que já existe (verificado no código)
 
-- **Código:** `js/jogo.js` ~6.272 linhas, `js/sonhos.js` ~796, `js/loja.js` ~173,
-  `js/save.js` ~125, `js/album.js` ~55, `js/desafio.js` ~145, `js/oficina.js`
-  ~115, `teste-fumaca.js` ~4.264 linhas (1.287 verificações). Total ~12.200 linhas.
+- **Código:** `js/jogo.js` ~6.541 linhas, `js/sonhos.js` ~847, `js/loja.js` ~173,
+  `js/save.js` ~130, `js/album.js` ~55, `js/desafio.js` ~145, `js/oficina.js`
+  ~115, `js/titulos.js` ~73, `teste-fumaca.js` ~4.439 linhas (1.332 verificações). Total ~12.900 linhas.
 - **Campanha:** 4 noites (3→8 entregas), Noite Infinita com ondas, 3 vidas, recorde.
 - **Sonhos:** 7 tipos (Voar, Mar, Praia, Jovem, Festa, Tesouro, Aventura) + Dourado
   (triplo, 50%/noite) + Relâmpago (cronômetro 20s, +5 ⭐).
@@ -78,8 +78,8 @@ jogando no celular dele.
   números flutuantes "+N ⭐", som de entrega que sobe com o combo,
   Pedidos Especiais dos Moradores (1–2 por noite, +8 ⭐, morador agradece).
 - **Versões:** hospedada (artifact), arquivos locais (index/standalone/offline)
-  e GitHub (main no commit 71d5b5e em 2026-12-07, ciclo da IA dos
-  Comedores menos previsível). Publicação via token
+  e GitHub (main no commit 6d34a8d em 2026-12-07, ciclo dos Títulos de
+  Entregador). Publicação via token
   (branch dev → main), sem cartão de aprovação.
 
 ## Pontos fracos encontrados (por prioridade)
@@ -238,6 +238,16 @@ jogando no celular dele.
 ### P5 — Diversão e progressão
 - Muita quantidade (sistemas demais), mas a progressão de longo prazo é rasa:
   depois de comprar tudo, resta só a Infinita e o Desafio Diário.
+- ✅ PARCIALMENTE RESOLVIDO em 2026-12-07 (Títulos de Entregador, F):
+  a carreira do entregador dá uma meta de longo prazo que não depende
+  da loja — 7 títulos por entregas totais (de Aprendiz de Sonhos a
+  Lenda da Noite, 400 entregas), cartão no menu com a barra até o
+  próximo título e bônus finito de 785 ⭐ no total; subir de título
+  anuncia na entrega e no resumo do fim de noite — 1332 verificações
+  no teste de fumaça, GitHub main 6d34a8d. O que falta agora é o
+  veredito do Isaac jogando no celular dele — e a progressão de
+  longo prazo continua rasa no conteúdo (nenhuma noite nova, nenhum
+  modo novo), só ganhou uma meta visível.
 - ✅ PARCIALMENTE RESOLVIDO em 2026-12-06 (Pedidos Especiais): as noites
   ganharam decisões no meio do jogo (seguir a rota ótima ou desviar para o
   pedido especial) e as casas ganharam identidade (moradores com nome) —
