@@ -227,6 +227,28 @@ const VISUAL = {
   pocaLuz: { raio: 3.0, opacidade: 0.10 },
 };
 
+// 💧 Reflexos na rua molhada (2026-12-07): na chuva, o asfalto molhado
+// reflete a luz quente dos postes — um risco alongado no chão sob cada
+// poste, na direção da rua. Sem SSR nem espelho de verdade (caro demais
+// no celular do Isaac): é a luz "emprestada" do poste, desenhada no chão
+// com o mesmo brilho radial da luz do sonho, esticado ao longo da rua
+// (pesquisa: thequickstories.com — o reflexo falso é baixar a rugosidade
+// e "mentir" de onde vem a luz; andersonmancini.dev — sem SSR, a rua
+// molhada se faz com um brilho suave sobre o asfalto). O reflexo some
+// junto com a lâmpada quando o Comedor apaga o poste e volta ao
+// reacender — inimigo × ambiente × visual no mesmo gesto. Só existe com
+// chuva (noites 2, 3 e 4 e Infinita têm chuva; a Noite 1 é seca).
+const REFLEXOS = {
+  cor: '#ffb45c', // mesma cor quente da poça de luz
+  opacidadeMax: 0.30, // com chuva cheia (intensidade 1); a noite multiplica
+  comprimento: 12, // ao longo da rua (eixo X, como os 16 postes)
+  largura: 1.6,
+  altura: 0.07, // acima da poça de luz (0,06) e das poças de chuva (0,05)
+  tremor: 0.12, // respiração da opacidade (±12% — a chuva deixa o brilho vivo)
+  tremorVel: 1.4, // rad/s do tremor
+  fade: 3, // velocidade do fade (lerp por segundo)
+};
+
 // 💡 Comedores apagam postes: o Comedor apaga a luz do poste por onde
 // passa (a poça de luz some e a lâmpada escurece) e voar perto reacende.
 // Ideia da pesquisa de luz e sombra como mecânica (newscans.com: a luz
