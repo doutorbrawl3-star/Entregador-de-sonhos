@@ -424,8 +424,8 @@ jogando no celular dele.
   é a música reativa (G).
 
 ### P6 — Áudio
-- Tudo sintetizado em WebAudio (bom e leve), mas a música é um loop de acordes
-  simples; poucos sons ambientes variados.
+- Tudo sintetizado em WebAudio (bom e leve); cada noite tem seu tema
+  musical desde 2026-12-07 (ver abaixo); poucos sons ambientes variados.
 - ✅ RESOLVIDO em 2026-12-06 (Música reativa à perseguição): o loop de
   acordes ganhou uma camada de tensão com 3 níveis (calmo/alerta/
   perseguição) — pulso grave Lá+Mi, mesma tonalidade e andamento, a
@@ -459,6 +459,31 @@ jogando no celular dele.
   (fotossensibilidade: nunca tela branca, nunca estrobo). Falta o
   veredito do Isaac ouvindo e vendo no celular dele (o teste é de
   código — o som real nunca foi ouvido, nem o clarão visto rodando).
+- ✅ RESOLVIDO em 2026-12-07 (Música por noite, categoria G): as
+  noites soavam iguais — o mesmo loop de 4 acordes em Lá menor, no
+  mesmo andamento, do começo ao fim da campanha. Agora cada noite tem
+  seu tema — a mesma progressão transposta para a raiz da noite, com
+  andamento e volume próprios (Noite 1 "Primeira Noite" 220 Hz/4000 ms,
+  o tema de hoje intacto; Noite 2 "Noite de Chuva" 196 Hz/4600 ms;
+  Noite 3 "Noite de Vento" 246,94 Hz/3600 ms; Noite 4 "Noite de Lua
+  Cheia" 220 Hz/3400 ms com sino agudo de 659,2 Hz por cima; Infinita
+  "Noite Infinita" 174,61 Hz/3200 ms) — e o pulso grave da tensão
+  transpõe junto, pela mesma razão, para a tensão nunca sair do tom;
+  a abertura da noite apresenta o tema e o menu volta ao tema de casa.
+  Só números em notas que já tocavam: 0 meshes, 0 luzes, nenhum
+  arquivo de som — 2102 verificações no teste de fumaça, GitHub main
+  96d9412; hospedada com 54/54 no harness novo, em 3/3 execuções.
+  ⚠️ Achado da auditoria na hospedada: lá NÃO havia loop de acordes —
+  a música era só um drone contínuo de 3 notas; o startMusic agora
+  roda o loop de acordes. O inventário de áudio da hospedada nunca
+  foi auditado por dentro — vale checar no próximo ciclo se a música
+  reativa, o trovão e os sons da noite existem lá como nos arquivos.
+  De quebra, o harness da Lua Vermelha foi corrigido (não o jogo):
+  esperava 8 usos de *lvVelF, mas o flanco do Volúvel (ciclo das
+  Personalidades, posterior ao harness) é o 9º — quando um ciclo
+  mexer na IA dos Comedores, a regressão tem que incluir esse harness.
+  Falta o veredito do Isaac ouvindo no celular dele (o teste é de
+  código — o som real nunca foi ouvido).
 
 ### Desempenho (Android)
 - Sem medição real de FPS no aparelho do Isaac (Redmi Note 8 Pro).
@@ -759,3 +784,5 @@ jogando no celular dele.
 6. Testar (fumaça + sintaxe + standalones) e conferir regressão.
 7. Publicar dev → main via token quando verificado.
 8. Registrar no BACKLOG.md e no log do dia.
+
+- 2026-12-07 — 🎵 Música por noite: resolvido — cada noite tem tema próprio (raiz/andamento/volume/brilho por noite, sino na lua cheia, pulso da tensão transposto junto). Verificado por teste de fumaça (30 checks novos) e harness da hospedada 54/54 (verificação própria).
