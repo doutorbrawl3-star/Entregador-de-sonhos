@@ -4625,6 +4625,96 @@ if (teste) {
   ok(meshesIA < 900, `meshes na cena com a IA nova: ${meshesIA} (< 900)`);
 }
 
+// ---------- 🐾 Sinal do farejo: o Comedor farejando se lê de longe ----------
+// (o farejo era só uma rotação lenta — invisível a distância. Agora o
+// estado se lê: "?" âmbar acima da cabeça, nariz para baixo farejando
+// o chão e "snf" audível de perto, uma só vez por entrada no alcance.
+// Sem regra nova: a pausa continua não cegando — a caçada apaga o
+// sinal na hora. Sprite, não mesh: o orçamento de meshes não se mexe.)
+ok(!!IA_COMEDORES.sinalFarejo, 'config IA_COMEDORES.sinalFarejo existe em sonhos.js');
+ok(IA_COMEDORES.sinalFarejo.cor === '#ffcf5c' && IA_COMEDORES.sinalFarejo.altura === 3.2 && IA_COMEDORES.sinalFarejo.escala === 1.3,
+  `sinalFarejo: cor=${IA_COMEDORES.sinalFarejo && IA_COMEDORES.sinalFarejo.cor} altura=${IA_COMEDORES.sinalFarejo && IA_COMEDORES.sinalFarejo.altura} escala=${IA_COMEDORES.sinalFarejo && IA_COMEDORES.sinalFarejo.escala} (esperado #ffcf5c/3.2/1.3)`);
+ok(IA_COMEDORES.sinalFarejo.inclinacao === 0.35 && IA_COMEDORES.sinalFarejo.somAlcance === 25,
+  `sinalFarejo: inclinacao=${IA_COMEDORES.sinalFarejo && IA_COMEDORES.sinalFarejo.inclinacao} somAlcance=${IA_COMEDORES.sinalFarejo && IA_COMEDORES.sinalFarejo.somAlcance} (esperado 0.35/25)`);
+if (teste) {
+  teste.novaNoite(2); // 1 Comedor
+  rodarFrames(5);
+  teste.limparNuvens(); // a nuvem não pode esconder o jogador nesta seção
+  // sem farejo: sem "?", sem inclinação
+  let s0 = teste.estadoIA().comedores[0];
+  ok(!s0.farejoSinal, `sem farejo, sem "?" (farejoSinal=${s0.farejoSinal})`);
+  ok(Math.abs(s0.inclinacao) < 0.05, `sem farejo, sem inclinação (inclinacao=${s0.inclinacao.toFixed(2)}, esperado ~0)`);
+  // --- o "?" aparece com o farejo e o nariz desce ---
+  ok(teste.moverComedorPerto(60), 'afasta o Comedor a 60u para o sinal');
+  ok(teste.forcarFarejo(5000), 'forcarFarejo pausa o Comedor por 5s');
+  rodarFrames(15); // o lerp da inclinação precisa de alguns frames
+  let s1 = teste.estadoIA().comedores[0];
+  ok(!!s1 && s1.farejando && s1.farejoSinal,
+    `farejando, o "?" aparece (farejando=${s1 && s1.farejando}, farejoSinal=${s1 && s1.farejoSinal})`);
+  ok(!!s1 && s1.inclinacao < -0.2,
+    `farejando, o nariz desce (inclinacao=${s1 && s1.inclinacao.toFixed(2)}, esperado < -0,2)`);
+  // --- longe, o farejo não se ouve; perto, ouve-se uma só vez ---
+  // (60u > somAlcance 25: o "snf" não toca enquanto o Comedor está
+  // longe. A contagem é global na sessão — o que vale é o delta, não
+  // o zero: outras seções já fizeram Comedores farejarem perto.)
+  const snf0 = teste.estadoIA().farejoComedorSom;
+  rodarFrames(5);
+  ok(teste.estadoIA().farejoComedorSom === snf0, `longe, o farejo não se ouve (snf=${teste.estadoIA().farejoComedorSom}, antes ${snf0})`);
+  // a 22u ele está dentro do alcance e fora do gatilho de caça de 20u
+  ok(teste.moverComedorPerto(22), 'traz o Comedor farejando para 22u');
+  rodarFrames(3);
+  const snf1 = teste.estadoIA().farejoComedorSom;
+  ok(snf1 === snf0 + 1, `perto, o "snf" toca uma vez (snf=${snf1}, antes ${snf0})`);
+  rodarFrames(15);
+  ok(teste.estadoIA().farejoComedorSom === snf1,
+    `o "snf" não repete no mesmo farejo (snf=${teste.estadoIA().farejoComedorSom})`);
+  // sair do alcance rearma: entrar de novo toca de novo
+  ok(teste.moverComedorPerto(60), 'afasta o Comedor para fora do alcance');
+  rodarFrames(3);
+  ok(teste.moverComedorPerto(22), 'traz o Comedor de volta para 22u');
+  rodarFrames(3);
+  ok(teste.estadoIA().farejoComedorSom === snf1 + 1,
+    `reentrar no alcance toca de novo (snf=${teste.estadoIA().farejoComedorSom}, esperado ${snf1 + 1})`);
+  // --- a caçada apaga o sinal na hora (a pausa não cega) ---
+  ok(teste.moverComedorPerto(10), 'traz o Comedor para 10u (caça)');
+  rodarFrames(3);
+  let s2 = teste.estadoIA().comedores[0];
+  ok(!!s2 && s2.perseguindo && !s2.farejando && !s2.farejoSinal,
+    `na caça, o sinal apaga (perseguindo=${s2 && s2.perseguindo}, farejoSinal=${s2 && s2.farejoSinal})`);
+  // --- a pausa acaba sozinha: o "?" some e o nariz volta ---
+  ok(teste.moverComedorPerto(60), 'afasta o Comedor de novo a 60u');
+  ok(teste.forcarFarejo(500), 'forcarFarejo com pausa curta (500ms)');
+  rodarFrames(2);
+  ok(teste.estadoIA().comedores[0].farejoSinal, '"?" ligado na pausa curta');
+  let acabouSinal = false;
+  for (let i = 0; i < 400 && !acabouSinal; i++) { rodarFrames(1); acabouSinal = !teste.estadoIA().comedores[0].farejoSinal; }
+  ok(acabouSinal, 'o "?" some quando a pausa acaba (em até 400 frames)');
+  // o alvo fica longe (40u) para a patrulha não chegar nele durante a
+  // medição — senão um farejo novo sorteado no ponto rebaixaria o nariz
+  // de novo e a medida misturaria as duas pausas (mesmo padrão da
+  // seção da IA, que afasta o alvo antes de medir a patrulha)
+  const s3pos = teste.estadoIA().comedores[0];
+  ok(teste.definirAlvoPatrulha(s3pos.x + 40, s3pos.y, s3pos.z), 'alvo da patrulha a 40u para medir o retorno do nariz');
+  rodarFrames(40); // o lerp da inclinação volta a 0
+  const s3 = teste.estadoIA().comedores[0];
+  ok(!s3.farejando && Math.abs(s3.inclinacao) < 0.05,
+    `depois da pausa, o nariz volta (farejando=${s3.farejando}, inclinacao=${s3.inclinacao.toFixed(2)}, esperado ~0)`);
+  // --- sons desligados: o "snf" não conta ---
+  ok(teste.definirSons(false) === false, 'definirSons(false) desliga os sons');
+  ok(teste.forcarFarejo(5000), 'forcarFarejo com sons desligados');
+  ok(teste.moverComedorPerto(22), 'Comedor farejando a 22u, sons desligados');
+  const snfOff0 = teste.estadoIA().farejoComedorSom;
+  rodarFrames(5);
+  ok(teste.estadoIA().farejoComedorSom === snfOff0,
+    `farejo sem som com sons desligados (snf=${teste.estadoIA().farejoComedorSom})`);
+  ok(teste.estadoIA().comedores[0].farejoSinal, 'o "?" aparece mesmo com sons desligados (só o som some)');
+  ok(teste.definirSons(true) === true, 'definirSons(true) liga os sons de novo');
+  // regressão: o sinal é sprite, não mesh — o orçamento não se mexe
+  let meshesSinal = 0;
+  ultimaCena.traverse(o => { if (o.isMesh) meshesSinal++; });
+  ok(meshesSinal < 900, `meshes na cena com o sinal do farejo: ${meshesSinal} (< 900)`);
+}
+
 // ---------- 🌱 Histórias sem texto nos jardins: um objeto por morador ----------
 // (um objeto deliberado por jardim lê-se como intenção; três deles se
 // mexem para o olho pegar de longe; sem luz, som ou textura nova)
