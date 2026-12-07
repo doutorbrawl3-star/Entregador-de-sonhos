@@ -620,6 +620,29 @@ const VAGALUME = {
   cor: '#a8ff6a', corAlerta: '#ff5e3a',
 };
 
+// 🎵 Música reativa à perseguição: o loop de acordes ganha uma camada
+// de tensão que segue o perigo — calmo (só os acordes), alerta (um
+// Comedor perto, sem perseguir) e perseguição (o pulso acelera e fica
+// mais forte, como um coração). Ideia da pesquisa de música adaptativa
+// (gamedeveloper.com "Building a gameplay driven soundtrack": em
+// Ocarina of Time o volume de uma trilha extra sobe conforme o inimigo
+// se aproxima — a música vira consciência espacial e avisa do perigo
+// atrás do jogador; mowjera.com "Stealth Game Music": três estados —
+// despercebido, suspeito e alerta — mesma tonalidade e andamento, a
+// mudança vem da densidade e não de uma música nova): o pulso usa Lá
+// (55 Hz) e Mi (82,4 Hz), raízes dos acordes da música, para entrar e
+// sair sem trocar de tom ou de andamento. raioAlerta = a mesma distância
+// do aviso do Pirilampo (o ouvido avisa junto com o vaga-lume) ·
+// pulsoAlerta/pulsoPerseguicao = segundos entre as batidas em cada
+// estado · volumeAlerta/volumePerseguicao = volume da batida (a música
+// calma continua por baixo, o pulso só soma densidade).
+const MUSICA_REATIVA = {
+  raioAlerta: 26,
+  pulsoAlerta: 1.1, pulsoPerseguicao: 0.55,
+  notas: [55, 82.41],
+  volumeAlerta: 0.05, volumePerseguicao: 0.09,
+};
+
 const MINIMAPA = {
   tamanho: 132, metadeX: 76, metadeZ: 54,
   fundo: 'rgba(10, 16, 48, 0.72)', borda: '#8a7fd0',
@@ -1481,6 +1504,11 @@ document.addEventListener('DOMContentLoaded', () => {
     let ultimoFatorFragmento = 1;
     // último fator de tom do anel (1 = tom base; sobe com a cadeia)
     let ultimoFatorAnel = 1;
+    // 🎵 Música reativa: nível atual da tensão (0 calmo, 1 alerta, 2
+    // perseguição), tempo acumulado desde o último pulso e pulsos
+    // tocados. A contagem roda em JS puro, então o teste verifica o
+    // ritmo mesmo sem AudioContext — só as notas precisam dele.
+    let tensaoNivel = 0, tensaoAcum = 0, tensaoPulsos = 0;
     let cfg = { musica: true, sons: true };
     const ACORDES = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 196, 246.9]];
     function garantir() {
@@ -1533,6 +1561,41 @@ document.addEventListener('DOMContentLoaded', () => {
         const alvo = (cfg.sons && i > 0) ? 0.015 + i * 0.035 : 0;
         chuvaGain.gain.setTargetAtTime(alvo, ctx.currentTime, 0.6);
       },
+      // 🎵 Música reativa: a batida da tensão — nivel 0 = calmo (só os
+      // acordes, o pulso some), 1 = alerta (um Comedor perto, sem
+      // perseguir — pulso lento e baixo), 2 = perseguição (pulso rápido
+      // e mais forte, como um coração). O pulso é grave e usa Lá e Mi,
+      // raízes dos acordes da música, para a camada entrar e sair sem
+      // trocar de tom ou de andamento: a densidade muda, a melodia não
+      // (música adaptativa: o ouvido avisa o perigo antes do olho, como
+      // em Ocarina of Time). Cada pulso é "tum-tum": a nota grave e, um
+      // fio depois, a quinta um pouco mais baixa. Sem música ligada não
+      // há pulso; sem AudioContext a contagem continua (para o teste) e
+      // só as notas não tocam.
+      tensao(nivel, dt) {
+        // a mudança de nível reinicia a batida: o coração acelera (ou
+        // acalma) no compasso novo, sem um pulso fora do ritmo herdado
+        // do nível anterior — a transição de andamento fica limpa
+        if (nivel !== tensaoNivel) tensaoAcum = 0;
+        tensaoNivel = nivel;
+        if (!cfg.musica || nivel === 0) { tensaoAcum = 0; return; }
+        const intervalo = nivel === 2 ? MUSICA_REATIVA.pulsoPerseguicao : MUSICA_REATIVA.pulsoAlerta;
+        tensaoAcum += dt;
+        if (tensaoAcum < intervalo) return;
+        tensaoAcum -= intervalo;
+        tensaoPulsos++;
+        if (!ctx) return;
+        const t = ctx.currentTime;
+        const vol = nivel === 2 ? MUSICA_REATIVA.volumePerseguicao : MUSICA_REATIVA.volumeAlerta;
+        nota(MUSICA_REATIVA.notas[0], t, 0.5, 'sine', vol);
+        nota(MUSICA_REATIVA.notas[1], t + 0.12, 0.4, 'sine', vol * 0.7);
+      },
+      // zera a tensão (fim de noite, fim da corrida, menu): a batida
+      // some junto com a noite, sem deixar pulso pendurado para a próxima
+      zerarTensao() { tensaoNivel = 0; tensaoAcum = 0; },
+      // nível atual da tensão e pulsos tocados (só para o teste)
+      nivelTensao() { return tensaoNivel; },
+      pulsosTensao() { return tensaoPulsos; },
       // entrega: o tom sobe um semitom a cada entrega seguida (passo =
       // o combo antes desta entrega) e volta ao tom base quando o combo
       // zera — o ouvido sente o combo crescer sem ler o HUD (game feel:
@@ -2831,6 +2894,21 @@ document.addEventListener('DOMContentLoaded', () => {
       c.grupo.position.set(player.position.x + dist, player.position.y, player.position.z);
       return true;
     },
+    // 🎵 Música reativa: nível da tensão (0 calmo, 1 alerta, 2
+    // perseguição), pulsos da batida e se a música está ligada; comedores
+    // e distComedor para o teste confirmar o que dispara cada nível
+    // (só para o teste)
+    estadoMusica: () => ({
+      nivel: Audio3.nivelTensao(),
+      pulsos: Audio3.pulsosTensao(),
+      musicaLigada: !!save.config.musica,
+      comedores: comedores3d.length,
+      perseguindo: comedores3d.some(c => c.perseguindo),
+      distComedor: comedores3d.length ? Math.min(...comedores3d.map(c => c.grupo.position.distanceTo(player.position))) : null,
+    }),
+    // 🎵 Música reativa: liga/desliga a música no save e aplica (só
+    // para o teste — o mesmo que o botão das configurações faz)
+    definirMusica: ligada => { save.config.musica = !!ligada; Audio3.setConfig(save.config); return save.config.musica; },
     // teletransporta o jogador (só para o teste do Pirilampo seguir ele)
     moverJogador: (x, y, z) => { if (!player) return false; player.position.set(x, y, z); vel.set(0, 0, 0); return true; },
     // 🪟 Morador na janela: estado, forçar o morador de uma casa a
@@ -5740,6 +5818,7 @@ document.addEventListener('DOMContentLoaded', () => {
     encerrarEvento('fim'); // o evento não fica no menu (a névoa abre de novo)
     luaCheia = false; aplicarLuaCheia(); // a lua volta ao normal no menu
     configurarChuva(0); Audio3.chuva(0);
+    Audio3.zerarTensao(); // a batida da tensão não fica no menu
     ventoAtual = { x: 0, z: 0 };
     comedores3d.forEach(c => scene.remove(c.grupo));
     comedores3d = [];
@@ -5770,6 +5849,7 @@ document.addEventListener('DOMContentLoaded', () => {
     encerrarEvento('fim'); // a noite acabou: o evento termina sem bônus de fuga
     Audio3.vento(0);
     Audio3.chuva(0);
+    Audio3.zerarTensao(); // a noite acabou: a batida da tensão some junto
     $('controles').style.display = 'none';
     $('dica-entregar').style.display = 'none';
     $('btn-fim-menu').style.display = 'none'; // o botão MENU só aparece no fim da corrida infinita
@@ -5865,6 +5945,7 @@ document.addEventListener('DOMContentLoaded', () => {
     encerrarEvento('fim'); // a corrida acabou: o evento termina sem bônus de fuga
     Audio3.vento(0);
     Audio3.chuva(0);
+    Audio3.zerarTensao(); // a corrida acabou: a batida da tensão some junto
     $('controles').style.display = 'none';
     $('dica-entregar').style.display = 'none';
     const recorde = pontosInfinito > save.estatisticas.melhorInfinito;
@@ -6046,6 +6127,26 @@ document.addEventListener('DOMContentLoaded', () => {
     if (modoInfinito && vidasInfinito <= 0) fimDaNoiteInfinito('roubo');
   }
 
+  // ================= MÚSICA REATIVA =================
+  // 🎵 A batida da tensão segue o perigo: 2 = um Comedor persegue (o
+  // ouvido avisa antes do olho, inclusive quando o Comedor está atrás
+  // da câmera), 1 = um Comedor está perto sem perseguir (a mesma
+  // distância do aviso do Pirilampo — o ouvido avisa junto com o
+  // vaga-lume), 0 = céu limpo. Congelado pelo Pó do Sono, os Comedores
+  // estão parados — sem tensão. Esta função só roda com o jogo rodando
+  // e sem pausa, então o pulso congela na pausa e no modo foto junto
+  // com o resto, e some no fim da noite com zerarTensao().
+  function atualizarMusicaReativa(dt, agora) {
+    let nivel = 0;
+    if (agora >= congeladoAte && player) {
+      for (const c of comedores3d) {
+        if (c.perseguindo) { nivel = 2; break; }
+        if (c.grupo.position.distanceTo(player.position) < MUSICA_REATIVA.raioAlerta) nivel = 1;
+      }
+    }
+    Audio3.tensao(nivel, dt);
+  }
+
   // ================= LOOP PRINCIPAL =================
   const camAlvo = new THREE.Vector3();
   function loop() {
@@ -6218,6 +6319,9 @@ document.addEventListener('DOMContentLoaded', () => {
         : 'linear-gradient(180deg,#ffe27a,#ffb02e)';
 
       atualizarComedores(dt, agora);
+
+      // --- música reativa: a batida da tensão segue o perigo ---
+      atualizarMusicaReativa(dt, agora);
 
       // --- estrela cadente: nasce, cruza o céu e some (ou é coletada) ---
       atualizarEstrelaCadente(dt, agora);
