@@ -129,8 +129,8 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 /* Painéis: uma só linguagem — gradiente índigo, borda fina, canto
    arredondado e sombra suave. Os cartões de destaque do menu (desafio
    do dia, álbum) e os passos da introdução usam a borda dourada. */
-.loja-card, .desafio-card, .album-card, .estat-linha, .intro-passo { background: linear-gradient(180deg, var(--painel-claro), var(--painel)); border: 1px solid var(--borda); box-shadow: var(--sombra-painel); }
-.desafio-card, .album-card, .intro-passo { border-color: var(--borda-dourada); }
+.loja-card, .desafio-card, .album-card, .titulo-card, .estat-linha, .intro-passo { background: linear-gradient(180deg, var(--painel-claro), var(--painel)); border: 1px solid var(--borda); box-shadow: var(--sombra-painel); }
+.desafio-card, .album-card, .titulo-card, .intro-passo { border-color: var(--borda-dourada); }
 .painel { background: linear-gradient(180deg, var(--painel-claro), var(--painel)); border: 1px solid var(--borda); border-radius: 20px; padding: 22px 26px; display: flex; flex-direction: column; align-items: center; gap: 12px; box-shadow: var(--sombra-painel); }
 #loja-itens, #loja-asas, #loja-rastros, #oficina-niveis, #oficina-lapidar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 640px; }
 #loja-colecao, #loja-colecao-rastros { color: var(--dourado); font-weight: 800; }
@@ -223,6 +223,12 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 .album-tipo.falta { color: var(--texto-apagado); border-color: var(--cinza-botao); }
 .album-recompensa { font-size: 12.5px; color: var(--texto-fraco); margin-top: 8px; }
 
+/* 🏅 Títulos de Entregador: cartão no menu com o título atual e a barra
+   até o próximo (reusa a barra do Desafio Diário, mesma linguagem) */
+.titulo-card { border-radius: var(--raio-painel); padding: 12px 16px; width: min(420px, 92%); text-align: left; }
+.titulo-titulo { font-weight: 800; font-size: 13px; color: var(--dourado); letter-spacing: .5px; text-transform: uppercase; }
+.titulo-texto { font-size: 15px; font-weight: 700; margin-top: 4px; }
+
 </style>
 </head>
 <body>
@@ -277,7 +283,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
   <div id="tela-inicial" class="tela">
     <h1>🌙 Entregador de Sonhos <span class="tresd">3D</span></h1>
     <p class="sub">Voe pelo bairro 3D, carregue sonhos na <b>Agência</b> e entregue o sonho certo em cada casa antes do amanhecer. Fuja dos <b>Comedores de Pesadelos</b>! 🌠 Estrelas cadentes cruzam o céu de tempos em tempos — voe até elas e ganhe +10 ⭐!</p>
-    <p class="sub menor">📱 Celular: joystick voa · ▲▼ sobe/desce · ENTREGAR entrega<br>🛫 Primeira vez? A história te apresenta e a Noite 1 ensina tudo passo a passo!<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>🗺️ Minimapa no canto superior direito mostra as casas com pedidos, a Agência e você!<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!<br>✨ Fragmentos de sonho brilham no céu — voe até eles para ganhar +1 ⭐ cada! O 🧲 Ímã de Sonhos na loja atrai os fragmentos de longe!<br>🌬️ Correntes de sonho douradas sobem no céu — voe dentro delas para subir rápido, recarregar o turbo e ganhar +2 ⭐!<br>💍 Anéis de sonho dourados flutuam no céu — atravesse um para ganhar +2 ⭐ e encher o turbo! Em cadeia, valem mais!<br>🔥 Pirilampo, seu vaga-lume, voa com você e avisa quando um Comedor se aproxima!<br>☁️ Nuvens de névoa escondem você — entre numa nuvem e os Comedores perdem seu rastro!<br>🌕 A Noite 4 é noite de Lua Cheia: entregas valem 50% a mais — mas os Comedores voam mais rápido! Na Noite Infinita, a Lua Cheia volta a cada 4 ondas!<br>🧪 Oficina de Sonhos na Agência: melhore cada tipo de sonho para valer mais ⭐ e lapide sonhos raros para valer o dobro!<br>💗 Pedidos especiais: alguns moradores pedem um sonho específico — entregue o pedido certo e ganhe +8 ⭐ e um agradecimento!<br>🔍 Segredos do bairro: 3 estrelas escondidas por noite valem +5 ⭐ cada — explore além da seta-guia, atrás das casas e no alto do céu!<br>🪟 Ao entregar um sonho, o morador aparece na janela e acena para agradecer!<br>🌠 A partir da Noite 2, cada noite sorteia um evento no meio — Chuva de Estrelas, Comedor Alfa ou Nevoeiro Espesso! Os eventos pagam bônus, nunca punem.<br>✨ Cada sonho brilha do seu jeito — o pulso do orbe no céu conta o tipo de longe, sem ler a placa!<br>🧱 Casas e árvores são sólidas — voe por cima dos telhados ou deslize pelas paredes, mas não tente atravessá-las!<br>💡 Comedores apagam os postes por onde passam — voe perto de um poste apagado para reacendê-lo e ganhar +1 ⭐!<br>🛣️ As ruas ganharam vida: asfalto e grama com textura, faixa de pedestres no cruzamento e ✨ vaga-lumes dançando baixo sobre os jardins!<br>🌱 Cada jardim conta uma história sem palavras — a pipa do Theo, o telescópio da Luna, a cadeira de balanço da Vovó Nina... repare nos objetos de cada morador!</p>
+    <p class="sub menor">📱 Celular: joystick voa · ▲▼ sobe/desce · ENTREGAR entrega<br>🛫 Primeira vez? A história te apresenta e a Noite 1 ensina tudo passo a passo!<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>🗺️ Minimapa no canto superior direito mostra as casas com pedidos, a Agência e você!<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!<br>✨ Fragmentos de sonho brilham no céu — voe até eles para ganhar +1 ⭐ cada! O 🧲 Ímã de Sonhos na loja atrai os fragmentos de longe!<br>🌬️ Correntes de sonho douradas sobem no céu — voe dentro delas para subir rápido, recarregar o turbo e ganhar +2 ⭐!<br>💍 Anéis de sonho dourados flutuam no céu — atravesse um para ganhar +2 ⭐ e encher o turbo! Em cadeia, valem mais!<br>🔥 Pirilampo, seu vaga-lume, voa com você e avisa quando um Comedor se aproxima!<br>☁️ Nuvens de névoa escondem você — entre numa nuvem e os Comedores perdem seu rastro!<br>🌕 A Noite 4 é noite de Lua Cheia: entregas valem 50% a mais — mas os Comedores voam mais rápido! Na Noite Infinita, a Lua Cheia volta a cada 4 ondas!<br>🧪 Oficina de Sonhos na Agência: melhore cada tipo de sonho para valer mais ⭐ e lapide sonhos raros para valer o dobro!<br>💗 Pedidos especiais: alguns moradores pedem um sonho específico — entregue o pedido certo e ganhe +8 ⭐ e um agradecimento!<br>🔍 Segredos do bairro: 3 estrelas escondidas por noite valem +5 ⭐ cada — explore além da seta-guia, atrás das casas e no alto do céu!<br>🪟 Ao entregar um sonho, o morador aparece na janela e acena para agradecer!<br>🌠 A partir da Noite 2, cada noite sorteia um evento no meio — Chuva de Estrelas, Comedor Alfa ou Nevoeiro Espesso! Os eventos pagam bônus, nunca punem.<br>✨ Cada sonho brilha do seu jeito — o pulso do orbe no céu conta o tipo de longe, sem ler a placa!<br>🧱 Casas e árvores são sólidas — voe por cima dos telhados ou deslize pelas paredes, mas não tente atravessá-las!<br>💡 Comedores apagam os postes por onde passam — voe perto de um poste apagado para reacendê-lo e ganhar +1 ⭐!<br>🛣️ As ruas ganharam vida: asfalto e grama com textura, faixa de pedestres no cruzamento e ✨ vaga-lumes dançando baixo sobre os jardins!<br>🌱 Cada jardim conta uma história sem palavras — a pipa do Theo, o telescópio da Luna, a cadeira de balanço da Vovó Nina... repare nos objetos de cada morador!<br>🏅 Títulos de Entregador: cada entrega conta para a sua carreira — suba de título (de Aprendiz de Sonhos até Lenda da Noite) e ganhe ⭐ de bônus a cada subida!</p>
     <button id="btn-jogar" class="btn-grande">▶ JOGAR</button>
     <button id="btn-continuar" class="btn-grande secundario" style="display:none">CONTINUAR</button>
     <button id="btn-infinito" class="btn-grande secundario" style="display:none">🌙 NOITE INFINITA</button>
@@ -287,6 +293,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
     <div id="menu-status" class="sub menor"></div>
     <div id="desafio-dia" class="desafio-card" style="display:none"></div>
     <div id="album-menu" class="album-card" style="display:none"></div>
+    <div id="titulo-menu" class="titulo-card" style="display:none"></div>
     <button id="btn-historia" class="btn-link">📖 A história</button>
     <button id="btn-apagar" class="btn-link">apagar save</button>
   </div>
@@ -306,6 +313,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
     <h1>📊 Estatísticas</h1>
     <div class="estat-lista">
       <div class="estat-linha"><span>🎁 Entregas totais</span><b id="estat-entregas">0</b></div>
+      <div class="estat-linha"><span>🏅 Título de Entregador</span><b id="estat-titulo">🌱 Aprendiz de Sonhos</b></div>
       <div class="estat-linha"><span>🔥 Melhor combo</span><b id="estat-combo">x0</b></div>
       <div class="estat-linha"><span>★ Estrelas pegas</span><b id="estat-estrelas">0 / 12</b></div>
       <div class="estat-linha"><span>🌙 Noites completas</span><b id="estat-noites">0</b></div>
@@ -1224,6 +1232,8 @@ const GUIAS = {
 // vez, e ele some ao ser entregue: é um sonho só, não um upgrade).
 // Ideia da pesquisa de progressão por maestria (Hades: melhorar o que
 // você já usa em vez de só comprar coisas novas; Stardew Valley: a
+// Oficina de Sonhos: a lojinha da Agência onde os sonhos são
+// fabricados e melhorados (a inspiração é a loja da Stardew Valley e a
 // oficina que transforma o que você colheu em algo melhor): a Oficina
 // dá às ⭐ um destino de longo prazo ligado ao jeito de jogar de cada
 // um — quem entrega muito "Voar" fica especialista em Voar.
@@ -1237,6 +1247,30 @@ const OFICINA = {
   multLapidado: 2,
 };
 
+// 🏅 Títulos de Entregador: progressão de longo prazo por entregas
+// totais (a carreira do entregador, não de uma noite só). Ideia da
+// pesquisa de progressão (gtstu.com "Game Progression System": combinar
+// recompensas rápidas com metas de longo prazo, e mostrar a barra de
+// progresso e o próximo marco direto no menu principal — é a visão do
+// progresso que faz o jogador voltar; productgrowth.in: barras de
+// progresso e marcos de XP no painel principal dão uma sensação contínua
+// de conquista): cada entrega conta para sempre, o título atual aparece
+// no menu com a barra até o próximo, e subir de título paga um bônus em
+// ⭐ uma única vez (finito — 7 títulos, 785 ⭐ no total da carreira).
+// O primeiro título chega cedo (10 entregas ≈ Noite 3, para o jogador
+// sentir a progressão logo) e o último é uma meta de muitas noites.
+// entregas = entregas totais para alcançar o título · bonus = ⭐ pagos
+// uma só vez ao subir (0 no título inicial, que já nasce com o jogador).
+const TITULOS = [
+  { icone: '🌱', nome: 'Aprendiz de Sonhos', entregas: 0, bonus: 0 },
+  { icone: '🕯️', nome: 'Mensageiro da Noite', entregas: 10, bonus: 10 },
+  { icone: '📬', nome: 'Portador de Sonhos', entregas: 25, bonus: 25 },
+  { icone: '🛡️', nome: 'Guardião dos Sonhos', entregas: 50, bonus: 50 },
+  { icone: '🕸️', nome: 'Tecelão de Sonhos', entregas: 100, bonus: 100 },
+  { icone: '👑', nome: 'Mestre dos Sonhos', entregas: 200, bonus: 200 },
+  { icone: '🌟', nome: 'Lenda da Noite', entregas: 400, bonus: 400 },
+];
+
 // ===== save =====
 // save.js — save no aparelho (localStorage) ou no estado do widget (quando embutido no chat)
 const Save = (() => {
@@ -1247,6 +1281,9 @@ const Save = (() => {
     noite: 1,          // próxima noite a jogar (1..4); 5 = jogo completo
     infinitoDesbloqueado: false, // Noite Infinita libera ao completar as 4 noites
     estrelasTotal: 0,
+    // 🏅 Títulos de Entregador: maior título já alcançado (0 = Aprendiz
+    // de Sonhos); sobe com as entregas totais e paga o bônus uma só vez
+    titulo: 0,
     // estatísticas da tela de estatísticas do menu (zeram com "apagar save")
     estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0 },
     // desafio diário: null até o primeiro acesso sortear o de hoje
@@ -1275,6 +1312,8 @@ const Save = (() => {
     out.estatisticas = Object.assign({ entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0 }, (salvo && salvo.estatisticas) || {});
     // saves antigos não têm o desbloqueio da Noite Infinita: começa bloqueada
     if (typeof out.infinitoDesbloqueado !== 'boolean') out.infinitoDesbloqueado = false;
+    // saves antigos não têm o título de entregador: começam como Aprendiz
+    if (typeof out.titulo !== 'number' || out.titulo < 0) out.titulo = 0;
     // saves antigos não têm o desafio diário: começa sem desafio (o primeiro acesso sorteia o de hoje)
     if (!out.desafio || typeof out.desafio !== 'object') out.desafio = null;
     // saves antigos não têm as Asas de Sonho: começam com a padrão comprada e equipada
@@ -1566,6 +1605,81 @@ const Album = (() => {
   }
 
   return { RECOMPENSA, garantir, estado, registrar };
+})();
+
+// ===== titulos =====
+// titulos.js — 🏅 Títulos de Entregador: a carreira do entregador.
+// Cada entrega conta para sempre (save.estatisticas.entregas); ao
+// cruzar o marco de um título, o jogador sobe de título e ganha o
+// bônus em ⭐ uma única vez. O título atual e a barra até o próximo
+// aparecem no cartão do menu; o resumo do fim de noite anuncia a subida.
+// Os bônus são finitos (7 títulos, 785 ⭐ no total da carreira), então
+// não inflam a economia — e subir nunca muda regra nenhuma do jogo.
+const Titulos = (() => {
+  // Garante o título salvo (saves antigos não têm: começam no 0).
+  // Não salva sozinho: quem sobe de título salva (verificar).
+  function garantir(save) {
+    if (typeof save.titulo !== 'number' || save.titulo < 0) save.titulo = 0;
+    if (save.titulo >= TITULOS.length) save.titulo = TITULOS.length - 1;
+    return save.titulo;
+  }
+
+  // Índice do título que N entregas totais alcançam (0 = Aprendiz).
+  // Puro (sem tocar no save), para o teste e para o menu usarem.
+  function indicePara(entregas) {
+    let indice = 0;
+    for (let k = 0; k < TITULOS.length; k++) {
+      if (entregas >= TITULOS[k].entregas) indice = k;
+    }
+    return indice;
+  }
+
+  // Estado pronto para mostrar no menu e nas estatísticas: o título
+  // atual, as entregas totais e o próximo título (null no máximo).
+  function estado(save) {
+    const total = (save.estatisticas && save.estatisticas.entregas) || 0;
+    const indice = indicePara(total);
+    const atual = TITULOS[indice];
+    const prox = TITULOS[indice + 1] || null;
+    return {
+      indice,
+      icone: atual.icone,
+      nome: atual.nome,
+      entregas: total,
+      proximo: prox ? {
+        icone: prox.icone,
+        nome: prox.nome,
+        entregas: prox.entregas,
+        bonus: prox.bonus,
+        faltam: prox.entregas - total,
+      } : null,
+      maximo: !prox,
+      tituloSalvo: garantir(save),
+    };
+  }
+
+  // Verifica se as entregas totais subiram de título. Devolve
+  // { subiu, titulo, bonus }: subiu = subiu agora · titulo = o título
+  // novo (ou o atual, se não subiu) · bonus = ⭐ pagos agora.
+  // Se o save pular vários títulos de uma vez (save antigo com muitas
+  // entregas, ou o primeiro título depois da migração), paga a soma
+  // dos bônus de todos os títulos novos — cada um uma só vez — e o
+  // título salvo vai direto para o alcançado. Sem subir, não paga nada
+  // e não salva (chamar a cada entrega é barato e seguro).
+  function verificar(save) {
+    const total = (save.estatisticas && save.estatisticas.entregas) || 0;
+    const indice = indicePara(total);
+    const salvo = garantir(save);
+    if (indice <= salvo) return { subiu: false, titulo: TITULOS[salvo], bonus: 0 };
+    let bonus = 0;
+    for (let k = salvo + 1; k <= indice; k++) bonus += TITULOS[k].bonus;
+    save.titulo = indice;
+    save.moedas += bonus;
+    Save.save(save);
+    return { subiu: true, titulo: TITULOS[indice], bonus };
+  }
+
+  return { garantir, indicePara, estado, verificar };
 })();
 
 // ===== oficina =====
@@ -2090,6 +2204,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // Oficina de Sonhos: entregas por tipo nesta noite — no fim da noite
   // viram save.oficina.ultimaNoite (a base para lapidar um sonho)
   let entregasTipoNoite = {};
+  // 🏅 Títulos de Entregador: o título novo desta noite/onda (null =
+  // nenhum) — o resumo do fim de noite anuncia a subida
+  let tituloSubiuNoite = null;
   let usosPo = 0, congeladoAte = 0, invulneravelAte = 0, animEntregaAte = 0;
   // Bolha de Sonho: cargas restantes nesta noite (recarregam a cada noite)
   let bolhasRestantes = 0;
@@ -3888,6 +4005,29 @@ document.addEventListener('DOMContentLoaded', () => {
     registrarAlbum: id => Album.registrar(save, id),
     zerarAlbum: () => { save.album = { tipos: [], recompensa: false }; Save.save(save); },
     mostrarAlbumMenu: () => { mostrarAlbumMenu(); return true; },
+    // 🏅 Títulos de Entregador: estado do título, ajuste do contador de
+    // entregas (só para o teste — deixa o save no marco certo, com o
+    // título correspondente) e render do cartão do menu (só para o teste)
+    estadoTitulos: () => {
+      const t = Titulos.estado(save);
+      return {
+        indice: t.indice, icone: t.icone, nome: t.nome, entregas: t.entregas,
+        tituloSalvo: t.tituloSalvo, maximo: t.maximo,
+        proximo: t.proximo ? t.proximo.nome : null,
+        faltam: t.proximo ? t.proximo.faltam : 0,
+        bonusProximo: t.proximo ? t.proximo.bonus : 0,
+        moedas: save.moedas,
+        msg: document.getElementById('msg').textContent,
+        fimDetalhe: document.getElementById('fim-detalhe').textContent,
+      };
+    },
+    definirEntregas: n => {
+      save.estatisticas.entregas = n;
+      save.titulo = Titulos.indicePara(n);
+      Save.save(save);
+      return true;
+    },
+    mostrarTituloMenu: () => { mostrarTituloMenu(); return document.getElementById('titulo-menu').innerHTML; },
     // Oficina de Sonhos: estado, melhorar, lapidar, abrir a tela,
     // forçar um pedido de um tipo e entregar um tipo (só para o teste)
     estadoOficina: () => Oficina.estado(save),
@@ -6905,6 +7045,22 @@ document.addEventListener('DOMContentLoaded', () => {
       : `<div class="album-titulo">📖 ÁLBUM DE SONHOS</div><div class="album-linha">${chips}</div><div class="album-recompensa">${a.coletados}/${a.total} tipos entregues — complete os 7 e ganhe +${a.recompensa} ⭐</div>`;
   }
 
+  // 🏅 Títulos de Entregador: cartão no menu com o título atual, as
+  // entregas totais e a barra até o próximo título (com o bônus que ele
+  // paga). No título máximo, mostra que a carreira chegou ao topo.
+  function mostrarTituloMenu() {
+    const t = Titulos.estado(save);
+    const el = $('titulo-menu');
+    if (!el) return;
+    el.style.display = 'block';
+    if (t.maximo) {
+      el.innerHTML = `<div class="titulo-titulo">🏅 TÍTULO DE ENTREGADOR</div><div class="titulo-texto">${t.icone} ${t.nome} — o maior título da Agência! ${t.entregas} entregas no total.</div>`;
+      return;
+    }
+    const pct = Math.min(100, Math.round((t.entregas / t.proximo.entregas) * 100));
+    el.innerHTML = `<div class="titulo-titulo">🏅 TÍTULO DE ENTREGADOR</div><div class="titulo-texto">${t.icone} ${t.nome} — ${t.entregas}/${t.proximo.entregas} entregas</div><div class="desafio-barra"><div class="desafio-preenchimento" style="width:${pct}%"></div></div><div class="desafio-recompensa">Faltam ${t.proximo.faltam} entregas para ${t.proximo.icone} ${t.proximo.nome} (+${t.proximo.bonus} ⭐)</div>`;
+  }
+
   // Oficina de Sonhos: a tela da Agência onde os sonhos são melhorados
   // e lapidados. origem = 'menu' (botão do menu) ou 'loja' (botão da
   // loja, depois de uma noite) — o voltar devolve para onde o jogador
@@ -7066,6 +7222,7 @@ document.addEventListener('DOMContentLoaded', () => {
     velPerseguicao = 10.6 * fatorVelLua;
     velPatrulha = 5.5 * fatorVelLua;
     tempoRestante = cfg.tempo; moedasNoite = 0; entregasFeitas = 0;
+    tituloSubiuNoite = null; // o título novo desta noite ainda não existe
     comboAtual = 0; // o combo recomeça a cada noite (e a cada onda infinita)
     roubosNaNoite = 0; // o desafio "noite sem roubos" conta os roubos desta noite
     entregasTipoNoite = {}; // a contagem por tipo é por noite (para a Oficina)
@@ -7327,6 +7484,11 @@ document.addEventListener('DOMContentLoaded', () => {
       especiaisNoite++; especiaisBonusNoite += ESPECIAIS.bonus;
       save.estatisticas.especiais = (save.estatisticas.especiais || 0) + 1;
     }
+    // 🏅 Títulos de Entregador: a entrega pode subir de título — o
+    // bônus entra junto no save (como o Álbum) e o resumo do fim de
+    // noite anuncia a subida (tituloSubiuNoite)
+    const rTitulo = Titulos.verificar(save);
+    if (rTitulo.subiu) tituloSubiuNoite = rTitulo.titulo;
     Save.save(save);
     // Álbum de Sonhos: o tipo entregue entra no álbum; completar os 7
     // tipos paga +50 ⭐ uma única vez (a recompensa já vem somada)
@@ -7348,10 +7510,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const textoLapidado = eraLapidado ? ' 💎 Sonho Lapidado!' : '';
     const textoEspecial = eraEspecial ? ` 💗 ${morador.nome} agradece! (inclui +${ESPECIAIS.bonus} ⭐ de bônus!)` : '';
     const textoNevoeiro = eraNevoeiro ? ` 🌫️ Entrega no nevoeiro! (inclui +${EVENTOS.nevoeiro.bonus} ⭐ de bônus!)` : '';
+    // 🏅 Título novo: a subida de título vai no texto da entrega, como
+    // o Álbum — o jogador vê o título e o bônus na hora em que ganha
+    const textoTitulo = rTitulo.subiu ? ` 🏅 Novo título: ${rTitulo.titulo.icone} ${rTitulo.titulo.nome}! +${rTitulo.bonus} ⭐` : '';
     msg((eraDourado ? `✦ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)`
       : eraRelampago ? `⚡ ENTREGA RELÂMPAGO! +${ganho} ⭐ (inclui +${RELAMPAGO.bonus} de bônus!)`
-      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoLua + textoLapidado + textoEspecial + textoNevoeiro);
-    if (rAlbum.recompensa > 0) Audio3.vitoria();
+      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoLua + textoLapidado + textoEspecial + textoNevoeiro + textoTitulo);
+    if (rAlbum.recompensa > 0 || rTitulo.subiu) Audio3.vitoria();
     atualizarHUD();
     // Desafio Diário: a entrega conta para o desafio do dia (entregas,
     // sonho dourado e combo). A mensagem de conclusão só aparece depois
@@ -7537,10 +7702,13 @@ document.addEventListener('DOMContentLoaded', () => {
         : eventoSorteado === 'alfa'
           ? (alfaBonus > 0 ? ` · 👹 Comedor Alfa: escapou! +${alfaBonus} ⭐` : ` · 👹 Comedor Alfa${alfaRoubou ? ' roubou um sonho' : ''}`)
           : ` · 🌫️ Nevoeiro: ${nevoeiroEntregas} entrega${nevoeiroEntregas !== 1 ? 's' : ''} (+${nevoeiroBonus} ⭐)`;
+      // 🏅 título novo nesta noite entra no resumo (só houve subida se
+      // uma entrega cruzou o marco durante a noite)
+      const textoTitulo = tituloSubiuNoite ? ` · 🏅 Novo título: ${tituloSubiuNoite.icone} ${tituloSubiuNoite.nome}!` : '';
       Save.save(save);
       Audio3.vitoria();
       $('fim-titulo').textContent = `Noite ${noiteAtual} completa!`;
-      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoNuvem}${textoAnel}${textoEspecial}${textoSegredo}${textoAceno}${textoPoste}${textoLua}${textoEvento}${textoDesbloqueio}${textoDesafio}`;
+      $('fim-detalhe').textContent = `${entregasFeitas} entregas · +${moedasNoite} ⭐ (com bônus de 20) · ${'★'.repeat(est)}${'☆'.repeat(3 - est)}${textoEstrela}${textoFragmento}${textoCorrente}${textoNuvem}${textoAnel}${textoEspecial}${textoSegredo}${textoAceno}${textoPoste}${textoLua}${textoEvento}${textoTitulo}${textoDesbloqueio}${textoDesafio}`;
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
     } else {
       Save.save(save);
@@ -7605,7 +7773,9 @@ document.addEventListener('DOMContentLoaded', () => {
       : eventoSorteado === 'alfa'
         ? (alfaBonus > 0 ? ` · 👹 Alfa escapou! +${alfaBonus} ⭐` : ` · 👹 Alfa${alfaRoubou ? ' roubou' : ''}`)
         : ` · 🌫️ ${nevoeiroEntregas} (+${nevoeiroBonus} ⭐)`;
-    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoSegredoInf}${textoAcenoInf}${textoPosteInf}${textoLuaInf}${textoEventoInf}`
+    // 🏅 título novo nesta corrida entra no resumo (como no fim de noite)
+    const textoTituloInf = tituloSubiuNoite ? ` · 🏅 ${tituloSubiuNoite.icone} ${tituloSubiuNoite.nome}` : '';
+    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoSegredoInf}${textoAcenoInf}${textoPosteInf}${textoLuaInf}${textoEventoInf}${textoTituloInf}`
       + (recorde ? ' — NOVO RECORDE! 🌙' : ` · recorde: ${save.estatisticas.melhorInfinito} ⭐`);
     $('btn-fim-acao').textContent = '🌙 DE NOVO';
     $('btn-fim-menu').style.display = 'block';
@@ -8256,6 +8426,9 @@ document.addEventListener('DOMContentLoaded', () => {
     mostrarDesafioMenu();
     // Álbum de Sonhos: o cartão do menu mostra os 7 tipos coletados
     mostrarAlbumMenu();
+    // 🏅 Títulos de Entregador: o cartão do menu mostra o título atual
+    // e a barra até o próximo (o motivo de longo prazo para voltar)
+    mostrarTituloMenu();
   }
 
   // ================= BOOT =================
@@ -8313,6 +8486,9 @@ document.addEventListener('DOMContentLoaded', () => {
     function mostrarEstatisticas() {
       const e = save.estatisticas;
       $('estat-entregas').textContent = e.entregas;
+      // 🏅 Título de Entregador: o título atual aparece nas estatísticas
+      const t = Titulos.estado(save);
+      $('estat-titulo').textContent = t.icone + ' ' + t.nome;
       $('estat-combo').textContent = 'x' + e.melhorCombo;
       $('estat-estrelas').textContent = save.estrelasTotal + ' / 12';
       $('estat-noites').textContent = e.noites;
