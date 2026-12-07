@@ -72,6 +72,7 @@ igualmente importante.
 - 😖 Reação do entregador ao roubo (o Jovem sente quando perde o sonho: braços caem, corpo afunda e achata com tremor curto, sopro lilás e "tum" grave sob o som descendente; espelho do gesto de alegria; flinch sem tirar o controle; Bolha bloqueia tudo junto) — B/G
 - 🧚 Pirilampo comemora junto (a cada entrega o Pirilampo dá uma volta rápida ao redor do jogador — 1 volta na festa normal, 1,5 na grande — com órbita aberta, looping que sobe 0,5u, asinhas 1,6x mais rápidas, halo mais forte, luz em 1,0 e chilro alegre; mesma duração e nível do gesto; Comedor a menos de 26u e roubo cancelam a festa; 0 meshes e 0 luzes novas) — A/D
 - 🕊️ Mergulho que acelera (descer em picada troca altura por velocidade: gravidade de 10 u/s² ao longo da direção do voo enquanto vel.y < −4, orçamento de 0–5 que eleva o teto para velMax + extra, ~18,5 u/s sem turbo; nivelado esvazia a 3/s, subindo forte a 6/s; "fiu" descendente e guia de primeira vez ao engatar; feedback pelo vento, FOV e som do vento que já escalavam com a velocidade; 0 meshes novas) — B
+- 👹 Personalidades dos Comedores (cada Comedor caça do seu jeito: Caçador direto, Emboscador cortando o caminho, Volúvel flanqueando pelo outro lado do Caçador, Tímido que foge quando chega perto e volta mais corajoso — a personalidade se lê na cor dos olhos e dos chifres; o Alfa é Caçador) — D
 
 ## Observação do diretor
 - Muitos ciclos seguidos em F (progressão/colecionáveis) e C (conteúdo).
@@ -1159,4 +1160,50 @@ igualmente importante.
   rasante (A/B — quinto sinal), vaga-lumes do bairro reagem ao jogador
   (A/C — pouco perceptível), toque especial na vitória da Noite 4
   (E/H — momento raro). O veredito do Isaac jogando no celular dele
+  continua pendente para tudo.
+## Observação do diretor — ciclo 2026-12-07 13:23 (👹 Personalidades dos Comedores, D)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (Pac-Man — Blinky persegue direto, Pinky corta o caminho à frente,
+  Inky flanqueia pelo outro lado do Caçador, Clyde recua quando chega
+  perto demais; "distinct personalities make AI characters readable" e
+  "good AI is fair and readable") e escolheu o ponto fraco que o
+  diagnóstico apontou: os Comedores eram idênticos fora o Alfa — o
+  papel na caçada vinha do índice e mudava quando o 1º desistia, então
+  o jogador não sabia quem era quem. Agora cada Comedor tem uma
+  personalidade fixa, legível na cor dos olhos e dos chifres: Caçador
+  direto, Emboscador interceptando, Volúvel flanqueando a 20u do outro
+  lado, Tímido que foge a menos de 10u e volta mais corajoso depois de
+  4s. 2040 verificações no teste de fumaça, 12/12 rodadas OK (~42
+  novas); GitHub main f5cd7c7; hospedada com harness novo 43/43 em 6/6
+  execuções (verificação própria, não só do builder) e regressão da
+  pinça OK; 0 meshes novas (Noite 4 com 780 na hospedada).
+- Lição do ciclo: a primeira passagem do builder da hospedada entregou
+  o jogo mas sem os 3 itens de teste/ajuda do pedido (os campos em
+  estadoComedores, o gancho definirPersonalidade e a linha da ajuda) —
+  o complemento foi pedido por send_input e confirmado por handoff, e
+  só então o harness próprio rodou. A regra que fica: conferir a lista
+  de itens do pedido contra o que chegou, item por item, antes de
+  validar — o handoff do builder não substitui a verificação. E o
+  harness da hospedada expôs dois limiares do próprio teste: a rampa
+  suave de velocidade do Comedor (0,68u em 15 quadros — medir movimento
+  exige janela longa) e o relógio do jogo andando ~32ms por quadro no
+  harness (2 chamadas de performance.now() por quadro — o tempo do jogo
+  não é o tempo dos frames). Os quatro endurecimentos do teste de
+  fumaça eram todos da família "o teste não isola a medição" (nuvem
+  sobre o jogador, anel no caminho do rasante, Comedor ao lado da
+  estrela, Tímido longe demais depois do medo) — o padrão de correção
+  continua sendo limpar/estacionar o cenário antes de medir.
+- Consequência intencional registrada: o Alfa é Caçador e caça direto
+  sempre — a investida dele agora vale sempre que ele caça em alcance
+  com a recarga pronta (antes, ele interceptava quando não era o 1º a
+  perseguir e não investia nessa hora). É um pequeno aumento de
+  dificuldade do evento do Alfa, coerente com o papel dele de chefe.
+- Candidatos para os próximos ciclos: 🎵 Música por noite (G — trilha
+  diferente por noite; som não verificável de ouvido no Node), 🏠
+  fundir as casas por material (I — risco alto, invisível), 🔦 Farol
+  da Agência (A/E — decorativo), 💨 Poeira ao raspar o chão no rasante
+  (A/B — quinto sinal), vaga-lumes do bairro reagem ao jogador (A/C —
+  pouco perceptível), toque especial na vitória da Noite 4 (E/H —
+  momento raro), 🌙 Noite 5 (C/F — mais do mesmo, a Infinita já é o
+  "depois da Noite 4"). O veredito do Isaac jogando no celular dele
   continua pendente para tudo.
