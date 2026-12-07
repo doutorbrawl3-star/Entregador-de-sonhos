@@ -10,7 +10,7 @@
   // ================= ÁUDIO (sintetizado, sem arquivos) =================
   const Audio3 = (() => {
     let ctx = null, musicaTimer = null, acordeIdx = 0, ventoGain = null, ventoSrc = null;
-    let chuvaGain = null, chuvaSrc = null;
+    let chuvaGain = null, chuvaSrc = null, ruidoBuf = null;
     // último fator de tom da entrega (1 = tom base; sobe com o combo)
     let ultimoFatorEntrega = 1;
     // último fator de tom do fragmento (1 = tom base; sobe com coletas rápidas)
@@ -41,7 +41,7 @@
     // pio da coruja — contagem e ritmo em JS puro, como a tensão, para
     // o teste verificar sem AudioContext; só as notas precisam dele.
     let grilosGain = null, grilosLfo = null, grilosLfoGain = null;
-    let grilosAlvo = 0, corujaAcum = 0, proximaCoruja = 25, corujasTocadas = 0;
+    let grilosAlvo = 0, corujaAcum = 0, proximaCoruja = 25, corujasTocadas = 0, trovoesTocados = 0;
     // 💡 Postes apagados: quantos sons de apagar e de reacender já
     // tocaram (mesmo padrão do raspão — contagem em JS puro, para o
     // teste verificar sem AudioContext).
@@ -72,6 +72,7 @@
         const buf = ctx.createBuffer(1, len, ctx.sampleRate);
         const d = buf.getChannelData(0);
         for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        ruidoBuf = buf; // ⚡ o trovão reusa o mesmo ruído branco (one-shot com passa-baixa grave)
         ventoSrc = ctx.createBufferSource(); ventoSrc.buffer = buf; ventoSrc.loop = true;
         const filtro = ctx.createBiquadFilter(); filtro.type = 'lowpass'; filtro.frequency.value = 420;
         ventoGain = ctx.createGain(); ventoGain.gain.value = 0;
@@ -186,6 +187,27 @@
       zerarAmbiente() { definirGrilos(0); corujaAcum = 0; proximaCoruja = sortearProximaCoruja(false); },
       // força um pio agora (só para o teste) — respeita sons desligados
       corujaAgora(chovendo) { if (!cfg.sons) return corujasTocadas; corujaAcum = 0; proximaCoruja = sortearProximaCoruja(!!chovendo); tocarCoruja(); return corujasTocadas; },
+      // ⚡ trovão distante: um estrondo grave e longo — o mesmo ruído
+      // branco da chuva e do vento, com passa-baixa em 120 Hz e
+      // decaimento exponencial de 2,5s (a cauda longa é o que faz soar
+      // distante, não um estalo). Com sons off, nem conta (o estrondo
+      // não rolou) — mesmo padrão do pio da coruja.
+      trovao() {
+        if (!cfg.sons) return;
+        trovoesTocados++;
+        if (!ctx || !ruidoBuf) return;
+        const t = ctx.currentTime;
+        const src = ctx.createBufferSource(); src.buffer = ruidoBuf; src.loop = true;
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 120;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(TROVAO.volume, t + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + TROVAO.duracaoSom);
+        src.connect(lp); lp.connect(g); g.connect(ctx.destination);
+        src.start(t); src.stop(t + TROVAO.duracaoSom + 0.1);
+      },
+      // quantos trovões já rolaram (só para o teste)
+      trovoesTocados() { return trovoesTocados; },
       // estado da ambiência (só para o teste) — proximaCoruja é o tempo
       // que falta para o próximo pio (o alvo menos o relógio acumulado)
       estadoAmbiente() { return { ativo: grilosAlvo > 0, grilos: grilosAlvo, corujas: corujasTocadas, proximaCoruja: Math.max(0, proximaCoruja - corujaAcum), sonsLigados: cfg.sons }; },
@@ -609,6 +631,12 @@
   let casaPerto = null;
   // chuva: pingos em linhas, poças no asfalto e rua molhada (noites 2 e 3)
   let chuvaPts = null, chuvaGotas = [], chuvaIntensidade = 0;
+  // ⚡ Trovão distante: o relógio do próximo trovão (s, sorteado a cada
+  // vez — nunca metrônomo) · trovaoTempo = segundos desde o clarão
+  // (-1 = nenhum clarão acontecendo) · trovaoSomEm = segundos até o
+  // estrondo do clarão atual (-1 = nenhum pendente) · trovaoNivel =
+  // quanto o céu está clareado agora (0 = noite normal, 1 = pico).
+  let trovaoProximoEm = 0, trovaoTempo = -1, trovaoSomEm = -1, trovaoNivel = 0;
   let pocas = [], ruaMat = null, ruaMat2 = null, chaoMat = null;
   // 💧 reflexos na rua molhada: um risco de luz por poste, só com chuva
   let reflexos = [];
@@ -936,6 +964,16 @@
     ceuUniformes.corTopo.value.copy(ceuCores.topo).lerp(tmpCorCeu.setHex(alv.topo), kAmanhecer);
     ceuUniformes.corMeio.value.copy(ceuCores.meio).lerp(tmpCorCeu.setHex(alv.meio), kAmanhecer);
     ceuUniformes.corHorizonte.value.copy(ceuCores.horizonte).lerp(tmpCorCeu.setHex(alv.horizonte), kAmanhecer);
+    // ⚡ o clarão do trovão levanta o céu para o azul-claro — mais no
+    // horizonte (onde o relâmpago cai, longe) e menos no zênite. Como o
+    // atualizarCeu recopia as cores base a cada chamada, o clarão nunca
+    // acumula de um frame para o outro; a névoa segue o horizonte e
+    // clareia junto (a linha abaixo copia o horizonte para a névoa).
+    if (trovaoNivel > 0) {
+      ceuUniformes.corHorizonte.value.lerp(tmpCorCeu.setHex(TROVAO.corClarao), trovaoNivel * TROVAO.horizonte);
+      ceuUniformes.corMeio.value.lerp(tmpCorCeu.setHex(TROVAO.corClarao), trovaoNivel * TROVAO.meio);
+      ceuUniformes.corTopo.value.lerp(tmpCorCeu.setHex(TROVAO.corClarao), trovaoNivel * TROVAO.topo);
+    }
     scene.fog.color.copy(ceuUniformes.corHorizonte.value);
   }
 
@@ -2525,6 +2563,33 @@
     estadoAmbiente: () => Audio3.estadoAmbiente(),
     corujaAgora: (chovendo) => Audio3.corujaAgora(chovendo),
     definirSons: ligada => { save.config.sons = !!ligada; Audio3.setConfig(save.config); return save.config.sons; },
+    // ⚡ Trovão distante (só para o teste): chovendo = a noite tem
+    // chuva (sem chuva não há trovão) · proximoEm = segundos até o
+    // próximo clarão · nivel = quanto o céu está clareado agora (0 =
+    // noite normal, 1 = pico do clarão) · flashAtivo = o clarão está
+    // acontecendo · somEm = segundos até o estrondo do clarão atual
+    // (-1 = nenhum pendente) · trovoes = quantos estrondos já rolaram
+    // (conta em JS puro, com sons ligados) · ceuHorizonte/luzAmbiente
+    // = o céu e a luz como o jogador vê agora (com o clarão aplicado).
+    estadoTrovao: () => ({
+      chovendo: chuvaIntensidade > 0,
+      proximoEm: trovaoProximoEm,
+      nivel: trovaoNivel,
+      flashAtivo: trovaoTempo >= 0,
+      somEm: trovaoSomEm,
+      trovoes: Audio3.trovoesTocados(),
+      ceuHorizonte: ceuUniformes ? '#' + ceuUniformes.corHorizonte.value.getHexString() : null,
+      ceuMeio: ceuUniformes ? '#' + ceuUniformes.corMeio.value.getHexString() : null,
+      luzAmbiente: luzAmb ? luzAmb.intensity : null,
+    }),
+    // força um trovão agora (só para o teste) — o clarão começa e o
+    // estrondo chega no atraso sorteado (1–3s). Sem chuva, não faz nada.
+    forcarTrovao() {
+      if (chuvaIntensidade <= 0) return false;
+      trovaoTempo = 0;
+      trovaoSomEm = TROVAO.atrasoSomMin + Math.random() * (TROVAO.atrasoSomMax - TROVAO.atrasoSomMin);
+      return true;
+    },
     // 🦉 Coruja do bairro: estado (visível, pousada/voando, casa do
     // poleiro, posição, cabeça, gesto do pio e asas) e pousar a coruja
     // numa casa à escolha (só para o teste). piando = o gesto do pio
@@ -6876,6 +6941,7 @@
     raspoesNoite = 0; // 🧱 o contador de raspões é por noite
     resetarPostes(); // 💡 noite nova começa com a rua acesa
     resetarJanelasPerigo(); // 🪟 noite nova começa com o bairro todo aceso
+    resetarTrovao(); // ⚡ noite nova agenda o primeiro trovão (12–30s, só com chuva)
     encerrarEvento('fim'); // noite nova começa sem o evento da anterior
     sortearEvento(); // a partir da Noite 2, um evento no meio da noite
     agendarEstrelaCadente(true); // a primeira estrela vem depois de 18–35s
@@ -7348,6 +7414,7 @@
     esconderLuzSonho(); // 🔦 a luz do sonho não fica no céu do menu
     esconderReflexos(); // 💧 os reflexos não ficam na rua do menu
     resetarJanelasPerigo(); // 🪟 o bairro do menu está todo aceso
+    resetarTrovao(); // ⚡ o menu não tem trovão: o clarão apaga e o relógio zera
     esconderMoradores(); // ninguém fica acenando na janela do menu
     resetarGesto(); // 🎉 o entregador volta ao repouso no menu
     esconderVentoVisual(); // o vento não fica no céu do menu
@@ -7390,6 +7457,7 @@
     esconderLuzSonho(); // a noite acabou: a luz do sonho apaga com ela
     esconderReflexos(); // a noite acabou: a rua seca, sem reflexo
     resetarJanelasPerigo(); // a noite acabou: o bairro volta a acender
+    resetarTrovao(); // ⚡ a noite acabou: o clarão apaga e o relógio zera
     esconderMoradores(); // a noite acabou: ninguém fica na janela
     resetarGesto(); // 🎉 a noite acabou: o entregador volta ao repouso
     esconderVentoVisual(); // a noite acabou: o vento some com ela
@@ -7509,6 +7577,7 @@
     esconderLuzSonho(); // a corrida acabou: a luz do sonho apaga com ela
     esconderReflexos(); // a corrida acabou: a rua seca, sem reflexo
     resetarJanelasPerigo(); // a corrida acabou: o bairro volta a acender
+    resetarTrovao(); // ⚡ a corrida acabou: o clarão apaga e o relógio zera
     esconderMoradores(); // a corrida acabou: ninguém fica na janela
     resetarGesto(); // 🎉 a corrida acabou: o entregador volta ao repouso
     esconderVentoVisual(); // a corrida acabou: o vento some com ela
@@ -7984,6 +8053,50 @@
     Audio3.ambiente(dt, (cfg && cfg.chuva) > 0);
   }
 
+  // ⚡ Trovão distante: só nas noites de chuva, em intervalos
+  // irregulares (25–60s, sorteados — nunca metrônomo). O clarão vem
+  // primeiro e o estrondo chega 1–3s depois, como na vida real. Só roda
+  // no bloco jogando && !pausado do loop, então congela na pausa e no
+  // modo foto junto com a ambiência; a noite nova agenda o primeiro
+  // trovão e o fim/menu zeram tudo com resetarTrovao(). Sem chuva não
+  // há trovão — e se o clarão estiver acontecendo quando a chuva some,
+  // ele é cancelado (a chuva só some no fim da noite, que reseta).
+  function atualizarTrovao(dt) {
+    if (chuvaIntensidade <= 0) { if (trovaoTempo >= 0) resetarTrovao(); return; }
+    // o estrondo chega depois do clarão — a luz viaja mais rápido que
+    // o som. O relógio do som anda sozinho, mesmo depois do clarão
+    // apagar (o clarão dura 0,9s e o estrondo chega 1–3s depois dele);
+    // se ele vivesse dentro do ramo do clarão, o som nunca dispararia.
+    if (trovaoSomEm >= 0) {
+      trovaoSomEm -= dt;
+      if (trovaoSomEm <= 0) { trovaoSomEm = -1; Audio3.trovao(); }
+    }
+    if (trovaoTempo < 0) {
+      trovaoProximoEm -= dt;
+      if (trovaoProximoEm > 0) return;
+      trovaoTempo = 0;
+      trovaoSomEm = TROVAO.atrasoSomMin + Math.random() * (TROVAO.atrasoSomMax - TROVAO.atrasoSomMin);
+      return;
+    }
+    trovaoTempo += dt;
+    // o clarão: dois pulsos lentos em 0,9s — sobe rápido, cai, sobe
+    // menos e apaga. Nunca um estrobo: o pico é modesto, o evento é
+    // raro (25–60s) e o envelope é todo em rampa, sem corte seco.
+    const f = trovaoTempo / TROVAO.flashDuracao;
+    if (f < 0.15) trovaoNivel = f / 0.15;
+    else if (f < 0.4) trovaoNivel = 1 - (f - 0.15) / 0.25 * 0.7;
+    else if (f < 0.55) trovaoNivel = 0.3 + (f - 0.4) / 0.15 * 0.5;
+    else if (f < 1) trovaoNivel = 0.8 * (1 - (f - 0.55) / 0.45);
+    else { trovaoNivel = 0; trovaoTempo = -1; trovaoProximoEm = TROVAO.intervaloMin + Math.random() * (TROVAO.intervaloMax - TROVAO.intervaloMin); }
+  }
+  // zera o trovão (noite nova, fim de noite/corrida, menu): o clarão
+  // apaga, o estrondo pendente some e o primeiro da próxima noite é
+  // sorteado de novo (12–30s depois do início).
+  function resetarTrovao() {
+    trovaoProximoEm = TROVAO.primeiroMin + Math.random() * (TROVAO.primeiroMax - TROVAO.primeiroMin);
+    trovaoTempo = -1; trovaoSomEm = -1; trovaoNivel = 0;
+  }
+
   // ================= LOOP PRINCIPAL =================
   const camAlvo = new THREE.Vector3();
   function loop() {
@@ -8221,6 +8334,7 @@
       // --- música reativa: a batida da tensão segue o perigo ---
       atualizarMusicaReativa(dt, agora);
       atualizarAmbiente(dt);
+      atualizarTrovao(dt); // ⚡ o trovão distante só existe no voo, com chuva
 
       // --- estrela cadente: nasce, cruza o céu e some (ou é coletada) ---
       atualizarEstrelaCadente(dt, agora);
@@ -8294,7 +8408,7 @@
       // --- céu clareando (alvorada): o domo e a névoa esquentam juntos ---
       const frac = tempoRestante / cfg.tempo;
       atualizarCeu(Math.pow(1 - frac, 2) * 0.85);
-      luzAmb.intensity = VISUAL.luzAmbiente + (1 - frac) * 0.45;
+      luzAmb.intensity = VISUAL.luzAmbiente + (1 - frac) * 0.45 + trovaoNivel * TROVAO.luzExtra; // ⚡ o clarão levanta a luz ambiente junto com o céu
       $('tempo-fill').style.width = (frac * 100) + '%';
       const seg = Math.max(0, Math.ceil(tempoRestante));
       $('hud-tempo').textContent = `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`;
