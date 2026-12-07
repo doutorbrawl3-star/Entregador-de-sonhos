@@ -242,6 +242,76 @@ if (teste) {
   ok(!!ch1 && ch1.ruaRugosidade >= 0.9, `asfalto seco na Noite 1 (rugosidade=${ch1 && ch1.ruaRugosidade} >= 0.9)`);
 }
 
+// ---------- 💧 Reflexos na rua molhada: a luz dos postes no asfalto ----------
+// (a rua molhada "empresta" a luz da lâmpada: um risco quente no chão sob
+// cada poste, só com chuva — sem SSR nem espelho de verdade, que o celular
+// do Isaac não aguenta. O reflexo morre junto com a lâmpada apagada.)
+if (teste) {
+  ok(!!REFLEXOS && REFLEXOS.cor === '#ffb45c' && REFLEXOS.comprimento === 12 && REFLEXOS.largura === 1.6,
+    `REFLEXOS: cor=${REFLEXOS && REFLEXOS.cor}, ${REFLEXOS && REFLEXOS.comprimento}x${REFLEXOS && REFLEXOS.largura}u (esperado #ffb45c, 12x1.6)`);
+  // Noite 2 (chuva 0,6): os 16 reflexos acendem com a chuva, na medida dela.
+  // O Comedor da noite patrulha e apagaria um poste no meio da medição
+  // (como o teste dos postes já provou) — ele fica estacionado longe das
+  // ruas e congelado pelo Pó, para a medida ler só a chuva, não a patrulha.
+  teste.novaNoite(2);
+  teste.moverComedorPara(0, 60, 10, -40);
+  teste.definirAlvoPatrulha(60, 10, -40);
+  teste.definirPo(9);
+  elementos['btn-po'].click();
+  rodarFrames(60);
+  const rf2 = teste.estadoReflexos();
+  ok(!!rf2 && rf2.qtd === 16, `16 reflexos, um por poste (qtd=${rf2 && rf2.qtd})`);
+  ok(!!rf2 && rf2.chuva === 0.6, `reflexos leem a chuva da noite (chuva=${rf2 && rf2.chuva})`);
+  ok(!!rf2 && rf2.visiveis === 16, `todos visíveis com chuva (visiveis=${rf2 && rf2.visiveis})`);
+  ok(!!rf2 && rf2.opacidades.every(o => o > 0.12 && o < 0.24),
+    `opacidade na medida da chuva 0,6 (0,30 x 0,6 = 0,18 ± tremor: ${rf2 && rf2.opacidades.map(o => o.toFixed(2)).join(', ')})`);
+  // Noite 3 (chuva 1,0): mais chuva, reflexo mais forte — os 2 Comedores
+  // estacionados longe de novo, para a patrulha não apagar nada no meio
+  teste.novaNoite(3);
+  teste.moverComedorPara(0, 60, 10, -40);
+  teste.moverComedorPara(1, -60, 10, 40);
+  teste.definirAlvoPatrulha(60, 10, -40);
+  elementos['btn-po'].click();
+  rodarFrames(60);
+  const rf3 = teste.estadoReflexos();
+  ok(!!rf3 && rf3.opacidades.every(o => o > 0.24 && o < 0.36),
+    `opacidade maior com chuva cheia (0,30 x 1,0: ${rf3 && rf3.opacidades.map(o => o.toFixed(2)).join(', ')})`);
+  // o reflexo mora no chão, alongado ao longo da rua (eixo X, como os postes)
+  ok(!!rf3 && rf3.altura === REFLEXOS.altura && rf3.comprimento === 12,
+    `reflexo no chão (y=${rf3 && rf3.altura}), alongado na rua (${rf3 && rf3.comprimento}u)`);
+  // o reflexo morre junto com a lâmpada: apaga o poste 0 e o reflexo some
+  teste.apagarPosteTeste(0);
+  rodarFrames(90);
+  const rfAp = teste.estadoReflexos();
+  ok(!!rfAp && rfAp.opacidades[0] < 0.02, `reflexo do poste apagado some (op=${rfAp && rfAp.opacidades[0].toFixed(3)})`);
+  ok(!!rfAp && rfAp.visiveis === 15, `só o reflexo do poste apagado some (visiveis=${rfAp && rfAp.visiveis})`);
+  ok(!!rfAp && rfAp.opacidades.slice(1).every(o => o > 0.2), 'os outros 15 reflexos continuam acesos');
+  // reacender pelo caminho real do jogo (voar até o poste) traz o reflexo de volta
+  teste.voarAtePoste(0);
+  rodarFrames(90);
+  const rfRe = teste.estadoReflexos();
+  ok(!!rfRe && rfRe.opacidades[0] > 0.2, `reflexo volta ao reacender (op=${rfRe && rfRe.opacidades[0].toFixed(2)})`);
+  // a pausa congela o tremor: a opacidade não muda parado
+  const opPausa = teste.estadoReflexos().opacidades[1];
+  elementos['btn-pausa'].onclick();
+  rodarFrames(10);
+  const rfPausa = teste.estadoReflexos();
+  ok(!!rfPausa && rfPausa.opacidades[1] === opPausa, `reflexo congelado na pausa (op=${rfPausa && rfPausa.opacidades[1].toFixed(3)})`);
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(5);
+  // Noite 1 (sem chuva): rua seca, sem reflexo
+  teste.novaNoite(1);
+  rodarFrames(60);
+  const rf1 = teste.estadoReflexos();
+  ok(!!rf1 && rf1.visiveis === 0 && rf1.opacidades.every(o => o < 0.02),
+    `sem chuva, sem reflexo (visiveis=${rf1 && rf1.visiveis})`);
+  // menu: os reflexos não ficam na rua do menu
+  teste.voltarMenu();
+  rodarFrames(3);
+  const rfMenu = teste.estadoReflexos();
+  ok(!!rfMenu && rfMenu.visiveis === 0, `reflexos escondidos no menu (visiveis=${rfMenu && rfMenu.visiveis})`);
+}
+
 // ---------- Noite 4: bairro maior, 8 entregas, 3 Comedores e vento ----------
 if (teste) {
   teste.novaNoite(4);
