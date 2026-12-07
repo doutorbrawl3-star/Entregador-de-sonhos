@@ -1194,13 +1194,24 @@ const RASTROS = [
 // fovTurbo = abertura extra com o turbo ligado · olharFrente =
 // distância base do ponto que a câmera olha à frente do jogador ·
 // olharPorVelocidade = quanto o olhar avança por u/s de velocidade ·
-// olharMax = teto dessa distância.
+// olharMax = teto dessa distância · direcaoFirme = o polegar no vidro
+// não sente o centro — sem filtrar, um desvio de 10° no joystick
+// virava curva de ~50°/s e o jogador corrigia para o outro lado,
+// balançando de um lado para o outro (veredito do Isaac, 2026-12-07):
+// suavizacao = taxa do filtro do lateral do joystick (1/s — só o
+// lateral é filtrado; o frente/trás fica cru, para a resposta imediata
+// não mudar) · coneReto = ângulo ao redor do "reto" que não vira curva
+// (rad — ~3,4°) · giroMax = teto da taxa de giro do rumo (rad/s) ·
+// curva = potência da resposta da virada (2 = quadrática: um polegar
+// 10° torto vira ~5°/s e o giro grande continua rápido; 1 é o
+// comportamento antigo, só para o teste provar a diferença).
 const VOO = {
   aceleracao: 40, arrastoFreio: 5.5, vertical: 1.0,
   zonaMortaJoy: 0.12, bancoMax: 0.55,
   fovRetrato: 76, fovPaisagem: 58,
   fovVelocidade: 8, fovTurbo: 4,
   olharFrente: 5, olharPorVelocidade: 0.35, olharMax: 11,
+  direcaoFirme: { suavizacao: 10, coneReto: 0.06, giroMax: 2.8, curva: 2 },
 };
 
 // 🕊️ Mergulho: descer em picada troca altura por velocidade — altura e
@@ -1239,8 +1250,11 @@ const MERGULHO = {
 // antecipacao = segundos de velocidade vertical que o olhar antecipa
 // (subindo, a câmera olha para cima; mergulhando, para baixo) ·
 // olharVerticalMax = teto do desvio vertical do olhar (u) ·
-// rolagemCurva = quanto do erro de rumo vira rolagem da câmera (mesmo
-// sinal do banking do corpo, para o horizonte girar junto com a curva) ·
+// rolagemCurva = quanto da taxa de giro vira rolagem da câmera (por
+// rad/s de giro: 0,12 de teto / 2,8 de giroMax — mesmo sinal do banking
+// do corpo, para o horizonte girar junto com a curva; antes era por
+// radiano de erro de rumo, e o horizonte inclinava com o tremor do
+// polegar mesmo voando quase reto) ·
 // rolagemMax = teto da rolagem (rad — baixo de propósito, para não
 // enjoar) · suavizacaoVertical = taxa do lerp da altura da câmera
 // (mais lenta que os 3.2 do plano horizontal: a flutuação idle e as
@@ -1248,7 +1262,7 @@ const MERGULHO = {
 // acompanhada sem atraso visível).
 const CAMERA = {
   antecipacao: 0.35, olharVerticalMax: 4,
-  rolagemCurva: 0.25, rolagemMax: 0.12,
+  rolagemCurva: 0.043, rolagemMax: 0.12,
   suavizacaoVertical: 2.2,
 };
 
