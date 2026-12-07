@@ -223,6 +223,30 @@ const POSTES = {
   recompensa: 1, fade: 0.5, lampadaApagada: 0.05,
 };
 
+// 🛣️ Chão e ruas com vida: o chão deixa de ser um plano liso — a grama
+// e o asfalto ganham textura procedural (canvas, sem arquivo externo,
+// para o jogo continuar offline), a rua transversal ganha faixas e
+// calçadas como a principal, a faixa de pedestres marca o cruzamento e
+// vaga-lumes do bairro dançam baixo sobre os jardins e as ruas.
+// Ideia da pesquisa de guias de luz e navegação (Journey: a luz, a
+// animação e a diferença de forma guiam o jogador sem ele perceber;
+// Fable II: trilha dourada de luz até o objetivo; Shadow of the Tomb
+// Raider: integrar a guia ao cenário em vez de pintar um caminho
+// óbvio): aqui a "guia" é o próprio chão — ele passa a ter leitura,
+// textura e vida, e os vaga-lumes são pontos de luz que fazem o bairro
+// parecer habitado sem roubar a atenção dos marcadores de entrega.
+// vagalumes = quantos vaga-lumes do bairro · vagalumeAltura = faixa de
+// voo deles (baixo, sobre jardins e ruas — o jogador voa acima) ·
+// vagalumeTamanho = tamanho do ponto de luz · vagalumeCor =
+// verde-dourado claro, o mesmo tom do Pirilampo (brilho = magia, e o
+// bairro inteiro brilha um pouco à noite).
+const RUAS = {
+  vagalumes: 36,
+  vagalumeAltura: [0.6, 2.6],
+  vagalumeTamanho: 0.55,
+  vagalumeCor: 0xcfe89a,
+};
+
 // Estrela Cadente: evento-surpresa no céu — de tempos em tempos, uma
 // estrela cadente cruza o bairro; voar até a cabeça dela dá +10 ⭐.
 // Ideia da pesquisa de "surprise & delight": momentos inesperados no
