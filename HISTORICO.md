@@ -40,10 +40,14 @@ igualmente importante.
 - 🔍 Segredos do Bairro (3 estrelas escondidas por noite, +5 ⭐, brilho de perto) — C
 - 🪟 Morador na janela (morador aparece na janela e acena ao entregar, brilho quente/rosa, sino suave, acenos nas estatísticas) — A
 - 🌠 Eventos Noturnos Imprevisíveis (Chuva de Estrelas +2 ⭐, Comedor Alfa com coroa e +6 ⭐ por escapar, Nevoeiro Espesso com +3 ⭐ por entrega) — C
+- 🎵 Música reativa à perseguição (camada de tensão: calmo/alerta/perseguição, pulso grave Lá+Mi, congela na pausa, respeita música desligada) — G
 
 ## Observação do diretor
 - Muitos ciclos seguidos em F (progressão/colecionáveis) e C (conteúdo).
   As áreas mais carentes agora: E (experiência do jogador novo — tutorial
   guiado), A (visual — luz e céu) e B (sensação de voo, em andamento).
-- Próximas prioridades do diretor: 🎵 Música reativa à perseguição (G —
-  áudio/imersão) e o veredito do Isaac sobre o voo e o novo visual jogando no celular dele.
+- Próximas prioridades do diretor: ✨ Orbes de sonho com identidade por
+  tipo (A — visual/legibilidade, ideia nova da análise) e o veredito do
+  Isaac sobre o voo e o novo visual jogando no celular dele. O ciclo de
+  arte seguinte (🏠 Casas com identidade) já está na fila como execução
+  separada.
