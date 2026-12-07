@@ -1727,6 +1727,339 @@ if (teste) {
   rodarFrames(3);
 }
 
+// ---------- 🛫 Voo Rasante: voar baixo e rápido paga ⭐ ----------
+// ideia da pesquisa de acrobacia e voo baixo (Altitude0: "Acrobatic
+// points: the game will reward players that can fly daringly: low
+// flying, knife edge, rolls, loops, dives"; Wing Breakers: medalha por
+// "Fly under 15 meters for 25 seconds"; Sky Drop: abrir o paraquedas
+// mais baixo paga cada vez mais — quanto mais perto do chão, maior o
+// prêmio; Peregrine: Apex Stoop: mergulhos com a velocidade valendo
+// até 2,5x, com o aviso claro do que pagou). A lição comum: o risco
+// tem que se ler (baixo + rápido, com chip mostrando o tempo) e o
+// prêmio tem que ter teto — sem teto, a rua aberta vira fazenda. O
+// relógio do teste vale 32ms por frame, então 2s de dwell são ~63
+// frames; os cenários esperam por fase (poll) em vez de contar frames.
+// O Comedor da noite é estacionado longe da rua em cada cenário, para
+// um roubo natural no meio do voo não poluir a medição (o roubo é
+// testado à parte, com simularRoubo).
+ok(!!RASANTE, 'config RASANTE existe em sonhos.js');
+ok(!!RASANTE && RASANTE.alturaMax === 3.5 && RASANTE.alturaSai === 4.0,
+  `RASANTE: alturaMax=${RASANTE && RASANTE.alturaMax}u, alturaSai=${RASANTE && RASANTE.alturaSai}u (esperado 3,5/4,0 — histerese)`);
+ok(!!RASANTE && RASANTE.velMin === 12 && RASANTE.velSai === 10.5,
+  `RASANTE: velMin=${RASANTE && RASANTE.velMin} u/s, velSai=${RASANTE && RASANTE.velSai} u/s (esperado 12/10,5)`);
+ok(!!RASANTE && RASANTE.dwell === 2000 && RASANTE.recompensa === 1 && RASANTE.tetoNoite === 10,
+  `RASANTE: dwell=${RASANTE && RASANTE.dwell}ms, recompensa=${RASANTE && RASANTE.recompensa} ⭐, teto=${RASANTE && RASANTE.tetoNoite} ⭐/noite (esperado 2000/1/10)`);
+ok(Save.padrao().estatisticas.rasantes === 0, `save padrão: rasantes zerados (rasantes=${Save.padrao().estatisticas.rasantes})`);
+{
+  const chaveSave = 'entregadorSonhosSaveV2';
+  const brutoAtual = localStorage.getItem(chaveSave);
+  localStorage.setItem(chaveSave, JSON.stringify({ moedas: 41,
+    niveis: { mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1, ima: 1 }, noite: 2 }));
+  const antigo = Save.load();
+  ok(!!antigo && antigo.estatisticas.rasantes === 0 && antigo.moedas === 41,
+    `migração: save antigo ganha rasantes zerados sem perder moedas (moedas=${antigo && antigo.moedas})`);
+  if (brutoAtual === null) localStorage.removeItem(chaveSave);
+  else localStorage.setItem(chaveSave, brutoAtual);
+}
+if (teste) {
+  // o rasante não soma nenhuma malha (só chip, popup e som): o censo
+  // da Noite 1 continua 745/681 (valor do ciclo dos reflexos)
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const cenR = teste.estadoMeshes();
+  ok(!!cenR && cenR.total === 745 && cenR.visiveis === 681,
+    `censo Noite 1 intacto com o rasante (total=${cenR && cenR.total}, visíveis=${cenR && cenR.visiveis}, esperado 745/681)`);
+  // a noite começa fora do rasante, com o chip escondido e os
+  // contadores zerados
+  const r0 = teste.estadoRasante();
+  ok(!!r0 && r0.emRasante === false, 'fora do rasante no início da noite');
+  ok(!!r0 && r0.rasantesNoite === 0 && r0.ganhosNoite === 0,
+    `contadores zerados no início (rasantes=${r0 && r0.rasantesNoite}, ganhos=${r0 && r0.ganhosNoite})`);
+  ok(!!r0 && r0.hud === 'none', `chip do rasante escondido no início (hud=${r0 && r0.hud})`);
+  // voar rasante: rua principal (z=0, sem árvores nem casas), y=3,
+  // rumo +x, joystick para frente — o cruzeiro (13,5 u/s) passa dos
+  // 12 u/s sem turbo, e o Comedor é estacionado longe da rua. As
+  // correntes são limpas antes do voo (uma coluna no caminho levantaria
+  // o jogador para fora do rasante — o mesmo flake do teste da
+  // colisão) e os segredos também (voar perto de um acenderia o farejo
+  // do Pirilampo e consumiria a mensagem única por sessão que a seção
+  // do farejo verifica depois).
+  teste.moverComedorPara(0, 60, 10, 40);
+  teste.limparCorrentes();
+  teste.limparSegredos();
+  teste.moverJogador(-40, 3, 0);
+  teste.definirRumo(Math.PI / 2);
+  teste.definirJoy(0, -1);
+  let pagouEm = -1, chipVisto = null, msMax = 0;
+  for (let f = 0; f < 150 && pagouEm < 0; f++) {
+    rodarFrames(1);
+    const r = teste.estadoRasante();
+    if (r.emRasante && !chipVisto) chipVisto = { hud: r.hud, texto: r.hudTexto };
+    if (r.rasanteMs > msMax) msMax = r.rasanteMs;
+    if (r.rasantesNoite > 0) pagouEm = f;
+  }
+  const r1 = teste.estadoRasante();
+  ok(pagouEm >= 0, `rasante paga em até 150 frames (pagou no frame ${pagouEm})`);
+  ok(!!r1 && r1.rasantesNoite === 1, `1 rasante pago na noite (rasantes=${r1 && r1.rasantesNoite})`);
+  ok(!!r1 && r1.moedas === r0.moedas + 1, `rasante vale +1 ⭐ (moedas ${r0.moedas} -> ${r1 && r1.moedas})`);
+  ok(!!r1 && r1.ganhosNoite === 1, `teto da noite conta o ganho (ganhos=${r1 && r1.ganhosNoite})`);
+  ok(!!r1 && r1.totalEstatisticas >= 1, `estatística de rasantes soma (total=${r1 && r1.totalEstatisticas})`);
+  ok(msMax > 1000, `o relógio acumulou mais de 1s antes de pagar (msMax=${msMax})`);
+  ok(!!chipVisto && chipVisto.hud === 'inline' && /^🛫 \d/.test(chipVisto.texto),
+    `chip do rasante visível durante o voo (texto=${chipVisto && chipVisto.texto})`);
+  const pqR = teste.estadoPopup();
+  ok(!!pqR && pqR.ultimo && pqR.ultimo.texto === '+1 ⭐ 🛫', `popup do rasante \"+1 ⭐ 🛫\" (texto=${pqR && pqR.ultimo && pqR.ultimo.texto})`);
+  ok(!!pqR && pqR.ultimo && pqR.ultimo.classe === 'rasante', `popup do rasante tem classe rasante (classe=${pqR && pqR.ultimo && pqR.ultimo.classe})`);
+  ok(!!r1 && r1.sonsRasante >= 1, `som do rasante tocou (sons=${r1 && r1.sonsRasante})`);
+  ok(diarioMsg.some(m => m.texto.includes('Voo rasante!')), 'mensagem do primeiro rasante apareceu');
+  teste.definirJoy(0, 0);
+  // devagar não entra no rasante, mesmo baixo: 8 u/s não chegam aos 12
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.moverComedorPara(0, 60, 10, 40);
+  teste.limparCorrentes();
+  teste.limparSegredos();
+  teste.moverJogador(-40, 3, 0);
+  for (let f = 0; f < 70; f++) { teste.definirVel(8, 0, 0); rodarFrames(1); }
+  const rLento = teste.estadoRasante();
+  ok(!!rLento && rLento.emRasante === false && rLento.rasantesNoite === 0,
+    `devagar (8 u/s) não entra no rasante (vel=${rLento && rLento.velHorizontal.toFixed(1)})`);
+  // alto não entra no rasante, mesmo rápido: y=10 está acima dos telhados
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.moverComedorPara(0, 60, 10, 40);
+  teste.limparCorrentes();
+  teste.limparSegredos();
+  teste.moverJogador(-40, 10, 0);
+  teste.definirRumo(Math.PI / 2);
+  teste.definirJoy(0, -1);
+  rodarFrames(70);
+  const rAlto = teste.estadoRasante();
+  ok(!!rAlto && rAlto.velHorizontal >= 12, `o jogador estava rápido no teste do alto (vel=${rAlto && rAlto.velHorizontal.toFixed(1)} u/s)`);
+  ok(!!rAlto && rAlto.emRasante === false && rAlto.rasantesNoite === 0,
+    `alto (y=10) não entra no rasante mesmo rápido (y=${rAlto && rAlto.jogador.y.toFixed(1)})`);
+  teste.definirJoy(0, 0);
+  // histerese: subir um pouco (3,8u) não quebra o rasante — só acima
+  // de 4,0u. O teletransporte zera a velocidade, então a volta ao voo
+  // usa definirVel a cada frame (o arrasto deixa 10,9 u/s medidos, que
+  // passam do velSai de 10,5 — o estado continua).
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.moverComedorPara(0, 60, 10, 40);
+  teste.limparCorrentes();
+  teste.limparSegredos();
+  teste.moverJogador(-40, 3, 0);
+  teste.definirRumo(Math.PI / 2);
+  teste.definirJoy(0, -1);
+  rodarFrames(60); // ~1,3s de rasante acumulado
+  const rH0 = teste.estadoRasante();
+  ok(!!rH0 && rH0.emRasante && rH0.rasanteMs > 900, `rasante acumulado antes da subida (ms=${rH0 && rH0.rasanteMs})`);
+  const xH = rH0.jogador.x;
+  teste.moverJogador(xH, 3.8, 0);
+  teste.definirJoy(0, 0);
+  let pagouHist = false;
+  for (let f = 0; f < 40 && !pagouHist; f++) {
+    teste.definirVel(13, 0, 0);
+    rodarFrames(1);
+    if (teste.estadoRasante().rasantesNoite > 0) pagouHist = true;
+  }
+  ok(pagouHist, 'a 3,8u o rasante continua e paga sem recomeçar (se tivesse zerado, precisaria de 63 frames)');
+  // sair do rasante (subir acima de 4,0u) zera o relógio
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.moverComedorPara(0, 60, 10, 40);
+  teste.limparCorrentes();
+  teste.limparSegredos();
+  teste.moverJogador(-40, 3, 0);
+  teste.definirRumo(Math.PI / 2);
+  teste.definirJoy(0, -1);
+  rodarFrames(50); // ~1s de rasante, sem pagar ainda
+  const rS0 = teste.estadoRasante();
+  ok(!!rS0 && rS0.emRasante && rS0.rasanteMs > 800 && rS0.rasantesNoite === 0,
+    `relógio parcial antes da saída (ms=${rS0 && rS0.rasanteMs})`);
+  teste.moverJogador(rS0.jogador.x, 5, 0);
+  rodarFrames(3);
+  const rS1 = teste.estadoRasante();
+  ok(!!rS1 && rS1.emRasante === false && rS1.rasanteMs === 0,
+    `subir para y=5 zera o relógio (ms=${rS1 && rS1.rasanteMs})`);
+  teste.definirJoy(0, 0);
+  // raspão na parede quebra o rasante em andamento: o cenário é o
+  // mesmo do teste da colisão (voar para a casa a z=-24) — o relógio
+  // parcial (~550ms + o caminho até a parede) não chega aos 2000ms
+  // antes do impacto, então nada paga no caminho
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.moverComedorPara(0, 60, 10, 40);
+  teste.limparCorrentes();
+  teste.limparSegredos();
+  teste.moverJogador(-40, 3, 0);
+  teste.definirRumo(Math.PI / 2);
+  teste.definirJoy(0, -1);
+  rodarFrames(35);
+  const rR0 = teste.estadoRasante();
+  ok(!!rR0 && rR0.emRasante && rR0.rasanteMs > 300 && rR0.rasantesNoite === 0,
+    `relógio parcial antes do raspão (ms=${rR0 && rR0.rasanteMs})`);
+  const raspAntes = teste.estadoColisao().raspoesNoite;
+  teste.definirJoy(0, 0);
+  teste.moverJogador(-30, 3, -24);
+  let bateu = false;
+  for (let f = 0; f < 40 && !bateu; f++) {
+    teste.definirVel(13, 0, 0);
+    rodarFrames(1);
+    if (teste.estadoColisao().raspoesNoite > raspAntes) bateu = true;
+  }
+  ok(bateu, 'o jogador raspou a parede da casa no teste');
+  const rR1 = teste.estadoRasante();
+  ok(!!rR1 && rR1.rasanteMs === 0 && rR1.emRasante === false,
+    `raspão zera o relógio do rasante (ms=${rR1 && rR1.rasanteMs})`);
+  // roubo de Comedor quebra o rasante em andamento — na hora, sem
+  // esperar o empurrão (o gancho simula o roubo de verdade). É na Noite
+  // 2 porque a Noite 1 não tem Comedor (comedores: 0).
+  teste.novaNoite(2);
+  rodarFrames(3);
+  teste.moverComedorPara(0, 60, 10, 40);
+  teste.limparCorrentes();
+  teste.limparSegredos();
+  teste.moverJogador(-40, 3, 0);
+  teste.definirRumo(Math.PI / 2);
+  teste.definirJoy(0, -1);
+  rodarFrames(35);
+  const rRo0 = teste.estadoRasante();
+  ok(!!rRo0 && rRo0.emRasante && rRo0.rasanteMs > 300,
+    `relógio parcial antes do roubo (ms=${rRo0 && rRo0.rasanteMs})`);
+  ok(teste.simularRoubo(), 'simularRoubo aplica o roubo de verdade');
+  const rRo1 = teste.estadoRasante();
+  ok(!!rRo1 && rRo1.rasanteMs === 0 && rRo1.emRasante === false,
+    `roubo zera o relógio do rasante na hora (ms=${rRo1 && rRo1.rasanteMs})`);
+  teste.definirJoy(0, 0);
+  // pausa congela o relógio do rasante (não soma nem paga parado) e
+  // volta a pagar ao retomar
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.moverComedorPara(0, 60, 10, 40);
+  teste.limparCorrentes();
+  teste.limparSegredos();
+  teste.moverJogador(-40, 3, 0);
+  teste.definirRumo(Math.PI / 2);
+  teste.definirJoy(0, -1);
+  rodarFrames(50);
+  const rP0 = teste.estadoRasante();
+  ok(!!rP0 && rP0.emRasante && rP0.rasanteMs > 800,
+    `relógio parcial antes da pausa (ms=${rP0 && rP0.rasanteMs})`);
+  elementos['btn-pausa'].onclick();
+  rodarFrames(30);
+  const rP1 = teste.estadoRasante();
+  ok(!!rP1 && rP1.rasanteMs === rP0.rasanteMs && rP1.rasantesNoite === rP0.rasantesNoite,
+    `relógio congelado na pausa (ms ${rP0.rasanteMs} -> ${rP1.rasanteMs})`);
+  elementos['btn-pausa-continuar'].onclick();
+  let pagouPausa = false;
+  for (let f = 0; f < 60 && !pagouPausa; f++) {
+    rodarFrames(1);
+    if (teste.estadoRasante().rasantesNoite > rP0.rasantesNoite) pagouPausa = true;
+  }
+  ok(pagouPausa, 'rasante volta a pagar após retomar da pausa');
+  teste.definirJoy(0, 0);
+  // teto da noite: +10 ⭐ no máximo — a rua aberta não vira fazenda.
+  // O gancho deixa o teto a 1 ⭐; o 10º paga e avisa, e o 11º não paga.
+  teste.novaNoite(1);
+  rodarFrames(3);
+  ok(teste.definirRasanteGanhos(9) === 9, 'definirRasanteGanhos deixa o teto a 1 ⭐');
+  teste.moverComedorPara(0, 60, 10, 40);
+  teste.limparCorrentes();
+  teste.limparSegredos();
+  teste.moverJogador(-40, 3, 0);
+  teste.definirRumo(Math.PI / 2);
+  teste.definirJoy(0, -1);
+  let pagouTeto = false;
+  for (let f = 0; f < 150 && !pagouTeto; f++) {
+    rodarFrames(1);
+    if (teste.estadoRasante().rasantesNoite > 0) pagouTeto = true;
+  }
+  ok(pagouTeto, 'o 10º ⭐ do teto paga');
+  const rT1 = teste.estadoRasante();
+  ok(!!rT1 && rT1.ganhosNoite === 10, `teto da noite atingido (ganhos=${rT1 && rT1.ganhosNoite})`);
+  ok(diarioMsg.some(m => m.texto.includes('máximo da noite')), 'aviso do teto da noite aparece');
+  const moedasTeto = rT1.moedas, rasTeto = rT1.rasantesNoite;
+  let viuMax = false;
+  for (let f = 0; f < 100; f++) {
+    rodarFrames(1);
+    const r = teste.estadoRasante();
+    if (r.emRasante && r.hudTexto === '🛫 MAX') viuMax = true;
+  }
+  const rT2 = teste.estadoRasante();
+  ok(!!rT2 && rT2.moedas === moedasTeto && rT2.rasantesNoite === rasTeto,
+    `depois do teto, o rasante não paga (moedas ${moedasTeto} -> ${rT2 && rT2.moedas})`);
+  ok(viuMax, 'chip mostra MAX no teto da noite');
+  teste.definirJoy(0, 0);
+  // resumo do fim de noite conta os rasantes; a noite nova zera o contador
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.moverComedorPara(0, 60, 10, 40);
+  teste.limparCorrentes();
+  teste.limparSegredos();
+  teste.moverJogador(-40, 3, 0);
+  teste.definirRumo(Math.PI / 2);
+  teste.definirJoy(0, -1);
+  let pagouResumo = false;
+  for (let f = 0; f < 150 && !pagouResumo; f++) {
+    rodarFrames(1);
+    if (teste.estadoRasante().rasantesNoite > 0) pagouResumo = true;
+  }
+  ok(pagouResumo, 'rasante do resumo pagou');
+  teste.definirJoy(0, 0);
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  ok(String(elementos['fim-detalhe'].textContent).includes('🛫') && String(elementos['fim-detalhe'].textContent).includes('rasante'),
+    `resumo conta os rasantes da noite (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
+  teste.novaNoite(1);
+  rodarFrames(3);
+  // estatísticas: a tela do menu mostra os rasantes pagos
+  const totalRas = teste.estadoRasante().totalEstatisticas;
+  elementos['btn-estatisticas'].click();
+  ok(String(elementos['estat-rasantes'].textContent) === String(totalRas),
+    `estat-rasantes: ${elementos['estat-rasantes'].textContent} (esperado ${totalRas})`);
+  elementos['btn-estatisticas-voltar'].click();
+  // chip some no menu e a noite nova zera os contadores
+  teste.voltarMenu();
+  ok(teste.estadoRasante().hud === 'none', 'chip do rasante some no menu');
+  teste.novaNoite(1);
+  rodarFrames(3);
+  ok(teste.estadoRasante().rasantesNoite === 0 && teste.estadoRasante().ganhosNoite === 0,
+    'noite nova zera os contadores do rasante');
+  // Noite Infinita: o rasante soma +1 nos pontos da corrida, e o teto
+  // é por corrida — passar de onda não zera o que já foi ganho
+  teste.iniciarInfinito();
+  rodarFrames(5);
+  teste.moverComedorPara(0, 60, 10, 40);
+  teste.moverComedorPara(1, -60, 10, -40);
+  teste.limparCorrentes();
+  teste.limparSegredos();
+  teste.moverJogador(-40, 3, 0);
+  teste.definirRumo(Math.PI / 2);
+  teste.definirJoy(0, -1);
+  let saltoRas = null;
+  for (let f = 0; f < 150 && saltoRas === null; f++) {
+    const p0 = teste.estadoInfinito().pontos;
+    const a0 = teste.estadoRasante().rasantesNoite;
+    rodarFrames(1);
+    if (teste.estadoRasante().rasantesNoite > a0) saltoRas = teste.estadoInfinito().pontos - p0;
+  }
+  ok(saltoRas === 1, `rasante na Infinita soma +1 nos pontos (salto ${saltoRas})`);
+  teste.definirJoy(0, 0);
+  teste.definirRasanteGanhos(10);
+  teste.irParaOndaInfinita(2);
+  rodarFrames(3);
+  ok(teste.estadoRasante().ganhosNoite === 10,
+    `teto do rasante não zera entre ondas (ganhos=${teste.estadoRasante().ganhosNoite})`);
+  ok(teste.estadoRasante().rasantesNoite === 0, 'o contador da onda zera (resumo por onda)');
+  teste.forcarTempo(0.05);
+  rodarFrames(5);
+  ok(teste.estadoRasante().hud === 'none', 'chip do rasante some no fim da corrida');
+  teste.novaNoite(1);
+  rodarFrames(3);
+}
+
 // ---------- Pirilampo, o vaga-lume companheiro: orbita, vigia e avisa ----------
 // ideia da pesquisa de companheiros de voo (Flock: criaturas que seguem
 // o jogador numa trilha atrás dele; Pastel Glider: "wingmen" em formação).
@@ -2397,12 +2730,17 @@ if (teste) {
   ok(!!wVoo && wVoo.opacidade <= VENTO.opacidadeMax + 0.001, `opacidade respeita o teto sutil (${wVoo && wVoo.opacidade.toFixed(2)} <= ${VENTO.opacidadeMax})`);
   ok(!!wVoo && wVoo.ventoSonoro > 0.03, `som do vento cresce com a velocidade: ${wVoo && wVoo.ventoSonoro.toFixed(3)} (> 0.03)`);
   // os traços correm para trás: a projeção do traço 0 no rumo diminui —
-  // ou ele reciclou (renasceu à frente, proj > 20), que também é correr
-  // para trás até passar do jogador (a reciclagem só acontece atrás)
+  // ou ele reciclou (renasceu à frente e a projeção saltou de negativa
+  // para positiva). O limiar antigo (proj > 20) era frágil: o renascimento
+  // cai a 22–26u à frente e o traço deriva 0,43u por frame para trás,
+  // então um renascimento no início da janela de 10 frames já está
+  // abaixo de 20u na leitura (flake 2026-12-07: proj -8,9 -> 19,4). O
+  // sinal certo da reciclagem é o salto de trás para frente — sem ela,
+  // a projeção só diminui, nunca cruza o zero para cima.
   const projAntes = teste.estadoVento().proj0;
   rodarFrames(10);
   const projDepois = teste.estadoVento().proj0;
-  ok(projAntes !== null && projDepois !== null && (projDepois < projAntes || projDepois > 20),
+  ok(projAntes !== null && projDepois !== null && (projDepois < projAntes || (projAntes < 0 && projDepois > 0)),
     `traço corre para trás (proj ${projAntes && projAntes.toFixed(1)} -> ${projDepois && projDepois.toFixed(1)})`);
   // turbo: o vento fica mais forte (opacidade maior, traços mais compridos)
   const opCruzeiro = teste.estadoVento().opacidade;
