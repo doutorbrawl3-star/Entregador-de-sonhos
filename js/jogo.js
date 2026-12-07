@@ -33,6 +33,10 @@
     // padrão do raspão — contagem em JS puro, para o teste verificar
     // que o som respeita "sons desligados" sem AudioContext).
     let farejosSom = 0;
+    // 🐾 Farejo do Comedor: quantos sons de farejo do Comedor já
+    // tocaram (mesmo padrão — contagem em JS puro, para o teste
+    // verificar que o som respeita "sons desligados" sem AudioContext).
+    let farejosComedorSom = 0;
     // 🌙 Sons da noite: cama de grilos (oscilador + LFO) e o relógio do
     // pio da coruja — contagem e ritmo em JS puro, como a tensão, para
     // o teste verificar sem AudioContext; só as notas precisam dele.
@@ -281,6 +285,15 @@
       farejo() { if (cfg.sons) farejosSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(1174.7, t, 0.3, 'sine', 0.05); nota(1568, t + 0.14, 0.4, 'sine', 0.05); },
       // quantos sons de farejo já tocaram (só para o teste)
       farejosSom() { return farejosSom; },
+      // 🐾 farejo do Comedor: dois "snf" baixinhos e curtos (nota que
+      // cai, duas vezes) — o Comedor farejando se ouve de perto, sem
+      // susto (o jogo é de sonhos, não de susto). Toca só uma vez por
+      // entrada no alcance, para não virar ruído. A contagem roda mesmo
+      // sem AudioContext, para o teste verificar que o som respeita
+      // "sons desligados" (mesmo padrão do raspão).
+      farejoComedor() { if (cfg.sons) farejosComedorSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(300, t, 0.07, 'triangle', 0.05); nota(190, t + 0.05, 0.09, 'triangle', 0.045); nota(300, t + 0.16, 0.07, 'triangle', 0.05); nota(190, t + 0.21, 0.09, 'triangle', 0.045); },
+      // quantos sons de farejo do Comedor já tocaram (só para o teste)
+      farejoComedorSom() { return farejosComedorSom; },
       // 🧱 raspão na parede: "thup" grave e curto — o jogador sente o
       // encontro com a casa ou a árvore sem susto (o jogo é de sonhos,
       // não de susto). A contagem roda mesmo sem AudioContext, para o
@@ -676,6 +689,20 @@
     grad.addColorStop(1, 'rgba(247,232,160,0)');
     g.fillStyle = grad;
     g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(cv);
+  }
+  // 🐾 "?" do farejo: interrogação âmbar com brilho suave, desenhada
+  // num canvas (sem arquivo externo, como a lua e o halo) — o sinal do
+  // Comedor farejando. Âmbar, não vermelho: é curiosidade, não perigo
+  // (o vermelho é da caçada). A cor vem de IA_COMEDORES.sinalFarejo.
+  function criarTexturaInterrogacao() {
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+    const g = cv.getContext('2d');
+    g.fillStyle = IA_COMEDORES.sinalFarejo.cor;
+    g.font = 'bold 96px system-ui, Arial';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = IA_COMEDORES.sinalFarejo.cor; g.shadowBlur = 16;
+    g.fillText('?', 64, 62);
     return new THREE.CanvasTexture(cv);
   }
   // 🔦 Brilho branco (mesmo desenho do halo, sem cor): o sprite da luz
@@ -1932,11 +1959,17 @@
     // e teletransportar um Comedor para um ponto (só para o teste).
     // farejando = parado farejando agora · previsto* = o ponto para
     // onde o interceptador está voando (só vale com interceptando).
+    // 🐾 farejoSinal = o "?" âmbar está visível · inclinacao = quanto
+    // o nariz está para baixo (rotation.z, negativo = farejando) ·
+    // farejoComedorSom = quantos "snf" já tocaram nesta sessão.
     estadoIA: () => ({
+      farejoComedorSom: Audio3.farejoComedorSom(),
       comedores: comedores3d.map(c => ({
         perseguindo: c.perseguindo,
         interceptando: c.interceptando,
         farejando: performance.now() < c.pausaAte,
+        farejoSinal: c.farejoSinal.visible,
+        inclinacao: c.grupo.rotation.z,
         pausaAte: c.pausaAte,
         rotY: c.grupo.rotation.y,
         x: c.grupo.position.x, y: c.grupo.position.y, z: c.grupo.position.z,
@@ -3384,9 +3417,21 @@
       new THREE.MeshStandardMaterial({ color: 0xff2233, emissive: 0xff2233, emissiveIntensity: 1.6 }));
     anelSinal.rotation.x = Math.PI / 2.4; sinal.add(anelSinal);
     sinal.position.set(0, 2.4, 0); sinal.visible = false; g.add(sinal);
+    // 🐾 sinal do farejo: "?" âmbar acima da cabeça enquanto fareja —
+    // o estado do Comedor precisa se ler de longe (a rotação lenta
+    // sozinha não se lê a distância). Sprite, não mesh: não conta no
+    // orçamento de meshes. Começa escondido; atualizarComedores()
+    // mostra quando ele para para cheirar o ar. Fica acima do sinal da
+    // lanterna (2,4) para os dois não se sobreporem quando coexistem.
+    const farejoSinal = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: criarTexturaInterrogacao(), transparent: true, depthWrite: false, opacity: 0.85,
+    }));
+    farejoSinal.position.set(0, IA_COMEDORES.sinalFarejo.altura, 0);
+    farejoSinal.scale.setScalar(IA_COMEDORES.sinalFarejo.escala);
+    farejoSinal.visible = false; g.add(farejoSinal);
     scene.add(g);
     return {
-      grupo: g, asasC, corpo, olhosC, corpoMat, sinal, velPatrulha: 5.5,
+      grupo: g, asasC, corpo, olhosC, corpoMat, sinal, farejoSinal, velPatrulha: 5.5,
       alvo: new THREE.Vector3((Math.random() - 0.5) * 80, 7 + Math.random() * 5, (Math.random() - 0.5) * 50),
       perseguindo: false, rugiuEm: 0, fase: Math.random() * 6,
       // 🧚 tremor do rugido: até quando (ms) o Comedor treme ao começar
@@ -3397,6 +3442,10 @@
       // vez de perseguir direto · o ponto previsto do jogador,
       // reutilizado sem alocar um vetor novo a cada frame
       pausaAte: 0, interceptando: false, alvoPrevisto: new THREE.Vector3(),
+      // 🐾 sinal do farejo: se o "snf" já tocou nesta entrada no
+      // alcance (para tocar uma só vez por entrada) · quanto o nariz
+      // está inclinado para baixo agora (radianos, 0 = sem inclinação)
+      farejoSomTocou: false, inclinacaoFarejo: 0,
       // Nuvens de Névoa: onde o Comedor viu o jogador pela última vez
       // (null = não está procurando) e quando começou a procurar
       ultimoVisto: null, perdeuDesde: 0,
@@ -6652,7 +6701,39 @@
         cacando ? PERSONAGENS.comedor.esticar : 1,
         cacando ? PERSONAGENS.comedor.achatar : 1,
         cacando ? PERSONAGENS.comedor.achatar : 1);
-      c.grupo.rotation.z = agora < c.tremorAte ? Math.sin(agora / 28) * PERSONAGENS.comedor.tremorAmp : 0;
+      // 🐾 inclinação de farejo: o nariz desce para o chão — a postura
+      // conta que ele está farejando, não parado à toa. Soma ao tremor
+      // do rugido (giro no mesmo eixo local) sem brigar com ele: o
+      // tremor é o termo oscilante, a inclinação é o termo constante.
+      c.grupo.rotation.z = (agora < c.tremorAte ? Math.sin(agora / 28) * PERSONAGENS.comedor.tremorAmp : 0) + c.inclinacaoFarejo;
+      // 🐾 sinal do farejo: o farejo precisa se LER de longe — sem
+      // sinal, a pausa do Comedor é só um vulto girando devagar e o
+      // jogador não sabe se ele está distraído ou prestes a caçar
+      // (Damian Isla, Halo 2: "se não se lê na tela, é como se não
+      // existisse"). "?" âmbar acima da cabeça (curiosidade, não perigo
+      // — o vermelho é da caçada), corpo inclinado para baixo farejando
+      // o chão e farejo audível de perto (só uma vez por entrada no
+      // alcance, para não virar ruído). Sem regra nova: a pausa não
+      // cega — a perseguição continua decidida fora daqui, e a caçada
+      // apaga o sinal na hora (pausaAte = 0). Congelado pelo Pó, o
+      // sinal fica como estava (como os olhos da caçada) — este bloco
+      // vem antes do "continue" de propósito.
+      const farejando = agora < c.pausaAte;
+      c.farejoSinal.visible = farejando;
+      if (farejando) {
+        const pulsoSinal = 1 + Math.sin(c.fase * 2) * 0.12;
+        c.farejoSinal.scale.setScalar(IA_COMEDORES.sinalFarejo.escala * pulsoSinal);
+        c.farejoSinal.material.opacity = 0.75 + Math.sin(c.fase * 2) * 0.15;
+      }
+      const pertoFarejo = distJogador <= IA_COMEDORES.sinalFarejo.somAlcance;
+      if (farejando && pertoFarejo && !c.farejoSomTocou && !congelado) { Audio3.farejoComedor(); c.farejoSomTocou = true; }
+      if (!farejando || !pertoFarejo) c.farejoSomTocou = false;
+      // inclinação de farejo: nariz para baixo (negativo = +x para −y
+      // no eixo local, que é o rumo do voo depois do giro de heading)
+      // com um balanço leve, como quem cheira o chão — e volta a 0
+      // quando a pausa acaba. O lerp suaviza a entrada e a saída.
+      const inclinacaoAlvo = farejando ? -IA_COMEDORES.sinalFarejo.inclinacao * (0.8 + 0.2 * Math.sin(c.fase * 1.5)) : 0;
+      c.inclinacaoFarejo += (inclinacaoAlvo - c.inclinacaoFarejo) * Math.min(1, dt * 6);
       if (congelado) continue;
       let destino, velocidade;
       // Comedor Alfa: 20% mais rápido que o Comedor comum, em patrulha
