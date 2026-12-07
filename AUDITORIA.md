@@ -61,9 +61,9 @@ jogando no celular dele.
 
 ## Inventário do que já existe (verificado no código)
 
-- **Código:** `js/jogo.js` ~7.603 linhas, `js/sonhos.js` ~995, `js/loja.js` ~173,
+- **Código:** `js/jogo.js` ~8.500 linhas, `js/sonhos.js` ~1.132, `js/loja.js` ~173,
   `js/save.js` ~130, `js/album.js` ~55, `js/desafio.js` ~145, `js/oficina.js`
-  ~115, `js/titulos.js` ~73, `teste-fumaca.js` ~5.323 linhas (1.552 verificações). Total ~15.029 linhas.
+  ~115, `js/titulos.js` ~73, `teste-fumaca.js` ~6.394 linhas (1.783 verificações). Total ~16.717 linhas.
 - **Campanha:** 4 noites (3→8 entregas), Noite Infinita com ondas, 3 vidas, recorde.
 - **Sonhos:** 7 tipos (Voar, Mar, Praia, Jovem, Festa, Tesouro, Aventura) + Dourado
   (triplo, 50%/noite) + Relâmpago (cronômetro 20s, +5 ⭐).
@@ -80,8 +80,7 @@ jogando no celular dele.
   números flutuantes "+N ⭐", som de entrega que sobe com o combo,
   Pedidos Especiais dos Moradores (1–2 por noite, +8 ⭐, morador agradece).
 - **Versões:** hospedada (artifact), arquivos locais (index/standalone/offline)
-  e GitHub (main no commit 7f59abd em 2026-12-07, ciclo do Sinal da pinça). Publicação via token
-  (branch dev → main), sem cartão de aprovação.
+  e GitHub (main no commit bd07f3c em 2026-12-07, ciclo do Gesto de alegria na entrega). Publicação via token (branch dev → main), sem cartão de aprovação.
 
 ## Pontos fracos encontrados (por prioridade)
 
@@ -168,6 +167,16 @@ jogando no celular dele.
   teste é de código).
 - Modelos reconstruídos, mas seguem estilizados/blocos; texturas são
   procedurais (canvas), sem reflexos reais no asfalto molhado.
+  ✅ PARCIALMENTE RESOLVIDO em 2026-12-07 (Reflexos na rua molhada,
+  categoria A): sem SSR nem espelho de verdade (caros demais no celular),
+  a rua molhada agora "empresta" a luz do poste — um risco quente de
+  12u × 1,6u no chão sob cada poste, opacidade 0,30 × chuva × nível do
+  poste, com tremor de ±12%; o reflexo some junto com a lâmpada apagada
+  e volta ao reacender — 1620 verificações no teste de fumaça, GitHub
+  main 1091b6c; hospedada com harness 34/34. O reflexo é falso (decalque
+  de luz, não espelho): de perto e parado, não reflete a cena de verdade.
+  Falta o veredito do Isaac vendo rodar no celular dele (o teste é de
+  código).
 - Iluminação básica: lua + luzes pontuais; sombras simples; céu é cúpula com
   gradiente, sem profundidade real.
 - Janelas acesas são emissivas simples; falta variação de vida no bairro
@@ -198,6 +207,17 @@ jogando no celular dele.
   nova — 1068 verificações no teste de fumaça, GitHub main 50363b4.
   Falta o veredito do Isaac vendo rodar no celular dele (o teste é de
   código).
+  ✅ RESOLVIDO em 2026-12-07 (Gesto de alegria na entrega, categoria A):
+  o entregador não reagia ao entregar — o giro já existia, mas os
+  braços não subiam e o corpo não pulava. Agora ele comemora a cada
+  entrega: braços para cima em "V" (pivôs nos ombros), pulinho e
+  esticada, com faíscas douradas — 0,9s na entrega normal, 1,3s nas
+  especiais (dourado, relâmpago, especial, cadeia ou combo x3+), com os
+  braços subindo mais no grande; congela na pausa/modo foto, zera na
+  noite nova e no menu; 0 meshes novas — 1783 verificações no teste de
+  fumaça, 12/12 rodadas OK, GitHub main bd07f3c; hospedada com harness
+  31/31 em 3/3 execuções e 13 regressões OK. Falta o veredito do Isaac
+  vendo rodar no celular dele (o teste é de código).
 
 ### P3 — Jogabilidade e sensação de voo
 - ✅ RESOLVIDO em 2026-12-06 (ciclo de voo): aceleração 40, freio ao soltar,
@@ -230,6 +250,15 @@ jogando no celular dele.
   trilogia do voo está completa (colisão + vento + câmera). 1124
   verificações no teste de fumaça, 6/6 rodadas OK, GitHub main ea02656.
   Falta o veredito do Isaac jogando no celular dele.
+- ✅ RESOLVIDO em 2026-12-07 (ciclo do Voo Rasante, categoria B): voar
+  bem agora paga — voar a ≤3,5u e ≥12 u/s rende +1 ⭐ a cada 2s, com
+  teto de +10 ⭐ por noite (por corrida na Infinita) e quebra por raspão
+  na parede ou roubo real (a Bolha não quebra); chip '🛫 X.Xs'/'🛫 MAX'
+  no HUD, popup azul, assobio ascendente e vibração de 15ms — 1672
+  verificações no teste de fumaça, 20 rodadas OK, GitHub main d6e0864;
+  hospedada com harness 71/71. Falta o veredito do Isaac jogando no
+  celular dele.
+- ✅ RESOLVIDO em 2026-12-07 (ciclo das Correntes à deriva, categoria C/B): o céu deixou de ser estático — cada corrente vaga devagar ao redor da âncora (órbita de até 4u, volta em ~50s, ~0,5 u/s), com a melhor âncora escolhida entre 40 sorteios (raios típicos 4/4/4) e a órbita validada de forma exata pela âncora (desigualdade triangular); tubo, partículas, empurrão, recompensa (+2 ⭐) e minimapa seguem a coluna viva, e fragmentos, segredos, nuvens e anéis nascem longe da órbita inteira — 1686 verificações no teste de fumaça, 10/10 rodadas OK, GitHub main e018dec; hospedada com harness novo 39/39 em 3/3 execuções e regressões OK, censo de meshes intacto (N4 862/780, 0 malhas novas). Falta o veredito do Isaac jogando no celular dele.
 - IA dos Comedores é patrulha/perseguição simples; escapável, mas previsível.
   ✅ RESOLVIDO em 2026-12-07 (IA menos previsível, categoria D): o
   Comedor fareja (45% de chance de parar 1,2–2,5s girando ao chegar ao
@@ -259,6 +288,20 @@ jogando no celular dele.
   mesh nova — 1552 verificações no teste de fumaça, 6/6 rodadas OK,
   GitHub main 7f59abd; hospedada com harness novo 22/22 e regressões
   OK. Falta o veredito do Isaac jogando no celular dele.
+  ✅ RESOLVIDO em 2026-12-07 (Investida do Alfa, categoria D/A): o Alfa
+  era só "um Comedor maior e mais rápido" — agora ele tem reação
+  própria de caça: mira 0,8s (brilho roxo pulsante, olhos inflamados,
+  corpo recuado, rugido grave), investe a 26 u/s em linha reta travada
+  para o ponto previsto do jogador e recupera o fôlego 1,2s, com
+  recarga de 7s — só como perseguidor direto, nunca interceptando na
+  pinça. O desvio conta nas estatísticas, na noite e no resumo; roubo
+  na investida encerra sem contar desvio; névoa cancela; Pó congela
+  os relógios; aviso da primeira investida uma só vez por evento. Sem
+  mesh nova (brilho é sprite) — 1606 verificações no teste de fumaça,
+  3/3 rodadas OK, GitHub main 397b203; hospedada com edição concluída
+  e confirmada por handoff — node --check OK, harness novo com 60/60
+  verificações em 3/3 rodadas e regressões OK. Falta o veredito
+  do Isaac jogando no celular dele.
   ✅ PARCIALMENTE RESOLVIDO em 2026-12-07 (Comedores apagam postes): os
   Comedores agora interagem com o bairro — apagam a luz dos postes por
   onde passam (1 a cada 8s por Comedor, nunca congelados pelo Pó) e o
@@ -266,6 +309,15 @@ jogando no celular dele.
   corrida); a noite muda durante a partida e a luz apagada conta onde o
   perigo esteve — 1227 verificações no teste de fumaça, GitHub main
   a3f34a9. A patrulha em si continua simples (sem pausas nem fintas).
+  ✅ RESOLVIDO em 2026-12-07 (Janelas que escurecem com o perigo, D/H):
+  o bairro agora reage à caçada — quando um Comedor caça, as janelas
+  acesas das casas perto dele (raio 14u) escurecem para 25% do brilho e
+  voltam quando a caçada passa; a casa do pedido atual e a do morador
+  acenando ficam acesas e a Agência nunca escurece — 1706 verificações
+  no teste de fumaça, GitHub main 13eb41c; hospedada com harness novo
+  24/24 em 3/3 execuções e regressões OK, censo de meshes idêntico
+  (834 → 834, 0 malhas novas). É o terceiro sistema a ler a caçada
+  (música reativa, Pirilampo, janelas) e o primeiro no ambiente.
 
 ### P4 — Menus e interface
 - ✅ RESOLVIDO em 2026-12-07 (Linguagem visual da interface, item nº 3
@@ -301,6 +353,12 @@ jogando no celular dele.
   ganharam decisões no meio do jogo (seguir a rota ótima ou desviar para o
   pedido especial) e as casas ganharam identidade (moradores com nome) —
   o elo mais fraco apontado na análise de game design. ✅ PARCIALMENTE
+  RESOLVIDO em 2026-12-07 (Entregas em cadeia, C/H): a decisão ganhou
+  uma segunda camada — entregar o especial faz o vizinho pedir um sonho
+  também (+4 ⭐, marcador verde-menta, sino), um bônus opcional que não
+  conta nos pedidos da noite e expira ao amanhecer; a mochila virou
+  recurso de rota (o tipo da cadeia é o que o jogador carrega) — 1755
+  verificações no teste de fumaça, GitHub main a823bd6. ✅ PARCIALMENTE
   RESOLVIDO em 2026-12-06 (Segredos do Bairro): explorar além da seta
   agora paga — 3 estrelas escondidas por noite valem +5 ⭐ cada. ✅
   RESOLVIDO em 2026-12-06 (Morador na janela): o morador aparece na
@@ -401,7 +459,12 @@ jogando no celular dele.
   arquivos, 508 na hospedada — mais da metade da cena): fundi-las por
   material é o candidato técnico futuro, mas pede um ciclo dedicado
   (janelas com materiais individuais, ≥40 filhos por casa no teste,
-  colisores por arquétipo). ⚠️ DIVERGÊNCIA NOVA (adaptação legítima, exposta pelo builder no ciclo
+  colisores por arquétipo). Atualizado em 2026-12-07 (ciclo dos
+  Reflexos na rua molhada): os reflexos somam 16 malhas nos arquivos
+  (12 na hospedada) — censo Noite 4: 797/750 nos arquivos e 862/780 na
+  hospedada, tudo abaixo do teto de 900 com folga; a Noite 1 é a mais
+  leve (745/681 nos arquivos, 820/713 na hospedada).
+  ⚠️ DIVERGÊNCIA NOVA (adaptação legítima, exposta pelo builder no ciclo
   do farejo, 2026-12-07): na hospedada o halo calmo do Pirilampo tem
   base 0,65, não 0,18 como nos arquivos — o pulso do farejo entra
   misturado pela própria proximidade (em cima do segredo vale a
@@ -452,17 +515,29 @@ jogando no celular dele.
 2. **P1 — Robustez:** unificar o id do tipo Jovem nas duas versões
    ('juventude' na hospedada × 'jovem' nos arquivos — o nome visível já
    está unificado; trocar o id órfão o Álbum salvo, por isso ficou para
-   quando as versões forem unificadas). Flake raro a observar: 1 vez em
-   ~30 rodadas a corrente da Noite Infinita não somou +2 nos pontos —
-   reapareceu no ciclo da Oficina (2026-12-06) sem relação com a mudança;
-   reapareceu na amostra de 25 rodadas do ciclo da Chuva de Meteoros
-   (2026-12-07, 1 ocorrência — "corrente na Infinita soma +2 nos pontos
-   (pontos 0 -> 0)") e NÃO reapareceu em nenhuma das 38 rodadas de
-   validação do mesmo ciclo. Verificado que iniciarInfinito →
-   novaOndaInfinita → comecarNoite recria correntes frescas, então não
-   é `usada` herdada; a hipótese do vento (INFINITO.vento: 6 u/s²)
-   foi considerada fraca (deriva ~0,4u em 0,6s com arrasto 5,5).
-   Mecanismo continua aberto.
+   quando as versões forem unificadas). ✅ RESOLVIDO em 2026-12-07 (ciclo
+   da Tolerância na cavalgada, I/B): o flake da corrente na Noite
+   Infinita (~1/30, "corrente na Infinita soma +2 nos pontos (pontos
+   0 -> 0)") tinha o mecanismo confirmado por reprodução instrumentada
+   em 200 rodadas (2 falhas no modelo passivo): no frame ~14 um Comedor
+   rouba o jogador parado na coluna e o empurrão de 6u do roubo o tira
+   dela (d 0,30 → 5,56, y 11,38 → 14,41); o relógio da cavalgada zerava
+   na hora e o jogador parado nunca voltava. A correção é o "coyote
+   time" da corrente — o relógio conta 600ms acumulados dentro da
+   coluna, com 1,5s de tolerância fora (CORRENTES.tolerancia); voltar
+   dentro do prazo mantém o progresso, passar disso recomeça do zero.
+   Validação em 200 rodadas com jogador que volta: 0 falhas, 9 rodadas
+   com roubo no meio da cavalgada e as 9 pagaram mesmo assim. 1561
+   verificações no teste de fumaça, 9/9 rodadas OK; GitHub main 1d59d41;
+   hospedada com edição concluída e confirmada por handoff — node
+   --check OK, harness novo teste-hospedada-corrente-tolerancia.js com
+   32/32 verificações e regressões OK (malhas 808 → 808). De quebra, a checagem da Infinita foi endurecida: ela mede
+   o salto de +2 no trecho em que a cavalgada paga, para outro ganho no
+   caminho (ex.: +1 de outro sistema, pontos 0 → 3) não poluir a conta
+   — a asserção estrita de pontos totais marcava falha onde o jogo
+   estava certo. A hipótese antiga do vento (INFINITO.vento: 6 u/s²,
+   deriva ~0,4u em 0,6s) estava descartada — a deriva é lenta demais
+   para tirar o jogador da coluna; o empurrão do roubo é o mecanismo.
 - Flake observado no ciclo da Luz do Sonho (2026-12-07, 1 de 6 rodadas):
   na seção de Eventos/Chuva de Estrelas, uma estrela a mais foi coletada
   sem voar até ela (coletadas=2, esperado 1; a chuva pagou +4 ⭐ em vez
@@ -483,6 +558,17 @@ jogando no celular dele.
    é o dia seguinte em UTC e o "amanhã" fixo do teste (2026-12-07)
    colidia com o "hoje" real — agora a seção fixa "hoje" em 2026-12-06
    com simularData e restaura a data real no fim.
+- Flake observado no ciclo do Gesto de alegria (2026-12-07, 1 em ~23
+  rodadas): na seção dos Segredos, o segredo da Infinita não somou +5
+  nos pontos ("segredo na Infinita soma +5 nos pontos (pontos 0 ->
+  0)"). O cenário do segredo roda antes da seção do gesto e nada do
+  gesto toca em segredos, Comedores ou coleta — sem relação com o
+  ciclo. A reprodução isolada do cenário em 200 rodadas passou 200/200,
+  então o flake depende do estado acumulado do teste completo
+  (hipótese: roubo ou empurrão de colisor no teletransporte do cenário
+  — o jogador é teleportado para cima do segredo e um Comedor ou um
+  colisor o tira do raio de coleta de 3,5u antes da leitura). Fica como
+  flake conhecido, na mesma família dos flakes de "coleta no caminho".
 3. **P2 — Visual (continua):** o passe de luz e céu foi feito em
    2026-12-06, mas o veredito do Isaac jogando no celular ainda está
    pendente; o próximo passo visual depende do que ele achar — modelos
