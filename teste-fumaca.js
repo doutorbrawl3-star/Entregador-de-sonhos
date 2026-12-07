@@ -1551,6 +1551,8 @@ ok(!!CORRENTES && CORRENTES.altura.join(',') === '2,20', `CORRENTES: altura=${CO
 ok(!!CORRENTES && CORRENTES.elevacao === 26, `CORRENTES: elevação=${CORRENTES && CORRENTES.elevacao} u/s² (esperado 26)`);
 ok(!!CORRENTES && CORRENTES.recargaTurbo === 1.2, `CORRENTES: recarga do turbo=${CORRENTES && CORRENTES.recargaTurbo}s (esperado 1,2)`);
 ok(!!CORRENTES && CORRENTES.dwell === 600, `CORRENTES: dwell=${CORRENTES && CORRENTES.dwell}ms para pagar (esperado 600)`);
+ok(!!CORRENTES && CORRENTES.deriva && CORRENTES.deriva.raioMax === 4 && CORRENTES.deriva.periodo === 50,
+  `CORRENTES.deriva: raioMax=${CORRENTES && CORRENTES.deriva && CORRENTES.deriva.raioMax}u, período=${CORRENTES && CORRENTES.deriva && CORRENTES.deriva.periodo}s (esperado 4/50)`);
 ok(Save.padrao().estatisticas.correntes === 0, `save padrão: correntes zeradas (correntes=${Save.padrao().estatisticas.correntes})`);
 {
   const chaveSave = 'entregadorSonhosSaveV2';
@@ -1570,8 +1572,13 @@ if (teste) {
   const c0 = teste.estadoCorrentes();
   ok(!!c0 && c0.ativas === 3, `noite começa com 3 correntes (ativas=${c0 && c0.ativas})`);
   ok(!!c0 && c0.aproveitadas === 0, `nenhuma corrente aproveitada no início (aproveitadas=${c0 && c0.aproveitadas})`);
-  ok(!!c0 && c0.posicoes.every(p => Math.abs(p.x) <= 55 && Math.abs(p.z) <= 38),
-    `correntes dentro dos limites do céu (x ±55, z ±38)`);
+  // as âncoras nascem dentro dos limites do céu (x ±55, z ±38) e a
+  // coluna vaga até 4u ao redor dela — a posição viva fica dentro de
+  // ±59/±42, ainda dentro do voo (±68/±46), nunca fora do bairro.
+  ok(!!c0 && c0.posicoes.every(p => Math.abs(p.centroX) <= 55 && Math.abs(p.centroZ) <= 38),
+    `correntes: âncoras dentro dos limites do céu (x ±55, z ±38)`);
+  ok(!!c0 && c0.posicoes.every(p => Math.abs(p.x) <= 55 + CORRENTES.deriva.raioMax && Math.abs(p.z) <= 38 + CORRENTES.deriva.raioMax),
+    `correntes: a coluna vaga sem sair do céu (x ±59, z ±42)`);
   ok(!!c0 && c0.posicoes.every((p, i) => c0.posicoes.every((q, j) => i >= j || Math.hypot(p.x - q.x, p.z - q.z) > 10)),
     `correntes espalhadas umas das outras (sem duas coladas)`);
   // as correntes nascem longe dos fragmentos — cavalgar a corrente não
@@ -1583,6 +1590,65 @@ if (teste) {
   ok(teste.estadoMinimapa().correntes === 3, `minimapa mostra as 3 correntes (correntes=${teste.estadoMinimapa().correntes})`);
   ok(!!c0 && c0.hud === 'inline' && c0.hudTexto === '🌬️ 0/3',
     `chip do HUD mostra 0/3 no início (hud=${c0 && c0.hud}, texto=${c0 && c0.hudTexto})`);
+  // 🌬️ Correntes à deriva (2026-12-07): cada corrente vaga devagar ao
+  // redor da âncora (órbita de até 4u, uma volta em ~50s) — o céu muda
+  // de noite para noite e cavalgar vira pilotagem ativa, não ponto
+  // parado. A órbita é validada no nascimento (céu livre) e o ângulo
+  // integra dt, então a pausa congela e a noite nova não dá salto.
+  const cD0 = teste.estadoCorrentes();
+  ok(!!cD0 && cD0.posicoes.every(p => p.derivaRaio >= 0 && p.derivaRaio <= CORRENTES.deriva.raioMax),
+    `deriva: raio da órbita entre 0 e ${CORRENTES.deriva.raioMax}u (raios=${cD0 && cD0.posicoes.map(p => p.derivaRaio).join(',')})`);
+  ok(!!cD0 && cD0.posicoes.every(p => p.derivaPeriodo >= 45 && p.derivaPeriodo <= 55),
+    `deriva: período de uma volta entre 45 e 55s (períodos=${cD0 && cD0.posicoes.map(p => p.derivaPeriodo && p.derivaPeriodo.toFixed(1)).join(',')})`);
+  ok(!!cD0 && cD0.posicoes.every(p => Math.abs(p.centroX) <= 55 && Math.abs(p.centroZ) <= 38),
+    `deriva: âncoras dentro dos limites do céu (x ±55, z ±38)`);
+  // a fórmula da órbita: com raio 4 e ângulo 0, a corrente está a 4u
+  // da âncora no eixo X; com ângulo π/2, a 4u no eixo Z — 1 frame
+  // basta para a posição refletir o ângulo, porque ele integra dt
+  // (o avanço de 1 frame é ~0,004 rad, ~0,02u — dentro da tolerância).
+  ok(teste.forcarDeriva(0, 4, 0), 'deriva: forcarDeriva fixa raio 4 e ângulo 0 na 1ª corrente');
+  rodarFrames(1);
+  const cD1 = teste.estadoCorrentes().posicoes[0];
+  ok(!!cD1 && Math.abs(cD1.x - (cD1.centroX + 4)) < 0.05 && Math.abs(cD1.z - cD1.centroZ) < 0.05,
+    `deriva: ângulo 0 põe a corrente a +4u em X da âncora (x=${cD1 && cD1.x.toFixed(2)}, centroX=${cD1 && cD1.centroX.toFixed(2)})`);
+  ok(teste.forcarDeriva(0, 4, Math.PI / 2), 'deriva: forcarDeriva fixa ângulo π/2 na 1ª corrente');
+  rodarFrames(1);
+  const cD2 = teste.estadoCorrentes().posicoes[0];
+  ok(!!cD2 && Math.abs(cD2.z - (cD2.centroZ + 4)) < 0.05 && Math.abs(cD2.x - cD2.centroX) < 0.05,
+    `deriva: ângulo π/2 põe a corrente a +4u em Z da âncora (z=${cD2 && cD2.z.toFixed(2)}, centroZ=${cD2 && cD2.centroZ.toFixed(2)})`);
+  // a deriva natural move a corrente com o tempo: em 120 frames
+  // (~3,8s) ela anda mais de 0,5u ao longo da órbita, sem sair dela
+  // (a distância à âncora nunca passa do raio).
+  const cD3a = teste.estadoCorrentes().posicoes[0];
+  rodarFrames(120);
+  const cD3b = teste.estadoCorrentes().posicoes[0];
+  ok(!!cD3a && !!cD3b && Math.hypot(cD3b.x - cD3a.x, cD3b.z - cD3a.z) > 0.5,
+    `deriva: a corrente se move sozinha com o tempo (deslocamento ${cD3a && cD3b ? Math.hypot(cD3b.x - cD3a.x, cD3b.z - cD3a.z).toFixed(2) : '?'}u em 120 frames)`);
+  ok(!!cD3b && Math.hypot(cD3b.x - cD3b.centroX, cD3b.z - cD3b.centroZ) <= cD3b.derivaRaio + 0.01,
+    `deriva: a corrente nunca sai da órbita (distância à âncora ${cD3b ? Math.hypot(cD3b.x - cD3b.centroX, cD3b.z - cD3b.centroZ).toFixed(2) : '?'}u, raio ${cD3b && cD3b.derivaRaio})`);
+  // o minimapa acompanha: o pontinho dourado é a posição viva da
+  // corrente, não a âncora.
+  const mD = teste.desenharMinimapa();
+  ok(!!mD && mD.correntesPos && mD.correntesPos.length === 3
+    && Math.abs(mD.correntesPos[0].x - cD3b.x) < 0.11 && Math.abs(mD.correntesPos[0].z - cD3b.z) < 0.11,
+    `deriva: o minimapa mostra a corrente onde ela está (mapa=${mD && mD.correntesPos && JSON.stringify(mD.correntesPos[0])}, real=${cD3b && cD3b.x.toFixed(1)},${cD3b && cD3b.z.toFixed(1)})`);
+  // a deriva congela na pausa e volta ao retomar (o ângulo integra o
+  // dt do jogo, e atualizarCorrentes nem roda com o jogo pausado).
+  const cDP = teste.estadoCorrentes().posicoes[0];
+  elementos['btn-pausa'].onclick();
+  rodarFrames(30);
+  const cDP2 = teste.estadoCorrentes().posicoes[0];
+  ok(!!cDP && !!cDP2 && cDP2.x === cDP.x && cDP2.z === cDP.z,
+    `deriva: a corrente não vaga na pausa (x ${cDP && cDP.x.toFixed(2)} -> ${cDP2 && cDP2.x.toFixed(2)})`);
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(60);
+  const cDP3 = teste.estadoCorrentes().posicoes[0];
+  ok(!!cDP3 && Math.hypot(cDP3.x - cDP2.x, cDP3.z - cDP2.z) > 0.2,
+    `deriva: a corrente volta a vagar ao retomar (deslocamento ${cDP2 && cDP3 ? Math.hypot(cDP3.x - cDP2.x, cDP3.z - cDP2.z).toFixed(2) : '?'}u em 60 frames)`);
+  // noite nova: as correntes voltam com órbitas sorteadas de novo e
+  // os contadores zerados, para o resto da seção medir do zero.
+  teste.novaNoite(1);
+  rodarFrames(3);
   // entrar na corrente: depois de cavalgar 0,6s dentro dela, +2 ⭐,
   // popup dourado e o chip vira 1/3 (só 2 frames não pagam — um
   // teletransporte que caia na coluna não é uma cavalgada)
@@ -1839,10 +1905,15 @@ if (teste) {
   ok(!!rAlto && rAlto.emRasante === false && rAlto.rasantesNoite === 0,
     `alto (y=10) não entra no rasante mesmo rápido (y=${rAlto && rAlto.jogador.y.toFixed(1)})`);
   teste.definirJoy(0, 0);
-  // histerese: subir um pouco (3,8u) não quebra o rasante — só acima
+  // histerese: subir um pouco (3,6u) não quebra o rasante — só acima
   // de 4,0u. O teletransporte zera a velocidade, então a volta ao voo
   // usa definirVel a cada frame (o arrasto deixa 10,9 u/s medidos, que
-  // passam do velSai de 10,5 — o estado continua).
+  // passam do velSai de 10,5 — o estado continua). 3,6u (não 3,8u):
+  // a flutuação idle integra o seno e pode levar o jogador até +0,32u
+  // acima da altura do teletransporte conforme a fase — a 3,8u ela
+  // cruzaria os 4,0u e o rasante sairia por desenho, não por defeito
+  // (a deriva deste ciclo só mudou a fase do bob ao somar ~212 frames
+  // antes desta seção; o jogo está certo e o teste media no limite).
   teste.novaNoite(1);
   rodarFrames(3);
   teste.moverComedorPara(0, 60, 10, 40);
@@ -1855,7 +1926,7 @@ if (teste) {
   const rH0 = teste.estadoRasante();
   ok(!!rH0 && rH0.emRasante && rH0.rasanteMs > 900, `rasante acumulado antes da subida (ms=${rH0 && rH0.rasanteMs})`);
   const xH = rH0.jogador.x;
-  teste.moverJogador(xH, 3.8, 0);
+  teste.moverJogador(xH, 3.6, 0);
   teste.definirJoy(0, 0);
   let pagouHist = false;
   for (let f = 0; f < 40 && !pagouHist; f++) {
@@ -1863,7 +1934,7 @@ if (teste) {
     rodarFrames(1);
     if (teste.estadoRasante().rasantesNoite > 0) pagouHist = true;
   }
-  ok(pagouHist, 'a 3,8u o rasante continua e paga sem recomeçar (se tivesse zerado, precisaria de 63 frames)');
+  ok(pagouHist, 'a 3,6u o rasante continua e paga sem recomeçar (se tivesse zerado, precisaria de 63 frames)');
   // sair do rasante (subir acima de 4,0u) zera o relógio
   teste.novaNoite(1);
   rodarFrames(3);
