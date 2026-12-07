@@ -2138,6 +2138,7 @@ if (teste) {
   teste.moverComedorPara(0, 60, 10, 40);
   teste.limparCorrentes();
   teste.limparSegredos();
+  teste.limparFragmentos(); // sem fragmento no caminho do voo (pagaria +1 ⭐ junto e sujaria a conta de moedas do teto)
   teste.moverJogador(-40, 3, 0);
   teste.definirRumo(Math.PI / 2);
   teste.definirJoy(0, -1);
@@ -2403,6 +2404,159 @@ if (teste) {
   ok(teste.definirVagalume(false) === false, 'definirVagalume(false) desliga');
   rodarFrames(3);
   ok(teste.estadoVagalume().farejo === false, 'sem farejo com o Pirilampo desligado');
+  ok(teste.definirVagalume(true) === true, 'definirVagalume(true) liga');
+  rodarFrames(3);
+  teste.novaNoite(1);
+  rodarFrames(3);
+}
+
+// ---------- 🧚 Pirilampo comemora junto: o companheiro comemora a entrega ----------
+// ideia dos candidatos do HISTORICO.md (2026-12-07): a entrega é o melhor
+// momento do jogo e só o jogador comemorava (gesto) — o companheiro, o
+// único amigo dele, ficava na órbita preguiçosa. Agora o Pirilampo dá
+// uma volta rápida ao redor do jogador, com as asinhas mais rápidas, o
+// halo mais forte e um chilro alegre — mesma duração e mesmo nível do
+// gesto, para os dois comemorarem em sincronia. Pesquisa: juice como
+// empatia (sparkanvil.org — "every action gets a reaction"); o gesto
+// compartilhado na vitória (Mario & Luigi high-five, papai.org.br);
+// um estado por momento, com volta ao repouso e cancelamento na
+// interrupção (charmotion.app).
+if (teste) {
+  ok(!!VAGALUME.comemora && VAGALUME.comemora.duracao === 0.9 && VAGALUME.comemora.duracaoGrande === 1.3,
+    `config VAGALUME.comemora: 0,9s/1,3s (duracao=${VAGALUME.comemora && VAGALUME.comemora.duracao}, grande=${VAGALUME.comemora && VAGALUME.comemora.duracaoGrande})`);
+  ok(!!VAGALUME.comemora && VAGALUME.comemora.voltas === 1 && VAGALUME.comemora.voltasGrande === 1.5,
+    `config VAGALUME.comemora: 1 volta / 1,5 na grande (voltas=${VAGALUME.comemora && VAGALUME.comemora.voltas}, grande=${VAGALUME.comemora && VAGALUME.comemora.voltasGrande})`);
+  teste.novaNoite(1);
+  rodarFrames(3);
+  // sem segredo por perto: o farejo não mistura com a festa (a luz e o
+  // halo do farejo usariam os mesmos canais da festa)
+  teste.limparSegredos();
+  rodarFrames(3);
+  // deixa o Pirilampo assentar na órbita antes de medir a calma: na
+  // noite nova ele nasce ao lado do jogador, mas o alvo da órbita usa
+  // o ângulo acumulado das noites anteriores — o lerp atravessa o
+  // círculo e o ângulo gira rápido na convergência (o jogo está certo,
+  // a medida é que precisa do estado assentado, como o farejo já faz
+  // ao afastar o alvo da patrulha antes de medir o nariz)
+  rodarFrames(90);
+  // mede o quanto o Pirilampo girou ao redor do jogador em N frames
+  // (ângulo acumulado, sem o salto do atan2 ao cruzar ±π) — o relógio
+  // falso dá ~32ms por frame, então 20 frames são ~0,64s: a órbita
+  // calma (0,9 rad/s) gira ~0,6 rad e a festa (~7 rad/s) gira ~4,5 rad
+  function giroAcumulado(n) {
+    let total = 0, ant = null;
+    for (let f = 0; f < n; f++) {
+      rodarFrames(1);
+      const v = teste.estadoVagalume();
+      const a = Math.atan2(v.z - v.jogador.z, v.x - v.jogador.x);
+      if (ant !== null) {
+        let d = a - ant;
+        if (d > Math.PI) d -= Math.PI * 2;
+        if (d < -Math.PI) d += Math.PI * 2;
+        total += Math.abs(d);
+      }
+      ant = a;
+    }
+    return total;
+  }
+  const giroCalmo = giroAcumulado(20);
+  ok(giroCalmo < 1.5, `órbita calma é lenta (giro=${giroCalmo.toFixed(2)} rad em 20 frames)`);
+  const c0 = teste.estadoVagalume();
+  ok(!!c0 && !c0.comemora, `sem festa antes de entregar (comemora=${c0 && c0.comemora})`);
+  ok(!!c0 && c0.haloOp >= 0.1 && c0.haloOp <= 0.26, `halo calmo antes da festa (halo=${c0 && c0.haloOp && c0.haloOp.toFixed(2)})`);
+  // a festa normal: ativa, nível 1, 0,9s, chilro +1, halo mais forte e luz no máximo
+  const somAntes = teste.estadoVagalume().comemoracoesSom;
+  ok(teste.forcarComemoracao(1), 'forcarComemoracao(1) dispara a festa normal');
+  rodarFrames(3);
+  const c1 = teste.estadoVagalume();
+  ok(!!c1 && c1.comemora === true && c1.comemoraNivel === 1 && c1.comemoraDuracao === 0.9,
+    `festa nível 1 (ativo=${c1 && c1.comemora}, nivel=${c1 && c1.comemoraNivel}, duracao=${c1 && c1.comemoraDuracao})`);
+  ok(!!c1 && c1.comemoracoesSom === somAntes + 1, `chilro da festa tocou (sons=${c1 && c1.comemoracoesSom})`);
+  ok(!!c1 && c1.haloOp > 0.3, `halo mais forte na festa (halo=${c1 && c1.haloOp && c1.haloOp.toFixed(2)} > 0,3)`);
+  ok(!!c1 && Math.abs(c1.luzInt - 1.0) < 0.01, `luz no máximo na festa (luz=${c1 && c1.luzInt})`);
+  const giroFesta = giroAcumulado(20);
+  ok(giroFesta > 3, `festa gira rápido ao redor do jogador (giro=${giroFesta.toFixed(2)} rad em 20 frames)`);
+  // retrigger: uma entrega no meio da festa recomeça o relógio (a festa
+  // nova vale mais que o resto da antiga — mesmo padrão do gesto)
+  const rMeio = teste.estadoVagalume().comemoraRestante;
+  ok(teste.forcarComemoracao(1), 'segundo forcarComemoracao(1) retrigger');
+  const rDeNovo = teste.estadoVagalume().comemoraRestante;
+  ok(rDeNovo > rMeio, `retrigger recomeça o relógio (restante ${rMeio && rMeio.toFixed(2)} -> ${rDeNovo && rDeNovo.toFixed(2)})`);
+  // a festa acaba sozinha e o Pirilampo volta ao calmo (halo e luz de volta)
+  let acabou = false;
+  for (let f = 0; f < 80 && !acabou; f++) { rodarFrames(1); if (!teste.estadoVagalume().comemora) acabou = true; }
+  ok(acabou, 'festa normal acaba sozinha');
+  const c2 = teste.estadoVagalume();
+  ok(!!c2 && c2.haloOp >= 0.1 && c2.haloOp <= 0.26, `halo volta ao calmo (halo=${c2 && c2.haloOp && c2.haloOp.toFixed(2)})`);
+  ok(!!c2 && Math.abs(c2.luzInt - 0.55) < 0.01, `luz volta ao normal (luz=${c2 && c2.luzInt})`);
+  // a festa grande (nível 2) dura mais e gira rápido também
+  ok(teste.forcarComemoracao(2), 'forcarComemoracao(2) dispara a festa grande');
+  const c3 = teste.estadoVagalume();
+  ok(!!c3 && c3.comemora === true && c3.comemoraNivel === 2 && c3.comemoraDuracao === 1.3,
+    `festa nível 2 (ativo=${c3 && c3.comemora}, nivel=${c3 && c3.comemoraNivel}, duracao=${c3 && c3.comemoraDuracao})`);
+  const giroGrande = giroAcumulado(20);
+  ok(giroGrande > 3, `festa grande também gira rápido (giro=${giroGrande.toFixed(2)} rad em 20 frames)`);
+  let acabouG = false;
+  for (let f = 0; f < 80 && !acabouG; f++) { rodarFrames(1); if (!teste.estadoVagalume().comemora) acabouG = true; }
+  ok(acabouG, 'festa grande acaba sozinha');
+  // a pausa congela a festa: o relógio não anda pausado e volta ao retomar
+  ok(teste.forcarComemoracao(1), 'forcarComemoracao(1) para o teste de pausa');
+  const rPausaAntes = teste.estadoVagalume().comemoraRestante;
+  elementos['btn-pausa'].onclick();
+  rodarFrames(10);
+  const rPausa = teste.estadoVagalume().comemoraRestante;
+  ok(rPausa === rPausaAntes, `festa congela na pausa (restante=${rPausa} = ${rPausaAntes})`);
+  elementos['btn-pausa-continuar'].onclick();
+  let acabouP = false;
+  for (let f = 0; f < 80 && !acabouP; f++) { rodarFrames(1); if (!teste.estadoVagalume().comemora) acabouP = true; }
+  ok(acabouP, 'festa acaba após retomar');
+  // a entrega de verdade dispara a festa (não só o gancho)
+  const somEntrega0 = teste.estadoVagalume().comemoracoesSom;
+  const ent = teste.entregarPrimeira();
+  ok(!!ent && ent.ganho > 0, `entrega de verdade (ganho=${ent && ent.ganho})`);
+  const c4 = teste.estadoVagalume();
+  ok(!!c4 && c4.comemora === true, `entrega de verdade dispara a festa (comemora=${c4 && c4.comemora})`);
+  ok(!!c4 && c4.comemoracoesSom === somEntrega0 + 1, `chilro tocou na entrega (sons=${c4 && c4.comemoracoesSom})`);
+  // o alerta de perigo cancela a festa na hora (o perigo passa por cima da alegria)
+  teste.novaNoite(2);
+  rodarFrames(3);
+  ok(teste.moverComedorPerto(60), 'Comedor longe antes da festa');
+  rodarFrames(3);
+  ok(teste.forcarComemoracao(1), 'festa começa sem perigo por perto');
+  ok(teste.moverComedorPerto(15), 'Comedor chega a 15u no meio da festa');
+  rodarFrames(5);
+  const a1 = teste.estadoVagalume();
+  ok(!!a1 && !a1.comemora && a1.alerta, `alerta cancela a festa (comemora=${a1 && a1.comemora}, alerta=${a1 && a1.alerta})`);
+  ok(!!a1 && a1.corCorpo === '#ff5e3a', `corpo vermelho em alerta, não em festa (cor=${a1 && a1.corCorpo})`);
+  // o roubo cancela a festa (o susto vale mais que a alegria)
+  teste.moverComedorPerto(60);
+  rodarFrames(10);
+  ok(teste.forcarComemoracao(1), 'festa começa de novo');
+  ok(teste.simularRoubo() === true, 'simularRoubo rouba de verdade');
+  const r1 = teste.estadoVagalume();
+  const p1 = teste.estadoPersonagens();
+  ok(!!r1 && !r1.comemora, `roubo cancela a festa (comemora=${r1 && r1.comemora})`);
+  ok(!!p1 && p1.reacaoAtiva === true, 'reação ao roubo dispara junto');
+  // sons desligados: a festa visual acontece, mas o chilro não conta
+  teste.novaNoite(1);
+  rodarFrames(3);
+  ok(teste.definirSons(false) === false, 'definirSons(false) desliga os sons');
+  const somOff0 = teste.estadoVagalume().comemoracoesSom;
+  ok(teste.forcarComemoracao(1), 'festa com sons desligados');
+  ok(teste.estadoVagalume().comemoracoesSom === somOff0,
+    `festa sem chilro com sons desligados (sons=${teste.estadoVagalume().comemoracoesSom})`);
+  ok(teste.estadoVagalume().comemora === true, 'a festa visual acontece mesmo sem som');
+  ok(teste.definirSons(true) === true, 'definirSons(true) liga os sons de novo');
+  // Pirilampo desligado: sem festa e sem chilro (o chilro é a voz dele)
+  let acabouS = false;
+  for (let f = 0; f < 80 && !acabouS; f++) { rodarFrames(1); if (!teste.estadoVagalume().comemora) acabouS = true; }
+  ok(acabouS, 'festa sem som acaba sozinha antes do teste do Pirilampo desligado');
+  ok(teste.definirVagalume(false) === false, 'definirVagalume(false) desliga');
+  rodarFrames(3);
+  const somVag0 = teste.estadoVagalume().comemoracoesSom;
+  ok(teste.forcarComemoracao(1) === false, 'sem festa com o Pirilampo desligado');
+  ok(teste.estadoVagalume().comemoracoesSom === somVag0,
+    `sem chilro com o Pirilampo desligado (sons=${teste.estadoVagalume().comemoracoesSom})`);
   ok(teste.definirVagalume(true) === true, 'definirVagalume(true) liga');
   rodarFrames(3);
   teste.novaNoite(1);
@@ -4330,6 +4484,15 @@ if (teste) {
   teste.novaNoite(2);
   rodarFrames(3);
   ok(teste.forcarEvento('alfa'), 'Alfa novo para a investida');
+  // limpar as nuvens antes da mira natural: o jogador voa para frente
+  // com KeyW durante a mira e, se uma nuvem sorteada estiver no caminho,
+  // ele entra nela e a névoa cancela a mira por desenho (o Alfa perde a
+  // mira sem ver o jogador) — o jogo está certo, o teste é que voa às
+  // cegas. O cenário do roubo já limpa as correntes pelo mesmo motivo.
+  // A limpeza vem ANTES da contagem de meshes: esconderNevoas remove
+  // os grupos da cena (3 nuvens × 6 esferas = 18 malhas a menos) e a
+  // comparação do brilho precisa da base já sem elas.
+  teste.limparNuvens();
   const meshesAntesInv = teste.estadoMeshes();
   // começo natural: recarga pronta + Alfa a 15u (na faixa) → mira. O
   // Alfa fica ATRÁS do jogador (moverAlfaPerto(-15)): ele investe de
