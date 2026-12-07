@@ -524,6 +524,10 @@
   let mochila = [], entregasFeitas = 0, pedidosRestantes = 0, moedasNoite = 0;
   // combo: entregas seguidas sem ser pego por um Comedor (um roubo zera)
   let comboAtual = 0;
+  // 🔥 Combo paga ⭐: bônus de combo desta noite/onda e o melhor combo
+  // dela (para o resumo) — o bônus entra na base da entrega (ver COMBO
+  // em sonhos.js) e o roubo zera o combo junto com ele.
+  let comboBonusNoite = 0, melhorComboNoite = 0;
   // roubos desta noite: o Desafio Diário "noite sem roubos" precisa deles
   let roubosNaNoite = 0;
   // Oficina de Sonhos: entregas por tipo nesta noite — no fim da noite
@@ -2858,6 +2862,9 @@
       estrelasQtd: document.getElementById('fim-estrelas').children.length,
       estrelasCheias: [...document.getElementById('fim-estrelas').children].filter(s => s.className.includes('cheia')).length,
       detalhe: document.getElementById('fim-detalhe').textContent,
+      // 🔥 Combo paga ⭐: bônus de combo da noite/onda e o melhor combo dela
+      comboBonus: comboBonusNoite,
+      melhorCombo: melhorComboNoite,
     }),
     // 🌅 pula a festa agora (só para o teste medir o pulo sem tocar na tela)
     pularCelebracao: () => { encerrarCelebracao(); return !celebrando; },
@@ -7395,6 +7402,7 @@
     tempoRestante = cfg.tempo; moedasNoite = 0; entregasFeitas = 0;
     tituloSubiuNoite = null; // o título novo desta noite ainda não existe
     comboAtual = 0; // o combo recomeça a cada noite (e a cada onda infinita)
+    comboBonusNoite = 0; melhorComboNoite = 0; // o bônus e o melhor combo são da noite/onda
     roubosNaNoite = 0; // o desafio "noite sem roubos" conta os roubos desta noite
     entregasTipoNoite = {}; // a contagem por tipo é por noite (para a Oficina)
     Desafio.garantirHoje(save); // o desafio do dia existe a partir da primeira noite
@@ -7744,8 +7752,14 @@
     // ainda é o combo antes desta entrega (o incremento vem abaixo)
     else Audio3.entrega(comboAtual);
     const decorrido = (performance.now() - inicioNoite) / 1000;
+    // 🔥 Combo paga ⭐: o bônus entra na base da entrega, antes dos
+    // multiplicadores — a 2ª entrega seguida +2, a 3ª +4, da 4ª em
+    // diante +6 (COMBO.teto). comboAtual aqui é a sequência ANTES
+    // desta entrega (0 na 1ª). A regra é a da versão hospedada, onde o
+    // ganho já incluía o bônus; nos arquivos o combo não pagava nada.
+    const bonusCombo = Math.min(COMBO.teto, comboAtual * COMBO.porNivel);
     // o sonho dourado vale o triplo da recompensa normal (10, ou 15 na primeira metade da noite)
-    let ganho = (10 + (decorrido < cfg.tempo * 0.5 ? 5 : 0)) * (eraDourado ? DOURADO.multiplicador : 1);
+    let ganho = (10 + (decorrido < cfg.tempo * 0.5 ? 5 : 0) + bonusCombo) * (eraDourado ? DOURADO.multiplicador : 1);
     // Lua Cheia: as entregas da noite valem 50% a mais (o bônus do
     // relâmpago, +5 ⭐ fixos, entra depois e não é multiplicado)
     if (luaCheia) ganho = Math.round(ganho * LUA_CHEIA.bonus);
@@ -7780,6 +7794,10 @@
     if (modoInfinito) { pontosInfinito += ganho; entregasInfinito++; }
     // estatísticas: cada entrega conta; o combo sobe e o melhor fica salvo
     comboAtual++;
+    // 🔥 o bônus desta entrega soma no contador da noite (resumo) e o
+    // melhor combo da noite é a maior sequência alcançada nela
+    comboBonusNoite += bonusCombo;
+    if (comboAtual > melhorComboNoite) melhorComboNoite = comboAtual;
     save.estatisticas.entregas++;
     // 🎉 Gesto de alegria: o entregador comemora a entrega — o gesto é
     // maior no dourado, no relâmpago, no especial, na cadeia ou com o
@@ -7823,7 +7841,7 @@
     // o teste do combo espera) e a classe rosa marca o especial.
     // 🔗 Entrega em cadeia: o elo vai junto no número flutuante, com a
     // classe verde-menta marcando a cadeia.
-    mostrarPopupPontos(`+${ganho} ⭐` + (eraEspecial ? ' 💗' : '') + (eraCadeia ? ' 🔗' : '') + (comboAtual >= 2 ? ` 🔥 x${comboAtual}` : ''),
+    mostrarPopupPontos(`+${ganho} ⭐` + (eraEspecial ? ' 💗' : '') + (eraCadeia ? ' 🔗' : '') + (comboAtual >= 2 ? ` 🔥 x${comboAtual}${bonusCombo > 0 ? ` (+${bonusCombo} ⭐)` : ''}` : ''),
       c.janelaPos, eraDourado ? 'dourado' : eraRelampago ? 'relampago' : eraLapidado ? 'lapidado' : eraEspecial ? 'especial' : eraCadeia ? 'cadeia' : (comboAtual >= 2 ? 'combo' : ''));
     const textoAlbum = rAlbum.recompensa > 0
       ? ` 🎉 Álbum completo! +${rAlbum.recompensa} ⭐`
@@ -8259,6 +8277,8 @@
       const textoTitulo = tituloSubiuNoite ? ` · 🏅 Novo título: ${tituloSubiuNoite.icone} ${tituloSubiuNoite.nome}!` : '';
       // 👹 investidas do Alfa desviadas nesta noite entram no resumo
       const textoInvestida = investidasNoite > 0 ? ` · 👹 ${investidasNoite} investida${investidasNoite > 1 ? 's' : ''} desviada${investidasNoite > 1 ? 's' : ''}` : '';
+      // 🔥 o combo da noite entra no resumo (melhor sequência e ⭐ pagos por ela)
+      const textoCombo = comboBonusNoite > 0 ? ` · 🔥 combo x${melhorComboNoite} (+${comboBonusNoite} ⭐)` : '';
       Save.save(save);
       // 🌅 a fanfarra já tocou no início da festa (iniciarCelebracao) —
       // aqui só aparece o resumo animado: as estrelas estalam uma a
@@ -8267,7 +8287,7 @@
       // linha do detalhe); as estrelas saíram do texto e ganharam a
       // linha própria (#fim-estrelas).
       $('fim-titulo').textContent = noiteAtual >= 4 ? '🌟 Campanha completa!' : `Noite ${noiteAtual} completa!`;
-      mostrarResumoAnimado(est, moedasNoite, `${entregasFeitas} entregas · +20 ⭐ de bônus por completar a noite${textoEstrela}${textoFragmento}${textoCorrente}${textoRasante}${textoNuvem}${textoAnel}${textoEspecial}${textoCadeia}${textoSegredo}${textoAceno}${textoPoste}${textoLua}${textoEvento}${textoInvestida}${textoTitulo}${textoDesbloqueio}${textoDesafio}`);
+      mostrarResumoAnimado(est, moedasNoite, `${entregasFeitas} entregas · +20 ⭐ de bônus por completar a noite${textoCombo}${textoEstrela}${textoFragmento}${textoCorrente}${textoRasante}${textoNuvem}${textoAnel}${textoEspecial}${textoCadeia}${textoSegredo}${textoAceno}${textoPoste}${textoLua}${textoEvento}${textoInvestida}${textoTitulo}${textoDesbloqueio}${textoDesafio}`);
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
     } else {
       Save.save(save);
@@ -8353,7 +8373,9 @@
     const textoTituloInf = tituloSubiuNoite ? ` · 🏅 ${tituloSubiuNoite.icone} ${tituloSubiuNoite.nome}` : '';
     // 👹 investidas do Alfa desviadas nesta corrida entram no resumo
     const textoInvestidaInf = investidasNoite > 0 ? ` · 👹 ${investidasNoite}` : '';
-    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoRasanteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoCadeiaInf}${textoSegredoInf}${textoAcenoInf}${textoPosteInf}${textoLuaInf}${textoEventoInf}${textoInvestidaInf}${textoTituloInf}`
+    // 🔥 o combo da onda entra no resumo (melhor sequência e ⭐ pagos por ela)
+    const textoComboInf = comboBonusNoite > 0 ? ` · 🔥 combo x${melhorComboNoite} (+${comboBonusNoite} ⭐)` : '';
+    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoRasanteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoCadeiaInf}${textoComboInf}${textoSegredoInf}${textoAcenoInf}${textoPosteInf}${textoLuaInf}${textoEventoInf}${textoInvestidaInf}${textoTituloInf}`
       + (recorde ? ' — NOVO RECORDE! 🌙' : ` · recorde: ${save.estatisticas.melhorInfinito} ⭐`);
     $('btn-fim-acao').textContent = '🌙 DE NOVO';
     $('btn-fim-menu').style.display = 'block';
