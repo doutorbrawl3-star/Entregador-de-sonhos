@@ -3551,6 +3551,149 @@ if (teste) {
   ok(!!evFuga && evFuga.moedas >= moedasAntesAlfa + 6, `moedas com o bônus (moedas ${moedasAntesAlfa} -> ${evFuga && evFuga.moedas})`);
   ok(String(evFuga.msg).includes('escapou') && String(evFuga.msg).includes('+6'),
     `mensagem de fuga do Alfa ("${evFuga && evFuga.msg}")`);
+  // --- 👹 Investida do Alfa: mira, investe em linha reta e recupera ---
+  // config da investida (mirar 0,8s · 26 u/s · faixa 10–30u · recuperar
+  // 1,2s · recarga 7s)
+  ok(!!EVENTOS && !!EVENTOS.alfa.investida && EVENTOS.alfa.investida.mirar === 0.8 && EVENTOS.alfa.investida.vel === 26
+    && EVENTOS.alfa.investida.distMin === 10 && EVENTOS.alfa.investida.distMax === 30
+    && EVENTOS.alfa.investida.recuperar === 1.2 && EVENTOS.alfa.investida.recarga === 7
+    && EVENTOS.alfa.investida.antecipacao === 0.35 && EVENTOS.alfa.investida.duracaoMax === 2.5,
+    `EVENTOS.alfa.investida: mirar=${EVENTOS && EVENTOS.alfa.investida.mirar}s, vel=${EVENTOS && EVENTOS.alfa.investida.vel} u/s, faixa ${EVENTOS && EVENTOS.alfa.investida.distMin}-${EVENTOS && EVENTOS.alfa.investida.distMax}u, recuperar=${EVENTOS && EVENTOS.alfa.investida.recuperar}s, recarga=${EVENTOS && EVENTOS.alfa.investida.recarga}s`);
+  teste.novaNoite(2);
+  rodarFrames(3);
+  ok(teste.forcarEvento('alfa'), 'Alfa novo para a investida');
+  const meshesAntesInv = teste.estadoMeshes();
+  // começo natural: recarga pronta + Alfa a 15u (na faixa) → mira. O
+  // Alfa fica ATRÁS do jogador (moverAlfaPerto(-15)): ele investe de
+  // trás enquanto o jogador voa para frente — a esquiva é voar, não
+  // ficar parado (parado, a investida sempre acerta).
+  const mirarSomAntes = teste.estadoEventos().alfaMirarSom;
+  const msgInvAntes = diarioMsg.length;
+  teste.moverAlfaPerto(-15);
+  teste.definirInvestidaEspera(7);
+  rodarFrames(2);
+  const evMirar = teste.estadoEventos();
+  ok(!!evMirar.alfa && evMirar.alfa.investida === 'mirar', `Alfa mira (investida=${evMirar.alfa && evMirar.alfa.investida})`);
+  ok(diarioMsg.slice(msgInvAntes).some(e => e.texto.includes('vai investir')), 'aviso da primeira investida ("vai investir")');
+  ok(!!evMirar.alfa && evMirar.alfa.investidaBrilho === true, 'brilho roxo da mira visível');
+  ok(!!evMirar.alfa && evMirar.alfa.investidaOlho === 1.6, `olhos mais inflamados na mira (escala=${evMirar.alfa && evMirar.alfa.investidaOlho})`);
+  ok(!!evMirar && evMirar.alfaMirarSom === mirarSomAntes + 1, `rugido grave da mira tocou (sons=${evMirar && evMirar.alfaMirarSom})`);
+  // na mira o Alfa paira: quase não sai do lugar em 10 frames — e o
+  // corpo recua (o lerp da inclinação atrasa 1 frame do sinal, então a
+  // leitura é depois do hover, não no 1º frame da mira)
+  const posMirar1 = { x: evMirar.alfa.x, y: evMirar.alfa.y, z: evMirar.alfa.z };
+  rodarFrames(10);
+  const evMirar2 = teste.estadoEventos();
+  const dMirar = Math.hypot(evMirar2.alfa.x - posMirar1.x, evMirar2.alfa.y - posMirar1.y, evMirar2.alfa.z - posMirar1.z);
+  ok(dMirar < 1, `Alfa paira na mira (moveu ${dMirar.toFixed(2)}u em 10 frames)`);
+  ok(!!evMirar2.alfa && evMirar2.alfa.investidaRotZ > 0.1, `corpo recua na mira (rotZ=${evMirar2.alfa && evMirar2.alfa.investidaRotZ.toFixed(2)})`);
+  // o brilho é sprite: não soma nenhuma malha
+  const meshesMirar = teste.estadoMeshes();
+  ok(!!meshesAntesInv && !!meshesMirar && meshesMirar.total === meshesAntesInv.total, `brilho não soma malha (total ${meshesAntesInv.total} -> ${meshesMirar.total})`);
+  // a investida: o ponto trava à frente do jogador (posição + vel ×
+  // antecipação) e não muda no meio do voo — a direção travou na mira
+  teste.segurarTecla('KeyW'); // o jogador voa para frente durante a mira
+  rodarFrames(20); // mira 0,8s ≈ 25 frames (2 + 10 já rodados)
+  const evInv = teste.estadoEventos();
+  ok(!!evInv.alfa && evInv.alfa.investida === 'investir', `Alfa investe (investida=${evInv.alfa && evInv.alfa.investida})`);
+  const alvoInv = evInv.alfa.investidaAlvo;
+  const dAlvoJog = Math.hypot(alvoInv.x - evInv.jogador.x, alvoInv.y - evInv.jogador.y, alvoInv.z - evInv.jogador.z);
+  ok(dAlvoJog < 6, `ponto travado à frente do jogador (dist ${dAlvoJog.toFixed(2)}u)`);
+  const dAlvo1 = Math.hypot(evInv.alfa.x - alvoInv.x, evInv.alfa.y - alvoInv.y, evInv.alfa.z - alvoInv.z);
+  rodarFrames(5);
+  const evInv2 = teste.estadoEventos();
+  ok(!!evInv2.alfa && evInv2.alfa.investidaAlvo.x === alvoInv.x && evInv2.alfa.investidaAlvo.y === alvoInv.y && evInv2.alfa.investidaAlvo.z === alvoInv.z,
+    'a mira não muda no meio da investida (direção travada)');
+  const dAlvo2 = Math.hypot(evInv2.alfa.x - alvoInv.x, evInv2.alfa.y - alvoInv.y, evInv2.alfa.z - alvoInv.z);
+  ok(dAlvo2 < dAlvo1 - 3, `investida fecha a distância rápido (dist ao alvo ${dAlvo1.toFixed(1)} -> ${dAlvo2.toFixed(1)})`);
+  // fim da investida sem roubo: o jogador voou para longe do ponto
+  // travado e o desvio conta na noite e nas estatísticas. A duração da
+  // investida varia com o quanto o jogador voou na mira (o ponto fica
+  // até 28u do Alfa), então a espera é pela fase, não por frames.
+  const invNoiteAntes = teste.estadoEventos().investidasNoite;
+  const invEstAntes = teste.estadoEventos().investidasEstatisticas;
+  let faseRec = '';
+  for (let f = 0; f < 60; f++) { rodarFrames(1); faseRec = teste.estadoEventos().alfa.investida; if (faseRec === 'recuperar') break; }
+  const evRec = teste.estadoEventos();
+  ok(faseRec === 'recuperar', `Alfa recupera o fôlego (investida=${faseRec})`);
+  ok(!!evRec && evRec.investidasNoite === invNoiteAntes + 1, `desvio conta na noite (investidas ${invNoiteAntes} -> ${evRec.investidasNoite})`);
+  ok(!!evRec && evRec.investidasEstatisticas === invEstAntes + 1, `desvio conta nas estatísticas (${invEstAntes} -> ${evRec.investidasEstatisticas})`);
+  teste.soltarTecla('KeyW');
+  // recuperação: volta a 'nenhuma' com a recarga zerada, sem investir de novo na hora
+  let faseFimInv = '';
+  for (let f = 0; f < 60; f++) { rodarFrames(1); faseFimInv = teste.estadoEventos().alfa.investida; if (faseFimInv === 'nenhuma') break; }
+  const evFimInv = teste.estadoEventos();
+  ok(faseFimInv === 'nenhuma', `investida termina (investida=${faseFimInv})`);
+  ok(!!evFimInv.alfa && evFimInv.alfa.investidaEspera < 1, `recarga recomeça do zero (espera=${evFimInv.alfa && evFimInv.alfa.investidaEspera.toFixed(2)}s — sem o reset seria 7s ou mais)`);
+  rodarFrames(10);
+  ok(teste.estadoEventos().alfa.investida === 'nenhuma', 'sem investida imediata (recarga de 7s)');
+  // roubo no meio da investida: acaba sem contar desvio (o jogador não
+  // desviou — foi pego). O Alfa é colado no jogador durante a investida.
+  // Limpar as correntes antes: sem elas, o jogador fica parado no ponto
+  // travado (uma corrente o levantaria e a investida viraria desvio).
+  teste.limparCorrentes();
+  ok(teste.forcarInvestida(), 'força a mira para o roubo');
+  let faseRouboInv = '';
+  for (let f = 0; f < 40; f++) { rodarFrames(1); faseRouboInv = teste.estadoEventos().alfa.investida; if (faseRouboInv === 'investir') break; }
+  const evRouboInv = teste.estadoEventos();
+  ok(faseRouboInv === 'investir', 'Alfa investindo antes do roubo');
+  const invNoiteRoubo = teste.estadoEventos().investidasNoite;
+  teste.moverAlfaPerto(2);
+  rodarFrames(5);
+  const evRoubo2 = teste.estadoEventos();
+  ok(!!evRoubo2.alfa && evRoubo2.alfa.roubou, 'Alfa roubou na investida');
+  ok(!!evRoubo2.alfa && evRoubo2.alfa.investida === 'recuperar', `roubo encerra a investida (investida=${evRoubo2.alfa && evRoubo2.alfa.investida})`);
+  ok(!!evRoubo2 && evRoubo2.investidasNoite === invNoiteRoubo, `roubo não conta desvio (investidas=${evRoubo2.investidasNoite})`);
+  // névoa no meio da mira: a investida é cancelada (o Alfa perde a mira)
+  ok(teste.forcarInvestida(), 'força a mira para a névoa');
+  rodarFrames(2);
+  ok(teste.estadoEventos().alfa.investida === 'mirar', 'Alfa mirando antes da névoa');
+  ok(teste.forcarNuvem(), 'nuvem forçada no jogador');
+  rodarFrames(3);
+  ok(teste.estadoEventos().alfa.investida === 'nenhuma', `névoa cancela a investida (investida=${teste.estadoEventos().alfa.investida})`);
+  // Pó do Sono no meio da mira: o relógio congela junto com o Alfa
+  teste.limparNuvens();
+  ok(teste.forcarInvestida(), 'força a mira para o Pó');
+  rodarFrames(2);
+  ok(teste.definirPo(2) === 1, 'Pó do Sono Nv.2 para o congelamento');
+  const tempoAntesPo = teste.estadoEventos().alfa.investidaTempo;
+  elementos['btn-po'].click();
+  rodarFrames(2);
+  const evPo = teste.estadoEventos();
+  ok(!!evPo.alfa && evPo.alfa.investida === 'mirar' && evPo.alfa.investidaTempo === tempoAntesPo,
+    `Pó congela a mira (tempo ${tempoAntesPo.toFixed(2)}s -> ${evPo.alfa && evPo.alfa.investidaTempo.toFixed(2)}s)`);
+  rodarFrames(100); // o Pó dura 3s (≈94 frames); o resto descongela
+  const evPo2 = teste.estadoEventos();
+  ok(!!evPo2.alfa && evPo2.alfa.investidaTempo > tempoAntesPo, `a mira recomeça depois do Pó (tempo ${evPo2.alfa && evPo2.alfa.investidaTempo.toFixed(2)}s)`);
+  // pinça: interceptando, o Alfa não investe — só o perseguidor direto investe
+  teste.novaNoite(2);
+  rodarFrames(3);
+  ok(teste.forcarEvento('alfa'), 'Alfa novo para a pinça');
+  const jogPinca = teste.estadoEventos().jogador;
+  ok(teste.moverAlfaPerto(15), 'Alfa a 15u para a pinça');
+  ok(teste.moverComedorPara(0, jogPinca.x - 15, jogPinca.y, jogPinca.z), 'Comedor normal a 15u do outro lado');
+  teste.definirInvestidaEspera(99);
+  rodarFrames(5);
+  const evPinca = teste.estadoEventos();
+  ok(!!evPinca.alfa && evPinca.alfa.interceptando, 'Alfa intercepta na pinça (não é o perseguidor direto)');
+  ok(!!evPinca.alfa && evPinca.alfa.investida === 'nenhuma', `interceptador não investe (investida=${evPinca.alfa && evPinca.alfa.investida})`);
+  // o normal vai embora: o Alfa vira o perseguidor direto e investe
+  const avisosAntes = diarioMsg.filter(e => e.texto.includes('vai investir')).length;
+  ok(teste.moverComedorPara(0, 60, 10, -40), 'Comedor normal vai embora');
+  rodarFrames(5);
+  const evDireto = teste.estadoEventos();
+  ok(!!evDireto.alfa && evDireto.alfa.investida === 'mirar', `Alfa direto investe (investida=${evDireto.alfa && evDireto.alfa.investida})`);
+  ok(diarioMsg.filter(e => e.texto.includes('vai investir')).length === avisosAntes + 1,
+    `aviso da investida uma só vez por evento (ocorrências=${diarioMsg.filter(e => e.texto.includes('vai investir')).length})`);
+  // sons desligados: a investida acontece, mas sem rugido nem assobio
+  const somInvAntes = teste.estadoEventos().alfaInvestidaSom;
+  ok(teste.definirSons(false) === false, 'sons desligados');
+  rodarFrames(30); // mira (25) + começo da investida
+  const evSilencio = teste.estadoEventos();
+  ok(!!evSilencio.alfa && (evSilencio.alfa.investida === 'investir' || evSilencio.alfa.investida === 'recuperar'),
+    `investida sem som acontece (investida=${evSilencio.alfa && evSilencio.alfa.investida})`);
+  ok(!!evSilencio && evSilencio.alfaInvestidaSom === somInvAntes, `assobio mudo com sons desligados (sons=${evSilencio && evSilencio.alfaInvestidaSom})`);
+  ok(teste.definirSons(true) === true, 'sons ligados de novo');
   // --- Nevoeiro Espesso: a névoa fecha, a seta brilha mais e a entrega vale +3 ⭐ ---
   teste.novaNoite(2);
   rodarFrames(3);
