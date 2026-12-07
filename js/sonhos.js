@@ -477,7 +477,27 @@ const EVENTOS = {
   aPartirDeNoite: 2, aPartirDeOnda: 2, inicioFrac: 0.55,
   tipos: ['chuva', 'alfa', 'nevoeiro', 'meteoros'],
   chuva: { duracao: 25, intervalo: 3, recompensa: 2, raioColeta: 4, velocidade: 6, cor: '#ffe27a', altura: [20, 24] },
-  alfa: { duracao: 35, escala: 1.35, vel: 1.2, bonus: 6 },
+  alfa: { duracao: 35, escala: 1.35, vel: 1.2, bonus: 6,
+    // 👹 Investida do Alfa (2026-12-07): o Alfa é o único Comedor que
+    // ataca de verdade — ele mira, trava a direção e investe em linha
+    // reta, sem virar (Boss Fight Atlas: "Charge — the boss aims, locks
+    // its direction, and charges forward. It cannot turn after the
+    // lock"; supagamesai: "Fair boss damage is announced — a red circle
+    // appears before a slam, a line appears before a dash"). mirar =
+    // segundos parado, brilhando roxo, antes de investir · vel = u/s
+    // da investida (a perseguição normal é ~12,7 u/s — a investida é o
+    // dobro, então desviar para o lado é a resposta, não fugir em
+    // linha reta) · distMin/distMax = a investida só começa nessa
+    // faixa (perto demais não dá tempo de ler, longe demais não
+    // alcança) · antecipacao = segundos de voo do jogador somados ao
+    // ponto travado · recuperar = segundos parado depois da investida
+    // (a abertura para fugir) · recarga = segundos entre uma
+    // investida e a próxima · duracaoMax = teto de segurança da
+    // investida · cor = roxo do brilho de mira · olhoEscala/
+    // olhoEmissiva = olhos durante a mira (mais inflamados que na
+    // caçada normal) · brilhoAltura = altura do brilho roxo (a mesma
+    // do "?" e do "!", para os três sinais falarem a mesma língua).
+    investida: { mirar: 0.8, vel: 26, distMin: 10, distMax: 30, antecipacao: 0.35, recuperar: 1.2, recarga: 7, duracaoMax: 2.5, cor: '#b678ff', olhoEscala: 1.6, olhoEmissiva: 4, brilhoAltura: 3.2 } },
   nevoeiro: { duracao: 30, bonus: 3, nevoaPerto: 10, nevoaLonge: 45 },
   // ☄️ Chuva de Meteoros (2026-12-07): o 4º evento — o céu inteiro
   // risca de meteoros e alguns CAEM de verdade: o fragmento fica
