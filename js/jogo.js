@@ -771,6 +771,9 @@
   // jogador quando o passo começou (para medir se ele se moveu/subiu).
   let tutorial = { ativo: false, passo: 0, tPasso: 0, x0: 0, y0: 0, z0: 0 };
   let rumo = 0, rumoAlvo = 0; // direção do personagem (rad)
+  // 🎯 direção firme: taxa de giro aplicada no último frame (rad/s) e
+  // lateral do joystick filtrada — o tremor do polegar não vira rumo
+  let giroAtual = 0, joyLateralSuave = 0;
   const teclas = {};
   const joy = { ativo: false, dx: 0, dy: 0, id: null, cx: 0, cy: 0 };
   const botoesVoo = { cima: false, baixo: false, turbo: false };
@@ -3044,6 +3047,9 @@
       rumo, pitch: player ? player.rotation.x : null,
       banco: player ? player.rotation.z : null,
       joyDx: joy.dx, joyDy: joy.dy,
+      // 🎯 direção firme: taxa de giro aplicada e lateral filtrado (só
+      // para o teste medir a direção firme sem navegador)
+      giro: giroAtual, joyLatSuave: joyLateralSuave,
       jogador: player ? { x: player.position.x, y: player.position.y, z: player.position.z } : null,
       olhar: { x: olharSuave.x, y: olharSuave.y, z: olharSuave.z },
       // 🎥 câmera com antecipação vertical: altura da câmera e rolagem
@@ -7532,6 +7538,9 @@
 
     player.position.set(agenciaPos.x + 4, 6, agenciaPos.z + 4);
     rumo = rumoAlvo = Math.PI / 2;
+    // 🎯 direção firme: a noite nova não herda o lateral filtrado da
+    // noite anterior (o primeiro toque já leria um rumo torto)
+    giroAtual = 0; joyLateralSuave = 0;
     camera.position.set(player.position.x - 10, player.position.y + 6, player.position.z + 12);
     // a câmera olha para onde o jogador vai — o ponto de olhar começa
     // à frente dele, para não haver um pulo no primeiro frame da noite
@@ -9027,6 +9036,20 @@
       // --- entrada ---
       let ix = (teclas.ArrowRight || teclas.KeyD ? 1 : 0) - (teclas.ArrowLeft || teclas.KeyA ? 1 : 0) + joy.dx;
       let iz = (teclas.ArrowDown || teclas.KeyS ? 1 : 0) - (teclas.ArrowUp || teclas.KeyW ? 1 : 0) + joy.dy;
+      // 🎯 direção firme: só o lateral é filtrado — é ele que vira o
+      // avião, e é nele que mora o tremor do polegar no vidro. O
+      // frente/trás fica cru, para a resposta imediata não mudar.
+      const kLat = 1 - Math.exp(-dt * VOO.direcaoFirme.suavizacao);
+      joyLateralSuave += (ix - joyLateralSuave) * kLat;
+      ix = joyLateralSuave;
+      // cone reto: um polegar até ~3,4° torto voa reto — o "reto" não
+      // precisa ser perfeito para ser reto. Só vale com entrada firme
+      // (o mesmo 0,15 que arma o rumoAlvo), para não comer a correção
+      // do vento da Noite 4 (que pede ~10° de lateral).
+      if (Math.hypot(ix, iz) > 0.15) {
+        const angReto = Math.atan2(ix, -iz);
+        if (Math.abs(angReto) < VOO.direcaoFirme.coneReto) ix = 0;
+      }
       // joystick: cima = para longe da câmera (frente), baixo = para perto
       const frente = new THREE.Vector3(Math.sin(rumo), 0, Math.cos(rumo));
       const direita = new THREE.Vector3(frente.z, 0, -frente.x);
@@ -9138,7 +9161,20 @@
       // --- rumo e inclinação ---
       if (desejo.length() > 0.15) rumoAlvo = Math.atan2(desejo.x, desejo.z);
       let dif = (rumoAlvo - rumo + Math.PI * 3) % (Math.PI * 2) - Math.PI;
-      rumo += dif * Math.min(1, dt * 5);
+      // 🎯 direção firme: a taxa de giro cresce com a potência do erro
+      // de rumo — um polegar 10° torto virava ~50°/s (5 × 0,17 rad) e o
+      // jogador corrigia para o outro lado, balançando de um lado para
+      // o outro; agora vira ~5°/s e o giro grande continua rápido (teto
+      // giroMax). Sem entrada o rumo assenta com a taxa linear de
+      // antes, para não rastejar nos últimos graus. curva = 1 é o
+      // comportamento antigo (só para o teste provar a diferença).
+      if (desejo.length() > 0.15) {
+        const g = 5 * Math.pow(Math.abs(dif), VOO.direcaoFirme.curva) / Math.pow(Math.PI / 2, VOO.direcaoFirme.curva - 1);
+        giroAtual = Math.sign(dif) * Math.min(VOO.direcaoFirme.giroMax, g);
+      } else {
+        giroAtual = dif * 5;
+      }
+      rumo += giroAtual * dt;
       player.rotation.y = rumo;
       const entregando = agora < animEntregaAte;
       if (entregando) player.rotation.y += dt * 10; // giro especial da entrega
@@ -9149,9 +9185,11 @@
       // 😖 a reação ao roubo anda no mesmo lugar do gesto (e escreve
       // depois dele): enquanto o susto dura, ele vence a festa.
       atualizarReacaoRoubo(dt);
-      // Inclinação (banking) nas curvas: o corpo inclina para dentro da
-      // curva conforme o erro de rumo, com teto — voar tem que parecer voar.
-      const bancoAlvo = THREE.MathUtils.clamp(-dif * 2.0, -VOO.bancoMax, VOO.bancoMax);
+      // Inclinação (banking) nas curvas: o corpo inclina com a taxa de
+      // giro de verdade, não com o erro de rumo — voando quase reto o
+      // corpo fica nivelado, e no giro grande a inclinação chega ao
+      // teto (giroMax × 0,2 ≈ bancoMax). Voar tem que parecer voar.
+      const bancoAlvo = THREE.MathUtils.clamp(-giroAtual * 0.2, -VOO.bancoMax, VOO.bancoMax);
       player.rotation.z = THREE.MathUtils.lerp(player.rotation.z, bancoAlvo, dt * 6);
       // Arfagem: o nariz desce com a velocidade e sobe ao subir (vel.y > 0
       // empurra o nariz para cima), desce mais ao mergulhar — rotation.x
@@ -9183,10 +9221,11 @@
         new THREE.Vector3(player.position.x - tras.x * olharDist, player.position.y + 1 + olharVertical, player.position.z - tras.z * olharDist),
         1 - Math.exp(-dt * 4));
       camera.lookAt(olharSuave);
-      // Rolagem nas curvas: a câmera inclina um pouco com a curva, junto
-      // com o corpo — o horizonte gira devagar e a curva "pesa" na tela,
-      // sem enjoar (teto baixo, mesmo sinal do banking).
-      camera.rotateZ(THREE.MathUtils.clamp(-dif * CAMERA.rolagemCurva, -CAMERA.rolagemMax, CAMERA.rolagemMax));
+      // Rolagem nas curvas: a câmera inclina com a taxa de giro de
+      // verdade — o horizonte só gira quando o avião vira de verdade,
+      // não quando o polegar treme (rolagemCurva agora é por rad/s de
+      // giro). Sem enjoar (teto baixo, mesmo sinal do banking).
+      camera.rotateZ(THREE.MathUtils.clamp(-giroAtual * CAMERA.rolagemCurva, -CAMERA.rolagemMax, CAMERA.rolagemMax));
       // FOV por velocidade: abre com a velocidade (e mais com o turbo),
       // devagar para não enjoar — a base depende da orientação (retrato
       // 76°, paisagem 58°), para enxergar para onde se voa nas duas.
