@@ -203,3 +203,30 @@ igualmente importante.
   (B/H — só vale com brilho de proximidade), 🌙 Modo Noturno
   Silencioso (G — toggle de nicho). O veredito do Isaac jogando no
   celular dele continua pendente para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 03:00 (🏅 Títulos de Entregador, F)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (progressão de longo prazo — gtstu.com e productgrowth.in: combinar
+  recompensas rápidas com metas de longo prazo e mostrar a barra de
+  progresso e o próximo marco direto no menu principal) e escolheu o
+  ponto fraco aberto há mais tempo na auditoria (P5: depois de comprar
+  tudo, resta só a Infinita e o Desafio Diário). A carreira do
+  entregador: 7 títulos por entregas totais (de Aprendiz de Sonhos a
+  Lenda da Noite, 400 entregas), cartão no menu com barra até o próximo,
+  bônus finito de 785 ⭐ no total da carreira, anúncio na entrega e no
+  resumo do fim de noite. 1332 verificações no teste de fumaça, 11/12
+  rodadas OK (a falha é o flake conhecido da corrente na Infinita, sem
+  relação com o ciclo); GitHub main 6d34a8d; hospedada com harness
+  117/117.
+- Atenção: a mensagem de subida de título pode ser coberta pela
+  conclusão do Desafio Diário na mesma entrega (o aviso do desafio
+  substitui a mensagem) — o anúncio durável fica no resumo do fim de
+  noite, como já acontecia com o Álbum; o teste força um desafio que
+  não completa na Noite 1 para verificar a mensagem.
+- Candidatos para os próximos ciclos: 🌙 Sons da noite (G — paisagem
+  sonora noturna: grilos, coruja distante e brisa, sintetizados como o
+  resto do áudio; ideia nova deste ciclo, da pesquisa de ambiência),
+  🌠 Chuva de Meteoros (C/G — repete a fórmula dos eventos), 🔦 sonho
+  carregado ilumina o caminho (B/H — só vale com brilho de
+  proximidade), 🌙 Modo Noturno Silencioso (G — toggle de nicho). O
+  veredito do Isaac jogando no celular dele continua pendente para tudo.
