@@ -893,16 +893,17 @@ if (teste) {
   ok(!!pq1 && pq1.ultimo && pq1.ultimo.x >= 5 && pq1.ultimo.x <= 95 && pq1.ultimo.y >= 8 && pq1.ultimo.y <= 92,
     `popup dentro da tela (x=${pq1 && pq1.ultimo && pq1.ultimo.x}, y=${pq1 && pq1.ultimo && pq1.ultimo.y})`);
   ok(!!pq1 && Math.abs(pq1.fatorSom - 1) < 0.001, `som no tom base na 1ª entrega (fator=${pq1 && pq1.fatorSom})`);
-  // 2ª entrega seguida: combo x2 — o som sobe 1 semitom e o popup mostra o combo
+  // 2ª entrega seguida: combo x2 — o som sobe 1 semitom, o popup mostra
+  // o combo e o ganho soma +2 ⭐ de combo (15 + 2 = 17)
   const popAntes2 = teste.estadoPopup().ativos;
   const q2 = teste.entregarPrimeira();
   rodarFrames(2);
   const pq2 = teste.estadoPopup();
-  ok(!!q2 && q2.ganho === 15, `2ª entrega vale 15 ⭐ (ganho=${q2 && q2.ganho})`);
+  ok(!!q2 && q2.ganho === 17, `2ª entrega vale 17 ⭐ (ganho=${q2 && q2.ganho}, esperado 15 + 2 de combo)`);
   ok(!!pq2 && Math.abs(pq2.fatorSom - Math.pow(2, 1 / 12)) < 0.001,
     `som sobe 1 semitom no combo x2 (fator=${pq2 && pq2.fatorSom}, esperado ${Math.pow(2, 1 / 12).toFixed(4)})`);
-  ok(!!pq2 && pq2.lista.slice(popAntes2).some(p => p.texto === '+15 ⭐ 🔥 x2' && p.classe === 'combo'),
-    `popup "+15 ⭐ 🔥 x2" de combo na 2ª entrega (novos=${JSON.stringify(pq2 && pq2.lista.slice(popAntes2))})`);
+  ok(!!pq2 && pq2.lista.slice(popAntes2).some(p => p.texto === '+17 ⭐ 🔥 x2 (+2 ⭐)' && p.classe === 'combo'),
+    `popup "+17 ⭐ 🔥 x2 (+2 ⭐)" de combo na 2ª entrega (novos=${JSON.stringify(pq2 && pq2.lista.slice(popAntes2))})`);
   ok(!!pq2 && pq2.ativos >= 2, `2 popups ativos após 2 entregas (ativos=${pq2 && pq2.ativos})`);
   // roubo zera o combo: a próxima entrega volta ao tom base
   ok(teste.simularRoubo() === true, 'roubo simulado para zerar o combo');
@@ -950,6 +951,76 @@ if (teste) {
   ok(!!pqE && pqE.ultimo && pqE.ultimo.classe === 'estrela', `popup da estrela tem classe estrela (classe=${pqE && pqE.ultimo && pqE.ultimo.classe})`);
   teste.novaNoite(1);
   rodarFrames(3);
+}
+
+// ---------- 🔥 Combo paga ⭐: encadear entregas sem roubo vale ⭐ ----------
+// (antes, o combo só aparecia no HUD (🔥 xN), no popup, no som que sobe
+// e nas estatísticas — mas não pagava nada: a 2ª entrega valia os mesmos
+// 15 ⭐ da 1ª e o popup "+15 ⭐ 🔥 x2" prometia uma recompensa que não
+// existia. A versão hospedada já pagava (base + min(6, (combo-1)×2));
+// nos arquivos as duas versões divergiam na economia. Agora o bônus
+// entra na base da entrega, antes dos multiplicadores: a 2ª +2, a 3ª
+// +4, da 4ª em diante +6 — e o resumo da noite conta o combo.)
+ok(!!COMBO && COMBO.porNivel === 2 && COMBO.teto === 6,
+  `COMBO: +${COMBO && COMBO.porNivel} ⭐ por nível, teto +${COMBO && COMBO.teto} (esperado 2 e 6)`);
+if (teste) {
+  // sequência limpa na Noite 2 (5 entregas): 15, 17, 19, 21, 21 — o teto
+  // segura o bônus em +6 da 4ª entrega em diante
+  teste.zerarEstatisticas();
+  teste.novaNoite(2);
+  rodarFrames(5);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  const ganhosCombo = [];
+  for (let k = 0; k < 5; k++) { const g = teste.entregarPrimeira(); ganhosCombo.push(g && g.ganho); rodarFrames(2); }
+  ok(JSON.stringify(ganhosCombo) === JSON.stringify([15, 17, 19, 21, 21]),
+    `sequência do combo: 15, 17, 19, 21, 21 (ganhos=${JSON.stringify(ganhosCombo)})`);
+  // o resumo da noite conta o combo: melhor x5 e +18 ⭐ de bônus (0+2+4+6+6)
+  esperarFimNoite(); // 🌅 a festa da vitória atrasa o fim da noite
+  const rCombo = teste.estadoResumo();
+  ok(!!rCombo && rCombo.comboBonus === 18 && rCombo.melhorCombo === 5,
+    `resumo conta o combo (bonus=${rCombo && rCombo.comboBonus}, melhor=${rCombo && rCombo.melhorCombo}, esperado 18 e 5)`);
+  ok(!!rCombo && String(rCombo.detalhe).includes('🔥 combo x5 (+18 ⭐)'),
+    `detalhe do resumo cita o combo ("${rCombo && String(rCombo.detalhe).slice(0, 80)}...")`);
+  // dourado com combo: o bônus entra na base ANTES do triplo —
+  // a 2ª entrega dourada vale (15 + 2) × 3 = 51, não 45 + 2 = 47
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  const gC1 = teste.entregarPrimeira();
+  ok(!!gC1 && gC1.ganho === 15, `1ª entrega antes do dourado vale 15 ⭐ (ganho=${gC1 && gC1.ganho})`);
+  teste.forcarDourado();
+  rodarFrames(2);
+  const gCD = teste.entregarDourada();
+  ok(!!gCD && gCD.ganho === 51, `dourado na 2ª entrega vale 51 ⭐ (ganho=${gCD && gCD.ganho}, esperado (15 + 2) × 3)`);
+  // o roubo zera o combo e ele se reconstrói: 15 na 1ª depois do roubo, 17 na 2ª
+  teste.novaNoite(2);
+  rodarFrames(5);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  teste.entregarPrimeira(); rodarFrames(2);
+  const gC2 = teste.entregarPrimeira();
+  ok(!!gC2 && gC2.ganho === 17, `2ª entrega seguida vale 17 ⭐ antes do roubo (ganho=${gC2 && gC2.ganho})`);
+  ok(teste.simularRoubo() === true, 'roubo simulado para zerar o combo');
+  rodarFrames(2);
+  const gC3 = teste.entregarPrimeira();
+  ok(!!gC3 && gC3.ganho === 15, `1ª entrega após o roubo volta a 15 ⭐ (ganho=${gC3 && gC3.ganho})`);
+  const gC4 = teste.entregarPrimeira();
+  ok(!!gC4 && gC4.ganho === 17, `o combo se reconstrói: 2ª após o roubo vale 17 ⭐ (ganho=${gC4 && gC4.ganho})`);
+  // noite nova zera o combo: a 1ª entrega da noite seguinte vale 15 ⭐
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  const gCN = teste.entregarPrimeira();
+  ok(!!gCN && gCN.ganho === 15, `1ª entrega da noite nova vale 15 ⭐ (ganho=${gCN && gCN.ganho})`);
+  // a ajuda do menu explica que o combo paga; os standalones carregam a regra
+  const htmlCombo = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(htmlCombo.includes('🔥 Combo:') && htmlCombo.includes('+2 ⭐'),
+    'a ajuda do menu explica que o combo paga (+2 ⭐ por nível)');
+  const stCombo = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffCombo = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stCombo.includes('porNivel: 2') && stCombo.includes('comboBonusNoite'),
+    'standalone.html com o combo pagando');
+  ok(stOffCombo.includes('porNivel: 2') && stOffCombo.includes('comboBonusNoite'),
+    'standalone-offline.html com o combo pagando');
 }
 
 // ---------- Modo foto: esconde a interface e congela o jogo ----------
@@ -1016,6 +1087,23 @@ if (teste) {
   ok(teste.estadoInfinito().desbloqueado === true, 'completar a Noite 4 desbloqueia a Noite Infinita');
   ok(String(elementos['fim-detalhe'].textContent).includes('Noite Infinita'),
     `tela de fim avisa o desbloqueio (fim-detalhe=${elementos['fim-detalhe'].textContent})`);
+  // 🔥 Combo paga ⭐ — onda nova da Infinita zera o combo: este bloco
+  // vive aqui (e não na seção do combo) porque o gancho iniciarInfinito
+  // desbloqueia a Infinita no save, e o check acima precisa dela
+  // bloqueada antes da Noite 4. 2 entregas na onda 1 (15, 17), pular
+  // para a onda 2 e a 1ª entrega lá vale 15 ⭐ de novo.
+  teste.iniciarInfinito();
+  rodarFrames(5);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  const gI1 = teste.entregarPrimeira();
+  const gI2 = teste.entregarPrimeira();
+  ok(!!gI1 && gI1.ganho === 15 && !!gI2 && gI2.ganho === 17,
+    `Infinita onda 1: 15 e 17 ⭐ (ganhos=${gI1 && gI1.ganho}, ${gI2 && gI2.ganho})`);
+  teste.irParaOndaInfinita(2);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  const gI3 = teste.entregarPrimeira();
+  ok(!!gI3 && gI3.ganho === 15, `1ª entrega da onda 2 vale 15 ⭐ (ganho=${gI3 && gI3.ganho})`);
   // começa a corrida: onda 1, 3 vidas, 0 pontos, HUD com onda e corações
   teste.iniciarInfinito();
   rodarFrames(5);
@@ -1189,7 +1277,7 @@ if (teste) {
     `cartão mostra o texto do desafio (innerHTML=${elementos['desafio-dia'].innerHTML})`);
   ok(String(elementos['desafio-dia'].innerHTML).includes('0/5'),
     `cartão mostra o progresso 0/5 (innerHTML=${elementos['desafio-dia'].innerHTML})`);
-  // desafio de moedas: 4 entregas de 15 ⭐ somam 60, acima da meta de 50
+  // desafio de moedas: 4 entregas (15+17+19+21, com o combo) somam 72, acima da meta de 50
   teste.forcarDesafio('moedas-50');
   teste.novaNoite(2);
   rodarFrames(5);
@@ -2412,7 +2500,7 @@ if (teste) {
   const rT1 = teste.estadoRasante();
   ok(!!rT1 && rT1.ganhosNoite === 10, `teto da noite atingido (ganhos=${rT1 && rT1.ganhosNoite})`);
   ok(diarioMsg.some(m => m.texto.includes('máximo da noite')), 'aviso do teto da noite aparece');
-  const moedasTeto = rT1.moedas, rasTeto = rT1.rasantesNoite;
+  const rasTeto = rT1.rasantesNoite;
   let viuMax = false;
   for (let f = 0; f < 100; f++) {
     rodarFrames(1);
@@ -2420,8 +2508,13 @@ if (teste) {
     if (r.emRasante && r.hudTexto === '🛫 MAX') viuMax = true;
   }
   const rT2 = teste.estadoRasante();
-  ok(!!rT2 && rT2.moedas === moedasTeto && rT2.rasantesNoite === rasTeto,
-    `depois do teto, o rasante não paga (moedas ${moedasTeto} -> ${rT2 && rT2.moedas})`);
+  // o teto se prova no contador do próprio rasante, não nas moedas:
+  // as moedas são um proxy poluído — um fragmento ou anel no caminho
+  // do voo paga junto (+1/+2 ⭐) e a igualdade das moedas falhava ~1
+  // vez em 7 rodadas sem o rasante ter pago nada (o jogo estava certo
+  // e o teste media errado: rasantesNoite já não se mexia).
+  ok(!!rT2 && rT2.ganhosNoite === 10 && rT2.rasantesNoite === rasTeto,
+    `depois do teto, o rasante não soma (ganhos=${rT2 && rT2.ganhosNoite}, rasantes=${rT2 && rT2.rasantesNoite}, antes ${rasTeto})`);
   ok(viuMax, 'chip mostra MAX no teto da noite');
   teste.definirJoy(0, 0);
   // resumo do fim de noite conta os rasantes; a noite nova zera o contador
@@ -4125,7 +4218,8 @@ ok(OFICINA.custoLapidar === 20 && OFICINA.multLapidado === 2, `oficina: lapidar 
     const entNv = teste.entregarTipo('voar');
     ok(!!entNv && entNv.ganho === 23, `entrega Nv.3: +${entNv && entNv.ganho} ⭐ (esperado 23 = 15 × 1,5)`);
     // lapidado: 2 entregas de Voar na última noite → lapidar → a
-    // próxima entrega de Voar vale o dobro (com o Nv.3: 15 × 1,5 × 2 = 45)
+    // próxima entrega de Voar vale o dobro (com o Nv.3 e o combo da 2ª
+    // entrega seguida: (15 + 2) × 1,5 × 2 = 51)
     teste.definirUltimaNoite({ voar: 2, mar: 1 });
     const lap = teste.lapidarSonho('voar');
     ok(lap.ok === true && teste.estadoOficina().lapidado === 'voar', 'Voar lapidado no jogo');
@@ -4138,7 +4232,7 @@ ok(OFICINA.custoLapidar === 20 && OFICINA.multLapidado === 2, `oficina: lapidar 
     teste.recarregar();
     ok(String(elementos['hud-mochila'].textContent).includes('💎 Voar'), `mochila mostra o lapidado ("${elementos['hud-mochila'].textContent}")`);
     const entLap = teste.entregarTipo('voar');
-    ok(!!entLap && entLap.ganho === 45, `entrega lapidada Nv.3: +${entLap && entLap.ganho} ⭐ (esperado 45 = 15 × 1,5 × 2)`);
+    ok(!!entLap && entLap.ganho === 51, `entrega lapidada Nv.3: +${entLap && entLap.ganho} ⭐ (esperado 51 = (15 + 2 de combo) × 1,5 × 2)`);
     ok(teste.estadoOficina().lapidado === null, 'o lapidado some depois de entregue');
     ok(String(elementos['msg'].textContent).includes('Lapidado'), `mensagem da entrega cita o lapidado ("${elementos['msg'].textContent}")`);
     // fim de noite de verdade registra as entregas por tipo: nova
@@ -4340,16 +4434,19 @@ if (teste) {
   ok(String(elementos['hud-mochila'].textContent).includes('🔗') && String(elementos['hud-mochila'].textContent).includes(tipoCadNome),
     `a mochila marca o sonho da cadeia com 🔗 (mochila="${elementos['hud-mochila'].textContent}")`);
   // entregar a cadeia: ganho normal + 4 de bônus, sem tocar nos
-  // pedidos da noite (o contador 🎁 não anda) e com popup verde-menta
+  // pedidos da noite (o contador 🎁 não anda) e com popup verde-menta.
+  // A cadeia é a 2ª entrega seguida (o especial foi a 1ª): o bônus de
+  // combo (+2 ⭐) entra na base, antes da Oficina — como no dourado.
   const nvCad = teste.estadoOficina().niveis[cad1.lista[0].tipo];
   const lapCad = teste.estadoOficina().lapidado === cad1.lista[0].tipo ? OFICINA.multLapidado : 1;
-  const esperadoCad = Math.round(15 * Oficina.multNivel(nvCad) * lapCad) + CADEIA.bonus;
+  const bonusComboCad = Math.min(COMBO.teto, COMBO.porNivel);
+  const esperadoCad = Math.round((15 + bonusComboCad) * Oficina.multNivel(nvCad) * lapCad) + CADEIA.bonus;
   const hudAntesCad = String(elementos['hud-entregas'].textContent);
   const popAntesCad = teste.estadoPopup().ativos;
   const totalAntesCad = teste.estadoCadeias().total;
   const entCad = teste.entregarCadeia();
   ok(!!entCad && entCad.ganho === esperadoCad,
-    `entrega em cadeia vale ganho normal + 4 (ganho=${entCad && entCad.ganho}, esperado ${esperadoCad} = 15 × ${Oficina.multNivel(nvCad)}${lapCad > 1 ? ' × 2' : ''} + 4)`);
+    `entrega em cadeia vale ganho normal + 4 (ganho=${entCad && entCad.ganho}, esperado ${esperadoCad} = (15 + 2 de combo) × ${Oficina.multNivel(nvCad)}${lapCad > 1 ? ' × 2' : ''} + 4)`);
   ok(!!entCad && entCad.cadeiaEntregue, 'casa da cadeia marcada como entregue');
   ok(!!entCad && entCad.restantesAntes === entCad.restantesDepois,
     `a cadeia não mexe nos pedidos restantes (antes=${entCad && entCad.restantesAntes}, depois=${entCad && entCad.restantesDepois})`);
@@ -5491,14 +5588,16 @@ if (teste) {
     `lua vermelha na Infinita soma +23 nos pontos (pontos ${pAntesLV} -> ${teste.estadoInfinito().pontos})`);
   teste.forcarTempo(0.05);
   rodarFrames(5);
-  // resumo do fim de noite conta as entregas da lua vermelha
+  // resumo do fim de noite conta as entregas da lua vermelha — o bônus
+  // é 50% do ganho, e o ganho agora inclui o combo (8+9+10+11+11 = 49;
+  // antes, sem o combo, eram 5×8 = 40)
   teste.novaNoite(2);
   rodarFrames(3);
   teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
   ok(teste.forcarEvento('luaVermelha'), 'forcarEvento(luaVermelha) para o resumo');
   for (let k = 0; k < 5; k++) { teste.entregarPrimeira(); rodarFrames(2); }
   esperarFimNoite(); // 🌅 a festa da vitória atrasa o fim da noite
-  ok(String(elementos['fim-detalhe'].textContent).includes('🌕') && String(elementos['fim-detalhe'].textContent).includes('Lua Vermelha: 5 entregas (+40 ⭐)'),
+  ok(String(elementos['fim-detalhe'].textContent).includes('🌕') && String(elementos['fim-detalhe'].textContent).includes('Lua Vermelha: 5 entregas (+49 ⭐)'),
     `resumo do fim de noite cita a lua vermelha ("${elementos['fim-detalhe'].textContent}")`);
   ok(teste.estadoEventos().ativo === null, 'evento termina junto com a noite');
 }
@@ -7793,11 +7892,11 @@ if (teste) {
   ok(!!r0 && String(r0.detalhe).includes('3 entregas') && String(r0.detalhe).includes('+20 ⭐'),
     `o detalhe cita as entregas e o bônus ("${r0 && r0.detalhe.slice(0, 60)}...")`);
   // as estrelas tocam a sua nota ao estalar e o total pousa exato:
-  // Noite 1 sem dourado/relâmpago/especial = 3×15 + 20 = 65 ⭐
+  // Noite 1 sem dourado/relâmpago/especial = 15+17+19 (combo +6) + 20 = 71 ⭐
   let rFim = null;
   for (let i = 0; i < 40 && !(rFim && !rFim.animando); i++) { rodarFrames(5); rFim = teste.estadoResumo(); }
   ok(!!rFim && !rFim.animando, 'a contagem do resumo termina sozinha');
-  ok(!!rFim && rFim.moedasTexto === '+65 ⭐', `o total pousa exato no alvo (moedas="${rFim && rFim.moedasTexto}", esperado "+65 ⭐")`);
+  ok(!!rFim && rFim.moedasTexto === '+71 ⭐', `o total pousa exato no alvo (moedas="${rFim && rFim.moedasTexto}", esperado "+71 ⭐")`);
   ok(!!rFim && rFim.estrelasNotas === notasAntes + 3, `cada estrela tocou a sua nota (notas=${rFim && rFim.estrelasNotas}, antes ${notasAntes} + 3)`);
   // o pulo do resumo: numa noite nova, pular no meio deixa o final exato
   teste.novaNoite(1);
@@ -7812,7 +7911,7 @@ if (teste) {
   ok(!!rP && rP.animando, 'o resumo começa animando depois do pulo da festa');
   teste.pularResumo();
   const rP2 = teste.estadoResumo();
-  ok(!!rP2 && !rP2.animando && rP2.moedasTexto === '+65 ⭐',
+  ok(!!rP2 && !rP2.animando && rP2.moedasTexto === '+71 ⭐',
     `pular o resumo deixa o total exato (moedas="${rP2 && rP2.moedasTexto}")`);
   // a derrota não tem festa nem resumo animado: o sol nasceu, a noite falhou
   teste.novaNoite(1);
