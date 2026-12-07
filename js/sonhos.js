@@ -383,10 +383,17 @@ const FRAGMENTOS = {
 // corrente se cavalga, não se atravessa — um voo reto a 13,5 u/s leva
 // 0,74s para cruzar os 10u de diâmetro, então 0,6s paga o cruzamento
 // normal sem pagar um teletransporte que caia dentro da coluna.
+// tolerancia = ms fora da coluna sem perder o progresso da cavalgada:
+// o "coyote time" da corrente (pesquisa 2026-12-07 — paxl.co,
+// ignarts.dev, marty64.net: perdão invisível que faz o jogo parecer
+// justo; o jogador não percebe quando ajuda, só sente que não foi
+// roubado duas vezes). Um empurrão de roubo (6u) tira o jogador da
+// coluna no meio da cavalgada — sem tolerância, o roubo levava o sonho
+// E os 600ms; com ela, voltar em até 1,5s mantém o que já foi cavalgado.
 const CORRENTES = {
   quantidade: 3, recompensa: 2, raio: 5,
   altura: [2, 20], elevacao: 26, recargaTurbo: 1.2,
-  cor: '#ffd97a', pontos: 12, dwell: 600,
+  cor: '#ffd97a', pontos: 12, dwell: 600, tolerancia: 1500,
 };
 
 // Anéis de Sonho: argolas douradas flutuando no céu da noite — voar
