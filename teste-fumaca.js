@@ -3287,6 +3287,80 @@ if (teste) {
   const htmlMerg = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
   ok(htmlMerg.includes('🕊️ Mergulho'), 'ajuda do menu explica o mergulho');
 
+  // ---------- ⚖️ Afinação do teto de velocidade por arrasto ----------
+  // (física/game feel + progressão: a loja promete Asa Nv.2 +25% e Nv.3
+  // +50%, mas o equilíbrio arrasto/aceleração travava o cruzeiro em
+  // ~15,4 u/s para as duas — a Nv.3 não ganhava nada sobre a Nv.2 e o
+  // turbo dava só ~+14%. Agora o arrasto com entrada persegue o teto:
+  // aceleracao / (teto × 1,14) — o cruzeiro encosta no teto da asa e o
+  // turbo leva ao teto do vento, 23 u/s. Pesquisa: flukz.org — o arrasto
+  // se afina separado da aceleração; Battlescape — "when drag reaches
+  // thrust capacity, you hit terminal velocity". O relógio do teste
+  // vale 32ms por frame; a constante de tempo 1/arrasto é 0,34–0,57s,
+  // então 60 frames (~1,9s) chegam a menos de 3% do equilíbrio.)
+  ok(!!LOJA.asa && LOJA.asa.valor(1) === 1 && LOJA.asa.valor(2) === 1.25 && LOJA.asa.valor(3) === 1.5,
+    `Asa Veloz: valores ${LOJA.asa && [1, 2, 3].map(n => LOJA.asa.valor(n)).join('/')} (esperado 1/1.25/1.5)`);
+  ok(!!VENTO && VENTO.velMax === 23, `VENTO.velMax: ${VENTO && VENTO.velMax} (esperado 23 — teto do turbo)`);
+  ok(VOO.arrasto === undefined, 'VOO.arrasto fixo não existe mais (o arrasto com entrada é derivado do teto)');
+  // voa reto e nivelado pela rua principal (z=0, sem casa no caminho)
+  // e mede o cruzeiro — sem corrente, segredo ou fragmento no caminho
+  // (uma coluna levantaria o jogador e um segredo acenderia o farejo
+  // do Pirilampo) e com o Comedor estacionado longe da rua.
+  const medirCruzeiroArrasto = (nv, comTurbo) => {
+    teste.definirAsa(nv);
+    teste.novaNoite(1);
+    teste.limparCorrentes(); teste.limparSegredos(); teste.limparFragmentos();
+    teste.moverComedorPara(0, 60, 10, 40);
+    rodarFrames(3);
+    teste.moverJogador(-40, 3, 0);
+    teste.definirRumo(Math.PI / 2);
+    teste.definirJoy(0, -1);
+    if (comTurbo) teste.segurarBotaoVoo('turbo');
+    // o turbo gasta a stamina em 1,8s (~56 frames): mede aos 40 frames,
+    // com stamina sobrando; sem turbo mede aos 60 frames, já no equilíbrio
+    rodarFrames(comTurbo ? 40 : 60);
+    const v = teste.estadoVoo();
+    if (comTurbo) teste.soltarBotaoVoo('turbo');
+    teste.definirJoy(0, 0);
+    return v;
+  };
+  const cr1 = medirCruzeiroArrasto(1, false);
+  ok(!!cr1 && cr1.vel > 12.9 && cr1.vel <= 13.6,
+    `Nv.1 cruza a 13,5 u/s (vel=${cr1 && cr1.vel.toFixed(1)} — igual a antes, o clamp já limitava)`);
+  ok(!!cr1 && Math.abs(cr1.arrastoVoo - 40 / (13.5 * 1.14)) < 0.05,
+    `Nv.1: arrasto = 40/(13,5×1,14) (arrastoVoo=${cr1 && cr1.arrastoVoo.toFixed(2)}, esperado 2,60 — igual ao fixo antigo)`);
+  const cr2 = medirCruzeiroArrasto(2, false);
+  ok(!!cr2 && cr2.vel > 16.0 && cr2.vel < 17.1,
+    `Nv.2 cruza a 16,9 u/s (vel=${cr2 && cr2.vel.toFixed(1)} — antes travava em ~15,4)`);
+  ok(!!cr2 && Math.abs(cr2.arrastoVoo - 40 / (16.875 * 1.14)) < 0.05,
+    `Nv.2: arrasto = 40/(16,875×1,14) (arrastoVoo=${cr2 && cr2.arrastoVoo.toFixed(2)}, esperado 2,08)`);
+  const cr3 = medirCruzeiroArrasto(3, false);
+  ok(!!cr3 && cr3.vel > 19.0 && cr3.vel < 20.5,
+    `Nv.3 cruza a 20,3 u/s (vel=${cr3 && cr3.vel.toFixed(1)} — antes travava em ~15,4, igual à Nv.2)`);
+  ok(!!cr3 && Math.abs(cr3.arrastoVoo - 40 / (20.25 * 1.14)) < 0.05,
+    `Nv.3: arrasto = 40/(20,25×1,14) (arrastoVoo=${cr3 && cr3.arrastoVoo.toFixed(2)}, esperado 1,73)`);
+  // a loja promete +25% e +50%: o cruzeiro medido tem que cumprir
+  const ganho2 = (cr2.vel - cr1.vel) / cr1.vel, ganho3 = (cr3.vel - cr1.vel) / cr1.vel;
+  ok(ganho2 > 0.19 && ganho2 < 0.31, `Nv.2 é +25% mais rápida (ganho medido ${(ganho2 * 100).toFixed(0)}%)`);
+  ok(ganho3 > 0.44 && ganho3 < 0.56, `Nv.3 é +50% mais rápida (ganho medido ${(ganho3 * 100).toFixed(0)}%)`);
+  // turbo na Nv.1: leva ao teto do vento (~23 u/s) e volta ao cruzeiro
+  // quando a stamina acaba — antes o turbo dava só ~+14% (13,5 -> 15,4)
+  const crT = medirCruzeiroArrasto(1, true);
+  ok(!!crT && crT.vel > 20, `turbo passa dos 20 u/s (vel=${crT && crT.vel.toFixed(1)} — antes parava em ~15,4)`);
+  ok(!!crT && Math.abs(crT.arrastoVoo - 40 / (22.95 * 1.14)) < 0.05,
+    `turbo: arrasto = 40/(22,95×1,14) (arrastoVoo=${crT && crT.arrastoVoo.toFixed(2)}, esperado 1,53)`);
+  ok(!!crT && crT.stamina < 1, `turbo gasta stamina (stamina=${crT && crT.stamina.toFixed(2)} < 1)`);
+  rodarFrames(60);
+  const crT2 = teste.estadoVoo();
+  ok(!!crT2 && crT2.vel <= 13.6, `sem turbo o cruzeiro volta a 13,5 (vel=${crT2 && crT2.vel.toFixed(1)})`);
+  // soltar o joystick continua freando igual (arrastoFreio 5.5 não mudou)
+  medirCruzeiroArrasto(1, false);
+  rodarFrames(30);
+  const crF2 = teste.estadoVoo();
+  ok(!!crF2 && crF2.vel < 2, `soltar freia igual a antes (vel=${crF2 && crF2.vel.toFixed(2)} < 2 em 30 frames)`);
+  teste.definirAsa(1); // volta a Asa Nv.1 para as seções seguintes
+  teste.definirJoy(0, 0);
+
   // ---------- 🎥 Câmera com antecipação vertical ----------
   // (física/game feel, problema nº 3: subir e descer brusco não tinha
   // antecipação — o olhar era sempre jogador.y + 1 e a câmera não
