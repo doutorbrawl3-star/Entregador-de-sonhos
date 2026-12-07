@@ -31,7 +31,10 @@ function elemStub(id) {
     appendChild(c) { this.children.push(c); }, removeChild() {}, setAttribute() {},
     querySelectorAll() { return []; },
     getContext: () => ctx2dStub(),
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
+    // 🎯 Joystick flutuante: a zona mede a metade esquerda abaixo do HUD
+    // (tela do stub: 800x600 — zona 400x480 a partir de y=120); a base
+    // mede 100x100 como os outros elementos, então o raio é 50.
+    getBoundingClientRect: () => (id === 'joy-zona' ? { left: 0, top: 120, width: 400, height: 480 } : { left: 0, top: 0, width: 100, height: 100 }),
     addEventListener(ev, fn) { (ouvintes[id] = ouvintes[id] || {})[ev] = ((ouvintes[id] || {})[ev] || []).concat(fn); },
     removeEventListener() {},
     click() { ((ouvintes[id] || {}).click || []).forEach(fn => fn({ preventDefault() {} })); },
@@ -3324,11 +3327,12 @@ if (teste) {
   // QUALQUER touchend na janela chamava fimJoy() e o avião parava de
   // virar até o jogador tocar de novo na base. Os eventos são os mesmos
   // que o jogo ouve (touchstart na base, touchmove/touchend/touchcancel
-  // na janela); a base do stub mede 100x100 em (0,0), então o centro é
-  // (50,50) e 44px para a direita é dx=1.
+  // na janela). Com o joystick flutuante o centro é o ponto do toque
+  // (travado na zona do stub: x 50..350, y 170..550), então o centro
+  // desta seção é (200,300) e 44px para a direita é dx=1.
   const disparar = (tabela, ev, evento) => (tabela[ev] || []).forEach(fn => fn(evento));
   const toque = (id, x, y) => ({ identifier: id, clientX: x, clientY: y });
-  const centroJoy = { x: 50, y: 50 };
+  const centroJoy = { x: 200, y: 300 };
   const iniciarJoy = id => disparar(ouvintes['joy-base'], 'touchstart', { changedTouches: [toque(id, centroJoy.x, centroJoy.y)], touches: [toque(id, centroJoy.x, centroJoy.y)] });
   const moverJoy = (id, x, y) => disparar(docOuvintes, 'touchmove', { changedTouches: [toque(id, x, y)], cancelable: true, preventDefault() {} });
   const soltarJoy = (id, tipo) => disparar(docOuvintes, tipo || 'touchend', { changedTouches: [toque(id, 0, 0)] });
@@ -3368,6 +3372,105 @@ if (teste) {
   ok(Math.abs(teste.estadoVoo().joyDx - 1) < 0.01, `joystick funciona na pegada seguinte (joyDx=${teste.estadoVoo().joyDx.toFixed(2)})`);
   soltarJoy(7);
   teste.definirJoy(0, 0);
+
+  // ---------- 🎯 Joystick flutuante (Missão 02, Fase D) ----------
+  // A base aparece onde o polegar pousa na metade esquerda, em vez de
+  // exigir acertar os 124px fixos: o primeiro contato lê zero (o centro
+  // É o toque), a base fica onde o polegar a deixou e o próximo toque
+  // noutro lugar a move de novo. A zona do stub é a metade esquerda
+  // abaixo do HUD (x 0..400, y 120..600) e a base mede 100x100 (raio
+  // 50), então o centro trava em x 50..350 e y 170..550.
+  const htmlJoy = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  const cssJoy = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  ok(htmlJoy.includes('id="joy-zona"'), 'index.html tem a zona do joystick flutuante (#joy-zona)');
+  ok(cssJoy.includes('#joy-zona') && cssJoy.includes('width: 50%') && cssJoy.includes('top: 120px'),
+    'style.css: #joy-zona com metade esquerda abaixo do HUD (width 50%, top 120px)');
+  ok(cssJoy.includes('#joy-zona') && cssJoy.includes('pointer-events: auto'),
+    'style.css: a zona recebe o toque (pointer-events auto)');
+  ok(String(TUTORIAL_VOO[0].texto).includes('metade esquerda'),
+    `tutorial ensina o flutuante (texto="${TUTORIAL_VOO[0].texto}")`);
+  ok(htmlJoy.includes('joystick flutuante'),
+    'ajuda do menu ensina o joystick flutuante');
+  const iniciarZona = (id, x, y) => disparar(ouvintes['joy-zona'], 'touchstart', { changedTouches: [toque(id, x, y)], touches: [toque(id, x, y)] });
+  teste.novaNoite(1);
+  teste.limparCorrentes();
+  rodarFrames(3);
+  // o toque na zona acende o joystick com o centro no ponto do toque
+  // e o primeiro contato lê zero — sem tranco ao pousar o dedo
+  iniciarZona(7, 300, 400);
+  const jFlut = teste.estadoJoy();
+  ok(!!jFlut && jFlut.ativo && jFlut.cx === 300 && jFlut.cy === 400,
+    `base aparece no toque (cx=${jFlut && jFlut.cx}, cy=${jFlut && jFlut.cy}, esperado 300/400)`);
+  ok(!!jFlut && jFlut.dx === 0 && jFlut.dy === 0,
+    `primeiro contato lê zero (dx=${jFlut && jFlut.dx}, dy=${jFlut && jFlut.dy})`);
+  ok(elementos['joy-base'].style.left === '250px' && elementos['joy-base'].style.top === '350px',
+    `base desenhada no toque (left=${elementos['joy-base'].style.left}, top=${elementos['joy-base'].style.top}, esperado 250px/350px)`);
+  // arrastar 44px para a direita é dx=1 — e o avião voa de verdade
+  moverJoy(7, 344, 400);
+  ok(Math.abs(teste.estadoVoo().joyDx - 1) < 0.01, `arrastar para a direita é dx=1 (joyDx=${teste.estadoVoo().joyDx.toFixed(2)})`);
+  const velAntes = teste.estadoVoo().vel;
+  rodarFrames(10);
+  ok(teste.estadoVoo().vel > velAntes + 1, `o avião acelera pelo joystick flutuante (vel ${velAntes.toFixed(1)} -> ${teste.estadoVoo().vel.toFixed(1)})`);
+  // voltar ao centro zera; soltar solta — e a base FICA onde estava
+  moverJoy(7, 300, 400);
+  ok(Math.abs(teste.estadoVoo().joyDx) < 0.01 && Math.abs(teste.estadoVoo().joyDy) < 0.01,
+    `voltar ao centro zera (dx=${teste.estadoVoo().joyDx.toFixed(2)}, dy=${teste.estadoVoo().joyDy.toFixed(2)})`);
+  soltarJoy(7);
+  ok(teste.estadoVoo().joyDx === 0 && teste.estadoVoo().joyDy === 0, 'soltar o piloto zera a direção');
+  ok(elementos['joy-base'].style.left === '250px' && elementos['joy-base'].style.top === '350px',
+    `a base fica onde o polegar a deixou (left=${elementos['joy-base'].style.left})`);
+  // o próximo toque noutro lugar move a base de novo
+  iniciarZona(8, 200, 300);
+  const jFlut2 = teste.estadoJoy();
+  ok(!!jFlut2 && jFlut2.cx === 200 && jFlut2.cy === 300,
+    `novo toque move a base (cx=${jFlut2 && jFlut2.cx}, cy=${jFlut2 && jFlut2.cy}, esperado 200/300)`);
+  ok(elementos['joy-base'].style.left === '150px' && elementos['joy-base'].style.top === '250px',
+    `base redesenhada no novo toque (left=${elementos['joy-base'].style.left}, top=${elementos['joy-base'].style.top})`);
+  soltarJoy(8);
+  // um toque direto na base também flutua (o centro vira o toque)
+  disparar(ouvintes['joy-base'], 'touchstart', { changedTouches: [toque(7, 210, 310)], touches: [toque(7, 210, 310)] });
+  const jBase = teste.estadoJoy();
+  ok(!!jBase && jBase.ativo && jBase.cx === 210 && jBase.cy === 310,
+    `toque na base também flutua (cx=${jBase && jBase.cx}, cy=${jBase && jBase.cy}, esperado 210/310)`);
+  // o 2º dedo na zona não rouba o joystick nem move o centro
+  disparar(ouvintes['joy-zona'], 'touchstart', { changedTouches: [toque(9, 150, 500)], touches: [toque(7, 210, 310), toque(9, 150, 500)] });
+  const jRoubo = teste.estadoJoy();
+  ok(!!jRoubo && jRoubo.cx === 210 && jRoubo.cy === 310,
+    `2º dedo na zona não move o centro (cx=${jRoubo && jRoubo.cx}, cy=${jRoubo && jRoubo.cy})`);
+  moverJoy(9, 150, 456);
+  ok(Math.abs(teste.estadoVoo().joyDx) < 0.01 && Math.abs(teste.estadoVoo().joyDy) < 0.01,
+    `movimento do 2º dedo é ignorado (dx=${teste.estadoVoo().joyDx.toFixed(2)}, dy=${teste.estadoVoo().joyDy.toFixed(2)})`);
+  soltarJoy(9);
+  ok(teste.estadoJoy().ativo, 'soltar o 2º dedo não solta o piloto');
+  moverJoy(7, 254, 310);
+  ok(Math.abs(teste.estadoVoo().joyDx - 1) < 0.01, `o piloto continua no controle (joyDx=${teste.estadoVoo().joyDx.toFixed(2)})`);
+  soltarJoy(7);
+  // as bordas travam o centro dentro da zona: a base nunca sai da tela
+  iniciarZona(7, 10, 400);
+  ok(teste.estadoJoy().cx === 50, `toque na beirada esquerda trava o centro no raio (cx=${teste.estadoJoy().cx}, esperado 50)`);
+  soltarJoy(7);
+  iniciarZona(7, 390, 400);
+  ok(teste.estadoJoy().cx === 350, `toque na beirada direita trava o centro (cx=${teste.estadoJoy().cx}, esperado 350)`);
+  soltarJoy(7);
+  iniciarZona(7, 200, 130);
+  ok(teste.estadoJoy().cy === 170, `toque no topo da zona trava o centro abaixo do HUD (cy=${teste.estadoJoy().cy}, esperado 170)`);
+  soltarJoy(7);
+  iniciarZona(7, 200, 590);
+  ok(teste.estadoJoy().cy === 550, `toque embaixo trava o centro (cy=${teste.estadoJoy().cy}, esperado 550)`);
+  soltarJoy(7);
+  // o mouse também flutua: clicar na zona pilota, soltar solta
+  disparar(ouvintes['joy-zona'], 'mousedown', { clientX: 300, clientY: 400 });
+  const jMouse = teste.estadoJoy();
+  ok(!!jMouse && jMouse.ativo && jMouse.cx === 300 && jMouse.cy === 400,
+    `mouse na zona pilota (cx=${jMouse && jMouse.cx}, cy=${jMouse && jMouse.cy})`);
+  disparar(docOuvintes, 'mousemove', { clientX: 344, clientY: 400 });
+  ok(Math.abs(teste.estadoVoo().joyDx - 1) < 0.01, `mouse arrastando é dx=1 (joyDx=${teste.estadoVoo().joyDx.toFixed(2)})`);
+  disparar(docOuvintes, 'mouseup', {});
+  ok(!teste.estadoJoy().ativo && teste.estadoVoo().joyDx === 0, 'mouseup solta o joystick');
+  teste.definirJoy(0, 0);
+  // o voo de verdade da seção acelerou o jogador: frear até parar, para
+  // a próxima seção (vento parado) medir o repouso, não o embalo
+  rodarFrames(60);
 
   // ---------- 💨 Vento e velocidade visíveis: o ar passa conforme a velocidade ----------
   // (física/game feel: voar rápido tem que PARECER rápido — antes só o FOV mudava)
@@ -8388,6 +8491,17 @@ if (teste) {
   const stOffM = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
   ok(stM.includes('t.identifier === joy.id') && stM.includes("'touchcancel', fimJoy"), 'standalone.html com o multi-toque do joystick');
   ok(stOffM.includes('t.identifier === joy.id') && stOffM.includes("'touchcancel', fimJoy"), 'standalone-offline.html com o multi-toque do joystick');
+}
+
+// ---------- 🎯 Joystick flutuante (Missão 02, Fase D, 2026-12-07) ----------
+// (a seção de comportamento vive no bloco de voo, acima; aqui só a
+// garantia de que a mudança viaja nos standalones — o marcador é a
+// zona e o início flutuante)
+{
+  const stF = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffF = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stF.includes('joy-zona') && stF.includes('iniciarJoy'), 'standalone.html com o joystick flutuante');
+  ok(stOffF.includes('joy-zona') && stOffF.includes('iniciarJoy'), 'standalone-offline.html com o joystick flutuante');
 }
 
 // ---------- 🗺️ Coluna de ações em grade na paisagem (Missão 02, Fase D, 2026-12-07) ----------
