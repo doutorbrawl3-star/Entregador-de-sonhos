@@ -21,7 +21,10 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   entregador (TITULOS: 7 títulos por entregas totais), sons da noite
   (SONS_NOITE: grilos e pio da coruja), coruja do bairro (CORUJA:
   poleiro, voo de fuga, graça, gesto do pio), luz do sonho (LUZ_SONHO:
-  halo e poça de luz na cor do sonho, mais fortes perto da casa certa).
+  halo e poça de luz na cor do sonho, mais fortes perto da casa certa),
+  farejo de segredos do Pirilampo (VAGALUME.farejo: raio 30, halo e luz
+  mais fortes perto do segredo, sino uma vez por segredo por noite,
+  mensagem de texto uma só vez por sessão, após 5s de noite).
 - `js/jogo.js` (~7.031 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
 - `js/loja.js` (~173 linhas): compras e equipamentos.
 - `js/save.js` (~130 linhas): save com migração de versões antigas.
@@ -30,7 +33,7 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 - `js/oficina.js` (~115 linhas): Oficina de Sonhos (níveis e lapidação).
 - `js/titulos.js` (~73 linhas): Títulos de Entregador (garantir/indicePara/
   estado/verificar — sobe de título e paga o bônus uma só vez).
-- `teste-fumaca.js` (~4.852 linhas): 1419 verificações de lógica em Node.
+- `teste-fumaca.js` (~4.852 linhas): 1448 verificações de lógica em Node.
 
 ## Sistemas e mecânicas
 - Céu e luz: tone mapping ACES (exposição 1.15), céu em gradiente com domo
@@ -142,14 +145,31 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   Infinita), cada noite sorteia um evento no meio (quando faltam 55% do
   tempo): Chuva de Estrelas (25s, estrelas caem a 6 u/s, +2 ⭐ cada),
   Comedor Alfa (35s, 1,35x maior, coroa dourada, 20% mais rápido,
-  +6 ⭐ por escapar sem roubo) ou Nevoeiro Espesso (30s, névoa 10/45,
-  seta dourada pulsante, +3 ⭐ por entrega). Chip no HUD com contagem,
-  anúncio com som, estatística "🌠 Eventos noturnos" e linha no resumo
-  do fim de noite e da Infinita. Congelam na pausa/modo foto.
+  +6 ⭐ por escapar sem roubo), Nevoeiro Espesso (30s, névoa 10/45,
+  seta dourada pulsante, +3 ⭐ por entrega) ou Chuva de Meteoros
+  (25s, 40 rastros laranja no céu, fragmentos caem nas ruas, no
+  máximo 5 no chão, +3 ⭐ cada para coletar voando baixo). Chip no HUD
+  com contagem, anúncio com som, estatística "🌠 Eventos noturnos" e
+  linha no resumo do fim de noite e da Infinita. Congelam na
+  pausa/modo foto.
 
 ## Personagens e mundo
 - Entregador: modelo com corpo, rosto, cachecol, asas com penas, mochila.
 - Pirilampo: vaga-lume companheiro verde-dourado, orbita e avisa perigo.
+  🔥 Farejo de segredos (2026-12-07): com um segredo não coletado a até
+  30u, o Pirilampo fica animado na medida da proximidade (1 − dist/30)
+  — halo pulsa mais rápido e forte, luz 0,55→1,0, asinhas até 1,6x mais
+  rápidas, corpo pulsando mais forte — sem apontar direção e sem voar
+  até o segredo (é "quente/frio" sem texto, como a luz do sonho). Na
+  entrada no raio toca um sino suave ascendente (1174,7→1568 Hz) uma só
+  vez por segredo por noite; a mensagem de texto aparece uma só vez por
+  sessão e só após 5s de noite. O alerta de Comedor passa por cima do
+  farejo; coletar o segredo apaga o farejo. 0 meshes novas, sem luz
+  nova, sem regra nova; congela na pausa/modo foto, some no menu e no
+  fim de noite/corrida, some com o Pirilampo desligado, e o sino
+  respeita "sons desligados". Na hospedada o halo calmo tem base 0,65
+  (0,18 nos arquivos), então o pulso do farejo entra misturado pela
+  própria proximidade — em cima do segredo vale a fórmula integral.
 - Comedores: corpo escuro, olhos vermelhos brilhantes, barriga e rabo.
 - Bairro: 8 casas com identidade própria (5 telhados, 4 varandas, 5 jardins,
   4 chaminés — 8 combinações únicas, amarradas ao morador: torreão com
