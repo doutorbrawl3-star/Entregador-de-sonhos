@@ -22,14 +22,26 @@ jogador novo precisa conseguir voar bem de primeira. O que foi feito:
   quando ele testar e conseguir pilotar bem de primeira — pedir o veredito
   dele no próximo contato (ainda não houve teste real no celular dele).
 
-Próximos na fila (ordem do backlog): 🧱 Colisão suave com casas e
-árvores (física/game feel, item nº 1 da FISICA-GAMEFEEL.md). ✅
-RESOLVIDO em 2026-12-06 (Orbes de sonho com identidade por tipo): cada
-tipo brilha do seu jeito — pulso, anel, balanço, tamanho e inclinação
-próprios; dourado/relâmpago mantêm o pulso deles; especial rosa com o
-ritmo do tipo — 1068 verificações no teste de fumaça, GitHub main
-50363b4. Falta o veredito do Isaac vendo rodar no celular dele (o teste
-é de código). O ciclo de arte
+Próximos na fila (ordem do backlog): ✅ RESOLVIDO em 2026-12-07
+(Linguagem visual da interface): paleta em 36 tokens, botão principal
+dourado, títulos com gradiente, painéis unificados, chips do HUD em
+pílula — 1181 verificações no teste de fumaça, GitHub main fbfcb58. O
+backlog de pendentes ficou vazio: o próximo ciclo precisa pesquisar e
+gerar ideias novas antes de implementar (candidatos: chão e ruas com
+vida, IA dos Comedores menos previsível, Comedores apagando postes).
+✅ RESOLVIDO em 2026-12-07 (Personagens com vida): o cachecol ganhou
+uma cauda de 3 elos que esvoaça com a velocidade, os olhos do jogador
+piscam, o Pirilampo tem asinhas e olhos (e olha para onde voa) e o
+Comedor em perseguição inflama os olhos, estica o corpo, bate as asas
+mais rápido e treme ao rugir — 1152 verificações no teste de fumaça,
+6/6 rodadas OK, GitHub main e759bf7. ✅ RESOLVIDO em
+2026-12-07 (Câmera com antecipação vertical): o olhar sobe ao subir e
+desce ao mergulhar (vel.y × 0,35s, teto ±4u), a altura da câmera tem
+amortecimento próprio (lerp 2,2 no Y) e a câmera inclina levemente nas
+curvas (teto 0,12 rad) — 1124 verificações no teste de fumaça, 6/6
+rodadas OK, GitHub main ea02656. A trilogia do voo está completa
+(colisão + vento + câmera). ✅
+RESOLVIDO em 2026-12-06 (Colisão suave com casas e árvores): o bairro é sólido — 61 colisores (8 caixas de casa por arquétipo, torreão da Luna, 26 copas e 26 troncos), deslize ao longo da parede, voo livre por cima do telhado, raspão com som e poeira ao encostar; nenhum alvo do céu nasce dentro de um colisor — 1108 verificações no teste de fumaça, 12/12 rodadas OK, GitHub main 3a6b643. Falta o veredito do Isaac vendo rodar no celular dele (o teste é de código). O ciclo de arte
 🏠 Casas com identidade foi concluído em 2026-12-06 (primeiro ciclo de
 direção artística — 5 telhados, 4 varandas, 5 jardins, 4 chaminés, 8
 combinações únicas, 1029 verificações no teste de fumaça). A 🎵 Música reativa à perseguição
@@ -49,9 +61,9 @@ jogando no celular dele.
 
 ## Inventário do que já existe (verificado no código)
 
-- **Código:** `js/jogo.js` ~5.416 linhas, `js/sonhos.js` ~649, `js/loja.js` ~173,
+- **Código:** `js/jogo.js` ~5.811 linhas, `js/sonhos.js` ~721, `js/loja.js` ~173,
   `js/save.js` ~125, `js/album.js` ~55, `js/desafio.js` ~145, `js/oficina.js`
-  ~115, `teste-fumaca.js` ~3.442 linhas (1.068 verificações). Total ~10.400 linhas.
+  ~115, `teste-fumaca.js` ~3.879 linhas (1.181 verificações). Total ~11.100 linhas.
 - **Campanha:** 4 noites (3→8 entregas), Noite Infinita com ondas, 3 vidas, recorde.
 - **Sonhos:** 7 tipos (Voar, Mar, Praia, Jovem, Festa, Tesouro, Aventura) + Dourado
   (triplo, 50%/noite) + Relâmpago (cronômetro 20s, +5 ⭐).
@@ -66,8 +78,8 @@ jogando no celular dele.
   números flutuantes "+N ⭐", som de entrega que sobe com o combo,
   Pedidos Especiais dos Moradores (1–2 por noite, +8 ⭐, morador agradece).
 - **Versões:** hospedada (artifact), arquivos locais (index/standalone/offline)
-  e GitHub (main no commit 50363b4 em 2026-12-06, ciclo dos Orbes de sonho
-  com identidade por tipo). Publicação via token
+  e GitHub (main no commit fbfcb58 em 2026-12-07, ciclo da Linguagem visual
+  da interface). Publicação via token
   (branch dev → main), sem cartão de aprovação.
 
 ## Pontos fracos encontrados (por prioridade)
@@ -158,12 +170,36 @@ jogando no celular dele.
   na pausa/modo foto/menu) — 1052 verificações no teste de fumaça,
   6/6 rodadas OK, GitHub main 0b81950. Falta o veredito do Isaac
   jogando no celular dele.
-- Colisões são por distância; não há colisão real com casas/árvores.
+- ✅ RESOLVIDO em 2026-12-06 (ciclo da colisão suave, categoria B):
+  61 colisores — 8 caixas de casa (topo por arquétipo), torreão da Luna,
+  26 copas e 26 troncos; empurrão para fora + cancelamento da velocidade
+  para dentro (o resto vira deslize), voo livre por cima do telhado,
+  raspão com som grave curto + poeira dourada ao encostar com força
+  (só no encontro, nunca deslizando; respeita sons desligados); nenhum
+  alvo do céu nasce dentro de um colisor (fragmentos, anéis, segredos,
+  correntes e nuvens ganharam folga com o balanço incluído) — 1108
+  verificações no teste de fumaça, 12/12 rodadas OK, GitHub main 3a6b643.
+  Falta o veredito do Isaac jogando no celular dele.
+- ✅ RESOLVIDO em 2026-12-07 (ciclo da câmera com antecipação vertical,
+  categoria B): o olhar antecipa subir/descer (vel.y × 0,35s, teto ±4u),
+  a altura da câmera tem amortecimento próprio (lerp 2,2 no Y, 3,2 no
+  X/Z) e a câmera inclina levemente nas curvas (teto 0,12 rad) — a
+  trilogia do voo está completa (colisão + vento + câmera). 1124
+  verificações no teste de fumaça, 6/6 rodadas OK, GitHub main ea02656.
+  Falta o veredito do Isaac jogando no celular dele.
 - IA dos Comedores é patrulha/perseguição simples; escapável, mas previsível.
 
 ### P4 — Menus e interface
-- Menus funcionais e reformados, mas a identidade visual ainda é genérica
-  (cores e fontes, sem ilustração própria nem animações de transição).
+- ✅ RESOLVIDO em 2026-12-07 (Linguagem visual da interface, item nº 3
+  da direção artística — fecha a trilogia): a interface deixou de ser
+  genérica — paleta "Noite Acolhedora" em 36 tokens em :root, botão
+  principal dourado com gradiente e brilho, secundário em vidro índigo,
+  títulos em caixa alta com gradiente dourado e filete, painéis com uma
+  só linguagem (o painel da pausa não tinha CSS e ganhou), chips do HUD
+  em pílula e telas com fade de entrada; só CSS, sem fonte externa, sem
+  mudar regra, posição ou tamanho — 1181 verificações no teste de
+  fumaça, 6/6 rodadas OK, GitHub main fbfcb58. Falta o veredito do Isaac
+  vendo rodar no celular dele (o teste é de código).
 - ✅ RESOLVIDO em 2026-12-06 (ciclo da introdução): o jogador novo não
   fica mais perdido — abertura narrativa no primeiro JOGAR, Noite 1 guiada
   passo a passo (com o passo da Agência, que faltava) e guias de primeira
@@ -208,9 +244,16 @@ jogando no celular dele.
    sonho com identidade por tipo): cada tipo brilha do seu jeito — pulso,
    anel, balanço, tamanho e inclinação próprios — para reconhecer o tipo
    de longe sem ler a placa (1068 verificações no teste de fumaça,
-   GitHub main 50363b4). O próximo passo visual é 🧚 Personagens com
-   vida (direção artística — cachecol ao vento, asas com penas, olhos e
-   reações). ✅ RESOLVIDO em 2026-12-06 (Casas com identidade): o ponto
+   GitHub main 50363b4). ✅ RESOLVIDO em 2026-12-07 (Personagens com
+   vida): cachecol de 3 elos ao vento, olhos que piscam, Pirilampo com
+   asinhas e olhos, Comedores com reação de caça — os personagens
+   deixaram de ser estáticos (1152 verificações, GitHub main e759bf7).
+   O próximo passo visual é 🎨 Linguagem visual da interface ✅ RESOLVIDO
+   em 2026-12-07 (36 tokens, botão principal dourado, títulos com
+   gradiente, painéis unificados — 1181 verificações, GitHub main
+   fbfcb58). O próximo passo visual agora é o chão e as ruas (asfalto
+   sem reflexo, sem textura e vida no solo).
+   ✅ RESOLVIDO em 2026-12-06 (Casas com identidade): o ponto
    fraco nº 1 da auditoria visual (casas todas parecidas) foi resolvido
    — 5 telhados, 4 varandas, 5 jardins, 4 chaminés, 8 combinações únicas.
 2. **P1 — Robustez:** unificar o id do tipo Jovem nas duas versões
