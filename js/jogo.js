@@ -4672,7 +4672,7 @@
     }
     const visual = criarCorrente();
     visual.grupo.position.set(x, 0, z);
-    const c = { grupo: visual.grupo, tubo: visual.tubo, pontos: visual.pontos, fase: visual.fase, usada: false, dentroDesde: 0 };
+    const c = { grupo: visual.grupo, tubo: visual.tubo, pontos: visual.pontos, fase: visual.fase, usada: false, dentroMs: 0, foraMs: 0 };
     correntes3d.push(c);
     return c;
   }
@@ -4727,12 +4727,24 @@
 
   // Anima as correntes (as partículas sobem em espiral e o tubo pulsa
   // devagar) e paga a primeira entrada em cada uma — mas só depois que
-  // o jogador cavalga a corrente por CORRENTES.dwell ms seguidos dentro
-  // dela: a térmica se aproveita ficando nela, não só atravessando. O
-  // relógio zera ao sair da coluna. Só roda com o jogo em andamento —
-  // na pausa e no modo foto as correntes congelam junto com o resto
-  // (o guarda !jogando cobre o fim de noite que acontece no meio do
-  // mesmo frame do loop).
+  // o jogador cavalga a corrente por CORRENTES.dwell ms DENTRO dela: a
+  // térmica se aproveita ficando nela, não só atravessando. O relógio
+  // conta tempo acumulado dentro da coluna (dentroMs), não um carimbo
+  // de entrada: sair da coluna não zera o progresso na hora — a
+  // tolerância (CORRENTES.tolerancia, 1,5s) é o "coyote time" da
+  // corrente. Um empurrão de roubo (6u) ou um raspão na parede tira o
+  // jogador da coluna no meio da cavalgada; voltar em até 1,5s mantém
+  // o que já foi cavalgado, e só passar disso recomeça do zero. Sem
+  // isso, o roubo punia duas vezes (o sonho E os 600ms) e o teste da
+  // Infinita falhava ~1/30 — o jogador era roubado no meio da
+  // cavalgada, saía da coluna e não voltava sozinho (flake 2026-12-07,
+  // mecanismo confirmado por reprodução instrumentada em 200 rodadas:
+  // frame 14, roubo, salto de d 0,30 → 5,56 e y 11,38 → 14,41).
+  // O relógio acumulado também não conta a pausa: esta função só roda
+  // com o jogo em andamento, então o tempo parado não soma nem gasta
+  // a tolerância. Só roda com o jogo em andamento — na pausa e no modo
+  // foto as correntes congelam junto com o resto (o guarda !jogando
+  // cobre o fim de noite que acontece no meio do mesmo frame do loop).
   function atualizarCorrentes(dt, agora) {
     if (!jogando) return;
     const t = agora / 1000;
@@ -4745,10 +4757,17 @@
       }
     }
     const c = correnteSobJogador();
-    for (const o of correntes3d) if (o !== c) o.dentroDesde = 0;
+    // fora de uma corrente que já tinha progresso: conta a ausência —
+    // só zera quando a tolerância acaba (voltar antes mantém o relógio)
+    for (const o of correntes3d) {
+      if (o === c || o.dentroMs <= 0) continue;
+      o.foraMs += dt * 1000;
+      if (o.foraMs > CORRENTES.tolerancia) { o.dentroMs = 0; o.foraMs = 0; }
+    }
     if (!c) return;
-    if (!c.dentroDesde) { c.dentroDesde = agora; return; }
-    if (!c.usada && agora - c.dentroDesde >= CORRENTES.dwell) aproveitarCorrente(c, agora);
+    c.foraMs = 0;
+    c.dentroMs += dt * 1000;
+    if (!c.usada && c.dentroMs >= CORRENTES.dwell) aproveitarCorrente(c, agora);
   }
 
   // ================= ANÉIS DE SONHO =================
