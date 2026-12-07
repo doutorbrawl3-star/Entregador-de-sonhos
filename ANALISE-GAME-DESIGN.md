@@ -478,3 +478,61 @@ Imprevisíveis) continuam no backlog como próximas oportunidades.
   código — e a autocrítica do ciclo registra isso como acerto de
   processo (não mexer no balanço por causa de um "erro" que, investigado,
   era design).
+
+## Ciclo 2026-12-07 — 🎥 Câmera com antecipação vertical (B/P3)
+- Diagnóstico: o voo estava completo em física (aceleração/freio,
+  banking, arfagem, colisão, vento), mas a câmera era o elo fraco da
+  sensação — subir e descer brusco não tinha antecipação nem
+  amortecimento, e as curvas fechadas em velocidade perdiam leitura.
+  Cinco ideias avaliadas: (1) câmera com antecipação vertical
+  (ESCOLHIDA — item nº 1 do backlog, problema nº 3 da física, fecha a
+  trilogia do voo); (2) 🧚 Personagens com vida (A/P2 — próxima na
+  fila, pede um ciclo só para ela); (3) 🎨 Linguagem visual da
+  interface (A/P4 — importante, mas menos perceptível durante o voo);
+  (4) investigar o flake da corrente na Noite Infinita (P1 — 1 em ~30
+  rodadas, sem mecanismo reproduzível; observar, não caçar às cegas);
+  (5) Pirilampo farejando segredos (H/C — enfraqueceria o mistério dos
+  segredos, que é "sem ajuda"). A câmera venceu por impacto direto no
+  foco máximo do Isaac (voar bem de primeira), custo médio, risco
+  baixo-médio e por ser polimento do que existe, não sistema novo.
+- O que mudou para o jogador: subir agora mostra o céu para onde ele
+  vai, mergulhar mostra o chão e as casas abaixo, a tela não balança
+  com a flutuação idle e a curva "pesa" na tela com a rolagem leve.
+  Nada mudou nas regras — só na leitura do voo.
+
+## Ciclo 2026-12-07 — 🎨 Linguagem visual da interface (A/P2)
+- Diagnóstico: as 3 áreas da direção artística estavam quase prontas
+  (casas com identidade, personagens com vida), mas a interface era o
+  elo fraco que sobrava — menus funcionais e genéricos, fonte do
+  sistema sem tratamento, cores espalhadas como literais pelo CSS, sem
+  linguagem própria; foi a primeira reclamação do Isaac (botões
+  feios). Seis ideias avaliadas: (1) linguagem visual da interface
+  (ESCOLHIDA — topo do backlog, item nº 3 da direção artística, fecha
+  a trilogia; impacto visível em todas as telas desde o primeiro
+  segundo, custo baixo — só CSS — e risco quase zero, nenhuma regra
+  muda); (2) Comedor Alfa com reação própria de caça (D/A — reutiliza
+  o padrão da reação de caça, mas o Alfa aparece raramente, 1 evento
+  em 3 a partir da Noite 2 — pouca visibilidade por ciclo); (3)
+  Pirilampo farejando segredos (H/C — enfraqueceria o mistério dos
+  segredos, que é "sem ajuda" — já descartada antes); (4) reação de
+  alegria na entrega (A — precisa de pivôs nos braços e a câmera vê o
+  jogador por trás — já descartada antes); (5) investigar o flake da
+  corrente na Noite Infinita (I/P1 — 1 em ~30, sem mecanismo
+  reproduzível; observar, não caçar às cegas); (6) Comedores apagam
+  postes (D/H — ideia futura do MUSE 2.0, sistêmica e atmosférica, mas
+  mecânica nova com risco médio; a interface tinha prioridade
+  documentada maior).
+- O que mudou para o jogador: o menu abre com título dourado em caixa
+  alta e filete, o JOGAR é um botão dourado com brilho quente (antes
+  era verde), os botões secundários são vidro índigo, os cartões da
+  loja, do desafio, do álbum e das estatísticas falam a mesma língua
+  visual, a pausa tem um painel de verdade (antes não tinha estilo
+  nenhum) e os avisos do HUD (combo, bolha, evento) ficam legíveis
+  numa pílula escura por cima do céu claro. Nada mudou nas regras —
+  só na aparência.
+- Rotação: dois ciclos seguidos em A (personagens, depois interface) —
+  quebra aparente da rotação, justificada: a interface é outra
+  superfície (CSS/DOM, não 3D) e era o item documentado como próximo;
+  nenhuma mecânica foi melhorada duas vezes seguidas. Com este ciclo o
+  backlog de pendentes ficou vazio — o próximo ciclo precisa pesquisar
+  e gerar ideias novas antes de implementar, e não fechar vazio.
