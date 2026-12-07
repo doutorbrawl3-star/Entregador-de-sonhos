@@ -3438,5 +3438,167 @@ if (teste) {
     'a ajuda do menu explica que cada sonho brilha do seu jeito');
 }
 
+// ---------- 🧱 Colisão suave com casas e árvores: o bairro é sólido ----------
+// (física/game feel, problema nº 1 da FISICA-GAMEFEEL.md: o personagem
+// atravessava casas e árvores — o mundo não reagia ao corpo)
+{
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const col0 = teste.estadoColisao();
+  ok(!!col0, 'gancho estadoColisao exposto');
+  ok(!!col0 && col0.colisores === 61, `colisores: ${col0 && col0.colisores} (esperado 61 = 8 caixas + 26 copas + 27 cilindros)`);
+  ok(!!col0 && col0.caixas === 8, `caixas de casa: ${col0 && col0.caixas} (esperado 8)`);
+  ok(!!col0 && col0.esferas === 26, `esferas de copa: ${col0 && col0.esferas} (esperado 26)`);
+  ok(!!col0 && col0.cilindros === 27, `cilindros: ${col0 && col0.cilindros} (esperado 27 = 26 troncos + 1 torreão da Luna)`);
+  ok(!!col0 && col0.jogadorRaio === COLISAO.jogadorRaio, `raio do jogador: ${col0 && col0.jogadorRaio} (COLISAO.jogadorRaio)`);
+  ok(COLISAO.somMinimo === 4 && COLISAO.somIntervalo === 800, `COLISAO: somMinimo=${COLISAO.somMinimo}, somIntervalo=${COLISAO.somIntervalo}ms`);
+  // o topo da caixa segue o telhado: duas-aguas +3,0, inclinado +2,3,
+  // plano +2,7, pirâmide/torre +3,7 — voar por cima do telhado é livre
+  const topoEsp = { 'duas-aguas': 3.0, inclinado: 2.3, plano: 2.7, piramide: 3.7, torre: 3.7 };
+  ok(!!col0 && col0.casas.length === 8 && col0.casas.every(c => Math.abs(c.topo - (c.altura + topoEsp[c.telhado])) < 1e-9),
+    `topo da caixa por arquétipo: ${col0 && col0.casas.map(c => `${c.telhado}=${c.topo}`).join(', ')}`);
+  ok(!!col0 && col0.arvores.length === 26, `árvores registradas: ${col0 && col0.arvores.length} (esperado 26)`);
+  ok(!!col0 && col0.arvores.every(a => a.copa >= 2.1 && a.copa <= 2.9 + 1e-9), 'raio da copa entre 2,1 e 2,9 em todas as árvores');
+  // a parede para o jogador: voar de frente para a casa 1 (oeste, parede
+  // em x=-19,6) não atravessa — o centro para a 0,9u da parede (x=-20,5)
+  const casa1 = col0.casas[1];
+  const paredeX = casa1.x - casa1.largura / 2; // -19,6
+  const raspAntes = col0.raspoesNoite, somAntes = col0.sonsRaspao;
+  teste.moverJogador(-30, 3, -24);
+  teste.definirJoy(0, -1); // voa para +x, de frente para a parede oeste
+  rodarFrames(90);
+  const vParede = teste.estadoVoo();
+  ok(!!vParede && vParede.jogador.x > paredeX - COLISAO.jogadorRaio - 0.3 && vParede.jogador.x < paredeX - 0.5,
+    `a parede para o jogador (x ${vParede && vParede.jogador.x.toFixed(2)}, parede em ${paredeX}, esperado ~${(paredeX - COLISAO.jogadorRaio).toFixed(1)})`);
+  ok(!!vParede && Math.abs(vParede.velX) < 1, `a velocidade para dentro some na parede (velX=${vParede && vParede.velX.toFixed(2)}, |.| < 1)`);
+  const colParede = teste.estadoColisao();
+  ok(!!colParede && colParede.raspoesNoite === raspAntes + 1, `o raspão contou na noite (${raspAntes} -> ${colParede && colParede.raspoesNoite})`);
+  ok(!!colParede && colParede.sonsRaspao === somAntes + 1, `o som do raspão tocou (${somAntes} -> ${colParede && colParede.sonsRaspao})`);
+  ok(!!colParede && colParede.raspoes === (col0.raspoes || 0) + 1, `o raspão contou nas estatísticas (${col0.raspoes || 0} -> ${colParede && colParede.raspoes})`);
+  // empurrar a parede não repete o som: o raspão marca o ENCONTRO, não
+  // o deslize grudado — 60 frames empurrando e a conta não muda
+  rodarFrames(60);
+  ok(teste.estadoColisao().raspoesNoite === raspAntes + 1, `empurrar a parede não repete o raspão (${teste.estadoColisao().raspoesNoite} == ${raspAntes + 1})`);
+  teste.definirJoy(0, 0);
+  rodarFrames(40);
+  // a tela de estatísticas mostra os raspões (o stub não converte
+  // textContent para string como o navegador, então compara como texto)
+  const raspTotal = teste.estadoColisao().raspoes;
+  elementos['btn-estatisticas'].click();
+  ok(String(elementos['estat-raspoes'].textContent) === String(raspTotal),
+    `estatísticas mostram os raspões (${elementos['estat-raspoes'].textContent} == ${raspTotal})`);
+  elementos['btn-estatisticas-voltar'].click();
+  // deslize: encostado na parede, a velocidade de lado sobrevive — o
+  // jogador contorna a casa em vez de travar nela
+  teste.moverJogador(paredeX - COLISAO.jogadorRaio, 3, -24);
+  teste.definirVel(10, 0, 6);
+  rodarFrames(10);
+  const vDeslize = teste.estadoVoo();
+  ok(!!vDeslize && Math.abs(vDeslize.jogador.x - (paredeX - COLISAO.jogadorRaio)) < 0.15,
+    `deslizando, o jogador fica na parede (x ${vDeslize && vDeslize.jogador.x.toFixed(2)}, esperado ${(paredeX - COLISAO.jogadorRaio).toFixed(1)})`);
+  ok(!!vDeslize && vDeslize.jogador.z > -23.5, `deslizando, o jogador anda ao longo da parede (z ${vDeslize && vDeslize.jogador.z.toFixed(2)} > -23,5)`);
+  ok(!!vDeslize && vDeslize.velZ > 1, `a velocidade de lado sobrevive ao deslize (velZ=${vDeslize && vDeslize.velZ.toFixed(2)} > 1)`);
+  // por cima do telhado é livre: voar a y=10 sobre a casa 0 (topo 8,0)
+  // passa sem empurrão e sem raspão novo
+  const raspTelhado = teste.estadoColisao().raspoesNoite;
+  teste.moverJogador(-55, 10, -24);
+  teste.definirJoy(0, -1);
+  rodarFrames(60);
+  const vTelhado = teste.estadoVoo();
+  ok(!!vTelhado && vTelhado.jogador.x > -46, `voo por cima do telhado passa (x ${vTelhado && vTelhado.jogador.x.toFixed(1)} > -46)`);
+  // o telhado não empurra o jogador para baixo nem para cima: a altura
+  // fica acima do telhado (uma corrente no caminho pode levantar ele —
+  // o teste só garante que o teto não afunda nem trava o voo)
+  ok(!!vTelhado && vTelhado.jogador.y > 9.5, `por cima do telhado o jogador não afunda (y ${vTelhado && vTelhado.jogador.y.toFixed(2)} > 9,5)`);
+  ok(teste.estadoColisao().raspoesNoite === raspTelhado, 'voar por cima do telhado não raspa');
+  teste.definirJoy(0, 0);
+  rodarFrames(30);
+  // a copa empurra para fora: dentro da copa da árvore 0, o jogador sai
+  // para a borda da esfera (centro z=-15, raio 3,0 → z=-18,0)
+  const arv0 = teste.estadoColisao().arvores[0];
+  teste.moverJogador(arv0.x, 4.1, arv0.z - 2.5);
+  teste.definirVel(0, 0, 10);
+  rodarFrames(1);
+  const vCopa = teste.estadoVoo();
+  ok(!!vCopa && Math.abs(vCopa.jogador.z - (arv0.z - (arv0.copa + COLISAO.jogadorRaio))) < 0.1,
+    `a copa empurra para fora (z ${vCopa && vCopa.jogador.z.toFixed(2)}, esperado ${(arv0.z - (arv0.copa + COLISAO.jogadorRaio)).toFixed(1)})`);
+  ok(!!vCopa && Math.abs(vCopa.velZ) < 0.5, `a velocidade para dentro da copa some (velZ=${vCopa && vCopa.velZ.toFixed(2)}, |.| < 0,5)`);
+  // o tronco empurra para o lado e nunca afunda o jogador no chão:
+  // dentro do tronco, sai para z=-16,3 (raio 1,3) com y no piso do voo
+  teste.moverJogador(arv0.x, 2, arv0.z - 0.5);
+  teste.definirVel(0, 0, 10);
+  rodarFrames(1);
+  const vTronco = teste.estadoVoo();
+  ok(!!vTronco && Math.abs(vTronco.jogador.z - (arv0.z - 1.3)) < 0.1,
+    `o tronco empurra para o lado (z ${vTronco && vTronco.jogador.z.toFixed(2)}, esperado ${(arv0.z - 1.3).toFixed(1)})`);
+  ok(!!vTronco && vTronco.jogador.y >= 1.59 && vTronco.jogador.y < 1.7,
+    `o empurrão não afunda o jogador no chão (y ${vTronco && vTronco.jogador.y.toFixed(2)}, piso 1,6)`);
+  // teletransporte para dentro da casa: sai pela face mais próxima (a
+  // frente, z=-19,1) sem contar raspão — o centro estava parado, sem impacto
+  const raspDentro = teste.estadoColisao().raspoesNoite;
+  teste.moverJogador(-45, 3, -24);
+  rodarFrames(1);
+  const vDentro = teste.estadoVoo();
+  ok(!!vDentro && Math.abs(vDentro.jogador.z - (-19.1)) < 0.15 && Math.abs(vDentro.jogador.x - (-45)) < 0.15,
+    `dentro da casa, sai pela face mais próxima (x ${vDentro && vDentro.jogador.x.toFixed(2)}, z ${vDentro && vDentro.jogador.z.toFixed(2)}, esperado -45/-19,1)`);
+  ok(teste.estadoColisao().raspoesNoite === raspDentro, 'sair de dentro da casa sem velocidade não conta raspão');
+  // sons desligados: o raspão continua contando (a batida aconteceu),
+  // mas o som não toca
+  elementos['cfg-sons'].click();
+  rodarFrames(5);
+  const raspOff = teste.estadoColisao(), somOff = raspOff.sonsRaspao;
+  teste.moverJogador(-30, 3, -24);
+  teste.definirJoy(0, -1);
+  rodarFrames(90);
+  const colOff = teste.estadoColisao();
+  ok(!!colOff && colOff.raspoesNoite === raspOff.raspoesNoite + 1, `com sons off o raspão conta na noite (${raspOff.raspoesNoite} -> ${colOff && colOff.raspoesNoite})`);
+  ok(!!colOff && colOff.sonsRaspao === somOff, `com sons off o som do raspão não toca (${colOff && colOff.sonsRaspao} == ${somOff})`);
+  elementos['cfg-sons'].click();
+  rodarFrames(5);
+  teste.definirJoy(0, 0);
+  rodarFrames(30);
+  // regressão: a entrega continua possível — voar até a janela e
+  // entregar, com a parede no caminho (o jogador para a 0,9u dela, e a
+  // janela está a 0,6u — dentro dos 7u da entrega)
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  const alvo = teste.forcarPedido('voar');
+  ok(!!alvo, 'pedido de Voar forçado para o teste da entrega');
+  const moedasAntes = teste.moedas();
+  teste.moverJogador(alvo.x, alvo.janelaPos.y, alvo.janelaPos.z + alvo.frente * 8);
+  for (let f = 0; f < 50; f++) { teste.definirVel(0, 0, -alvo.frente * 10); rodarFrames(1); }
+  ok(elementos['dica-entregar'].style.display === 'block', 'a dica ENTREGAR aparece encostado na janela (a parede não bloqueia a entrega)');
+  elementos['btn-entregar'].click();
+  rodarFrames(2);
+  // a casa forçada entregou (o marcador pode continuar existindo se
+  // outra casa também pediu Voar nesta noite — o forcarPedido não
+  // garante tipo único — então verifica a casa, não o tipo)
+  ok(alvo.entregue === true, 'a entrega aconteceu (a casa forçada marcou entregue)');
+  ok(teste.moedas() > moedasAntes, `a entrega pagou (${moedasAntes} -> ${teste.moedas()} ⭐)`);
+  // nenhum alvo do céu nasce dentro de um colisor — 3 noites e uma
+  // noite longa com renascimentos, para cobrir fragmentos, anéis,
+  // segredos, correntes e nuvens (o que nascia dentro da casa seria
+  // inalcançável com a colisão ligada)
+  const af1 = teste.alvosForaDeColisao();
+  ok(af1.ok, `alvos fora dos colisores na Noite 1 (fora: ${af1.fora.join(', ') || 'nenhum'})`);
+  teste.novaNoite(2);
+  rodarFrames(3);
+  const af2 = teste.alvosForaDeColisao();
+  ok(af2.ok, `alvos fora dos colisores na Noite 2 (fora: ${af2.fora.join(', ') || 'nenhum'})`);
+  rodarFrames(600); // renascimentos de fragmentos e anéis no meio da noite
+  const af2b = teste.alvosForaDeColisao();
+  ok(af2b.ok, `alvos fora dos colisores após renascimentos (fora: ${af2b.fora.join(', ') || 'nenhum'})`);
+  teste.novaNoite(4);
+  rodarFrames(3);
+  const af4 = teste.alvosForaDeColisao();
+  ok(af4.ok, `alvos fora dos colisores na Noite 4 (fora: ${af4.fora.join(', ') || 'nenhum'})`);
+  // a ajuda do menu explica que o bairro é sólido
+  ok(String(fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8')).includes('Casas e árvores são sólidas'),
+    'a ajuda do menu explica que casas e árvores são sólidas');
+  teste.definirJoy(0, 0);
+  rodarFrames(20);
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
