@@ -61,9 +61,9 @@ jogando no celular dele.
 
 ## Inventário do que já existe (verificado no código)
 
-- **Código:** `js/jogo.js` ~8.500 linhas, `js/sonhos.js` ~1.132, `js/loja.js` ~173,
-  `js/save.js` ~130, `js/album.js` ~55, `js/desafio.js` ~145, `js/oficina.js`
-  ~115, `js/titulos.js` ~73, `teste-fumaca.js` ~6.394 linhas (1.783 verificações). Total ~16.717 linhas.
+- **Código:** `js/jogo.js` ~8.866 linhas, `js/sonhos.js` ~1.222, `js/loja.js` ~173,
+  `js/save.js` ~131, `js/album.js` ~55, `js/desafio.js` ~145, `js/oficina.js`
+  ~115, `js/titulos.js` ~73, `teste-fumaca.js` ~6.928 linhas (1.925 verificações). Total ~17.344 linhas.
 - **Campanha:** 4 noites (3→8 entregas), Noite Infinita com ondas, 3 vidas, recorde.
 - **Sonhos:** 7 tipos (Voar, Mar, Praia, Jovem, Festa, Tesouro, Aventura) + Dourado
   (triplo, 50%/noite) + Relâmpago (cronômetro 20s, +5 ⭐).
@@ -80,7 +80,7 @@ jogando no celular dele.
   números flutuantes "+N ⭐", som de entrega que sobe com o combo,
   Pedidos Especiais dos Moradores (1–2 por noite, +8 ⭐, morador agradece).
 - **Versões:** hospedada (artifact), arquivos locais (index/standalone/offline)
-  e GitHub (main no commit bd07f3c em 2026-12-07, ciclo do Gesto de alegria na entrega). Publicação via token (branch dev → main), sem cartão de aprovação.
+  e GitHub (main no commit d8a7e45 em 2026-12-07, ciclo do Mergulho que acelera). Publicação via token (branch dev → main), sem cartão de aprovação.
 
 ## Pontos fracos encontrados (por prioridade)
 
@@ -259,6 +259,8 @@ jogando no celular dele.
   hospedada com harness 71/71. Falta o veredito do Isaac jogando no
   celular dele.
 - ✅ RESOLVIDO em 2026-12-07 (ciclo das Correntes à deriva, categoria C/B): o céu deixou de ser estático — cada corrente vaga devagar ao redor da âncora (órbita de até 4u, volta em ~50s, ~0,5 u/s), com a melhor âncora escolhida entre 40 sorteios (raios típicos 4/4/4) e a órbita validada de forma exata pela âncora (desigualdade triangular); tubo, partículas, empurrão, recompensa (+2 ⭐) e minimapa seguem a coluna viva, e fragmentos, segredos, nuvens e anéis nascem longe da órbita inteira — 1686 verificações no teste de fumaça, 10/10 rodadas OK, GitHub main e018dec; hospedada com harness novo 39/39 em 3/3 execuções e regressões OK, censo de meshes intacto (N4 862/780, 0 malhas novas). Falta o veredito do Isaac jogando no celular dele.
+- ✅ RESOLVIDO em 2026-12-07 (ciclo do Mergulho que acelera, categoria B): o voo ganhou economia de energia — descer em picada (vel.y < −4) soma gravidade de 10 u/s² ao longo da direção do voo e enche um orçamento de 0–5 que eleva o teto de velocidade para velMax + extra (~18,5 u/s sem turbo, o jeito mais rápido de voar); nivelado o orçamento esvazia a 3/s, subindo forte (vel.y > 4) a 6/s; "fiu" descendente (880 → 587,3 Hz) e guia de primeira vez ao engatar; o feedback é o que já escalava com a velocidade (vento, FOV, som do vento) e a câmera com antecipação vertical já olha para baixo no mergulho — 1925 verificações no teste de fumaça, 6/6 rodadas OK, GitHub main d8a7e45; hospedada com harness novo 46/46 em 5/5 execuções (verificação própria, não só do builder) e regressões OK, 0 malhas novas. Falta o veredito do Isaac jogando no celular dele.
+- ✅ RESOLVIDO em 2026-12-07 (ciclo da Afinação do teto por arrasto, categoria B/I): o arrasto com entrada agora persegue o teto — arrasto = aceleração ÷ (teto × 1,14), com o turbo cortado no teto do vento (23 u/s) — então a Asa Veloz cumpre o que a loja promete: Nv.1 cruza a 13,5 u/s, Nv.2 a 16,9 (+25%) e Nv.3 a 20,3 (+50%), e o turbo leva a ~23; os 14% de folga são o desenho antigo preservado (15,4/13,5), para o clamp segurar o cruzeiro firme contra vento e curvas, e na Nv.1 o arrasto volta a ser exatamente 2,6, como era. 1941 verificações no teste de fumaça, 7/7 rodadas OK, GitHub main 690c173; hospedada com harness novo 36/36 em 4/4 execuções (verificação própria) e regressões do mergulho, malhas e colisão OK, 0 malhas novas. Divergência nova registrada: o turbo hospedado é ×1,55 (arquivos ×1,7), então lá o turbo Nv.1 chega a ~20,9 e só a Nv.3 com turbo bate os 23 — preservada, como as outras. Falta o veredito do Isaac jogando no celular dele.
 - IA dos Comedores é patrulha/perseguição simples; escapável, mas previsível.
   ✅ RESOLVIDO em 2026-12-07 (IA menos previsível, categoria D): o
   Comedor fareja (45% de chance de parar 1,2–2,5s girando ao chegar ao
@@ -346,6 +348,18 @@ jogando no celular dele.
   mudar regra, posição ou tamanho — 1181 verificações no teste de
   fumaça, 6/6 rodadas OK, GitHub main fbfcb58. Falta o veredito do Isaac
   vendo rodar no celular dele (o teste é de código).
+- ✅ RESOLVIDO em 2026-12-07 (Celebração da vitória da noite, E/H — o
+  fio aberto das autocríticas do trovão, da reação e da festa: "o próximo
+  momento sem dois canais é a vitória da noite"): a última entrega não
+  corta mais direto para o resumo — abre uma festa de 2,2s na cena
+  (gesto grande, festa do Pirilampo, explosão dourada, fanfarra, alvorada
+  até o máximo, relógio congelado) e o resumo anima (estrelas estalando
+  com nota, total contando com ease-out, detalhe por último); Espaço/
+  Enter ou toque pulam a festa, ENTREGAR não entrega de novo, toque na
+  tela de fim pula o resumo; a derrota continua imediata, sem festa —
+  1965 verificações no teste de fumaça, 4/4 rodadas OK, GitHub main
+  ee796af; hospedada com harness novo 65/65 em 4/4 execuções. Falta o
+  veredito do Isaac vendo rodar no celular dele (o teste é de código).
 - ✅ RESOLVIDO em 2026-12-06 (ciclo da introdução): o jogador novo não
   fica mais perdido — abertura narrativa no primeiro JOGAR, Noite 1 guiada
   passo a passo (com o passo da Agência, que faltava) e guias de primeira
@@ -381,8 +395,14 @@ jogando no celular dele.
   janela e acena a cada entrega — as casas ganharam rosto. ✅ RESOLVIDO
   em 2026-12-06 (Eventos Noturnos Imprevisíveis): as noites sorteiam
   Chuva de Estrelas, Comedor Alfa ou Nevoeiro Espesso no meio — nenhuma
-  noite se repete mais. As três ideias da análise de game design estão
-  implementadas; a próxima oportunidade é a música reativa (G).
+  noite se repete mais. ✅ AMPLIADO em 2026-12-07 (Chuva de Meteoros, 4º
+  evento — GitHub main 221c4a0; Lua Vermelha, 5º evento — GitHub main
+  5f8bc20): a Lua Vermelha é a exceção ANUNCIADA da regra de ouro dos
+  eventos (recompensam, nunca punem) — 30s com os Comedores 30% mais
+  rápidos e cada entrega valendo +50%, com o anúncio dizendo o risco E
+  a recompensa e a fuga sempre possível (névoa, Pó, Bolha). As três ideias
+  da análise de game design estão implementadas; a próxima oportunidade
+  é a música reativa (G).
 
 ### P6 — Áudio
 - Tudo sintetizado em WebAudio (bom e leve), mas a música é um loop de acordes
@@ -505,6 +525,21 @@ jogando no celular dele.
   item de unificação futura junto com o id `juventude`, o gatilho
   16u vs 20u e a cor da Festa (#ff6bd5 nos arquivos × #b78bff na
   hospedada).
+  ⚠️ LIÇÃO DO CICLO DA FESTA (2026-12-07): número portado de uma versão
+  para a outra sem olhar a base local vira o efeito ao contrário — e o
+  teste é que pegou, nos dois casos. (1) O halo da festa veio dos
+  arquivos (0,35–0,5, mais forte que o calmo de lá, 0,10–0,26), mas na
+  hospedada o calmo é 0,65±0,2 (até 0,85): a festa ESCURECIA o
+  Pirilampo em vez de acendê-lo (medido 0,496 na festa contra 0,850 no
+  calmo). Corrigido na hospedada para 0,9–1,0 — a adaptação pede a conta
+  na base de destino, não a cópia do número. (2) A órbita da festa não
+  abria: o alvo gira a ~7 rad/s e a taxa de interpolação (6 na hospedada,
+  10 nos arquivos) é lenta demais para acompanhar — em regime, o raio é
+  R·k/√(k²+ω²), então ficava em 2,2u (2,8u nos arquivos) em vez dos 3,4u
+  do alvo. Corrigido para taxa 20 nas duas versões (raio ~3,2u, medido
+  3,39u/3,40u nos arquivos e 3,21u na hospedada) — e o teste agora mede o
+  raio da órbita nas duas versões, para a abertura não voltar a ser só
+  promessa no comentário.
 
 ## Top 3 para os próximos ciclos (ordem de prioridade)
 
@@ -599,6 +634,53 @@ jogando no celular dele.
   — o jogador é teleportado para cima do segredo e um Comedor ou um
   colisor o tira do raio de coleta de 3,5u antes da leitura). Fica como
   flake conhecido, na mesma família dos flakes de "coleta no caminho".
+- Flake da investida natural do Alfa (2026-12-07, 1 em 18 rodadas):
+  na seção da investida, a mira começou (`investida='mirar'`) mas virou
+  `'nenhuma'` antes da investida — 6 checks falharam. Mecanismo
+  CONFIRMADO pelo código (não só hipótese): o único caminho de
+  `'mirar'` para `'nenhuma'` é o cancelamento pela névoa (o jogador
+  escondido faz o Alfa perder a mira) — e o teste voa para frente com
+  KeyW durante a mira, então uma nuvem sorteada no caminho o esconde e
+  a mira cancela por desenho. O jogo está certo. ✅ ENDURECIDO no ciclo
+  da festa: o teste agora limpa as nuvens antes da mira natural
+  (mesmo precedente do `limparCorrentes()` no cenário do roubo) — e a
+  limpeza vem ANTES da contagem de meshes do brilho, porque
+  `esconderNevoas()` remove os grupos da cena (3 nuvens × 6 esferas =
+  18 malhas a menos) e a comparação do brilho precisa da base já sem
+  elas. 12/12 rodadas OK depois do endurecimento.
+- Flake do teto do rasante (2026-12-07, 1 em 19 rodadas): depois do
+  teto (+10 ⭐), as moedas subiram +1 ⭐ durante os 100 frames de voo
+  baixo — e o teto do rasante estava certo (o `>=` em `pagarRasante`
+  não tem off-by-one; a seção limpa correntes e segredos, e a Noite 1
+  não tem Comedor para apagar poste). O único +1 ⭐ restante no céu da
+  Noite 1 é o fragmento (recompensa 1, altura 5–18, raio de coleta 3 —
+  a 2u acima do jogador voando a y=3 ele coleta) — mesma família
+  "coleta extra no caminho". ✅ ENDURECIDO no ciclo da festa: novo
+  gancho `limparFragmentos()` (espelho de `limparCorrentes`/
+  `limparSegredos`) no cenário do teto; o respawn é de 6–10s e a janela
+  do teste é ~3s, então nada renasce dentro dela. 6/6 rodadas OK depois.
+- Flake do rasante (cenário principal, 2026-12-07, 1 em 14 rodadas):
+  "rasante vale +1 ⭐ (moedas 312 -> 314)" — o mesmo fragmento do flake
+  do teto, mas no cenário principal do rasante: ele limpa correntes e
+  segredos, mas NÃO fragmentos, e um fragmento a y=5 fica a 1,5u do voo
+  a y=3 — dentro do raio de coleta de 3u — e paga +1 ⭐ junto com o
+  rasante. A Noite 1 nunca tem evento, então não tem relação com a Lua
+  Vermelha (o ciclo só endureceu o teste). ✅ ENDURECIDO no ciclo da
+  Lua Vermelha: `limparFragmentos()` no setup do cenário do rasante,
+  mesmo precedente do teto; 12/12 rodadas OK depois.
+- Flake da mensagem do farejo (2026-12-07, ~1 em 8 rodadas):
+  "mensagem do farejo (msg=\"Mochila carregada na Agência!\")" — a
+  mensagem de texto do farejo é tutorial e aparece uma só vez por
+  SESSÃO: se uma seção anterior já a consumiu (um segredo natural a
+  menos de 30u do jogador com a noite já andando), ela não reaparece
+  na seção do farejo — e o `msg()` só apaga a opacidade, o textContent
+  fica com a última mensagem escrita (a do início da noite, quando a
+  mochila é carregada na Agência). O jogo está certo. ✅ ENDURECIDO no
+  ciclo da Lua Vermelha: a seção agora verifica o diário de mensagens
+  (a mensagem apareceu em algum momento da sessão — mesmo padrão do
+  diário usado na névoa e na investida) em vez do textContent atual; o
+  sino (uma vez por segredo por noite, não por sessão) continua
+  provando que o gatilho funcionou NESTA seção. 12/12 rodadas OK depois.
 3. **P2 — Visual (continua):** o passe de luz e céu foi feito em
    2026-12-06, mas o veredito do Isaac jogando no celular ainda está
    pendente; o próximo passo visual depende do que ele achar — modelos
