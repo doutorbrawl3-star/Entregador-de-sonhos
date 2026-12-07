@@ -234,6 +234,86 @@ if (teste) {
 const ceuCasas = teste.estadoCeu();
 ok(ceuCasas.janelas.acesa === 20 && ceuCasas.janelas.morna === 6 && ceuCasas.janelas.apagada === 6,
   `janelas: ${ceuCasas.janelas.acesa} acesas / ${ceuCasas.janelas.morna} mornas / ${ceuCasas.janelas.apagada} apagadas (esperado 20/6/6)`);
+
+// ---------- 🌕 Lua que atravessa o céu: o céu vira o relógio da noite ----------
+// (a lua nasce no leste, sobe até o meio da noite e se põe no oeste — o
+// progresso é 1 − tempoRestante/cfg.tempo, o mesmo do relógio do HUD.
+// Pesquisa: Minecraft — a lua nasce no leste e atravessa o céu para o
+// oeste conforme a noite passa, e o jogador lê o tempo nela.)
+if (teste) {
+  const arco = VISUAL.lua.arco;
+  ok(!!arco && arco.x === 135 && arco.yBase === 18 && arco.yTopo === 96 && arco.z === -110,
+    `arco da lua: x=${arco && arco.x}, yBase=${arco && arco.yBase}, yTopo=${arco && arco.yTopo}, z=${arco && arco.z} (esperado 135/18/96/-110)`);
+  const pertoLua = (a, b, tol) => a !== null && a !== undefined && Math.abs(a - b) <= tol;
+  const luaPosTxt = c => c && c.luaPos ? `(${c.luaPos.x.toFixed(1)}, ${c.luaPos.y.toFixed(1)}, ${c.luaPos.z.toFixed(1)})` : 'sem lua';
+  // noite começando (tempo cheio): a lua nasce no leste, baixa
+  teste.novaNoite(1);
+  teste.forcarTempo(120);
+  rodarFrames(3);
+  let ceuLua = teste.estadoCeu();
+  ok(!!ceuLua.luaPos && pertoLua(ceuLua.luaPos.x, 135, 2) && pertoLua(ceuLua.luaPos.y, 18, 2) && pertoLua(ceuLua.luaPos.z, -110, 0.01),
+    `lua nascendo no leste: ${luaPosTxt(ceuLua)} (esperado ~135/18/-110)`);
+  ok(ceuLua.luaProgresso !== null && ceuLua.luaProgresso < 0.01,
+    `progresso da lua no início: ${ceuLua.luaProgresso} (esperado ~0)`);
+  // meio da noite: a lua está no alto do céu, no meio do arco (e dentro do domo de 190u)
+  teste.forcarTempo(60);
+  rodarFrames(3);
+  ceuLua = teste.estadoCeu();
+  ok(!!ceuLua.luaPos && pertoLua(ceuLua.luaPos.x, 0, 3) && pertoLua(ceuLua.luaPos.y, 96, 3) && pertoLua(ceuLua.luaPos.z, -110, 0.01),
+    `lua no alto no meio da noite: ${luaPosTxt(ceuLua)} (esperado ~0/96/-110)`);
+  ok(!!ceuLua.luaPos && Math.hypot(ceuLua.luaPos.x, ceuLua.luaPos.y, ceuLua.luaPos.z) < 190,
+    `lua dentro do domo no meio da noite (dist ${ceuLua.luaPos && Math.hypot(ceuLua.luaPos.x, ceuLua.luaPos.y, ceuLua.luaPos.z).toFixed(1)} < 190)`);
+  ok(ceuLua.luaProgresso !== null && Math.abs(ceuLua.luaProgresso - 0.5) < 0.01,
+    `progresso da lua no meio: ${ceuLua.luaProgresso} (esperado ~0,5)`);
+  // fim da noite: a lua se põe no oeste, baixa de novo
+  teste.forcarTempo(1);
+  rodarFrames(3);
+  ceuLua = teste.estadoCeu();
+  ok(!!ceuLua.luaPos && pertoLua(ceuLua.luaPos.x, -135, 3) && pertoLua(ceuLua.luaPos.y, 20, 3) && pertoLua(ceuLua.luaPos.z, -110, 0.01),
+    `lua se pondo no oeste: ${luaPosTxt(ceuLua)} (esperado ~-135/20/-110)`);
+  ok(ceuLua.luaProgresso !== null && ceuLua.luaProgresso > 0.99,
+    `progresso da lua no fim: ${ceuLua.luaProgresso} (esperado ~1)`);
+  // o halo viaja junto com a lua (a mesma posição, nos 3 momentos)
+  ok(!!ceuLua.luaHaloPos && !!ceuLua.luaPos && Math.hypot(ceuLua.luaHaloPos.x - ceuLua.luaPos.x, ceuLua.luaHaloPos.y - ceuLua.luaPos.y, ceuLua.luaHaloPos.z - ceuLua.luaPos.z) < 0.01,
+    `halo junto com a lua no poente (dist ${ceuLua.luaHaloPos && ceuLua.luaPos && Math.hypot(ceuLua.luaHaloPos.x - ceuLua.luaPos.x, ceuLua.luaHaloPos.y - ceuLua.luaPos.y, ceuLua.luaHaloPos.z - ceuLua.luaPos.z).toFixed(3)})`);
+  // a lua se move entre frames (não é estática): 30 frames depois o x caiu
+  teste.forcarTempo(100);
+  rodarFrames(3);
+  const xAntes = teste.estadoCeu().luaPos.x;
+  rodarFrames(30);
+  const xDepois = teste.estadoCeu().luaPos.x;
+  ok(xDepois < xAntes - 0.5, `lua andando para o oeste (x ${xAntes.toFixed(1)} -> ${xDepois.toFixed(1)})`);
+  // congela na pausa (o relógio congela, a lua congela junto)
+  teste.forcarTempo(60);
+  rodarFrames(3);
+  const pausaLua = teste.estadoCeu().luaPos;
+  elementos['btn-pausa'].onclick();
+  rodarFrames(30);
+  const pausaLuaDepois = teste.estadoCeu().luaPos;
+  ok(!!pausaLua && !!pausaLuaDepois && pausaLua.x === pausaLuaDepois.x && pausaLua.y === pausaLuaDepois.y && pausaLua.z === pausaLuaDepois.z,
+    `lua congelada na pausa (${pausaLua && pausaLua.x.toFixed(1)} -> ${pausaLuaDepois && pausaLuaDepois.x.toFixed(1)})`);
+  elementos['btn-pausa-continuar'].onclick();
+  // noite nova recomeça o arco no leste
+  teste.novaNoite(1);
+  rodarFrames(3);
+  ceuLua = teste.estadoCeu();
+  ok(!!ceuLua.luaPos && pertoLua(ceuLua.luaPos.x, 135, 2) && pertoLua(ceuLua.luaPos.y, 18, 2),
+    `lua de volta ao leste na noite nova: ${luaPosTxt(ceuLua)} (esperado ~135/18/-110)`);
+  // a lua cheia cresce sem travar o arco (Noite 4: escala 1,6 E lua no alto)
+  // — a Noite 4 dura 140s, então o meio da noite é com 70s restantes.
+  teste.novaNoite(4);
+  teste.forcarTempo(70);
+  rodarFrames(3);
+  const luaCheiaLua = teste.estadoLuaCheia();
+  ceuLua = teste.estadoCeu();
+  ok(!!luaCheiaLua && luaCheiaLua.ativa && luaCheiaLua.escalaLua === 1.6,
+    `lua cheia na Noite 4 (ativa=${luaCheiaLua && luaCheiaLua.ativa}, escala=${luaCheiaLua && luaCheiaLua.escalaLua})`);
+  ok(!!ceuLua.luaPos && pertoLua(ceuLua.luaPos.y, 96, 3),
+    `lua cheia atravessando o céu (y=${ceuLua.luaPos && ceuLua.luaPos.y.toFixed(1)}, esperado ~96)`);
+  // volta para a Noite 1: as seções seguintes esperam começar nela
+  teste.novaNoite(1);
+  rodarFrames(3);
+}
 if (teste) {
   teste.novaNoite(2);
   rodarFrames(5);
