@@ -70,6 +70,8 @@ igualmente importante.
 - 🎉 Gesto de alegria na entrega (a cada entrega o Jovem comemora — braços para cima em "V", pulinho e esticada, faíscas douradas; 0,9s normal, 1,3s nas especiais, com os braços subindo mais no grande; congela na pausa, zera na noite nova; 0 meshes novas) — A
 - ⚡ Trovão distante nas noites de chuva (relâmpago suave no horizonte + estrondo grave 1–3s depois, a cada 25–60s, só com chuva; congela na pausa, zera no menu; 0 meshes novas) — G/A
 - 😖 Reação do entregador ao roubo (o Jovem sente quando perde o sonho: braços caem, corpo afunda e achata com tremor curto, sopro lilás e "tum" grave sob o som descendente; espelho do gesto de alegria; flinch sem tirar o controle; Bolha bloqueia tudo junto) — B/G
+- 🧚 Pirilampo comemora junto (a cada entrega o Pirilampo dá uma volta rápida ao redor do jogador — 1 volta na festa normal, 1,5 na grande — com órbita aberta, looping que sobe 0,5u, asinhas 1,6x mais rápidas, halo mais forte, luz em 1,0 e chilro alegre; mesma duração e nível do gesto; Comedor a menos de 26u e roubo cancelam a festa; 0 meshes e 0 luzes novas) — A/D
+- 🕊️ Mergulho que acelera (descer em picada troca altura por velocidade: gravidade de 10 u/s² ao longo da direção do voo enquanto vel.y < −4, orçamento de 0–5 que eleva o teto para velMax + extra, ~18,5 u/s sem turbo; nivelado esvazia a 3/s, subindo forte a 6/s; "fiu" descendente e guia de primeira vez ao engatar; feedback pelo vento, FOV e som do vento que já escalavam com a velocidade; 0 meshes novas) — B
 
 ## Observação do diretor
 - Muitos ciclos seguidos em F (progressão/colecionáveis) e C (conteúdo).
@@ -923,3 +925,238 @@ igualmente importante.
   uma volta rápida a cada entrega; soma pouco por cima do gesto e
   compete com o alerta de perigo dele). O veredito do Isaac jogando no
   celular dele continua pendente para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 10:15 (🧚 Pirilampo comemora junto, A/D)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (juice como empatia — sparkanvil.org, "every action gets a reaction";
+  o gesto compartilhado na vitória — Mario & Luigi high-five,
+  papai.org.br; um estado por momento, com volta ao repouso e
+  cancelamento na interrupção — charmotion.app) e escolheu o fio que o
+  ciclo do gesto tinha deixado aberto: a entrega é o melhor momento do
+  jogo e só o jogador comemorava — o companheiro, o único amigo dele,
+  ficava na órbita preguiçosa. Agora o Pirilampo comemora junto: uma
+  volta rápida ao redor do jogador (1 volta na festa normal, 1,5 na
+  grande), órbita aberta +1,2u, looping que sobe 0,5u no meio da volta,
+  asinhas 1,6x mais rápidas, halo mais forte que o calmo, luz em 1,0 e
+  um chilro alegre (1318,5→1760 Hz) — mesma duração e mesmo nível do
+  gesto (0,9s/1,3s), para os dois comemorarem em sincronia. O perigo
+  passa por cima da alegria: Comedor a menos de 26u impede a festa de
+  começar, cancela a festa no meio e o roubo também a cancela. 1899
+  verificações no teste de fumaça, 6/6 rodadas OK, 45 novas da festa +
+  3 do raio; GitHub main e71a92b; hospedada com harness novo 62/62 em
+  6/6 execuções e regressões OK.
+- De quebra, a validação achou dois defeitos reais de adaptação — um em
+  cada versão: (1) o halo da festa copiado dos arquivos (0,35–0,5) é
+  MAIS ESCURO que o halo calmo da hospedada (0,65±0,2, até 0,85), então
+  a festa escurecia o Pirilampo em vez de acendê-lo — na hospedada a
+  festa agora pulsa entre 0,9 e 1,0; (2) a órbita da festa não abria —
+  o alvo gira a ~7 rad/s e a taxa de interpolação (6 na hospedada, 10
+  nos arquivos) é lenta demais para acompanhar, então o raio ficava em
+  2,2u (2,8u nos arquivos) em vez dos 3,4u do alvo; com taxa 20 o raio
+  chega a ~3,2u nas duas versões. A lição é a mesma do farejo: número
+  portado de uma versão para a outra sem olhar a base local vira o
+  efeito ao contrário — a adaptação pede a conta na base de destino, não
+  a cópia do número. E o teste agora mede o raio da órbita nas duas
+  versões, para a abertura não voltar a ser só promessa no comentário.
+- Lição do ciclo: o harness da hospedada quebrou duas vezes por erro
+  meu, não do jogo — (1) `posicionarComedorI` usa DESLOCAMENTO relativo
+  ao jogador, não coordenadas absolutas (o Comedor foi parar a 33,7u e
+  o alerta não disparou); (2) o ponto "limpo" (-50,10,-30) não é limpo
+  quando os segredos são os sorteados da noite — um deles pode cair
+  perto do canto (o farejo usa o mesmo ponto porque lá ele CONTROLA os
+  segredos com forcarSegredo). Agora o harness procura o ponto limpo
+  entre 8 cantos e desiste com mensagem clara se nenhum servir. Gancho
+  de teste que recebe coordenada tem que dizer no nome ou no comentário
+  se é absoluto ou relativo — o da hospedada não dizia.
+- Candidatos para os próximos ciclos: 🌙 Modo Noturno Silencioso (G —
+  toggle de nicho, quase redundante com "música desligada"), 🏠 fundir
+  as casas por material (I — maior economia restante, ciclo dedicado,
+  risco alto), 🔦 Farol da Agência (A/E — decorativo, a seta-guia e o
+  minimapa já resolvem a navegação), 💨 Poeira ao raspar o chão no
+  rasante (A/B — quinto sinal de um momento que já tem quatro),
+  vaga-lumes do bairro reagem ao jogador (A/C — pouco perceptível, os
+  vaga-lumes voam baixo e o jogador raramente passa perto). O veredito
+  do Isaac jogando no celular dele continua pendente para tudo.
+## Observação do diretor — ciclo 2026-12-07 11:16 (🕊️ Mergulho que acelera, B)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (Peregrine: Apex Stoop v2.2 — "speed is now earned through altitude,
+  commitment, and gravity"; gamecrew.ai — wingsuit: "trading altitude
+  for airspeed... feel exhilarating and predictable"; Tall Move — Stall
+  Limits: "climbs and turns cost speed... and dives add it") e
+  descartou com prova os candidatos que sobravam: o Modo Noturno
+  Silencioso é redundante (música e sons são canais separados — "música
+  desligada" já deixa só grilos, coruja, vento e efeitos); fundir as
+  casas por material é invisível ao jogador e de risco alto, com o
+  censo de meshes com folga; o Farol da Agência é decorativo (a
+  seta-guia e o minimapa já resolvem a navegação); a poeira no rasante
+  seria o quinto sinal de um momento que já tem quatro; os vaga-lumes
+  reagindo seriam pouco perceptíveis. Sobrou o mergulho: a única ideia
+  com impacto alto e perceptível, que ataca o foco máximo (o voo) e usa
+  os feedbacks de velocidade que já existem (traços de vento, FOV, som
+  do vento, câmera com antecipação vertical que já olha para baixo no
+  mergulho) — e que fecha o laço de energia com as correntes: mergulha
+  para ganhar velocidade, cavalga a corrente para recuperar a altura.
+  1925 verificações no teste de fumaça, 6/6 rodadas OK, 26 novas do
+  mergulho; GitHub main d8a7e45; hospedada com harness novo 46/46 em
+  5/5 execuções (verificação própria, não só do builder) e regressões
+  da colisão, corrente-deriva, malhas e investida 60/60 OK.
+- De quebra, a validação corrigiu o teste (não o jogo): a saída do
+  mergulho leva ~14 frames — a velocidade vertical sangra pelo arrasto
+  antes de o orçamento começar a esvaziar — então a janela da asserção
+  de nivelar é de 90 frames, não 60 (com 60 o extra marcava 0,87 e a
+  velocidade 14,4, e o jogo estava certo: o teto era 13,5 + 0,87). A
+  lição é física, não de código: o orçamento do mergulho é limitado
+  pela velocidade vertical residual, não pelo relógio — a asserção tem
+  que medir depois que a vertical morreu, não depois que o botão
+  soltou. E a investigação documentou na AUDITORIA.md um achado de
+  afinação do voo: o equilíbrio arrasto/aceleração (~15,1 u/s) fica
+  abaixo do velMax da Asa Nv.2/Nv.3 e do turbo, então em voo nivelado
+  a Asa Nv.3 não ganha nada sobre a Nv.2 e o turbo dá só ~+12% — não
+  é bug (nas correntes o teto maior vale), mas é o próximo candidato
+  a ciclo de afinação do voo.
+- Lição do ciclo: o mergulho foi o primeiro ciclo em que o builder
+  entregou o harness já EXECUTADO (46/46) — ainda assim, o ciclo
+  principal rodou tudo de novo e confirmou (5/5 execuções, 4
+  regressões), porque a verificação do builder é o relato dele, não
+  a minha. O padrão segue: handoff com harness rodado é um bom sinal,
+  não uma dispensa da verificação.
+- Candidatos para os próximos ciclos: ⚖️ Afinar o teto de velocidade
+  por arrasto (B/I — o achado deste ciclo: Asa Nv.3 e turbo valem
+  pouco em voo nivelado; exige mexer em todo o voo validado, então
+  é um ciclo dedicado com regressão ampla), 🌙 Modo Noturno Silencioso
+  (G — descartado como redundante, só volta se o Isaac pedir),
+  🏠 fundir as casas por material (I — risco alto, invisível),
+  🔦 Farol da Agência (A/E — decorativo), 💨 Poeira ao raspar o chão
+  no rasante (A/B — quinto sinal), vaga-lumes do bairro reagem ao
+  jogador (A/C — pouco perceptível). O veredito do Isaac jogando no
+  celular dele continua pendente para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 11:36 (⚖️ Afinação do teto por arrasto, B/I)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (flukz.org — o arrasto se afina separado da aceleração, e a assimetria
+  tem que ser uma escolha; Battlescape — "when drag reaches thrust
+  capacity, you hit terminal velocity") e escolheu o achado que o ciclo
+  do Mergulho tinha deixado como candidato: a loja mentia — a Asa Veloz
+  promete Nv.2 +25% e Nv.3 +50%, mas o equilíbrio arrasto/aceleração
+  travava o cruzeiro em ~15,4 u/s para as duas, e o turbo dava só ~+14%.
+  Agora o arrasto com entrada é derivado do teto (aceleração ÷ (teto ×
+  1,14), turbo cortado em 23): Nv.1 cruza a 13,5, Nv.2 a 16,9 (+25%),
+  Nv.3 a 20,3 (+50%) e o turbo a ~23 — exatamente o que a loja promete.
+  Os 14% de folga são o desenho antigo preservado (15,4/13,5), para o
+  clamp segurar o cruzeiro firme contra vento e curvas; na Nv.1 o
+  arrasto volta a ser exatamente 2,6, como era, e o freio ao soltar não
+  mudou. 1941 verificações no teste de fumaça, 7/7 rodadas OK (16 novas);
+  GitHub main 690c173; hospedada com harness novo 36/36 em 4/4 execuções
+  (verificação própria, não só do builder) e regressões do mergulho,
+  malhas e colisão OK; censo de meshes intacto (820 → 820, 0 novas).
+- Lição do ciclo: a 1ª versão do desenho (arrasto = aceleração ÷ teto,
+  sem folga) media o cruzeiro Nv.1 em 12,8 u/s e os cenários do rasante
+  perdiam ~300ms de relógio — porque o arrasto é aplicado depois da
+  aceleração no mesmo frame, o equilíbrio discreto fica ~5% abaixo do
+  contínuo. A correção certa não foi compensar o discreto nem afrouxar o
+  teste: foi preservar a folga de 14% que o jogo já tinha — com o
+  equilíbrio acima do teto, o clamp segura o cruzeiro no teto exato. A
+  lição é de física, não de código: quando dois equilíbrios competem, o
+  que manda é o que limita — e o clamp só limita se o equilíbrio estiver
+  acima dele. E a regressão da colisão na hospedada flakou 1 vez na
+  verificação própria e passou em 4/4 re-execuções — o harness lê o
+  export antigo, traço pré-existente; o jogo estava certo.
+- Atenção: o turbo hospedado é ×1,55 (arquivos ×1,7) — lá o turbo Nv.1
+  chega a ~20,9 e só a Nv.3 com turbo bate os 23. É uma divergência
+  pré-existente preservada, não deste ciclo — registrada na AUDITORIA.md
+  e no INVENTARIO.md. E o builder editou o index.html do artifact direto
+  (não via ferramenta de artifact) — o arquivo editado é o que o harness
+  lê, e a verificação própria confirma o comportamento; cabe confirmar
+  se a versão servida reflete o arquivo quando o Isaac abrir.
+- Candidatos para os próximos ciclos: 🌙 Modo Noturno Silencioso (G —
+  descartado como redundante, só volta se o Isaac pedir), 🏠 fundir as
+  casas por material (I — risco alto, invisível), 🔦 Farol da Agência
+  (A/E — decorativo), 💨 Poeira ao raspar o chão no rasante (A/B —
+  quinto sinal), vaga-lumes do bairro reagem ao jogador (A/C — pouco
+  perceptível). O veredito do Isaac jogando no celular dele continua
+  pendente para tudo.
+## Observação do diretor — ciclo 2026-12-07 12:05 (🌅 Celebração da vitória da noite, E/H)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (getflikk — a reação do tamanho certo para o momento; skills.lc juice —
+  Tier 3 dramático para fim de nível; gamefeel.yalp.games "Score Ticker" —
+  o número contando estica a recompensa, ease-out, duração escala com o
+  ganho, nunca bloquear a progressão, pousar exato no alvo; Jelly Mix —
+  "your score counts up... and your stars pop in one by one, each with
+  its own note, followed by confetti"; floow.design — a tela de resultados
+  em sequência) e escolheu o fio aberto que as autocríticas do trovão, da
+  reação e da festa deixaram: a vitória da noite ainda era só texto e
+  botões — a última entrega cortava direto para o resumo. Agora a última
+  entrega abre uma festa de 2,2s na cena (gesto grande, festa do Pirilampo,
+  explosão dourada, fanfarra, alvorada até o máximo, relógio congelado) e
+  o resumo anima (estrelas estalando com nota, total contando com
+  ease-out, detalhe por último); Espaço/Enter ou toque pulam a festa,
+  ENTREGAR não entrega de novo, toque na tela de fim pula o resumo; a
+  derrota não tem festa nem resumo. 1965 verificações no teste de fumaça,
+  4/4 rodadas OK (~24 novas); GitHub main ee796af; hospedada com harness
+  novo 65/65 em 4/4 execuções (verificação própria, não só do builder) e
+  regressões do arrasto, gesto, comemoração e malhas OK; censo de meshes
+  intacto (820 → 820, 0 novas).
+- Lição do ciclo: a celebração mudou QUANDO o fim da noite acontece (2,2s
+  depois da última entrega), não só o que acontece — e 17 seções do teste
+  liam o resumo e o estado pós-noite no contrato antigo (fim síncrono),
+  então a regressão foi em todos os leitores do evento, não no sistema
+  novo: sem esperarFimNoite() o save ficava com 0 noites e o resumo lido
+  era o da corrida anterior. A regra que fica: quando uma melhoria move um
+  evento no tempo, a primeira coisa a revisar é quem lê esse evento. E o
+  stub do teste tem que modelar o navegador, não o acidente: zerar o
+  innerHTML sem limpar os filhos era um bug do stub que 3 seções da loja
+  compensavam com "antes + N" — corrigir o stub quebrou a compensação, e
+  a correção certa foi alinhar o teste ao navegador, não manter os dois
+  errados. Na hospedada, o jogo vive dentro de startGame() — o estado
+  interno não é global; o harness observa via DOM + ganchos + código, e
+  a verificação do builder (grep) não dispensa a minha.
+- Candidatos para os próximos ciclos: 🌙 Modo Noturno Silencioso (G —
+  descartado como redundante, só volta se o Isaac pedir), 🏠 fundir as
+  casas por material (I — risco alto, invisível), 🔦 Farol da Agência
+  (A/E — decorativo), 💨 Poeira ao raspar o chão no rasante (A/B —
+  quinto sinal), vaga-lumes do bairro reagem ao jogador (A/C — pouco
+  perceptível). O veredito do Isaac jogando no celular dele continua
+  pendente para tudo.
+
+## Observação do diretor — ciclo 2026-12-07 12:13 (🌕 Lua Vermelha, C/G)
+- O backlog estava vazio de novo: o ciclo pesquisou antes de implementar
+  (Terraria — a lua de sangue traz inimigos mais agressivos e exclusivos
+  e é hora de farmar o que só ela dá; Hyrule Warriors: Age of Calamity —
+  a Blood Moon deixa a fase mais difícil e paga armas melhores;
+  Moonscars — "enemies get harder... the game compensates by giving you
+  more — a cool risk/reward system that incentivizes staying in the more
+  difficult mode") e escolheu o ponto fraco que o diagnóstico apontou:
+  os 4 eventos eram todos recompensa pura e nenhum mudava a decisão do
+  jogador. Agora a Lua Vermelha é o 5º evento (30s, a partir da Noite 2
+  e da onda 2 na Infinita): céu vermelho com o zênite índigo, lua
+  vermelha, Comedores 30% mais rápidos, cada entrega +50% — a exceção
+  anunciada da regra de ouro, com o anúncio dizendo o risco E a
+  recompensa e a fuga sempre possível (névoa, Pó, Bolha). 1998
+  verificações no teste de fumaça, 12/12 rodadas OK (~24 novas); GitHub
+  main 5f8bc20; hospedada com harness novo 60/60 em 4/4 execuções
+  (verificação própria, não só do builder) e regressões dos meteoros,
+  cadeia, colisão e malhas OK; censo de meshes intacto (749 → 749, 0
+  novas).
+- Lição do ciclo: o teste pegou um gap real num check ANTIGO — a
+  verificação do anúncio do evento natural enumerava os 4 emojis dos
+  eventos antigos, então o 5º tipo sorteado naturalmente falhava em ~1
+  de cada 4 rodadas. A regra que fica: quando um sistema ganha um
+  membro novo, toda enumeração dos membros antigos precisa ser revisada
+  — o check que lista os tipos é tão parte do sistema quanto a tabela.
+  E a verificação da hospedada expôs que a velocidade real de
+  perseguição lá é 8,4 u/s, não os 10,6 dos globais (que só alimentam a
+  busca) — o harness tem que medir o comportamento (razão 1,30), não
+  confiar no número da config. Os dois flakes endurecidos eram da
+  família "o teste não isola a medição": o cenário do rasante não
+  limpava fragmentos, e a mensagem do farejo (uma só vez por sessão)
+  podia ser consumida por uma seção anterior — o diário de mensagens
+  resolveu o segundo, como já tinha resolvido a névoa e a investida.
+- Candidatos para os próximos ciclos: 👹 Personalidades dos Comedores
+  (D — cada Comedor com um jeito próprio de caçar), 🎵 Música por noite
+  (G — trilha diferente por noite; som não verificável de ouvido no
+  Node), 🏠 fundir as casas por material (I — risco alto, invisível),
+  🔦 Farol da Agência (A/E — decorativo), 💨 Poeira ao raspar o chão no
+  rasante (A/B — quinto sinal), vaga-lumes do bairro reagem ao jogador
+  (A/C — pouco perceptível), toque especial na vitória da Noite 4
+  (E/H — momento raro). O veredito do Isaac jogando no celular dele
+  continua pendente para tudo.
