@@ -65,6 +65,9 @@ de uma vez.
 - **Alta — Comedor que apaga postes** (D/H): Comedores apagam a luz dos
   postes por onde passam, criando zonas escuras; o jogador desvia ou
   reacende voando perto. Inimigo interage com o ambiente.
+  ✅ FEITO em 2026-12-07: o Comedor apaga 1 poste a cada 8s e o jogador
+  reacende voando perto (+1 ⭐ na 1ª vez por poste); GitHub main a3f34a9,
+  hospedada com harness 38/38.
 - **Alta — Sonho que ilumina o caminho** (B/H): o sonho carregado na
   mochila brilha e ilumina levemente o caminho até a casa certa.
 - **Média — Pirilampo fareja segredos** (D/C): o Pirilampo voa na direção
@@ -76,6 +79,11 @@ de uma vez.
   a486021, hospedada com harness 50/50.
 - **Média — Orbes com identidade por tipo** (A): cada tipo de sonho tem
   forma e brilho próprios (onda, chama, estrela, folha...).
+- **Média — Sons da noite** (G): paisagem sonora noturna sintetizada —
+  grilos como cama de base, coruja distante de tempos em tempos e brisa
+  nas árvores, baixos sob a música (a noite passa a soar viva sem
+  arquivo novo). Ideia nova do ciclo dos Títulos (2026-12-07), da
+  pesquisa de ambiência (sonusgearflow.com, frekans.studio).
 - **Baixa — Noite de Chuva de Meteoros** (C/G): evento raro com céu
   cheio de meteoros e trilha mais intensa.
 - **Baixa — Modo Noturno Silencioso** (G): noite sem música, só sons
