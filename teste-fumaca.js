@@ -7732,5 +7732,55 @@ if (teste) {
   ok(htmlPer.includes('Cada Comedor caça do seu jeito'), 'index.html explica as personalidades no menu');
 }
 
+// ---------- PWA instalável (Missão 02, Fase A — 2026-12-07) ----------
+// O jogo precisa instalar no Android: manifest + service worker + ícones,
+// e o index.html precisa carregar o Three.js local (vendor/), sem CDN.
+{
+  const lerJson = (rel) => JSON.parse(fs.readFileSync(path.join(BASE, rel), 'utf-8'));
+  const pngTamanho = (rel) => {
+    const buf = fs.readFileSync(path.join(BASE, rel));
+    ok(buf.slice(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), `${rel} é um PNG válido`);
+    return [buf.readUInt32BE(16), buf.readUInt32BE(20)];
+  };
+  const manifest = lerJson('manifest.json');
+  ok(manifest.name === 'Entregador de Sonhos 3D', 'manifest: nome é Entregador de Sonhos 3D');
+  ok(manifest.short_name === 'Sonhos 3D', 'manifest: nome curto é Sonhos 3D');
+  ok(manifest.display === 'standalone', 'manifest: display standalone');
+  ok(manifest.start_url === './index.html' && manifest.scope === './', 'manifest: start_url e scope relativos à raiz do app');
+  ok(manifest.theme_color === '#1a2340', 'manifest: cor de tema é o índigo da Noite Acolhedora');
+  const iconesMan = manifest.icons || [];
+  ok(iconesMan.some(i => i.sizes === '192x192'), 'manifest: tem ícone 192');
+  ok(iconesMan.some(i => i.sizes === '512x512' && i.purpose === 'any'), 'manifest: tem ícone 512');
+  ok(iconesMan.some(i => i.purpose === 'maskable'), 'manifest: tem ícone maskable');
+  for (const icone of iconesMan) {
+    const [w, h] = pngTamanho(icone.src);
+    const [ew, eh] = icone.sizes.split('x').map(Number);
+    ok(w === ew && h === eh, `ícone ${icone.src} tem ${w}x${h} (manifest pede ${icone.sizes})`);
+  }
+  const sw = fs.readFileSync(path.join(BASE, 'sw.js'), 'utf-8');
+  ok(sw.includes('skipWaiting'), 'sw.js: assume a versão nova (skipWaiting)');
+  ok(sw.includes('clients.claim'), 'sw.js: assume o controle das abas (clients.claim)');
+  ok(sw.includes('caches.delete'), 'sw.js: apaga caches de versões antigas');
+  const nucleo = [...sw.matchAll(/"\.\/([^"]+)"/g)].map(m => m[1]);
+  ok(nucleo.length >= 15, `sw.js: NUCLEO lista ${nucleo.length} arquivos (>= 15)`);
+  const nucleoFaltando = nucleo.filter(f => !fs.existsSync(path.join(BASE, f)));
+  ok(nucleoFaltando.length === 0, `sw.js: todos os arquivos do NUCLEO existem (${nucleoFaltando.join(', ') || 'nenhum faltando'})`);
+  const htmlPwa = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(htmlPwa.includes('<link rel="manifest" href="manifest.json">'), 'index.html: referencia o manifest');
+  ok(htmlPwa.includes('name="theme-color" content="#1a2340"'), 'index.html: tem theme-color');
+  ok(htmlPwa.includes('apple-touch-icon'), 'index.html: tem apple-touch-icon');
+  ok(htmlPwa.includes('rel="icon"'), 'index.html: tem favicon');
+  ok(htmlPwa.includes('<script src="vendor/three-r128.min.js"></script>'), 'index.html: carrega o Three.js local (vendor/)');
+  ok(!htmlPwa.includes('cdnjs'), 'index.html: não depende mais do CDN');
+  ok(htmlPwa.includes('navigator.serviceWorker.register("sw.js")'), 'index.html: registra o service worker');
+  ok(htmlPwa.includes('não carregou. Recarregue a página'), 'index.html: tela de erro não fala mais em baixar o motor pela internet');
+  const threeLocal = fs.statSync(path.join(BASE, 'vendor/three-r128.min.js'));
+  ok(threeLocal.size > 100000, `vendor/three-r128.min.js tem ${(threeLocal.size / 1024).toFixed(0)} KB (> 100 KB)`);
+  const standalone = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  ok(standalone.includes('cdnjs'), 'standalone.html: continua com o CDN (arquivo único portátil)');
+  const offline = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(offline.includes('Three.js r128 embutido'), 'standalone-offline.html: embute o Three.js');
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
