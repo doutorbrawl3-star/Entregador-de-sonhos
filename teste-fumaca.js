@@ -428,6 +428,136 @@ if (teste) {
   ok(meshesJp < 900, `meshes na cena com as janelas do perigo: ${meshesJp} (< 900)`);
 }
 
+// ---------- 🏠 O bairro acorda com as entregas: a casa entregue fica acesa ----------
+// (cada entrega deixa a casa com as janelas mais quentes e uma poça de luz
+// no jardim — o progresso da noite se lê no mundo, sem HUD e sem texto:
+// no fim da noite, o bairro inteiro está acordado. A cadeia reabre a
+// casa (o brilho apaga até a entrega da cadeia) e o perigo continua
+// valendo por cima (a casa acordada também escurece na caçada). A noite
+// nova e o menu zeram o acordar de todas as casas.)
+ok(!!BAIRRO_ACORDA && BAIRRO_ACORDA.brilho === 1.5 && BAIRRO_ACORDA.pocaRaio === 3.4 && BAIRRO_ACORDA.pocaOp === 0.14 && BAIRRO_ACORDA.fade === 3,
+  `BAIRRO_ACORDA: brilho=${BAIRRO_ACORDA && BAIRRO_ACORDA.brilho} pocaRaio=${BAIRRO_ACORDA && BAIRRO_ACORDA.pocaRaio} pocaOp=${BAIRRO_ACORDA && BAIRRO_ACORDA.pocaOp} fade=${BAIRRO_ACORDA && BAIRRO_ACORDA.fade} (esperado 1.5/3.4/0.14/3)`);
+if (teste) {
+  // Noite 1: 3 pedidos nas casas 0-2, sem Comedor — o acordar se mede sem perigo
+  teste.novaNoite(1);
+  rodarFrames(5);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  const ba0 = teste.estadoJanelasPerigo();
+  ok(!!ba0 && ba0.brilhoAcordar === 1.5 && ba0.pocaOpMax === 0.14, 'gancho expõe a tabela do acordar (brilho 1.5, poça 0.14)');
+  ok(!!ba0 && ba0.casas.every(c => c.acordar === 0 && c.pocaOp === 0 && c.pocaVisivel === false && !c.entregue),
+    'noite nova: nenhuma casa acordada, nenhuma poça acesa');
+  ok(!!ba0 && ba0.casas.every(c => Math.abs(c.acesa - 1.1) < 0.001 && Math.abs(c.morna - 0.45) < 0.001),
+    'brilho base intacto antes da primeira entrega (acesa 1.1, morna 0.45)');
+  // entregar a 1ª casa (a casa 0): o acordar sobe aos poucos (fade, não um pulo)
+  const entBa1 = teste.entregarPrimeira();
+  ok(!!entBa1 && entBa1.entregue, '1ª entrega feita');
+  const idxBa = teste.estadoJanelasPerigo().casas.findIndex(c => c.entregue);
+  ok(idxBa === 0, `a 1ª entrega é a casa 0 (indice=${idxBa})`);
+  rodarFrames(10);
+  const baMeio = teste.estadoJanelasPerigo();
+  ok(!!baMeio && baMeio.casas[0].acordar > 0.3 && baMeio.casas[0].acordar < 0.95,
+    `o acordar sobe aos poucos (acordar=${baMeio && baMeio.casas[0].acordar.toFixed(2)} no meio do fade)`);
+  // a pausa congela o fade no meio do caminho
+  const acordarPausa = baMeio.casas[0].acordar;
+  elementos['btn-pausa'].onclick();
+  rodarFrames(10);
+  const baPausa = teste.estadoJanelasPerigo();
+  ok(!!baPausa && baPausa.casas[0].acordar === acordarPausa,
+    `fade do acordar congelado na pausa (acordar=${baPausa && baPausa.casas[0].acordar.toFixed(2)})`);
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(60);
+  const baCheia = teste.estadoJanelasPerigo();
+  ok(!!baCheia && baCheia.casas[0].acordar === 1, `casa entregue acorda por completo (acordar=${baCheia && baCheia.casas[0].acordar})`);
+  ok(!!baCheia && Math.abs(baCheia.casas[0].acesa - 1.1 * 1.5) < 0.01 && Math.abs(baCheia.casas[0].morna - 0.45 * 1.5) < 0.01,
+    `janelas da casa entregue 1,5x mais quentes (acesa=${baCheia && baCheia.casas[0].acesa.toFixed(2)}, morna=${baCheia && baCheia.casas[0].morna.toFixed(2)})`);
+  ok(!!baCheia && Math.abs(baCheia.casas[0].pocaOp - 0.14) < 0.005 && baCheia.casas[0].pocaVisivel,
+    `poça de luz acesa no jardim (pocaOp=${baCheia && baCheia.casas[0].pocaOp.toFixed(2)})`);
+  // as outras casas continuam apagadas — o acordar é por casa
+  ok(!!baCheia && baCheia.casas.slice(1).every(c => c.acordar === 0 && c.pocaOp === 0 && !c.pocaVisivel),
+    'só a casa entregue acordou — as outras continuam apagadas');
+  // 🔗 a cadeia reabre a casa: o especial da casa 1 cria a cadeia na
+  // vizinha livre mais próxima — a casa 0 (30u, empate com a 3 e menor
+  // índice, pois o < estrito do tentarCadeia favorece a primeira)
+  const espBa = teste.forcarEspecial();
+  ok(!!espBa, 'especial forçado para a cadeia');
+  const entEspBa = teste.entregarEspecial();
+  ok(!!entEspBa, 'especial entregue, a cadeia nasceu');
+  const cadBa = teste.estadoCadeias();
+  ok(!!cadBa && cadBa.lista.length === 1 && cadBa.lista[0].indice === 0,
+    `a cadeia reabre a casa entregue (indice=${cadBa && cadBa.lista[0] && cadBa.lista[0].indice}, esperado 0)`);
+  // o brilho apaga: a casa tem pedido pendente de novo (a cadeia)
+  rodarFrames(60);
+  const baReaberta = teste.estadoJanelasPerigo();
+  ok(!!baReaberta && baReaberta.casas[0].acordar === 0 && !baReaberta.casas[0].entregue,
+    `casa reaberta apaga o brilho (acordar=${baReaberta && baReaberta.casas[0].acordar})`);
+  ok(!!baReaberta && baReaberta.casas[0].pocaOp === 0 && !baReaberta.casas[0].pocaVisivel,
+    'poça da casa reaberta apaga junto');
+  ok(!!baReaberta && Math.abs(baReaberta.casas[0].acesa - 1.1) < 0.01,
+    `janelas da casa reaberta voltam ao brilho base (acesa=${baReaberta && baReaberta.casas[0].acesa.toFixed(2)})`);
+  // entregar a cadeia: a casa acorda de novo
+  const entCadBa = teste.entregarCadeia();
+  ok(!!entCadBa, 'cadeia entregue');
+  rodarFrames(60);
+  const baDeNovo = teste.estadoJanelasPerigo();
+  ok(!!baDeNovo && baDeNovo.casas[0].acordar === 1 && baDeNovo.casas[0].entregue,
+    `entregar a cadeia acorda a casa de novo (acordar=${baDeNovo && baDeNovo.casas[0].acordar})`);
+  // a ajuda do menu explica o bairro que acorda
+  ok(String(fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8')).includes('O bairro acorda com você'),
+    'a ajuda do menu explica que o bairro acorda com as entregas');
+  // 🪟 o perigo vale por cima do acordar: Noite 2 tem 1 Comedor
+  teste.novaNoite(2);
+  rodarFrames(5);
+  teste.limparNuvens(); // a nuvem não pode esconder o jogador nesta seção
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  // o Pó congela o Comedor por 3s: a entrega e o fade se medem sem caçada
+  teste.definirPo(9);
+  elementos['btn-po'].click();
+  const entBa2 = teste.entregarPrimeira();
+  ok(!!entBa2 && entBa2.entregue, 'entrega na Noite 2 feita');
+  const idxBa2 = teste.estadoJanelasPerigo().casas.findIndex(c => c.entregue);
+  rodarFrames(60);
+  const ba2 = teste.estadoJanelasPerigo();
+  ok(!!ba2 && ba2.casas[idxBa2].acordar === 1 && Math.abs(ba2.casas[idxBa2].acesa - 1.65) < 0.01,
+    `casa entregue na Noite 2 acesa (acordar=${ba2 && ba2.casas[idxBa2].acordar}, acesa=${ba2 && ba2.casas[idxBa2].acesa.toFixed(2)})`);
+  // o Pó acabou (3s): o Comedor caça ao lado da casa acordada
+  rodarFrames(40);
+  const casaBa2 = ba2.casas[idxBa2];
+  const frenteBa2 = casaBa2.z < 0 ? 8 : -8;
+  teste.moverJogador(casaBa2.x, 5, casaBa2.z + frenteBa2);
+  teste.moverComedorPara(0, casaBa2.x + 5, 8, casaBa2.z + 5);
+  rodarFrames(2);
+  const baCaca = teste.estadoJanelasPerigo();
+  ok(!!baCaca && baCaca.perseguindo === 1, `Comedor caça ao lado da casa acordada (perseguindo=${baCaca && baCaca.perseguindo})`);
+  rodarFrames(60);
+  const baEscura = teste.estadoJanelasPerigo();
+  ok(!!baEscura && Math.abs(baEscura.casas[idxBa2].acesa - 1.65 * 0.25) < 0.02,
+    `casa acordada também escurece na caçada (acesa=${baEscura && baEscura.casas[idxBa2].acesa.toFixed(2)}, esperado ~0,41)`);
+  ok(!!baEscura && Math.abs(baEscura.casas[idxBa2].pocaOp - 0.14 * 0.25) < 0.01,
+    `a poça escurece junto na caçada (pocaOp=${baEscura && baEscura.casas[idxBa2].pocaOp.toFixed(3)}, esperado ~0,035)`);
+  // a caçada passou: a casa volta ao brilho quente de acordada
+  teste.moverComedorPara(0, 60, 10, 40);
+  rodarFrames(90);
+  const baQuente = teste.estadoJanelasPerigo();
+  ok(!!baQuente && baQuente.casas[idxBa2].nivel > 0.99 && Math.abs(baQuente.casas[idxBa2].acesa - 1.65) < 0.01,
+    `casa acordada volta ao brilho quente (acesa=${baQuente && baQuente.casas[idxBa2].acesa.toFixed(2)})`);
+  // menu: o bairro do menu está todo aceso e nenhuma casa acordada
+  teste.voltarMenu();
+  rodarFrames(3);
+  const baMenu = teste.estadoJanelasPerigo();
+  ok(!!baMenu && baMenu.casas.every(c => c.acordar === 0 && c.pocaOp === 0 && !c.pocaVisivel && Math.abs(c.acesa - 1.1) < 0.001),
+    'no menu, nenhuma casa acordada e as janelas no brilho base');
+  // noite nova: o acordar zera em todas as casas
+  teste.novaNoite(2);
+  rodarFrames(5);
+  const baNova = teste.estadoJanelasPerigo();
+  ok(!!baNova && baNova.casas.every(c => c.acordar === 0 && c.pocaOp === 0),
+    'noite nova começa com o bairro todo apagado');
+  // regressão: as 8 poças somam 8 malhas e o teto continua valendo
+  let meshesBa = 0;
+  ultimaCena.traverse(o => { if (o.isMesh) meshesBa++; });
+  ok(meshesBa < 900, `meshes na cena com o bairro que acorda: ${meshesBa} (< 900)`);
+}
+
 // ---------- Noite 4: bairro maior, 8 entregas, 3 Comedores e vento ----------
 if (teste) {
   teste.novaNoite(4);
@@ -1958,12 +2088,13 @@ ok(Save.padrao().estatisticas.rasantes === 0, `save padrão: rasantes zerados (r
 }
 if (teste) {
   // o rasante não soma nenhuma malha (só chip, popup e som): o censo
-  // da Noite 1 continua 745/681 (valor do ciclo dos reflexos)
+  // da Noite 1 continua 753/681 — 745 do ciclo dos reflexos + 8 poças
+  // do bairro que acorda (escondidas, por isso os visíveis não mudam)
   teste.novaNoite(1);
   rodarFrames(5);
   const cenR = teste.estadoMeshes();
-  ok(!!cenR && cenR.total === 745 && cenR.visiveis === 681,
-    `censo Noite 1 intacto com o rasante (total=${cenR && cenR.total}, visíveis=${cenR && cenR.visiveis}, esperado 745/681)`);
+  ok(!!cenR && cenR.total === 753 && cenR.visiveis === 681,
+    `censo Noite 1 intacto com o rasante (total=${cenR && cenR.total}, visíveis=${cenR && cenR.visiveis}, esperado 753/681)`);
   // a noite começa fora do rasante, com o chip escondido e os
   // contadores zerados
   const r0 = teste.estadoRasante();
