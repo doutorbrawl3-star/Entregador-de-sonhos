@@ -202,6 +202,27 @@ const VISUAL = {
   pocaLuz: { raio: 3.0, opacidade: 0.10 },
 };
 
+// 💡 Comedores apagam postes: o Comedor apaga a luz do poste por onde
+// passa (a poça de luz some e a lâmpada escurece) e voar perto reacende.
+// Ideia da pesquisa de luz e sombra como mecânica (newscans.com: a luz
+// vira recurso interativo e a escuridão tira informação sem combater;
+// A Plague Tale: a dualidade luz/escuridão molda a navegação; Darkshaper:
+// os NPCs reagem a uma luz apagada): a luz apagada é o sinal legível de
+// onde o perigo esteve, e reacender é uma decisão pequena com recompensa
+// clara — nunca uma punição. apagarDist = distância 3D do Comedor à
+// lâmpada para apagar · reacenderDist = distância 3D do jogador à
+// lâmpada para reacender · apagarRecarga = ms por Comedor entre um
+// poste apagado e o próximo (a escuridão se espalha aos poucos, em vez
+// de apagar o bairro todo de uma vez) · recompensa = ⭐ na primeira vez
+// que cada poste é reacendido por noite (na Infinita, por corrida —
+// reacender de novo o mesmo poste não paga, para não virar fazenda de
+// ⭐) · fade = segundos do apagar/acender · lampadaApagada = brilho
+// que resta na lâmpada apagada (um fio de luz, nunca preto total).
+const POSTES = {
+  apagarDist: 4, reacenderDist: 6, apagarRecarga: 8000,
+  recompensa: 1, fade: 0.5, lampadaApagada: 0.05,
+};
+
 // Estrela Cadente: evento-surpresa no céu — de tempos em tempos, uma
 // estrela cadente cruza o bairro; voar até a cabeça dela dá +10 ⭐.
 // Ideia da pesquisa de "surprise & delight": momentos inesperados no
