@@ -3401,6 +3401,112 @@ if (teste) {
     `menu: nenhum pulso no menu (pulsos ${pulsosMenu0} -> ${teste.estadoMusica().pulsos})`);
 }
 
+// ---------- 🌙 Sons da noite: grilos por baixo da música e o pio da coruja ----------
+// Pesquisa de ambiência (spritepilot.com: uma ambiência é uma cama +
+// sons isolados em intervalos aleatórios — o ouvido aprende um loop
+// repetido, mas não um chamado que nunca cai no mesmo lugar; itch.io
+// "Procedural Wildlife": grilos em trens de pulso, coruja em formante
+// grave, tudo sintetizado, sem gravação; zaghaghi.github.io "A forest
+// never recorded": cada chamado sorteia tom, notas, distância e lado —
+// um chamado igual 3 vezes vira efeito sonoro, não bicho): a noite ganha
+// uma cama de grilos contínua e baixa por baixo dos acordes e o pio
+// distante de uma coruja em intervalos irregulares (18–45s, mais raro na
+// chuva). Os sons são contados em JS puro, como a tensão, então o teste
+// verifica o ritmo sem AudioContext; as notas só tocam com contexto de
+// áudio de verdade. Tempo do teste: cada frame vale ~32ms (ver a seção
+// da música), então rodarFrames(60) são ~1,9s de jogo.
+ok(!!SONS_NOITE, 'config SONS_NOITE existe em sonhos.js');
+ok(!!SONS_NOITE && SONS_NOITE.grilosFreq === 4200 && SONS_NOITE.grilosPulso === 18,
+  `SONS_NOITE: grilos ${SONS_NOITE && SONS_NOITE.grilosFreq} Hz com pulso ${SONS_NOITE && SONS_NOITE.grilosPulso} Hz`);
+ok(!!SONS_NOITE && SONS_NOITE.grilosVolume === 0.012 && SONS_NOITE.grilosVolume < 0.045,
+  `SONS_NOITE: cama de grilos baixa (volume ${SONS_NOITE && SONS_NOITE.grilosVolume}, abaixo dos acordes 0,045)`);
+ok(!!SONS_NOITE && SONS_NOITE.corujaFreq === 380 && SONS_NOITE.corujaVolume === 0.05,
+  `SONS_NOITE: coruja ${SONS_NOITE && SONS_NOITE.corujaFreq} Hz, volume ${SONS_NOITE && SONS_NOITE.corujaVolume}`);
+ok(!!SONS_NOITE && SONS_NOITE.corujaMin === 18 && SONS_NOITE.corujaMax === 45 && SONS_NOITE.corujaChuva === 1.5,
+  `SONS_NOITE: pio a cada ${SONS_NOITE && SONS_NOITE.corujaMin}–${SONS_NOITE && SONS_NOITE.corujaMax}s (×${SONS_NOITE && SONS_NOITE.corujaChuva} na chuva)`);
+if (teste) {
+  // Noite 1, céu limpo: a cama de grilos liga no voo
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const aN1 = teste.estadoAmbiente();
+  ok(!!aN1 && aN1.ativo && aN1.grilos === SONS_NOITE.grilosVolume && aN1.sonsLigados,
+    `Noite 1: grilos ligados no voo (grilos=${aN1 && aN1.grilos}, esperado ${SONS_NOITE.grilosVolume})`);
+  // zera o relógio da coruja com um pio forçado, para o próximo estar
+  // longe (18s+) e nenhum pio natural cair no meio da medição
+  teste.corujaAgora();
+  // o relógio da coruja anda com o voo: ~1,9s passam e o próximo pio chega mais perto
+  const pio0 = teste.estadoAmbiente().proximaCoruja;
+  rodarFrames(60);
+  const pio1 = teste.estadoAmbiente().proximaCoruja;
+  ok(pio1 < pio0 && (pio0 - pio1) > 1 && (pio0 - pio1) < 3,
+    `o próximo pio se aproxima com o voo (${pio0 && pio0.toFixed(1)}s -> ${pio1 && pio1.toFixed(1)}s em ~1,9s)`);
+  // forçar um pio conta 1 e sorteia o próximo dentro da faixa (nunca igual, nunca metrônomo)
+  const corujas0 = teste.estadoAmbiente().corujas;
+  ok(teste.corujaAgora() === corujas0 + 1, `corujaAgora() pia uma vez (corujas ${corujas0} -> ${corujas0 + 1})`);
+  const pioForcado = teste.estadoAmbiente().proximaCoruja;
+  ok(pioForcado >= SONS_NOITE.corujaMin && pioForcado <= SONS_NOITE.corujaMax,
+    `próximo pio sorteado em ${pioForcado && pioForcado.toFixed(1)}s (faixa ${SONS_NOITE.corujaMin}–${SONS_NOITE.corujaMax}s)`);
+  // a pausa congela a noite: a cama cala e o relógio da coruja para
+  elementos['btn-pausa'].onclick();
+  const aPausa = teste.estadoAmbiente();
+  ok(!!aPausa && !aPausa.ativo && aPausa.grilos === 0,
+    `na pausa os grilos calam (grilos=${aPausa && aPausa.grilos})`);
+  const pioPausa0 = teste.estadoAmbiente().proximaCoruja;
+  const corujasPausa0 = teste.estadoAmbiente().corujas;
+  rodarFrames(30);
+  ok(teste.estadoAmbiente().proximaCoruja === pioPausa0 && teste.estadoAmbiente().corujas === corujasPausa0,
+    `nenhum pio na pausa (próximo ${pioPausa0 && pioPausa0.toFixed(1)}s, corujas ${corujasPausa0})`);
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(3);
+  const aVolta = teste.estadoAmbiente();
+  ok(!!aVolta && aVolta.ativo && aVolta.grilos === SONS_NOITE.grilosVolume,
+    `ao retomar, os grilos voltam (grilos=${aVolta && aVolta.grilos})`);
+  // sons desligados: a cama cala, o pio não conta e o relógio congela
+  ok(teste.definirSons(false) === false, 'definirSons(false) desliga os sons');
+  rodarFrames(10);
+  const aOff = teste.estadoAmbiente();
+  ok(!!aOff && !aOff.ativo && aOff.grilos === 0 && !aOff.sonsLigados,
+    `com sons off, os grilos calam (grilos=${aOff && aOff.grilos})`);
+  const corujasOff0 = teste.estadoAmbiente().corujas;
+  const pioOff0 = teste.estadoAmbiente().proximaCoruja;
+  ok(teste.corujaAgora() === corujasOff0, `com sons off, o pio forçado não conta (corujas ${corujasOff0})`);
+  rodarFrames(30);
+  ok(teste.estadoAmbiente().proximaCoruja === pioOff0,
+    `com sons off, o relógio da coruja congela (próximo ${pioOff0 && pioOff0.toFixed(1)}s)`);
+  ok(teste.definirSons(true) === true, 'definirSons(true) liga os sons de novo');
+  rodarFrames(3);
+  const aOn = teste.estadoAmbiente();
+  ok(!!aOn && aOn.ativo && aOn.grilos === SONS_NOITE.grilosVolume,
+    `ao ligar os sons, os grilos voltam (grilos=${aOn && aOn.grilos})`);
+  const corujasOn0 = teste.estadoAmbiente().corujas;
+  ok(teste.corujaAgora() === corujasOn0 + 1, `ao ligar os sons, o pio volta a contar (corujas ${corujasOn0} -> ${corujasOn0 + 1})`);
+  // Noite 2, com chuva: os grilos cantam mais baixo e a coruja pia menos
+  teste.novaNoite(2);
+  rodarFrames(3);
+  const aChuva = teste.estadoAmbiente();
+  ok(!!aChuva && aChuva.grilos === SONS_NOITE.grilosVolume * SONS_NOITE.grilosChuva,
+    `na chuva, os grilos cantam mais baixo (grilos=${aChuva && aChuva.grilos}, esperado ${SONS_NOITE.grilosVolume * SONS_NOITE.grilosChuva})`);
+  const corujasChuva0 = teste.estadoAmbiente().corujas;
+  ok(teste.corujaAgora(true) === corujasChuva0 + 1, `pio forçado na chuva conta (corujas ${corujasChuva0} -> ${corujasChuva0 + 1})`);
+  const pioChuva = teste.estadoAmbiente().proximaCoruja;
+  ok(pioChuva >= SONS_NOITE.corujaMin * SONS_NOITE.corujaChuva && pioChuva <= SONS_NOITE.corujaMax * SONS_NOITE.corujaChuva,
+    `na chuva, o próximo pio demora mais (${pioChuva && pioChuva.toFixed(1)}s, faixa ${SONS_NOITE.corujaMin * SONS_NOITE.corujaChuva}–${SONS_NOITE.corujaMax * SONS_NOITE.corujaChuva}s)`);
+  // voltar ao menu cala a noite: a cama some e nenhum pio acontece no menu
+  elementos['btn-pausa'].onclick();
+  elementos['btn-pausa-menu'].onclick();
+  const aMenu = teste.estadoAmbiente();
+  ok(!!aMenu && !aMenu.ativo && aMenu.grilos === 0, `menu: os grilos calam (grilos=${aMenu && aMenu.grilos})`);
+  const corujasMenu0 = teste.estadoAmbiente().corujas;
+  const pioMenu0 = teste.estadoAmbiente().proximaCoruja;
+  rodarFrames(10);
+  ok(teste.estadoAmbiente().corujas === corujasMenu0 && teste.estadoAmbiente().proximaCoruja === pioMenu0,
+    `menu: nenhum pio no menu (corujas ${corujasMenu0}, próximo ${pioMenu0 && pioMenu0.toFixed(1)}s)`);
+  // regressão: a ambiência não cria mesh nenhuma
+  let meshesAmbiente = 0;
+  ultimaCena.traverse(o => { if (o.isMesh) meshesAmbiente++; });
+  ok(meshesAmbiente < 900, `meshes na cena com os sons da noite: ${meshesAmbiente} (< 900)`);
+}
+
 // ---------- ✨ Orbes de sonho com identidade por tipo: cada sonho brilha do seu jeito ----------
 {
   // a tabela cobre os 7 tipos, sem faltar e sem sobrar
