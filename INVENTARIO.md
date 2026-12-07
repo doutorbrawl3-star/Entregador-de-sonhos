@@ -5,19 +5,23 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 
 ## Arquitetura do código (arquivos)
 - `index.html` (~184 linhas): telas, HUD, controles, minimapa.
-- `style.css` (~139 linhas): tema noturno, botões, painéis, HUD.
-- `js/sonhos.js` (~649 linhas): dados — 7 tipos de sonho, noites, loja, asas,
+- `style.css` (~215 linhas): linguagem visual "Noite Acolhedora" —
+  paleta em 36 tokens em :root, botões com hierarquia ouro/vidro,
+  títulos com gradiente dourado, painéis unificados, chips do HUD em
+  pílula, telas com fade de entrada; só CSS, sem regra nova.
+- `js/sonhos.js` (~721 linhas): dados — 7 tipos de sonho, noites, loja, asas,
   rastros, relâmpago, dourado, lua cheia, estrela cadente, fragmentos,
   correntes, anéis, nuvens, vagalume, minimapa, infinito, oficina, visual,
   segredos, eventos, casas com identidade (CASAS), vento e velocidade (VENTO),
-  orbes com identidade por tipo (ORBES + ondaOrbe).
-- `js/jogo.js` (~5.416 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
+  orbes com identidade por tipo (ORBES + ondaOrbe), colisão suave (COLISAO),
+  personagens com vida (PERSONAGENS: cachecol, piscar, vagalume, comedor).
+- `js/jogo.js` (~5.811 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
 - `js/loja.js` (~173 linhas): compras e equipamentos.
 - `js/save.js` (~125 linhas): save com migração de versões antigas.
 - `js/album.js` (~55 linhas): Álbum de Sonhos.
 - `js/desafio.js` (~145 linhas): Desafio Diário (sorteio por data).
 - `js/oficina.js` (~115 linhas): Oficina de Sonhos (níveis e lapidação).
-- `teste-fumaca.js` (~3.442 linhas): 1068 verificações de lógica em Node.
+- `teste-fumaca.js` (~3.780 linhas): 1152 verificações de lógica em Node.
 
 ## Sistemas e mecânicas
 - Céu e luz: tone mapping ACES (exposição 1.15), céu em gradiente com domo
@@ -54,14 +58,30 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   mais tempo no pedido especial), com sino suave e contagem de acenos
   nas estatísticas.
 - Voo: física com aceleração/freio, banking, arfagem, turbo com stamina,
-  joystick + botões, WASD/setas + Espaço no PC, câmera com FOV dinâmico.
+  joystick + botões, WASD/setas + Espaço no PC, câmera com FOV dinâmico
+  e antecipação vertical (o olhar sobe ao subir e desce ao mergulhar,
+  até ±4u; altura da câmera com amortecimento próprio; rolagem leve nas
+  curvas, teto 0,12 rad).
   Vento e velocidade visíveis: 64 traços de vento azul-claros que correm
   para trás conforme a velocidade (invisíveis abaixo de 5 u/s, opacidade
   e comprimento crescendo com ela, somem em baixo desempenho/pausa/modo
   foto/menu); o som do vento cresce com a velocidade, respeita sons
   desligados e cala na pausa/modo foto/menu.
+- Colisão suave com casas e árvores: o bairro é sólido — 61 colisores
+  (8 caixas de casa com topo por arquétipo, torreão da Luna, 26 copas e
+  26 troncos); empurrão para fora + cancelamento da velocidade para
+  dentro (o resto vira deslize ao longo da parede, sem travar o jogador);
+  voo livre por cima do telhado; raspão com som grave curto + poeira
+  dourada ao encostar com força (só no encontro, nunca deslizando;
+  respeita sons desligados) e contagem de raspões nas estatísticas;
+  nenhum alvo do céu nasce dentro de um colisor.
 - Inimigos: Comedores de Pesadelo — patrulha, perseguição, roubo de sonho,
-  escapáveis com empurrão; Pirilampo avisa quando um chega perto.
+  escapáveis com empurrão; Pirilampo avisa quando um chega perto. Em
+  perseguição os olhos inflam (1,35x, brilho 3,2), o corpo estica (X 1,15),
+  as asas batem a 11/s (6/s em patrulha) e há um tremor de 0,4s ao rugir.
+- Personagens com vida: o cachecol do jogador é uma cauda de 3 elos que
+  esvoaça com a velocidade; os olhos dele piscam a cada 2,5–5,5s; o
+  Pirilampo tem 2 asinhas (30/s) e 2 olhos, olha para onde voa e respira.
 - Clima e mundo: chuva (noites 2–3), vento (Noite 4), lua cheia (Noite 4 e
   a cada 4 ondas), nuvens de névoa, névoa, estrelas cadentes no céu.
 - Eventos Noturnos Imprevisíveis: a partir da Noite 2 (onda 2 na
@@ -101,6 +121,4 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   "música desligada".
 
 ## O que NÃO existe ainda (verificado)
-- Colisão real com casas/árvores (só distância).
-- Câmera com antecipação vertical (subir/descer brusco sem antecipação).
 - Medição real de FPS no aparelho do Isaac.
