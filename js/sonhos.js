@@ -694,6 +694,15 @@ const VAGALUME = {
 const PERSONAGENS = {
   cachecol: { segmentos: 3, comp: 0.34, freq: 6, defasagem: 1.1, ampBase: 0.12, ampVel: 0.35, velRef: 14 },
   piscar: { duracao: 0.12, min: 2.5, max: 5.5 },
+  // 🎉 Gesto de alegria na entrega: o entregador comemora — braços para
+  // cima em "V", pulinho e esticada (squash & stretch), com faíscas
+  // douradas ao redor dele. O giro da entrega já existia; o corpo não
+  // reagia — agora reage. duracao/duracaoGrande = segundos do gesto
+  // (o grande vale para dourado, relâmpago, especial, cadeia ou combo
+  // x3+: a reação cresce com a importância do momento) · bracoZ = o
+  // quanto o ombro gira para cima (rad) · pulso = a altura do pulinho
+  // (u) · esticar = o quanto o corpo estica no auge (fração da escala).
+  gesto: { duracao: 0.9, duracaoGrande: 1.3, bracoZ: 1.15, pulso: 0.3, esticar: 0.06 },
   vagalume: { asaComprimento: 0.4, batida: 30, olho: 0.05, respiro: 0.06 },
   comedor: { olhoEscala: 1.35, emissivaCaca: 3.2, emissivaNormal: 2.4, esticar: 1.15, achatar: 0.92, tremorDuracao: 0.4, tremorAmp: 0.06, batidaCaca: 11, batidaPatrulha: 6 },
 };
