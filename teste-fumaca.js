@@ -6272,7 +6272,8 @@ if (teste) {
     `a batida volta ao ligar a música (pulsos ${pulsosOff0} -> ${teste.estadoMusica().pulsos})`);
   // voltar ao menu zera a tensão e a batida não fica no menu
   elementos['btn-pausa'].onclick();
-  elementos['btn-pausa-menu'].onclick();
+  elementos['btn-pausa-menu'].onclick(); // 🔔 1º toque arma ("SAIR MESMO?")
+  elementos['btn-pausa-menu'].onclick(); // 2º toque sai de verdade
   ok(teste.estadoMusica().nivel === 0, `menu: tensão zerada (nível=${teste.estadoMusica().nivel}, esperado 0)`);
   const pulsosMenu0 = teste.estadoMusica().pulsos;
   rodarFrames(10);
@@ -6504,7 +6505,8 @@ if (teste) {
     `na chuva, o próximo pio demora mais (${pioChuva && pioChuva.toFixed(1)}s, faixa ${SONS_NOITE.corujaMin * SONS_NOITE.corujaChuva}–${SONS_NOITE.corujaMax * SONS_NOITE.corujaChuva}s)`);
   // voltar ao menu cala a noite: a cama some e nenhum pio acontece no menu
   elementos['btn-pausa'].onclick();
-  elementos['btn-pausa-menu'].onclick();
+  elementos['btn-pausa-menu'].onclick(); // 🔔 1º toque arma ("SAIR MESMO?")
+  elementos['btn-pausa-menu'].onclick(); // 2º toque sai de verdade
   const aMenu = teste.estadoAmbiente();
   ok(!!aMenu && !aMenu.ativo && aMenu.grilos === 0, `menu: os grilos calam (grilos=${aMenu && aMenu.grilos})`);
   const corujasMenu0 = teste.estadoAmbiente().corujas;
@@ -6620,7 +6622,8 @@ if (teste) {
     `ao retomar, o estrondo chega (trovoes ${trovoesPausa0} -> ${trovoesPausa0 + 1})`);
   // voltar ao menu apaga o clarão e zera o relógio: o menu não tem trovão
   elementos['btn-pausa'].onclick();
-  elementos['btn-pausa-menu'].onclick();
+  elementos['btn-pausa-menu'].onclick(); // 🔔 1º toque arma ("SAIR MESMO?")
+  elementos['btn-pausa-menu'].onclick(); // 2º toque sai de verdade
   const tMenu = teste.estadoTrovao();
   ok(!!tMenu && !tMenu.flashAtivo && tMenu.nivel === 0 && tMenu.somEm === -1,
     `menu: sem clarão nem estrondo pendente (nivel=${tMenu && tMenu.nivel}, somEm=${tMenu && tMenu.somEm})`);
@@ -7521,7 +7524,8 @@ if (teste) {
   teste.apagarPosteTeste(5);
   rodarFrames(40);
   elementos['btn-pausa'].onclick();
-  elementos['btn-pausa-menu'].onclick();
+  elementos['btn-pausa-menu'].onclick(); // 🔔 1º toque arma ("SAIR MESMO?")
+  elementos['btn-pausa-menu'].onclick(); // 2º toque sai de verdade
   rodarFrames(3);
   ok(teste.estadoPostes().acesos === 16, `postes acesos no menu (acesos=${teste.estadoPostes().acesos})`);
   const totalPt = teste.estadoPostes().totalEstatisticas;
@@ -7595,7 +7599,8 @@ if (teste) {
   rodarFrames(3);
   // menu: os vaga-lumes somem e voltam na noite nova
   elementos['btn-pausa'].onclick();
-  elementos['btn-pausa-menu'].onclick();
+  elementos['btn-pausa-menu'].onclick(); // 🔔 1º toque arma ("SAIR MESMO?")
+  elementos['btn-pausa-menu'].onclick(); // 2º toque sai de verdade
   rodarFrames(3);
   ok(teste.estadoRuas().vagalumesVisiveis === false, 'vaga-lumes escondidos no menu');
   teste.novaNoite(1);
@@ -8244,7 +8249,8 @@ if (teste) {
   rodarFrames(3);
   // voltar ao menu esconde a coruja; a noite nova a traz de volta
   elementos['btn-pausa'].onclick();
-  elementos['btn-pausa-menu'].onclick();
+  elementos['btn-pausa-menu'].onclick(); // 🔔 1º toque arma ("SAIR MESMO?")
+  elementos['btn-pausa-menu'].onclick(); // 2º toque sai de verdade
   const cMenu = teste.estadoCoruja();
   ok(!!cMenu && !cMenu.visivel, `no menu a coruja some (visivel=${cMenu && cMenu.visivel})`);
   const totalMenu = cMenu.total;
@@ -8383,7 +8389,8 @@ if (teste) {
   rodarFrames(3);
   // voltar ao menu apaga a luz; a noite nova acende de novo
   elementos['btn-pausa'].onclick();
-  elementos['btn-pausa-menu'].onclick();
+  elementos['btn-pausa-menu'].onclick(); // 🔔 1º toque arma ("SAIR MESMO?")
+  elementos['btn-pausa-menu'].onclick(); // 2º toque sai de verdade
   const lMenu = teste.estadoLuzSonho();
   ok(!!lMenu && !lMenu.visivel, `no menu a luz some (visivel=${lMenu && lMenu.visivel})`);
   teste.novaNoite(1);
@@ -8494,7 +8501,8 @@ if (teste) {
   rodarFrames(3);
   // voltar ao menu apaga a guia; a noite nova nasce com a mochila cheia
   elementos['btn-pausa'].onclick();
-  elementos['btn-pausa-menu'].onclick();
+  elementos['btn-pausa-menu'].onclick(); // 🔔 1º toque arma ("SAIR MESMO?")
+  elementos['btn-pausa-menu'].onclick(); // 2º toque sai de verdade
   const gMenu = teste.estadoGuiaMochila();
   ok(!!gMenu && gMenu.visivel === 'none', `no menu a guia some (visivel=${gMenu && gMenu.visivel})`);
   teste.novaNoite(1);
@@ -9251,9 +9259,9 @@ if (teste) {
   ok(!pausa.includes('class="painel"'), 'pausa sem cartão interno (.painel só existia nela)');
   ok(pausa.includes('<h1>⏸ Pausado</h1>'), 'pausa com título h1 (antes era o único h2 de tela)');
   ok(!pausa.includes('<h2'), 'pausa sem nenhum h2');
-  ok(pausa.includes('<p class="sub">A noite está te esperando — o tempo está congelado.</p>'),
+  ok(pausa.includes('<p class="sub" id="pausa-sub">A noite está te esperando — o tempo está congelado.</p>'),
     'pausa com subtítulo .sub (mesma língua das outras telas)');
-  const ordemPausa = ['<h1>', '<p class="sub">', 'btn-pausa-continuar', 'btn-reiniciar-noite', 'btn-pausa-menu'];
+  const ordemPausa = ['<h1>', '<p class="sub" id="pausa-sub">', 'btn-pausa-continuar', 'btn-reiniciar-noite', 'btn-pausa-menu'];
   ok(ordemPausa.every((s, i, a) => i === 0 || pausa.indexOf(s) > pausa.indexOf(a[i - 1])),
     'pausa com os 5 filhos diretos em ordem (h1, subtítulo, 3 botões — a cascata vale para ela)');
   ok((pausa.match(/class="btn-grande"/g) || []).length === 1 && (pausa.match(/class="btn-grande secundario"/g) || []).length === 2,
@@ -9903,6 +9911,113 @@ if (teste) {
   const stOffD = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
   ok(stD.includes('DESEMPENHO') && stD.includes('registrarQuadro') && stD.includes('hud-fps') && stD.includes('rotuloSombras'), 'standalone.html com o medidor de FPS');
   ok(stOffD.includes('DESEMPENHO') && stOffD.includes('registrarQuadro') && stOffD.includes('hud-fps') && stOffD.includes('rotuloSombras'), 'standalone-offline.html com o medidor de FPS');
+}
+
+// ---------- 🔔 Confirmar antes de sair da noite: o MENU não pode custar a noite num toque ----------
+// (E/P4, Fase F: MENU e REINICIAR na pausa abandonavam a noite num só
+// toque — o progresso da noite, o bônus de +20 ⭐ por completar (e a
+// corrida, na Infinita) se perdiam, e o botão fica logo abaixo do
+// CONTINUAR. Agora o 1º toque só ARMA o botão — ele vira o botão de
+// perigo (vermelho, o único do jogo), repete o verbo e o subtítulo diz
+// o custo; o 2º executa. As ⭐ ganhas ficam, porque cada ganho já foi
+// salvo na hora — o que se perde é a noite, não o bolso.)
+if (teste) {
+  // contrato no HTML/CSS: o subtítulo tem id (o aviso escreve nele), os
+  // botões nascem com o texto de sempre e o armado tem estilo próprio
+  const htmlPausa = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(htmlPausa.includes('<p class="sub" id="pausa-sub">A noite está te esperando — o tempo está congelado.</p>'),
+    'pausa com subtítulo padrão e id (o aviso escreve nele)');
+  ok(htmlPausa.includes('<button id="btn-pausa-menu" class="btn-grande secundario">🏠 MENU</button>'),
+    'MENU nasce com o texto de sempre no HTML');
+  ok(htmlPausa.includes('<button id="btn-reiniciar-noite" class="btn-grande secundario">↻ REINICIAR A NOITE</button>'),
+    'REINICIAR nasce com o texto de sempre no HTML');
+  const cssPausa = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  ok(cssPausa.includes('--perigo:') && cssPausa.includes('.btn-grande.armado'),
+    'CSS com o botão de perigo (.armado) e o token --perigo');
+  // a pausa nasce desarmada (os textos iniciais vivem no HTML — o stub
+  // começa vazio — então aqui só valem o estado e as classes)
+  teste.novaNoite(1);
+  rodarFrames(3);
+  elementos['btn-pausa'].onclick();
+  const p0 = teste.estadoPausa();
+  ok(!!p0 && p0.confirmar === null && p0.pausado === true && p0.menuArmado === false && p0.reiniciarArmado === false,
+    `pausa nasce desarmada (confirmar=${p0 && p0.confirmar}, pausado=${p0 && p0.pausado})`);
+  // 1º toque no MENU só arma: a noite continua, o botão vira perigo e o subtítulo diz o custo
+  elementos['btn-pausa-menu'].onclick();
+  const p1 = teste.estadoPausa();
+  ok(!!p1 && p1.confirmar === 'menu' && p1.menuTexto === '⚠️ SAIR MESMO?' && p1.menuArmado === true && p1.pausado === true,
+    `1º toque arma o MENU ("${p1 && p1.menuTexto}", armado=${p1 && p1.menuArmado})`);
+  ok(!!p1 && p1.subTexto.includes('abandona a noite') && p1.subTexto.includes('⭐ ganhas ficam') && p1.subTexto.includes('+20 ⭐'),
+    `o subtítulo diz o custo ("${p1 && p1.subTexto}")`);
+  ok(elementos['tela-inicial'].style.display === 'none', 'com o MENU armado o jogo continua na noite (menu escondido)');
+  // armar o REINICIAR desarma o MENU: só um botão pede confirmação por vez
+  elementos['btn-reiniciar-noite'].onclick();
+  const p1b = teste.estadoPausa();
+  ok(!!p1b && p1b.confirmar === 'reiniciar' && p1b.reiniciarTexto === '↻ REINICIAR MESMO?' && p1b.reiniciarArmado === true && p1b.menuTexto === '🏠 MENU' && p1b.menuArmado === false,
+    `armar o REINICIAR desarma o MENU (reiniciar="${p1b && p1b.reiniciarTexto}", menu="${p1b && p1b.menuTexto}")`);
+  // CONTINUAR desarma tudo: os botões voltam ao normal e o subtítulo também
+  elementos['btn-pausa-continuar'].onclick();
+  const p2 = teste.estadoPausa();
+  ok(!!p2 && p2.confirmar === null && p2.menuTexto === '🏠 MENU' && p2.menuArmado === false && p2.reiniciarTexto === '↻ REINICIAR A NOITE' && p2.reiniciarArmado === false && p2.pausado === false,
+    `CONTINUAR desarma (menu="${p2 && p2.menuTexto}", pausado=${p2 && p2.pausado})`);
+  ok(!!p2 && p2.subTexto === 'A noite está te esperando — o tempo está congelado.',
+    `CONTINUAR restaura o subtítulo ("${p2 && p2.subTexto}")`);
+  // 2º toque no MENU sai de verdade: o menu abre e o botão volta ao normal
+  elementos['btn-pausa'].onclick();
+  ok(teste.estadoPausa().confirmar === null, 'reabrir a pausa nasce desarmada');
+  elementos['btn-pausa-menu'].onclick();
+  elementos['btn-pausa-menu'].onclick();
+  ok(elementos['tela-inicial'].style.display === 'flex', '2º toque no MENU abre o menu');
+  const p3 = teste.estadoPausa();
+  ok(!!p3 && p3.confirmar === null && p3.menuTexto === '🏠 MENU' && p3.menuArmado === false && p3.subTexto === 'A noite está te esperando — o tempo está congelado.',
+    `depois de sair, o botão volta ao normal (menu="${p3 && p3.menuTexto}")`);
+  // REINICIAR: 1 entrega feita, 1º toque arma, 2º recomeça a noite do
+  // zero — os 3 pedidos voltam e as ⭐ da entrega ficam no bolso
+  // (os pedidos pendentes se leem no minimapa: o estadoNoite lista os
+  // pedidos das casas entregues ou não, e não cai depois da entrega)
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  const pedAntes = teste.estadoMinimapa().pedidos;
+  ok(pedAntes === 3, `Noite 1 começa com 3 pedidos (pedidos=${pedAntes})`);
+  const moedasAntes = teste.moedas();
+  teste.entregarPrimeira();
+  rodarFrames(2);
+  ok(teste.estadoMinimapa().pedidos === 2, `1 entrega: 2 pedidos restantes (pedidos=${teste.estadoMinimapa().pedidos})`);
+  ok(teste.moedas() > moedasAntes, `a entrega pagou na hora (moedas ${moedasAntes} -> ${teste.moedas()})`);
+  const moedasEntrega = teste.moedas();
+  elementos['btn-pausa'].onclick();
+  elementos['btn-reiniciar-noite'].onclick();
+  const p4 = teste.estadoPausa();
+  ok(!!p4 && p4.confirmar === 'reiniciar' && p4.reiniciarTexto === '↻ REINICIAR MESMO?' && p4.reiniciarArmado === true,
+    `1º toque arma o REINICIAR ("${p4 && p4.reiniciarTexto}")`);
+  ok(!!p4 && p4.subTexto.includes('recomeça a noite do zero') && p4.subTexto.includes('⭐ ficam'),
+    `o subtítulo do reinício diz o custo ("${p4 && p4.subTexto}")`);
+  ok(elementos['tela-inicial'].style.display === 'none', 'com o REINICIAR armado a noite continua (menu escondido)');
+  elementos['btn-reiniciar-noite'].onclick();
+  ok(elementos['tela-pausa'].style.display === 'none', '2º toque no REINICIAR retoma a noite (pausa some)');
+  rodarFrames(3); // o minimapa redesenha na noite nova
+  ok(teste.estadoMinimapa().pedidos === 3, `a noite recomeçou do zero (pedidos=${teste.estadoMinimapa().pedidos})`);
+  ok(teste.moedas() === moedasEntrega, `as ⭐ da entrega ficaram no bolso (moedas=${teste.moedas()})`);
+  const p5 = teste.estadoPausa();
+  ok(!!p5 && p5.confirmar === null && p5.reiniciarTexto === '↻ REINICIAR A NOITE' && p5.reiniciarArmado === false,
+    `depois de reiniciar, o botão volta ao normal (reiniciar="${p5 && p5.reiniciarTexto}")`);
+  // Infinita: o aviso fala da corrida, não da noite — e o 2º toque encerra a corrida
+  teste.iniciarInfinito();
+  rodarFrames(3);
+  elementos['btn-pausa'].onclick();
+  elementos['btn-pausa-menu'].onclick();
+  const p6 = teste.estadoPausa();
+  ok(!!p6 && p6.confirmar === 'menu' && p6.subTexto.includes('termina a corrida') && p6.subTexto.includes('pontos se perdem') && p6.subTexto.includes('⭐ ganhas ficam'),
+    `na Infinita o aviso fala da corrida ("${p6 && p6.subTexto}")`);
+  elementos['btn-pausa-menu'].onclick();
+  ok(elementos['tela-inicial'].style.display === 'flex' && teste.estadoInfinito().jogando === false,
+    `2º toque na Infinita encerra a corrida (jogando=${teste.estadoInfinito().jogando})`);
+  // a mudança viaja nos standalones
+  const stP = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffP = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stP.includes('SAIR MESMO') && stP.includes('pausaConfirmar') && stP.includes('pausa-sub'), 'standalone.html com a confirmação de saída');
+  ok(stOffP.includes('SAIR MESMO') && stOffP.includes('pausaConfirmar') && stOffP.includes('pausa-sub'), 'standalone-offline.html com a confirmação de saída');
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
