@@ -308,7 +308,8 @@ ok(malhasDiaFim === malhasDia,
 // --- sair do dia: COMEÇAR A NOITE começa a Noite 2 — tema de chuva, grilos de volta, coruja de volta ---
 ok(teste.estadoMusica().noite === 'dia', 'o dia continua com o tema da manhã antes de sair');
 elementos['btnDiaNoite'].click();
-passo(10);
+// o pôr-do-sol leva 3,5s: espera-se ele terminar (não é mais um corte)
+for (let i = 0; i < 400 && teste.estadoDia().emDia; i++) passo(10);
 const mN2 = teste.estadoMusica();
 ok(mN2.noite === 2 && mN2.raiz === 196 && mN2.intervalo === 4600,
   `COMEÇAR A NOITE volta ao tema da Noite 2 (noite ${mN2.noite}, raiz ${mN2.raiz}, intervalo ${mN2.intervalo}ms)`);
