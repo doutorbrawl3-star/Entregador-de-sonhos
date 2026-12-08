@@ -82,27 +82,30 @@ validação e relatório como sempre.
   o dia agora investiga, entrega, colhe e prepara. Próximo: Fase 2.
 
 ### Fase 2 — Moradores com vida (seções 2, 3, 10)
-- Rotinas: cada um dos 8 moradores ganha horário de trabalho/descanso
-  (alguns trabalham à noite e dormem de dia).
+- ✅ Fatia 1 feita em 2026-12-08 (🪟 Janelas vivas — a rotina na janela, A/H, GitHub main 2d43f14): a janela de cima de cada casa mostra a silhueta do morador — acordado respirando enquanto o pedido está pendente, deitado dormindo depois da entrega, com um "Z" que nasce a cada 4s. 0 meshes novas; o bairro adormece casa a casa. Falta o veredito do Isaac no celular.
+- ✅ Fatia 2 feita em 2026-12-08 (🕰️ Rotinas com horários e sono fora do horário, C/H, GitHub main 350ff33): cada morador ganhou um turno — 5 trabalham de dia e dormem à noite; 3 trabalham à noite e dormem de dia (Luna observa as estrelas, Seu Zé pesca de madrugada, Beto entrega pão antes do sol). À noite o noturno com pedido trabalha na janela (silhueta sentada à mesa, lamparina #ffcf8a); de dia o noturno dorme na janela com o "Z", o morador do dia some da janela (está no jardim) e o dorminhoco acorda após a entrega; dorminhoco sempre noturno, desejos sempre de moradores do dia. 0 meshes e 0 sprites novas.
+- ✅ Fatia 3 feita em 2026-12-08 (📖 Histórias dos moradores, C/H, GitHub main b72f9b6): cada morador ganhou 3 capítulos curtos em ordem (quem é / o que sonha / o que mudou desde que os sonhos chegam — 24 textos), revelados pela entrega à noite, pela descoberta do desejo de dia e pela entrega ao dorminhoco, com anúncio curto na mensagem da entrega e o texto completo no cartão 📖 HISTÓRIAS DOS MORADORES do menu (★ NOVO no capítulo recém-revelado, `🔒 n.???` nos trancados); completar os 3 capítulos de um morador paga +10 ⭐ uma só vez (80 ⭐ finitos). 0 meshes novas. Com ela, a Fase 2 está completa: janelas vivas → rotinas → histórias. Próximo: Fase 3.
 - Sono fora do horário: raro, variado, com entregas especiais diurnas.
-- Histórias: pequenos textos/diálogos descobertos aos poucos por entrega,
-  investigação e eventos — nunca interrompendo a jogabilidade.
 
 ### Fase 3 — Criação de sonhos (seção 4)
 - Receitas por combinação de elementos (ex.: praia + estrelas = férias
   encantadas; floresta + animais = aventura na natureza), com animação,
   som e interface bonita na Oficina. Desbloqueio progressivo. A Oficina
   atual (níveis por tipo) é preservada e vira a base da criação.
+- ✅ Fatia 1 feita em 2026-12-08 (✨ Criação de Sonhos, F/H, GitHub main a990e91 + sw.js VERSAO 23 em main 1780a56): cada entrega rende 1 elemento do tipo entregue (teto 9); 4 receitas na Oficina (Férias Encantadas ×1,5; Expedição nas Nuvens ×1,75; Baile da Juventude ×1,75 com 1 criado; Caça ao Tesouro ×2 com 3 criados), craft atômico, 1 pronto por vez; o criado é curinga, entra primeiro na mochila, serve em qualquer pedido e paga o multiplicador na cadeia. 0 meshes novas.
+- ✅ Fatia 2 feita em 2026-12-08 (✨ Novas receitas de sonhos criados, F/H, GitHub main 9f0dda0 + sw.js VERSAO 24): o livro dobrou para 8 receitas com desbloqueio cruzado — Mergulho nas Estrelas (Mar+Voar, ×1,75, com 5 criados), Acampamento sob as Estrelas (Praia+Aventura, ×2, com 1 história completa), Teatro dos Sonhos (Festa+Tesouro, ×2, com 25 entregas totais da sessão) e Jardim das Borboletas (Jovem+Mar, ×1,5, com 8 criados); 8 pares distintos; tranca no idioma do desbloqueio e ajuda explicando os três jeitos. De quebra, corrigido um P1 desde a fatia 1: a cadeia podia sortear o sonho criado como tipo e quebrar (TypeError em sonho.id). 0 meshes novas. Próximo: Fase 4.
+- Entre as fatias, feito em 2026-12-08 (🌑 Noite sem Lua, 6º evento noturno, C/G, GitHub main 0692944 + sw.js VERSAO 25): a lua some por 30s, o céu escurece, as estrelas brilham ×1,5 e os segredos do bairro valem o dobro (+10 ⭐), com estrela extra quando o céu está vazio — o ponto fraco nº 2 do diagnóstico original (as noites se parecem), fora das fases, após dois ciclos F/H seguidos.
 
 ### Fase 4 — Missões e progressão (seções 6, 7, 12)
-- XP + nível de Entregador (paralelo às ⭐, sem duplicar moeda), com
-  desbloqueios: novas casas/moradores/receitas/habilidades.
+- ✅ Fatia 1 feita em 2026-12-08 (📈 XP + Nível de Entregador, F, GitHub main 921a48d + sw.js VERSAO 26): XP por entrega (10) e por cada ação de bônus (especial +5, cadeia +2, dourado +10, relâmpago +5, dorminhoco +10, segredo +5, meteoro +3, essência +2, desvio +5, história completa +10, desafio diário +25), curva 50×L (Nv.2 com 50 XP, Nv.10 com 2250 acumulados), teto no Nv.10; cartão no menu com barra e o próximo desbloqueio, resumo com o XP da noite e as subidas; 5 desbloqueios reais — Nv.2: 4ª essência da manhã; Nv.3: receita Aurora Boreal (9ª, Voar+Festa, ×1,75); Nv.5: 4º segredo por noite; Nv.7: +1 Pó do Sono por noite; Nv.10: +1 ❤ na Infinita — e o nível nunca paga ⭐. Próximo: fatia 2 (missões).
+- ✅ Fatia 2 feita em 2026-12-08 (🎯 Missões, F, GitHub main e8579b8 + sw.js VERSAO 28): 12 missões fixas em ordem (entregas-5, tipo-voar-3, especial-1, segredo-1, combo-3, cadeia-1, dourado-1, rasante-10, investida-2, criado-1, historia-1, noite-limpa-2), com recompensa finita de +300 ⭐ e +290 XP; o progresso de todas anda em segundo plano (a janela de 3 no cartão do menu é foco, não portão), combo e rasante valem o melhor da noite (modo max); cartão 🎯 MISSÕES no menu com as 3 próximas e troféu com as 12 feitas, chip da principal no HUD da noite (some de dia), conclusão na linha da entrega como trecho da mensagem (nunca cobrindo a mensagem da entrega), resumo do fim de noite e da Infinita listando as concluídas, estatística de missões. 0 meshes novas. Próximo: fatia 3 (painel único integrado) ou Fase 5 (que começou — fatia 1: som do dia).
 - Missões principais e secundárias com objetivos visuais claros, sem lista
   infinita. Conquistas de longo prazo.
 - Painel único integrado (moedas, nível, XP, sonhos, materiais, pedidos,
   receitas, melhorias) — loja/oficina/inventário no mesmo lugar.
 
 ### Fase 5 — Imersão e voo (seções 8, 11)
+- ✅ Fatia 1 feita em 2026-12-08 (☀️ O dia tem som próprio, G, GitHub main 04ba319 + sw.js VERSAO 29): a música adaptativa por fase começa pelo dia — o dia ganha o tema da manhã (a mesma progressão de 4 acordes, raiz Dó 261,63 Hz, intervalo 3800 ms, volume 0,04, sem brilho) e os pássaros no lugar da coruja (trinados 2,4–3,4 kHz a cada 8–25 s; o 1º chega em ~6 s); de dia os grilos calam e a coruja dorme. 0 meshes novas. Próximo: fatia 2 (ciclo visual dia/noite ou nuvens do dia) ou Fase 4, fatia 3 (painel único integrado).
 - Ciclo visual completo dia/noite, música adaptativa por fase e evento,
   iluminação dinâmica, janelas que contam a rotina.
 - Refinamento contínuo do voo (nunca reconstrução): aceleração gradual,
