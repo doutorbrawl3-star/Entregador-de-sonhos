@@ -9964,6 +9964,112 @@ if (teste) {
     'standalone-offline.html com a tela Como jogar e o manual');
 }
 
+// ---------- 📐 Menu cabe em 1920×1000: duas colunas no desktop largo + topo alcançável (Missão 02, Fase F, 2026-12-08) ----------
+// Medição ao vivo (GitHub Pages, 1920×1000, 2026-12-08 06:50–06:58, save
+// "Noite 1 · 47 ⭐ · 0 ★", CONTINUAR visível, INFINITA travada, desafio
+// travado 2/5): o menu em coluna única tem scrollHeight 1051px — "📖 A
+// história" nasce com o bottom a 1002px (2px abaixo da dobra) e "apagar
+// save" a 1031px (31px abaixo, totalmente invisível no 1º quadro). E o
+// topo também estava cortado: o emblema do logotipo aparece só de y=0 a
+// y≈65 — os ~25px de cima ficam fora da área rolável e são inalcançáveis
+// (justify-content:center + overflow-y:auto empurra o topo para fora quando
+// o conteúdo passa da altura). A correção é em duas partes no mesmo sistema:
+// (1) no desktop largo (≥1000px) o menu vira grade de duas colunas — a ação
+// (logotipo, introdução, botões) à esquerda e o progresso (status, desafio,
+// álbum, título, links) à direita — e cabe inteiro; (2) o justify-content
+// das telas vira "safe center" — centra quando cabe e começa no topo quando
+// passa, então o topo fica sempre alcançável, em todas as telas e em telas
+// curtas (onde a coluna única continua e rola). Nenhuma regra muda, nenhum
+// texto muda, 0 meshes novas. A conta usa os números do CSS (mesmo padrão
+// da conta da dobra) e é calibrada na medição ao vivo: a coluna única no
+// estado medido dá ~1107px pela conta contra 1051px medidos (+56px, dentro
+// da tolerância — a intro tem 3 linhas a 540px na realidade, 4 pela conta,
+// e o desafio travado conta 107px pela conta).
+{
+  const htmlMenu2 = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  const cssMenu2 = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  // (2) o topo alcançável: .tela usa safe center (e nenhuma outra regra
+  // de .tela voltou a escrever justify-content:center puro)
+  ok(/\.tela\s*\{[^}]*justify-content:\s*safe center/.test(cssMenu2),
+    '.tela com justify-content: safe center (centra quando cabe, começa no topo quando passa)');
+  ok(!/\.tela\s*\{[^}]*justify-content:\s*center;/.test(cssMenu2),
+    'nenhum justify-content:center puro restando na regra .tela');
+  // (1) a grade de duas colunas existe, só no desktop largo, e vence o
+  // display:flex inline que o mostrar() escreve ao trocar de tela
+  ok(/@media\s*\(min-width:\s*1000px\)\s*\{[\s\S]*?#tela-inicial\s*\{[^}]*display:\s*grid\s*!important/.test(cssMenu2),
+    'menu em grade no desktop largo (min-width: 1000px, display: grid !important)');
+  ok(cssMenu2.includes('grid-template-columns: minmax(300px, 480px) minmax(280px, 420px)'),
+    'grade com duas colunas 480px + 420px (988px com gaps e padding, cabe em 1000px de largura)');
+  ok(cssMenu2.includes('#tela-inicial .logo, #tela-inicial .sub, #tela-inicial .btn-grande { grid-column: 1; }'),
+    '1ª coluna: logotipo, introdução e botões');
+  ok(cssMenu2.includes('#tela-inicial #menu-status, #tela-inicial .desafio-card, #tela-inicial .album-card, #tela-inicial .titulo-card, #tela-inicial .btn-link { grid-column: 2; }'),
+    '2ª coluna: status, desafio, álbum, título e links');
+  ok(cssMenu2.includes('#tela-inicial .btn-grande, #tela-inicial .desafio-card, #tela-inicial .album-card, #tela-inicial .titulo-card { justify-self: center; }'),
+    'botões e cartões centralizados na coluna (a mesma cara do menu de hoje)');
+  ok(/@media\s*\(min-width:\s*1000px\)[\s\S]*?align-content:\s*safe center/.test(cssMenu2),
+    'grade com align-content: safe center (o mesmo seguro na vertical)');
+  // o h1 do logotipo cabe numa linha na coluna de 480px (senão o logo
+  // cresceria uma linha e a conta abaixo mentiria): 22 caracteres × ~20px
+  const logoIdx = htmlMenu2.indexOf('<div class="logo">');
+  const h1Menu = htmlMenu2.slice(logoIdx, htmlMenu2.indexOf('</h1>', logoIdx)).replace(/<[^>]+>/g, '');
+  ok(h1Menu.replace(/\s+/g, ' ').trim().length * 20 <= 480,
+    `h1 "${h1Menu.replace(/\s+/g, ' ').trim()}" cabe numa linha na coluna de 480px`);
+  // a conta das alturas, com os números do CSS (mesmo padrão da dobra):
+  // logotipo 153 (emblema 96 + gap 10 + h1 34 + filete 13), introdução
+  // 16px × 1,45 por linha (4 linhas na coluna de 480px, ~60 caracteres por
+  // linha), botão grande 46 (13 + 13 + 20), desafio cheio 220 (com as 3
+  // opções) e travado 103 (sem elas), álbum 123, título 107, status 19,
+  // link 15, gap 12, padding 20 + 20
+  const menu2 = htmlMenu2.slice(htmlMenu2.indexOf('id="tela-inicial"'), htmlMenu2.indexOf('id="tela-intro"'));
+  const intro2 = menu2.slice(menu2.indexOf('<p class="sub">'), menu2.indexOf('</p>')).replace(/<[^>]+>/g, '');
+  const linhasIntroColuna = Math.max(1, Math.ceil(intro2.length / 60));
+  const logoH = 96 + 10 + Math.ceil(29 * 1.15) + 10 + 3;
+  const introColunaH = linhasIntroColuna * Math.ceil(16 * 1.45);
+  const btnH = 13 + 13 + Math.ceil(16.5 * 1.2);
+  const desafioCheioH = 24 + Math.ceil(13 * 1.2) + 8 + (3 * (7 + 7 + Math.ceil(13.5 * 1.2)) + 2 * 6) + 4 + Math.ceil(15 * 1.45) + 8 + 8 + 6 + Math.ceil(12.5 * 1.45);
+  const desafioTravadoH = 24 + Math.ceil(13 * 1.2) + 4 + Math.ceil(15 * 1.45) + 8 + 8 + 6 + Math.ceil(12.5 * 1.45);
+  const albumH = 24 + Math.ceil(13 * 1.2) + 8 + (2 * (3 + 3 + Math.ceil(12.5 * 1.2)) + 6) + 8 + Math.ceil(12.5 * 1.45);
+  const tituloH = 24 + Math.ceil(13 * 1.2) + 4 + Math.ceil(15 * 1.45) + 8 + 8 + 6 + Math.ceil(12.5 * 1.45);
+  const statusH = Math.ceil(13 * 1.45);
+  const linkH = Math.ceil(12.5 * 1.2);
+  // a altura que o CSS produz: com a grade, é a coluna mais alta; sem ela,
+  // é a soma da coluna única (o que a medição ao vivo viu: 1051px)
+  const temGrade = /@media\s*\(min-width:\s*1000px\)[\s\S]*?#tela-inicial\s*\{[^}]*display:\s*grid/.test(cssMenu2);
+  const colunaUnicaMedido = logoH + introColunaH + 6 * btnH + statusH + desafioTravadoH + albumH + tituloH + 2 * linkH + 13 * 12 + 40;
+  const col1Cheio = logoH + introColunaH + 7 * btnH + 8 * 12;
+  const col2Cheio = statusH + desafioCheioH + albumH + tituloH + 2 * linkH + 5 * 12;
+  const alturaGradeCheio = Math.max(col1Cheio, col2Cheio) + 40;
+  ok(colunaUnicaMedido > 1000 && colunaUnicaMedido < 1150,
+    `coluna única no estado medido: ~${colunaUnicaMedido}px — reproduz o defeito ao vivo (1051px medidos)`);
+  ok(temGrade, 'a grade está no CSS (a conta abaixo é a altura que ela produz)');
+  const colunaUnicaCheio = logoH + introColunaH + 7 * btnH + statusH + desafioCheioH + albumH + tituloH + 2 * linkH + 14 * 12 + 40;
+  const alturaMenu = temGrade ? alturaGradeCheio : colunaUnicaCheio;
+  ok(alturaMenu < 1000,
+    `menu em duas colunas no estado cheio: ~${alturaMenu}px em 1920×1000 (alvo < 1000px; coluna da ação ${col1Cheio}px, do progresso ${col2Cheio}px)`);
+  const col1Medido = logoH + introColunaH + 6 * btnH + 7 * 12;
+  const col2Medido = statusH + desafioTravadoH + albumH + tituloH + 2 * linkH + 5 * 12;
+  const alturaGradeMedido = temGrade ? Math.max(col1Medido, col2Medido) + 40 : colunaUnicaMedido;
+  ok(alturaGradeMedido < 1000,
+    `menu em duas colunas no estado medido ao vivo: ~${alturaGradeMedido}px (alvo < 1000px; era 1051px em coluna única)`);
+  // comportamento: o menu continua abrindo e o COMO JOGAR continua indo e voltando
+  teste.voltarMenu();
+  rodarFrames(3);
+  ok(elementos['tela-inicial'].style.display === 'flex', 'menu continua abrindo (o inline flex fica; a grade vence no CSS do desktop largo)');
+  elementos['btn-como-jogar'].click();
+  rodarFrames(2);
+  ok(elementos['tela-como-jogar'].style.display === 'flex', 'COMO JOGAR continua abrindo com o menu em grade');
+  elementos['btn-como-jogar-voltar'].click();
+  rodarFrames(2);
+  ok(elementos['tela-inicial'].style.display === 'flex', 'VOLTAR continua devolvendo ao menu');
+  // a mudança viaja nos standalones
+  const stM2 = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffM2 = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stM2.includes('justify-content: safe center') && stM2.includes('grid-template-columns: minmax(300px, 480px)'),
+    'standalone.html com o safe center e a grade do menu');
+  ok(stOffM2.includes('justify-content: safe center') && stOffM2.includes('grid-template-columns: minmax(300px, 480px)'),
+    'standalone-offline.html com o safe center e a grade do menu');
+}
+
 // ---------- 📦 ENTREGAR legível: o botão diz o que falta antes do toque (Missão 02, Fase C, 2026-12-07) ----------
 // Auditoria da Fase C: a dica e o botão ENTREGAR acendiam perto de
 // QUALQUER casa com pedido pendente, mesmo sem o sonho na mochila — o
