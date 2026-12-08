@@ -378,6 +378,21 @@ const DIA = {
       { id: 'preocupado', emoji: '😟', nome: 'preocupado' },
     ],
   },
+  // 😴 Dorminhoco diurno (Fase 1, fatia 3, 2026-12-08): o dia ganha
+  // uma entrega — um morador dorme de dia (trabalha à noite) e quer
+  // um sonho: o jogador carrega o sonho dele na Agência e entrega na
+  // janela, como à noite, e o morador acorda descansado e acena.
+  // recompensa = ⭐ fixos (sem combo, lua cheia, Oficina ou lapidado:
+  // é um momento do dia, não da noite) · raioEntrega = o mesmo raio
+  // da entrega da noite (casaPerto usa 7) · raioAviso = até aqui o
+  // ENTREGAR avisa "chegue mais perto", como na noite · cor = azul
+  // de sono, frio e calmo — o oposto do dourado quente da noite.
+  dorminhoco: {
+    recompensa: 15,
+    raioEntrega: 7,
+    raioAviso: 20,
+    cor: '#7ab8ff',
+  },
 };
 
 // 💧 Reflexos na rua molhada (2026-12-07): na chuva, o asfalto molhado
