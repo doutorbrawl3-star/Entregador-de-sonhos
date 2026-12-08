@@ -1364,7 +1364,7 @@ const TUTORIAL_VOO = [
   { texto: '▲ Segure ▲ para subir · ▼ para descer', maxSeg: 9 },
   { texto: '🏢 Voe até a AGÊNCIA roxa e pouse nela para carregar sonhos', maxSeg: 20, minSeg: 3 },
   { texto: '➡️ Siga a seta dourada até a casa do pedido', maxSeg: 999 }, // passo 3 NÃO tem prazo curto (999, como o passo 4): ele só avança quando o jogador chega de verdade à janela — antes, o prazo de 10s fazia a dica pular sozinha para "Perto da janela, toque em ENTREGAR" com o jogador a até 20u, e o ENTREGAR morria em silêncio (a entrega só vale a 7u). A dica não bloqueia nada, então ficar na tela até o jogador chegar é o comportamento certo.
-  { texto: '🟢 Perto da janela, toque em ENTREGAR', maxSeg: 999 },
+  { texto: '🟢 Perto da janela, toque em ENTREGAR', maxSeg: 999, recuoU: 9 }, // passo 4 SÓ vale colado na janela: se o jogador voar para longe sem entregar, o passo recua para o 3 ("siga a seta") em vez de mentir que ele está "perto da janela" do outro lado do mapa (sonda ao vivo do 4º teste real, 2026-12-08, confirmada 2×: a pílula ficou visível até no limite do mapa e de volta na Agência). recuoU 9 = raio da entrega (7u) + 2u de folga, para a dica não piscar 3↔4 na borda do raio.
 ];
 
 // Introdução e tutorial guiado: a abertura conta quem você é e o que
