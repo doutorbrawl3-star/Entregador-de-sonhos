@@ -10,7 +10,7 @@ BASE = Path(__file__).resolve().parent
 THREE_LOCAL = BASE / "vendor/three-r128.min.js"  # r128 extraído do standalone-offline atual
 CDN_THREE = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
 
-ARQUIVOS_JS = ["sonhos", "save", "desafio", "album", "historias", "titulos", "oficina", "loja", "jogo"]
+ARQUIVOS_JS = ["sonhos", "save", "desafio", "album", "historias", "titulos", "oficina", "criacao", "loja", "jogo"]
 
 
 def bloco_js():
@@ -44,6 +44,7 @@ def montar(offline):
         r'<script src="js/historias\.js"></script>\n'
         r'<script src="js/titulos\.js"></script>\n'
         r'<script src="js/oficina\.js"></script>\n'
+        r'<script src="js/criacao\.js"></script>\n'
         r'<script src="js/loja\.js"></script>\n'
         r'<script src="js/jogo\.js"></script>'
     )
