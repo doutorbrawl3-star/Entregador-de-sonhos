@@ -21,6 +21,11 @@ const Save = (() => {
     // Álbum de Sonhos: tipos de sonho já entregues (coleção) e se a
     // recompensa de completar os 7 já foi paga (uma só vez)
     album: { tipos: [], recompensa: false },
+    // 📖 Histórias dos Moradores: capítulos descobertos por morador
+    // (caps = { indice: 0..3 }), quem já pagou o +10 de completar
+    // (recompensa = { indice: true }) e o último capítulo revelado
+    // (ultima = { morador, capitulo } — o cartão do menu marca o novo)
+    historias: { caps: {}, recompensa: {}, ultima: null },
     // Oficina de Sonhos: nível de cada tipo (1..3), entregas por tipo
     // na última noite (base para lapidar) e o tipo lapidado esperando
     // entrega (null = nenhum)
@@ -81,6 +86,35 @@ const Save = (() => {
       });
       if (!out.oficina.ultimaNoite || typeof out.oficina.ultimaNoite !== 'object') out.oficina.ultimaNoite = {};
       if (out.oficina.lapidado && !SONHOS.some(s => s.id === out.oficina.lapidado)) out.oficina.lapidado = null;
+    }
+    // saves antigos não têm as Histórias dos Moradores: começam vazias;
+    // caps inválidos (morador que não existe, mais de 3 capítulos) e
+    // recompensas de morador inexistente são descartados, para nunca
+    // pagar bônus por engano nem mostrar capítulo que não existe
+    if (!out.historias || typeof out.historias !== 'object'
+      || typeof out.historias.caps !== 'object' || typeof out.historias.recompensa !== 'object') {
+      out.historias = { caps: {}, recompensa: {}, ultima: null };
+    } else {
+      const caps = {};
+      Object.keys(out.historias.caps).forEach(k => {
+        const i = Number(k);
+        const n = out.historias.caps[k];
+        if (Number.isInteger(i) && i >= 0 && i < MORADORES.length && typeof n === 'number' && n >= 0) {
+          caps[i] = Math.min(Math.floor(n), HISTORIAS.capitulosPorMorador);
+        }
+      });
+      const recompensa = {};
+      Object.keys(out.historias.recompensa).forEach(k => {
+        const i = Number(k);
+        if (Number.isInteger(i) && i >= 0 && i < MORADORES.length && out.historias.recompensa[k] === true) recompensa[i] = true;
+      });
+      const u = out.historias.ultima;
+      out.historias = {
+        caps, recompensa,
+        ultima: (u && typeof u === 'object' && Number.isInteger(u.morador) && u.morador >= 0 && u.morador < MORADORES.length
+          && Number.isInteger(u.capitulo) && u.capitulo >= 1 && u.capitulo <= HISTORIAS.capitulosPorMorador)
+          ? { morador: u.morador, capitulo: u.capitulo } : null,
+      };
     }
     // saves antigos não têm a preparação da manhã: começa sem sonho
     // preparado; um preparado inválido (tipo que não existe, noite que
