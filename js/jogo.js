@@ -634,6 +634,11 @@
   // noite); nuvemFugaContada = a fuga deste esconderijo já contou (um
   // esconderijo vale 1 fuga, mesmo que 2 Comedores percam o rastro).
   let nevoas3d = [], nuvensNoite = 0, nuvemFugaContada = false;
+  // 🛡️ Zona Segura da Agência: anelZonaMesh = o círculo dourado no chão
+  // que marca até onde a Agência protege (1 mesh, sem luz nova);
+  // zonaSeguraAvisada = a mensagem de estreia já tocou (uma só vez por
+  // sessão, quando a zona quebra uma perseguição de verdade).
+  let anelZonaMesh = null, zonaSeguraAvisada = false;
   // 🌠 Eventos Noturnos Imprevisíveis: a partir da Noite 2, cada noite
   // sorteia um evento no meio (chuva/alfa/nevoeiro). eventoSorteado = o
   // tipo sorteado desta noite/onda (null = noite sem evento — a Noite 1
@@ -2788,6 +2793,42 @@
       return true;
     },
     limparNuvens: () => { esconderNevoas(); return true; },
+    // 🛡️ Zona Segura da Agência: estado, voar até a Agência, sair da
+    // zona e carregar a mochila (só para o teste). protegida = perto da
+    // Agência (sem condição de mochila — o recarregamento automático
+    // enche a mochila no 1º frame dentro de 7,5u) · anel = o círculo
+    // dourado no chão · avisada = a mensagem de estreia já tocou ·
+    // comedores traz o estado de cada Comedor para o teste confirmar
+    // que a caçada não começa na zona e que se quebra ao entrar nela.
+    // sairDaZona leva o jogador para 30u a leste da Agência (céu
+    // aberto, fora da zona e fora de qualquer nuvem por construção — o
+    // ponto fica no meio do bairro, longe das nuvens que nascem no céu).
+    estadoZona: () => ({
+      raio: ZONA_SEGURA.raio,
+      protegida: zonaSeguraAtiva(),
+      distAgencia: player && agenciaPos ? Math.hypot(player.position.x - agenciaPos.x, player.position.z - agenciaPos.z) : null,
+      mochila: mochila.length,
+      hud: document.getElementById('hud-zona').style.display,
+      anel: anelZonaMesh ? { opacidade: anelZonaMesh.material.opacity, x: anelZonaMesh.position.x, z: anelZonaMesh.position.z } : null,
+      avisada: zonaSeguraAvisada,
+      comedores: comedores3d.map(c => ({
+        perseguindo: c.perseguindo,
+        x: c.grupo.position.x, y: c.grupo.position.y, z: c.grupo.position.z,
+      })),
+    }),
+    voarAteAgencia: () => {
+      if (!agenciaPos) return false;
+      player.position.set(agenciaPos.x, 5, agenciaPos.z);
+      vel.set(0, 0, 0);
+      return true;
+    },
+    sairDaZona: () => {
+      if (!agenciaPos) return false;
+      player.position.set(agenciaPos.x + 30, 6, agenciaPos.z);
+      vel.set(0, 0, 0);
+      return true;
+    },
+    carregarMochila: () => { tentarRecarregar(); return mochila.length; },
     definirIma: nv => { save.niveis.ima = nv; Save.save(save); return save.niveis.ima; },
     comprarIma: () => {
       const nv = save.niveis.ima;
@@ -3730,6 +3771,16 @@
     g.position.set(-52, 0, -20);
     scene.add(g);
     agenciaPos = new THREE.Vector3(-52, 5, -13);
+    // 🛡️ anel da zona segura: o círculo dourado no chão marca até onde
+    // a Agência protege (1 mesh, sem luz nova) — o refúgio precisa se
+    // ler no mundo, não só no HUD. Centrado no ponto de recarga, não
+    // no prédio: é onde o jogador fica para carregar a mochila. O
+    // pulso (calmo 0,18, protegido ~0,32) vive em atualizarZonaSegura.
+    anelZonaMesh = new THREE.Mesh(new THREE.RingGeometry(ZONA_SEGURA.raio - 0.7, ZONA_SEGURA.raio, 48),
+      new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }));
+    anelZonaMesh.rotation.x = -Math.PI / 2;
+    anelZonaMesh.position.set(agenciaPos.x, 0.06, agenciaPos.z);
+    scene.add(anelZonaMesh);
   }
 
   const CORES_CASAS = [0x7a5a48, 0x4a6b8a, 0x8a4a5e, 0x5e7a4a, 0x746a9a, 0x9a7a3c, 0x6b4a8a, 0x4a8a7a];
@@ -6281,10 +6332,16 @@
   // conta nas estatísticas e no resumo da noite — escapar de um Comedor
   // de verdade merece ser registrado. Som suave descendente, vibração
   // leve e mensagem: o jogador sabe que está seguro por enquanto.
-  function perderRastro(c) {
+  // pelaZona = o rastro se perdeu na Zona Segura da Agência, não na
+  // névoa: o Comedor só volta a patrulhar — sem contar fuga na névoa,
+  // sem som e sem mensagem (o chip "🛡️ Zona segura" já diz que você
+  // está protegido; a mensagem de estreia da zona vive em
+  // atualizarZonaSegura, que só toca quando a zona quebra uma caçada).
+  function perderRastro(c, pelaZona) {
     c.perseguindo = false;
     c.ultimoVisto = null; c.perdeuDesde = 0;
     c.alvo.set((Math.random() - 0.5) * 120, 6 + Math.random() * 7, (Math.random() - 0.5) * 76);
+    if (pelaZona) return;
     if (nuvemFugaContada) return;
     nuvemFugaContada = true;
     nuvensNoite++;
@@ -6294,6 +6351,19 @@
     msg('☁️ Escondido na névoa — o Comedor perdeu seu rastro!', 2600);
     Save.save(save);
     atualizarHUD();
+  }
+
+  // 🛡️ Zona Segura da Agência: perto dela (raio em XZ do ponto de
+  // recarga), o jogador está protegido — os Comedores não o caçam. Sem
+  // condição de mochila: o recarregamento é automático por proximidade
+  // (a mochila enche no 1º frame dentro de 7,5u), então "mochila vazia
+  // na Agência" dura zero frames no jogo de verdade. O nascimento
+  // (5,7u) e toda a esfera de recarga (7,5u) cabem no raio de 12u, então
+  // o jogador nasce protegido e recarrega protegido — e a proteção
+  // acaba no instante em que ele sai do anel, com ou sem sonhos.
+  function zonaSeguraAtiva() {
+    if (!player || !agenciaPos) return false;
+    return Math.hypot(player.position.x - agenciaPos.x, player.position.z - agenciaPos.z) <= ZONA_SEGURA.raio;
   }
 
   // Anima as nuvens (os puffs pulsam devagar e o grupo gira sem pressa)
@@ -6312,6 +6382,29 @@
     }
     const hn = $('hud-nuvem');
     if (hn) hn.style.display = nuvemSobJogador() ? 'inline' : 'none';
+  }
+
+  // 🛡️ Zona Segura da Agência: o chip e o anel leem a proteção a cada
+  // frame — o chip só aparece protegido (o atualizarHUD também o
+  // sincroniza nos refreshes de evento) e o anel dourado pulsa mais
+  // forte quando você está dentro dele. A mensagem de estreia só toca
+  // quando a zona quebra uma perseguição de verdade (uma só vez por
+  // sessão): no nascimento não há Comedor perseguindo, então não há
+  // ruído na abertura da noite — e o chip é o lembrete permanente.
+  // Só roda com o jogo em andamento, como atualizarNevoas.
+  function atualizarZonaSegura(dt, agora) {
+    if (!jogando) return;
+    const protegida = zonaSeguraAtiva();
+    const hz = $('hud-zona');
+    if (hz) hz.style.display = protegida ? 'inline' : 'none';
+    if (anelZonaMesh) {
+      const t = agora / 1000;
+      anelZonaMesh.material.opacity = protegida ? 0.32 + Math.sin(t * 4) * 0.08 : 0.18;
+    }
+    if (protegida && !zonaSeguraAvisada && comedores3d.some(c => c.perseguindo)) {
+      zonaSeguraAvisada = true;
+      msg('🛡️ Zona segura — os Comedores não te caçam aqui!', 3200);
+    }
   }
 
   // ================= PIRILAMPO, O VAGA-LUME COMPANHEIRO =================
@@ -7164,6 +7257,12 @@
     // nela — o chip "☁️ Escondido" confirma que os Comedores não te veem
     const hnuv = $('hud-nuvem');
     if (hnuv) hnuv.style.display = nuvemSobJogador() ? 'inline' : 'none';
+    // 🛡️ a Zona Segura aparece no HUD enquanto o jogador está protegido
+    // (perto da Agência, com ou sem sonhos) — o chip confirma o refúgio;
+    // a atualização por frame vive em atualizarZonaSegura, aqui só se
+    // garante que nenhum refresh do HUD deixe o chip desatualizado
+    const hz = $('hud-zona');
+    if (hz) hz.style.display = zonaSeguraAtiva() ? 'inline' : 'none';
     // os Segredos do Bairro aparecem no HUD só depois do primeiro
     // segredo encontrado da noite — a abertura da noite já avisa que
     // há segredos escondidos, então o "🔍 0/3" permanente era ruído;
@@ -8733,6 +8832,14 @@
     // uma nova fuga.
     const escondido = !!nuvemSobJogador();
     if (!escondido) nuvemFugaContada = false;
+    // 🛡️ Zona Segura da Agência: o mesmo "sem visão" da névoa, com a
+    // condição própria (perto da Agência, com ou sem sonhos na mochila)
+    // — o Comedor não começa a caçada nem rouba, e quem perseguia perde
+    // o rastro (perderRastro com pelaZona, sem contar fuga na névoa). A
+    // contagem de fuga continua só da névoa: o `if (!escondido)` acima
+    // não muda, e a investida do Alfa também se cancela sem visão.
+    const protegido = zonaSeguraAtiva();
+    const semVisao = escondido || protegido;
     // 🌕 Lua Vermelha: os Comedores voam 30% mais rápido (patrulha E
     // perseguição) — o multiplicador vive no evento, não no global
     // (como o multAlfa), então fora do evento a velocidade é a de
@@ -8891,14 +8998,14 @@
       // qualquer Comedor, e a investida não atravessa a nuvem (sair da
       // nuvem rearma a recarga do zero, como se a investida nunca
       // tivesse começado)
-      if (escondido && c.alfa && c.investida !== 'nenhuma') { c.investida = 'nenhuma'; c.investidaEspera = 0; }
-      if (escondido && c.perseguindo) {
+      if (semVisao && c.alfa && c.investida !== 'nenhuma') { c.investida = 'nenhuma'; c.investidaEspera = 0; }
+      if (semVisao && c.perseguindo) {
         // perseguidor sem ver o jogador: guarda onde viu ele pela última
         // vez e voa até lá em velocidade de patrulha — sem o "cheiro"
         // fresco, ele não corre mais atrás do jogador
         if (!c.ultimoVisto) { c.ultimoVisto = player.position.clone(); c.perdeuDesde = agora; }
         destino = c.ultimoVisto; velocidade = velPatrulha * multAlfa * multLV; c.interceptando = false;
-      } else if (escondido) {
+      } else if (semVisao) {
         // em patrulha e sem enxergar o jogador escondido: continua a
         // ronda sem começar perseguição (com farejo, como em céu aberto)
         const pat = destinoPatrulha(c, agora, multAlfa);
@@ -9082,14 +9189,19 @@
         }
       }
       // perdeu o rastro: chegou onde viu o jogador pela última vez sem
-      // encontrar nada, ou passou o tempo sem ver o jogador
-      if (escondido && c.perseguindo && (dist < 3 || agora - c.perdeuDesde >= NUVENS.perderRastroEm)) perderRastro(c);
+      // encontrar nada, ou passou o tempo sem ver o jogador. Na zona
+      // segura, o rastro se perde do mesmo jeito — mas sem contar fuga
+      // na névoa (pelaZona = protegido sem névoa; com névoa junto, a
+      // fuga conta como névoa, como antes).
+      if (semVisao && c.perseguindo && (dist < 3 || agora - c.perdeuDesde >= NUVENS.perderRastroEm)) perderRastro(c, protegido && !escondido);
       // roubo: o Comedor te pegou — rouba um sonho e zera o combo da
       // noite. Escondido na névoa, o Comedor não te acha: sem roubo.
+      // Protegido na zona segura, também não: sem visão, sem roubo
+      // (nem o susto da mochila vazia — a zona é refúgio de verdade).
       // O Alfa é maior (escala 1,35), então o alcance do roubo dele é
       // um pouco maior também — na mesma proporção do corpo dele.
       const alfaRoubouAntes = alfaRoubou, bolhasAntes = bolhasRestantes;
-      if (!escondido && agora > invulneravelAte && distJogador < 2.6 * (c.alfa ? EVENTOS.alfa.escala : 1)) aplicarRoubo(c);
+      if (!semVisao && agora > invulneravelAte && distJogador < 2.6 * (c.alfa ? EVENTOS.alfa.escala : 1)) aplicarRoubo(c);
       // 👹 roubo (ou Bolha estourada) no meio da investida: a investida
       // acaba ali — sem contar desvio (o jogador não desviou, foi pego
       // ou se protegeu) e sem deixar o Alfa investindo para o nada. Na
@@ -9704,6 +9816,9 @@
 
       // --- nuvens de névoa: escondem o jogador dos Comedores ---
       atualizarNevoas(dt, agora);
+
+      // --- 🛡️ zona segura da Agência: protege quem recarrega de mochila vazia ---
+      atualizarZonaSegura(dt, agora);
 
       // --- rastros de sonho: poeira brilhante atrás do jogador no voo ---
       soltarRastro(agora, t);
