@@ -3658,6 +3658,8 @@
       jogadorRaio: COLISAO.jogadorRaio,
       raspoes: save.estatisticas.raspoes || 0,
       raspoesNoite,
+      copaDeslizando: escorregandoCopa,
+      escorregadasCopa,
       sonsRaspao: Audio3.raspoesSom(),
       jogador: player ? { x: player.position.x, y: player.position.y, z: player.position.z } : null,
       vel: vel.length(),
@@ -4470,10 +4472,13 @@
   // baixo colocaria o jogador debaixo dele e o teletransporte do teste
   // (ou um frame de penetração profunda) viraria uma oscilação.
   let raspoesNoite = 0, ultimoRaspaoEm = 0, tocandoParede = false;
+  // 🌳 Copa escorrega: a esfera não segura o jogador parado no topo —
+  // o escorregamento conta os episódios (borda de subida) para o teste
+  let escorregandoCopa = false, escorregadasCopa = 0;
   function resolverColisoes(agora) {
     if (!player) return;
     const R = COLISAO.jogadorRaio;
-    let impactoMax = 0, tocando = false;
+    let impactoMax = 0, tocando = false, deslizandoCopa = false;
     for (const c of colisores) {
       let nx = 0, ny = 0, nz = 0, pen = 0;
       if (c.tipo === 'caixa') {
@@ -4495,9 +4500,51 @@
       } else if (c.tipo === 'esfera') {
         const dx = player.position.x - c.x, dy = player.position.y - c.y, dz = player.position.z - c.z;
         const d = Math.hypot(dx, dy, dz);
-        if (d >= c.r) continue;
+        // 🌳 a casca do escorregamento vai 0,3u para fora da esfera: andar
+        // ao longo da tangente afasta o jogador da superfície em 2ª ordem,
+        // e sem a casca o contato se perderia no quadro seguinte e o freio
+        // pararia o deslize. Fora da esfera só o escorregamento age — o
+        // empurrão e o raspão continuam só dentro dela (d < r).
+        if (d >= c.r + COLISAO.copa.casca) continue;
         if (d < 1e-6) { ny = 1; pen = c.r; }
         else { nx = dx / d; ny = dy / d; nz = dz / d; pen = c.r - d; }
+        // 🌳 a copa escorrega: o contato por cima (ny alto) é o topo da
+        // esfera — redondo, sem plataforma. Em vez de segurar o jogador
+        // parado, a copa impõe uma velocidade mínima ao longo da tangente
+        // à esfera (para fora e para baixo): ele desliza pela lateral da
+        // copa até o chão. A tangente é perpendicular à normal, então o
+        // empurrão da colisão não cancela o deslize — e andar ao longo
+        // da tangente mantém o contato com a esfera, em vez de sair dela
+        // no quadro seguinte (só empurrar para o lado deixaria o jogador
+        // pairando sobre a copa, sem contato e sem descer). Perto do topo
+        // exato não há direção definida — o rumo do jogador decide para
+        // que lado escorregar. Voando rápido não muda nada (a velocidade
+        // ao longo da tangente já passa de velMin).
+        if (ny > COLISAO.copa.nyMin) {
+          let ex = player.position.x - c.x, ez = player.position.z - c.z;
+          let h = Math.hypot(ex, ez);
+          if (h < COLISAO.copa.folgaEixo) { ex = Math.sin(rumo); ez = Math.cos(rumo); h = 1; }
+          else { ex /= h; ez /= h; }
+          // tangente à esfera: o horizontal para fora menos a parte ao
+          // longo da normal (a tangente aponta para fora e para baixo)
+          const un = ex * nx + ez * nz;
+          let tx = ex - un * nx, ty = -un * ny, tz = ez - un * nz;
+          const tl = Math.hypot(tx, ty, tz) || 1;
+          tx /= tl; ty /= tl; tz /= tl;
+          const aoLongo = vel.x * tx + vel.y * ty + vel.z * tz;
+          if (aoLongo < COLISAO.copa.velMin) {
+            const falta = COLISAO.copa.velMin - aoLongo;
+            vel.x += tx * falta; vel.y += ty * falta; vel.z += tz * falta;
+            // o episódio conta só quando o deslize empurra de verdade —
+            // só estar em contato por cima, sem impor velocidade, não é
+            // escorregar (senão o contador marcaria até com velMin 0)
+            deslizandoCopa = true;
+          }
+        }
+        // fora da esfera (só na casca): o escorregamento já agiu — o
+        // empurrão e o raspão não valem aqui, senão o jogador seria
+        // empurrado para fora da casca sem nunca ter encostado na copa
+        if (d >= c.r) continue;
       } else { // 'cilindro': círculo no plano XZ, dentro da faixa de altura
         if (player.position.y < c.yMin - R || player.position.y > c.yMax + R) continue;
         const dx = player.position.x - c.x, dz = player.position.z - c.z;
@@ -4535,6 +4582,11 @@
       zerarRasante();
     }
     tocandoParede = tocando;
+    // 🌳 o episódio do escorregamento conta na borda de subida — o
+    // jogador que escorrega e volta a pousar na mesma copa conta de
+    // novo, mas os frames do mesmo deslize contam uma vez só
+    if (deslizandoCopa && !escorregandoCopa) escorregadasCopa++;
+    escorregandoCopa = deslizandoCopa;
   }
 
   // ================= PERSONAGEM =================
