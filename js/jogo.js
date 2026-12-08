@@ -9523,6 +9523,27 @@
     // 📈 história completa também rende XP (uma só vez, quando fecha —
     // a recompensa em ⭐ só existe na revelação que completa)
     const rXpHist = (rHist.completo && rHist.recompensa > 0) ? ganharXp(NIVEL.xp.historia) : null;
+    // 🎯 Missões: a entrega conta para as missões (entregas, o tipo
+    // entregue, especial, cadeia, dourado, combo e história completa) —
+    // o registro vem ANTES da mensagem da entrega, e a conclusão vira
+    // um trecho dela (como o Álbum, o Título e o Nível): a mensagem da
+    // missão nunca cobre a mensagem da entrega (o relâmpago, o dourado,
+    // o combo...), nem o contrário. Na entrega que fecha a noite, o
+    // resumo também anuncia a missão (o mesmo padrão do Desafio Diário).
+    // O XP da missão pode subir o nível — a subida entra no texto.
+    const missAntes = missoesConcluidasNoite.length;
+    const nivAntes = niveisSubidosNoite.length;
+    registrarMissao('entregas', 1, false);
+    registrarMissao('tipo-' + c.pedido.id, 1, false);
+    if (eraEspecial) registrarMissao('especial', 1, false);
+    if (eraCadeia) registrarMissao('cadeia', 1, false);
+    if (eraDourado) registrarMissao('dourado', 1, false);
+    registrarMissao('combo', comboAtual, false);
+    if (rHist.completo && rHist.recompensa > 0) registrarMissao('historia', 1, false);
+    const textoMissao = missoesConcluidasNoite.slice(missAntes)
+      .map(m => ` 🎯 Missão concluída: ${m.texto}! +${m.estrelas} ⭐ · +${m.xp} XP`).join('');
+    const textoNivelMissao = niveisSubidosNoite.slice(nivAntes)
+      .map(n => ` 🌟 Nível ${n.nivel}!` + (n.desbloqueios.length ? ` ${n.desbloqueios.map(d => `${d.icone} ${d.nome}`).join(' · ')}!` : '')).join('');
     const textoCombo = comboAtual >= 2 ? ` 🔥 Combo x${comboAtual}!` : '';
     // número flutuante "+N ⭐" sobre a janela da casa: o ganho aparece na
     // hora, maior e dourado no dourado, laranja no relâmpago, azul-claro
@@ -9561,11 +9582,11 @@
     const textoTitulo = rTitulo.subiu ? ` 🏅 Novo título: ${rTitulo.titulo.icone} ${rTitulo.titulo.nome}! +${rTitulo.bonus} ⭐` : '';
     // 📈 Nível novo: a subida de nível vai no texto da entrega, como o
     // título — o jogador vê o nível e o desbloqueio na hora em que ganha
-    const textoNivel = textoSubidaNivel(rXp) + textoSubidaNivel(rXpHist);
+    const textoNivel = textoSubidaNivel(rXp) + textoSubidaNivel(rXpHist) + textoNivelMissao;
     msg((eraDourado ? `★ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)`
       : eraRelampago ? `⚡ ENTREGA RELÂMPAGO! +${ganho} ⭐ (inclui +${RELAMPAGO.bonus} de bônus!)`
-      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoHistoria + textoLua + textoLapidado + textoPreparado + textoCriado + textoElemento + textoEspecial + textoCadeia + textoCadeiaNova + textoNevoeiro + textoTitulo + textoNivel);
-    if (rAlbum.recompensa > 0 || rTitulo.subiu || rHist.recompensa > 0 || rXp.subiu || (rXpHist && rXpHist.subiu)) Audio3.vitoria();
+      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoHistoria + textoLua + textoLapidado + textoPreparado + textoCriado + textoElemento + textoEspecial + textoCadeia + textoCadeiaNova + textoNevoeiro + textoTitulo + textoNivel + textoMissao);
+    if (rAlbum.recompensa > 0 || rTitulo.subiu || rHist.recompensa > 0 || rXp.subiu || (rXpHist && rXpHist.subiu) || missoesConcluidasNoite.length > missAntes) Audio3.vitoria();
     atualizarHUD();
     // Desafio Diário: a entrega conta para o desafio do dia (entregas,
     // sonho dourado e combo). A mensagem de conclusão só aparece depois
@@ -9573,18 +9594,6 @@
     let rDesafio = Desafio.registrar(save, 'entregas', 1);
     if (eraDourado) rDesafio = Desafio.registrar(save, 'dourado', 1) || rDesafio;
     rDesafio = Desafio.registrar(save, 'combo', comboAtual) || rDesafio;
-    // 🎯 Missões: a entrega conta para as missões (entregas, o tipo
-    // entregue, especial, cadeia, dourado, combo e história completa).
-    // Na entrega que fecha a noite, sem aviso na linha — o resumo
-    // anuncia a missão (o mesmo padrão do Desafio Diário acima).
-    const avisarMissao = modoInfinito || pedidosRestantes > 0;
-    registrarMissao('entregas', 1, avisarMissao);
-    registrarMissao('tipo-' + c.pedido.id, 1, avisarMissao);
-    if (eraEspecial) registrarMissao('especial', 1, avisarMissao);
-    if (eraCadeia) registrarMissao('cadeia', 1, avisarMissao);
-    if (eraDourado) registrarMissao('dourado', 1, avisarMissao);
-    registrarMissao('combo', comboAtual, avisarMissao);
-    if (rHist.completo && rHist.recompensa > 0) registrarMissao('historia', 1, avisarMissao);
     if (pedidosRestantes <= 0) {
       if (modoInfinito) {
         // onda completa: bônus em moedas e nos pontos, e a próxima onda
