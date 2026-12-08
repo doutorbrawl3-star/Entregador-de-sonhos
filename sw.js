@@ -14,7 +14,7 @@
 // fora do menu, câmera da Agência, tutorial da entrega, barra do turbo).
 // Por isso o publicar-ciclo.py SOBE a VERSAO sozinho a cada publicação —
 // nunca publique arquivos do jogo sem subir este número.
-const VERSAO = 25;
+const VERSAO = 26;
 const CACHE = "entregador-sonhos-v" + VERSAO;
 
 // Arquivos do jogo servidos do GitHub Pages, sempre relativos à raiz do
@@ -31,6 +31,7 @@ const NUCLEO = [
   "./js/album.js",
   "./js/historias.js",
   "./js/titulos.js",
+  "./js/nivel.js",
   "./js/oficina.js",
   "./js/criacao.js",
   "./js/loja.js",
