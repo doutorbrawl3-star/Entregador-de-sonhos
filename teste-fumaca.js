@@ -499,8 +499,16 @@ if (teste) {
     'brilho base das janelas intacto (acesa 1.1, morna 0.45)');
   // casa sem pedido (para escurecer) e casa com pedido (isenta) — a Noite 2
   // tem 5 pedidos em 8 casas, então as duas existem
-  const idxSem = jp0.casas.findIndex(c => !c.pedido);
-  const idxCom = jp0.casas.findIndex(c => c.pedido);
+  // 🛡️ Zona Segura (2026-12-08): a caçada desta seção precisa acontecer
+  // fora do anel da Agência — a frente da casa 0 fica a 7,6u do ponto de
+  // recarga, dentro da zona, e o Comedor não caçaria lá. Por isso as
+  // casas do teste são as que têm a frente fora da zona (só a casa 0
+  // fica de fora; a frente é c.z ± 8, o lado da rua).
+  const agJp = teste.posAgencia();
+  const raioJp = teste.estadoZona().raio;
+  const frenteForaZona = c => { const fz = c.z < 0 ? c.z + 8 : c.z - 8; return !agJp || Math.hypot(c.x - agJp.x, fz - agJp.z) > raioJp; };
+  const idxSem = jp0.casas.findIndex(c => !c.pedido && frenteForaZona(c));
+  const idxCom = jp0.casas.findIndex(c => c.pedido && frenteForaZona(c));
   ok(idxSem >= 0 && idxCom >= 0, `há casa sem pedido (${idxSem}) e com pedido (${idxCom}) na Noite 2`);
   const casaSem = jp0.casas[idxSem];
   const frenteSem = casaSem.z < 0 ? 8 : -8; // a rua fica no z=0
@@ -663,7 +671,21 @@ if (teste) {
   elementos['btn-po'].click();
   const entBa2 = teste.entregarPrimeira();
   ok(!!entBa2 && entBa2.entregue, 'entrega na Noite 2 feita');
-  const idxBa2 = teste.estadoJanelasPerigo().casas.findIndex(c => c.entregue);
+  // 🛡️ Zona Segura (2026-12-08): a caçada ao lado da casa acordada
+  // precisa acontecer fora do anel — a frente da casa 0 fica a 7,6u da
+  // Agência, dentro da zona. Se a casa entregue foi a 0, entrega-se a
+  // próxima casa com pedido, até a casa acordada da caçada ficar fora
+  // da zona (só a casa 0 tem a frente dentro dela; a Noite 2 tem 5
+  // pedidos, então sempre há outra casa para entregar).
+  const agBa = teste.posAgencia();
+  const raioBa = teste.estadoZona().raio;
+  const frenteForaZonaBa = idx => { const c = teste.estadoJanelasPerigo().casas[idx]; const fz = c.z < 0 ? c.z + 8 : c.z - 8; return !agBa || Math.hypot(c.x - agBa.x, fz - agBa.z) > raioBa; };
+  let idxBa2 = teste.estadoJanelasPerigo().casas.findIndex(c => c.entregue);
+  while (idxBa2 >= 0 && !frenteForaZonaBa(idxBa2)) {
+    if (!teste.entregarPrimeira()) break;
+    const entreguesBa = teste.estadoJanelasPerigo().casas.map((c, i) => (c.entregue ? i : -1)).filter(i => i >= 0);
+    idxBa2 = entreguesBa[entreguesBa.length - 1];
+  }
   rodarFrames(60);
   const ba2 = teste.estadoJanelasPerigo();
   ok(!!ba2 && ba2.casas[idxBa2].acordar === 1 && Math.abs(ba2.casas[idxBa2].acesa - 1.65) < 0.01,
@@ -2603,13 +2625,14 @@ ok(Save.padrao().estatisticas.rasantes === 0, `save padrão: rasantes zerados (r
 }
 if (teste) {
   // o rasante não soma nenhuma malha (só chip, popup e som): o censo
-  // da Noite 1 continua 753/681 — 745 do ciclo dos reflexos + 8 poças
+  // da Noite 1 continua 754/682 — 745 do ciclo dos reflexos + 8 poças
   // do bairro que acorda (escondidas, por isso os visíveis não mudam)
+  // + 1 anel dourado da zona segura da Agência (2026-12-08)
   teste.novaNoite(1);
   rodarFrames(5);
   const cenR = teste.estadoMeshes();
-  ok(!!cenR && cenR.total === 753 && cenR.visiveis === 681,
-    `censo Noite 1 intacto com o rasante (total=${cenR && cenR.total}, visíveis=${cenR && cenR.visiveis}, esperado 753/681)`);
+  ok(!!cenR && cenR.total === 754 && cenR.visiveis === 682,
+    `censo Noite 1 intacto com o rasante (total=${cenR && cenR.total}, visíveis=${cenR && cenR.visiveis}, esperado 754/682)`);
   // a noite começa fora do rasante, com o chip escondido e os
   // contadores zerados
   const r0 = teste.estadoRasante();
@@ -3323,6 +3346,10 @@ if (teste) {
   // da nuvem ele perde o rastro, volta a patrulhar e a fuga conta
   teste.novaNoite(2);
   rodarFrames(3);
+  // 🛡️ Zona Segura (2026-12-08): a noite começa protegida no nascimento
+  // (o nascimento fica dentro do anel) — a caçada desta seção precisa
+  // começar fora da zona, então o jogador sai dela antes de atrair o Comedor
+  ok(teste.sairDaZona(), 'sairDaZona leva o jogador para fora da zona antes da caçada');
   ok(teste.moverComedorPerto(10), 'moverComedorPerto coloca um Comedor a 10u do jogador');
   rodarFrames(5);
   const nCaca = teste.estadoNuvens();
@@ -3362,7 +3389,13 @@ if (teste) {
   const posComedor = teste.estadoNuvens().comedores[0];
   teste.moverJogador(posComedor.x + 10, posComedor.y, posComedor.z);
   rodarFrames(2);
-  for (let t = 0; t < 4 && teste.estadoNuvens().dentro; t++) {
+  // 🛡️ a saída da nuvem também precisa sair da zona segura: com a
+  // mochila vazia, dentro da zona a perseguição não recomeça (a saída
+  // da nuvem já foi verificada pelo `dentro` acima — aqui o que se
+  // verifica é a reaquisição, que pede céu aberto; o desvio de +12u
+  // por iteração sai da zona em até 3 passos, e o Comedor volta para
+  // 10u logo depois, então a posição final não importa)
+  for (let t = 0; t < 6 && (teste.estadoNuvens().dentro || teste.estadoZona().protegida); t++) {
     const jj = teste.estadoVoo().jogador;
     teste.moverJogador(jj.x + 12, jj.y, jj.z);
     rodarFrames(2);
@@ -3433,6 +3466,128 @@ if (teste) {
   rodarFrames(3);
 }
 
+// ---------- 🛡️ Zona Segura da Agência (Missão 02, Fase F, 2026-12-08) ----------
+// Perto da Agência (raio 12u do ponto de recarga), os Comedores não
+// caçam — a Agência é o centro de cada viagem e o jogador precisa
+// recarregar sem um Comedor acampado na porta. Sem condição de mochila:
+// o recarregamento é automático por proximidade (a mochila enche no 1º
+// frame dentro de 7,5u), então "mochila vazia na Agência" dura zero
+// frames no jogo de verdade — o amortecedor contra acampamento é o
+// relógio da noite (que nunca para) e não haver nada para ganhar parado
+// lá. A regra é a mesma da névoa (sem visão = sem caçada), mas sem
+// contar fuga na névoa.
+ok(!!ZONA_SEGURA, 'config ZONA_SEGURA existe em sonhos.js');
+ok(!!ZONA_SEGURA && ZONA_SEGURA.raio === 12, `ZONA_SEGURA: raio=${ZONA_SEGURA && ZONA_SEGURA.raio} (esperado 12, cobre a recarga 7,5u e o nascimento 5,7u)`);
+if (teste) {
+  // a noite começa protegida: o jogador nasce a 5,7u da Agência — o
+  // nascimento é um refúgio, não uma emboscada (a mochila já enche
+  // sozinha no 1º frame, e a proteção não depende dela)
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const z0 = teste.estadoZona();
+  ok(!!z0 && z0.protegida, `noite começa protegida no nascimento (protegida=${z0 && z0.protegida}, dist=${z0 && z0.distAgencia && z0.distAgencia.toFixed(1)}u, mochila=${z0 && z0.mochila})`);
+  ok(!!z0 && z0.hud === 'inline', `chip "🛡️ Zona segura" aparece no nascimento (hud=${z0 && z0.hud})`);
+  ok(!!z0 && z0.anel && Math.abs(z0.anel.x - (-52)) < 0.01 && Math.abs(z0.anel.z - (-13)) < 0.01, `anel dourado no ponto de recarga (x=${z0 && z0.anel && z0.anel.x}, z=${z0 && z0.anel && z0.anel.z})`);
+  ok(!!z0 && z0.anel && z0.anel.opacidade >= 0.24 && z0.anel.opacidade <= 0.41, `anel pulsa mais forte protegido (opacidade=${z0 && z0.anel && z0.anel.opacidade.toFixed(2)}, faixa 0,24–0,40)`);
+  // fora da zona, o anel volta ao brilho calmo e o chip some
+  ok(teste.sairDaZona(), 'sairDaZona leva o jogador para fora da zona');
+  rodarFrames(3);
+  const zFora = teste.estadoZona();
+  ok(!!zFora && !zFora.protegida, `fora da zona, sem proteção (dist=${zFora && zFora.distAgencia && zFora.distAgencia.toFixed(1)}u)`);
+  ok(!!zFora && zFora.hud === 'none', `chip some fora da zona (hud=${zFora && zFora.hud})`);
+  ok(!!zFora && zFora.anel && Math.abs(zFora.anel.opacidade - 0.18) < 0.02, `anel calmo fora da zona (opacidade=${zFora && zFora.anel && zFora.anel.opacidade.toFixed(2)}, esperado 0,18)`);
+  // na Noite 2, um Comedor a 10u NÃO persegue o jogador protegido no
+  // nascimento — o nascimento é seguro mesmo com o perigo por perto
+  teste.novaNoite(2);
+  rodarFrames(3);
+  ok(teste.moverComedorPerto(10), 'moverComedorPerto coloca um Comedor a 10u do nascimento');
+  rodarFrames(5);
+  const zNasc = teste.estadoZona();
+  ok(!!zNasc && zNasc.comedores.length === 1 && !zNasc.comedores[0].perseguindo,
+    `Comedor não persegue o jogador protegido no nascimento (perseguindo=${zNasc && zNasc.comedores[0] && zNasc.comedores[0].perseguindo})`);
+  // fora da zona, a caçada começa como antes — a proteção é do lugar:
+  // fora do anel, com ou sem sonhos na mochila, a caçada começa (o
+  // jogador já sai do nascimento com a mochila cheia, pelo recarregamento
+  // automático, então este também é o caso "carregado fora da zona")
+  ok(teste.sairDaZona(), 'sairDaZona para começar a caçada fora dela');
+  rodarFrames(2);
+  ok(teste.moverComedorPerto(10), 'moverComedorPerto coloca um Comedor a 10u fora da zona');
+  rodarFrames(5);
+  const zCaca = teste.estadoZona();
+  ok(!!zCaca && zCaca.comedores.length === 1 && zCaca.comedores[0].perseguindo,
+    `Comedor persegue fora da zona, de mochila cheia (perseguindo=${zCaca && zCaca.comedores[0] && zCaca.comedores[0].perseguindo})`);
+  // fugir para a zona quebra a perseguição: o Comedor perde o rastro
+  // (sem contar fuga na névoa — não foi névoa) e a mensagem de estreia
+  // da zona aparece no diário. O jogador entra na zona COM o Comedor a
+  // 19u (ainda a perseguir): teleportar para o centro da Agência, 30u
+  // longe, pararia a caçada por distância — a perseguição é por raio
+  // (dist < 20u) e pararia com ou sem zona. A 19u, sem a zona a caçada
+  // continua (o Comedor chega ao jogador só no frame ~48); com a zona,
+  // o rastro se perde em 1,2s (~38 frames) — o check aos 42 frames pega
+  // a janela entre os dois (prova de sensibilidade 2026-12-08).
+  const diarioAntes = diarioMsg.length;
+  ok(teste.moverJogador(-41, 6, -13), 'moverJogador leva o jogador para dentro da zona (11u da Agência)');
+  ok(teste.moverComedorPerto(19), 'moverComedorPerto recoloca o Comedor a 19u do jogador na zona');
+  rodarFrames(42);
+  const zQuebra = teste.estadoZona();
+  ok(!!zQuebra && zQuebra.comedores.length === 1 && !zQuebra.comedores[0].perseguindo,
+    `Comedor perde o rastro dentro da zona (perseguindo=${zQuebra && zQuebra.comedores[0] && zQuebra.comedores[0].perseguindo})`);
+  ok(!!zQuebra && zQuebra.avisada, 'mensagem de estreia da zona tocou ao quebrar a perseguição');
+  ok(diarioMsg.slice(diarioAntes).some(m => m.texto.includes('Zona segura')),
+    'diário registra a mensagem da zona segura');
+  // a fuga é da zona, não da Bolha: o Comedor perde o rastro voando
+  // até onde viu o jogador pela última vez (fora da zona) — ele nem
+  // chega perto do jogador, então a Bolha não pode ter estourado aqui
+  ok(!diarioMsg.slice(diarioAntes).some(m => m.texto.includes('Bolha')),
+    'a fuga não gastou a Bolha (o Comedor nem chegou perto do jogador)');
+  ok(teste.estadoNuvens().fugas === 0, `a zona não conta fuga na névoa (fugas=${teste.estadoNuvens().fugas})`);
+  // protegido e com o Comedor colado (2u), não há roubo — nem o susto
+  // da mochila vazia: a zona é refúgio de verdade (o Comedor é
+  // recolocado a cada 5 frames, porque em patrulha ele se afasta)
+  const diarioRoubo = diarioMsg.length;
+  for (let i = 0; i < 6; i++) { teste.moverComedorPerto(2); rodarFrames(5); }
+  ok(!diarioMsg.slice(diarioRoubo).some(m => m.texto.includes('roubou') || m.texto.includes('mochila estava vazia')),
+    'nenhum roubo na zona com o Comedor colado (o diário não registra roubo)');
+  const zColado = teste.estadoZona();
+  ok(!!zColado && zColado.comedores.length === 1 && !zColado.comedores[0].perseguindo,
+    `Comedor colado não persegue na zona (perseguindo=${zColado && zColado.comedores[0] && zColado.comedores[0].perseguindo})`);
+  // com a mochila cheia, a proteção continua valendo dentro da zona —
+  // o refúgio é do lugar, não da mochila (a mochila enche sozinha ao
+  // chegar na Agência, então exigir mochila vazia não protegeria ninguém)
+  ok(teste.carregarMochila() > 0, 'carregarMochila confirma a mochila cheia na Agência');
+  rodarFrames(2);
+  const zCheia = teste.estadoZona();
+  ok(!!zCheia && zCheia.protegida && zCheia.mochila > 0, `mochila cheia continua protegida na Agência (mochila=${zCheia && zCheia.mochila})`);
+  ok(!!zCheia && zCheia.hud === 'inline', `chip fica aceso com a mochila cheia (hud=${zCheia && zCheia.hud})`);
+  // mas basta sair do anel com a mochila cheia para a caçada começar —
+  // a proteção acaba na borda, não no carregamento
+  ok(teste.sairDaZona(), 'sairDaZona com a mochila cheia');
+  rodarFrames(2);
+  ok(teste.moverComedorPerto(10), 'moverComedorPerto coloca um Comedor a 10u do jogador carregado fora da zona');
+  rodarFrames(5);
+  const zCacaCheia = teste.estadoZona();
+  ok(!!zCacaCheia && zCacaCheia.comedores.length === 1 && zCacaCheia.comedores[0].perseguindo,
+    `Comedor persegue o jogador carregado fora da zona (perseguindo=${zCacaCheia && zCacaCheia.comedores[0] && zCacaCheia.comedores[0].perseguindo})`);
+  // fugir para a zona com a mochila cheia também quebra a perseguição
+  // (a fuga para a base é o uso real da zona — e a mensagem de estreia
+  // não se repete: uma só vez por sessão). Como na primeira fuga, o
+  // jogador entra na zona com o Comedor a 19u — só a zona pode quebrar
+  // a caçada daqui; o check é aos 42 frames, na mesma janela.
+  ok(teste.moverJogador(-41, 6, -13), 'moverJogador leva o jogador carregado para dentro da zona');
+  ok(teste.moverComedorPerto(19), 'moverComedorPerto recoloca o Comedor a 19u do jogador carregado na zona');
+  rodarFrames(42);
+  const zQuebra2 = teste.estadoZona();
+  ok(!!zQuebra2 && zQuebra2.comedores.length === 1 && !zQuebra2.comedores[0].perseguindo,
+    `segunda perseguição também se quebra na zona, de mochila cheia (perseguindo=${zQuebra2 && zQuebra2.comedores[0] && zQuebra2.comedores[0].perseguindo})`);
+  // a noite nova volta a nascer protegida (o estado da zona é por noite)
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const zNova = teste.estadoZona();
+  ok(!!zNova && zNova.protegida, 'noite nova: nascimento protegido de novo');
+  teste.novaNoite(1);
+  rodarFrames(3);
+}
+
 // ---------- Noite de Lua Cheia: Noite 4 e ondas múltiplas de 4 ----------
 ok(!!LUA_CHEIA, 'config LUA_CHEIA existe em sonhos.js');
 ok(!!LUA_CHEIA && LUA_CHEIA.bonus === 1.5, `LUA_CHEIA: bonus=${LUA_CHEIA && LUA_CHEIA.bonus} (esperado 1.5, entregas +50%)`);
@@ -3454,6 +3609,11 @@ if (teste) {
   ok(!!lua2 && Math.abs(lua2.velPerseguicao - 10.6) < 0.01, `Noite 2: velocidade de perseguição normal (velPerseguicao=${lua2 && lua2.velPerseguicao}, esperado 10.6)`);
   // o Comedor persegue o jogador: mede o deslocamento horizontal em 20 frames
   const medirPerseguicao = () => {
+    // 🛡️ Zona Segura (2026-12-08): a noite começa protegida no
+    // nascimento (mochila vazia na Agência) — a perseguição que se mede
+    // aqui precisa começar fora da zona (a medição é do deslocamento do
+    // Comedor, que não depende de onde o jogador está)
+    teste.sairDaZona();
     teste.moverComedorPerto(15);
     rodarFrames(2);
     const a = teste.estadoNuvens().comedores[0];
@@ -4614,6 +4774,9 @@ if (teste) {
   teste.redefinirGuias();
   teste.novaNoite(2);
   rodarFrames(3);
+  // 🛡️ Zona Segura (2026-12-08): a noite começa protegida no nascimento
+  // — a 1ª perseguição desta seção precisa começar fora da zona
+  ok(teste.sairDaZona(), 'sairDaZona leva o jogador para fora da zona antes da 1ª perseguição');
   teste.moverComedorPerto(15);
   rodarFrames(5);
   const gc1 = teste.estadoGuias();
@@ -5764,6 +5927,9 @@ if (teste) {
   // --- Comedor Alfa: maior, com coroa, mais rápido, e o bônus é por escapar sem roubo ---
   teste.novaNoite(2);
   rodarFrames(3);
+  // 🛡️ Zona Segura (2026-12-08): a noite começa protegida no nascimento
+  // — o Alfa precisa caçar fora da zona, então o jogador sai dela antes
+  ok(teste.sairDaZona(), 'sairDaZona leva o jogador para fora da zona antes do Alfa caçar');
   ok(teste.forcarEvento('alfa'), 'forcarEvento(alfa) traz o Comedor Alfa');
   const evAlfa = teste.estadoEventos();
   ok(!!evAlfa && evAlfa.ativo === 'alfa', 'Alfa ativo');
@@ -5824,6 +5990,9 @@ if (teste) {
     `EVENTOS.alfa.investida: mirar=${EVENTOS && EVENTOS.alfa.investida.mirar}s, vel=${EVENTOS && EVENTOS.alfa.investida.vel} u/s, faixa ${EVENTOS && EVENTOS.alfa.investida.distMin}-${EVENTOS && EVENTOS.alfa.investida.distMax}u, recuperar=${EVENTOS && EVENTOS.alfa.investida.recuperar}s, recarga=${EVENTOS && EVENTOS.alfa.investida.recarga}s`);
   teste.novaNoite(2);
   rodarFrames(3);
+  // 🛡️ Zona Segura (2026-12-08): a noite começa protegida no nascimento
+  // — a mira natural desta subseção precisa começar fora da zona
+  ok(teste.sairDaZona(), 'sairDaZona leva o jogador para fora da zona antes da mira natural');
   ok(teste.forcarEvento('alfa'), 'Alfa novo para a investida');
   // limpar as nuvens antes da mira natural: o jogador voa para frente
   // com KeyW durante a mira e, se uma nuvem sorteada estiver no caminho,
@@ -5903,6 +6072,20 @@ if (teste) {
   // desviou — foi pego). O Alfa é colado no jogador durante a investida.
   // Limpar as correntes antes: sem elas, o jogador fica parado no ponto
   // travado (uma corrente o levantaria e a investida viraria desvio).
+  // 🛡️ Zona Segura (2026-12-08): o voo com KeyW da mira/investida
+  // levou o jogador para dentro da zona — protegido, o roubo não
+  // acontece (sem visão, sem roubo) e a investida viraria desvio. O
+  // jogador volta para fora da zona antes de forçar a mira do roubo.
+  ok(teste.sairDaZona(), 'sairDaZona leva o jogador para fora da zona antes do roubo na investida');
+  // o roubo também precisa da invulnerabilidade zerada: o Comedor
+  // normal pode ter roubado durante o voo com KeyW (2,5s de
+  // invulnerabilidade) e, com ela ativa, o Alfa não rouba nos 5
+  // frames do teste — a investida acaba em desvio em vez de roubo.
+  // Afastar os dois e esperar 100 frames (≈3,2s) zera o relógio; a
+  // mira é forçada depois, então a espera não gasta a investida.
+  ok(teste.moverComedorPara(0, 60, 10, -40), 'Comedor normal vai embora antes do roubo na investida');
+  ok(teste.moverAlfaPerto(60), 'Alfa vai embora antes do roubo na investida');
+  rodarFrames(100); // espera a invulnerabilidade (2,5s) acabar
   teste.limparCorrentes();
   ok(teste.forcarInvestida(), 'força a mira para o roubo');
   let faseRouboInv = '';
@@ -5943,6 +6126,10 @@ if (teste) {
   // e não investia nessa hora; o papel agora é da personalidade)
   teste.novaNoite(2);
   rodarFrames(3);
+  // 🛡️ Zona Segura (2026-12-08): a noite começa protegida no nascimento
+  // — o Alfa precisa caçar fora da zona para investir com o outro
+  // Comedor perseguindo
+  ok(teste.sairDaZona(), 'sairDaZona leva o jogador para fora da zona antes da pinça com o Alfa');
   ok(teste.forcarEvento('alfa'), 'Alfa novo para a pinça');
   const jogPinca = teste.estadoEventos().jogador;
   ok(teste.moverAlfaPerto(15), 'Alfa a 15u para a pinça');
@@ -6231,6 +6418,19 @@ if (teste) {
   // Noite 2, Comedor longe (40u): céu limpo, nível 0
   teste.novaNoite(2);
   rodarFrames(3);
+  // 🛡️ Zona Segura (2026-12-08): a noite começa protegida no nascimento
+  // — a perseguição desta seção (Comedor a 10u, mais abaixo) precisa
+  // começar fora da zona
+  ok(teste.sairDaZona(), 'sairDaZona leva o jogador para fora da zona antes da perseguição');
+  // 🛡️ Zona Segura (2026-12-08): os roubos desta seção empurram o
+  // jogador 6u para o oeste a cada roubo — do ponto do sairDaZona
+  // (-22u da Agência), 3 roubos chegam na borda da zona e o Comedor
+  // perde o rastro no meio do teste (a tensão cai de 2 e o check da
+  // música desligada falha de vez em quando). O jogador voa para o
+  // leste (x=10, 62u da Agência) e as nuvens são limpas, para os
+  // empurrões não alcançarem nem a zona nem uma nuvem.
+  ok(teste.moverJogador(10, 6, -13), 'moverJogador leva o jogador para o leste, longe da zona');
+  teste.limparNuvens();
   ok(teste.moverComedorPerto(40), 'moverComedorPerto(40) posiciona o Comedor longe');
   rodarFrames(10);
   const mLonge = teste.estadoMusica();
@@ -7001,6 +7201,13 @@ if (teste) {
   // rugido e asas mais rápidas — a ameaça se lê de longe
   teste.novaNoite(2);
   rodarFrames(5);
+  // 🛡️ Zona Segura (2026-12-08): a noite começa protegida no nascimento
+  // — a perseguição desta seção precisa começar fora da zona
+  ok(teste.sairDaZona(), 'sairDaZona leva o jogador para fora da zona antes da perseguição');
+  // o roubo empurra o jogador 6u e uma nuvem sorteada no caminho faria
+  // o Comedor perder o rastro antes do check final — esta seção não
+  // testa nuvens, então o céu fica limpo
+  teste.limparNuvens();
   const c0 = teste.estadoPersonagens();
   ok(!!c0 && c0.comedores.length === 1, `Noite 2: 1 Comedor (comedores=${c0 && c0.comedores.length})`);
   const patrulha = c0.comedores[0];
@@ -7652,6 +7859,9 @@ if (teste) {
   teste.novaNoite(2); // 1 Comedor
   rodarFrames(5);
   teste.limparNuvens(); // a nuvem não pode esconder o jogador nesta seção
+  // 🛡️ Zona Segura (2026-12-08): a noite começa protegida no nascimento
+  // — a perseguição do "a pausa não cega" precisa começar fora da zona
+  ok(teste.sairDaZona(), 'sairDaZona leva o jogador para fora da zona antes da perseguição');
   // --- farejo: parado, girando, e volta a patrulhar quando acaba ---
   // (o Comedor fica longe do jogador para não começar perseguição)
   ok(teste.moverComedorPerto(60), 'moverComedorPerto afasta o Comedor a 60u');
@@ -7745,6 +7955,9 @@ if (teste) {
   teste.novaNoite(2);
   rodarFrames(5);
   teste.limparNuvens();
+  // 🛡️ Zona Segura (2026-12-08): a noite começa protegida no nascimento
+  // — o Comedor sozinho precisa perseguir fora da zona
+  ok(teste.sairDaZona(), 'sairDaZona leva o jogador para fora da zona antes da perseguição');
   ok(teste.moverComedorPerto(15), 'Noite 2: Comedor a 15u do jogador');
   rodarFrames(2);
   const iaUm = teste.estadoIA();
@@ -7781,6 +7994,9 @@ if (teste) {
   teste.novaNoite(2); // 1 Comedor
   rodarFrames(5);
   teste.limparNuvens(); // a nuvem não pode esconder o jogador nesta seção
+  // 🛡️ Zona Segura (2026-12-08): a noite começa protegida no nascimento
+  // — a caçada do "na caça, o sinal apaga" precisa começar fora da zona
+  ok(teste.sairDaZona(), 'sairDaZona leva o jogador para fora da zona antes da caçada');
   // sem farejo: sem "?", sem inclinação
   let s0 = teste.estadoIA().comedores[0];
   ok(!s0.farejoSinal, `sem farejo, sem "?" (farejoSinal=${s0.farejoSinal})`);
@@ -7919,6 +8135,9 @@ if (teste) {
   teste.novaNoite(2); // 1 Comedor
   rodarFrames(5);
   teste.limparNuvens();
+  // 🛡️ Zona Segura (2026-12-08): a noite começa protegida no nascimento
+  // — o Comedor sozinho (e o Alfa, logo abaixo) precisa caçar fora da zona
+  ok(teste.sairDaZona(), 'sairDaZona leva o jogador para fora da zona antes da perseguição');
   ok(teste.moverComedorPerto(15), 'Noite 2: Comedor a 15u do jogador');
   rodarFrames(2);
   let p3 = teste.estadoIA();
@@ -10261,8 +10480,8 @@ if (teste) {
   teste.novaNoite(1);
   rodarFrames(5);
   const cenJ = teste.estadoMeshes();
-  ok(!!cenJ && cenJ.total === 753 && cenJ.visiveis === 681,
-    `censo Noite 1 intacto (total=${cenJ && cenJ.total}, visíveis=${cenJ && cenJ.visiveis}, esperado 753/681)`);
+  ok(!!cenJ && cenJ.total === 754 && cenJ.visiveis === 682,
+    `censo Noite 1 intacto (total=${cenJ && cenJ.total}, visíveis=${cenJ && cenJ.visiveis}, esperado 754/682)`);
   // a mudança viaja nos standalones
   const stJ = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
   const stOffJ = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
