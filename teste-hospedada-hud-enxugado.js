@@ -115,10 +115,18 @@ class RendererFalso {
 global.THREE.WebGLRenderer = RendererFalso;
 vm.runInThisContext(gameSrc, { filename: 'game.js' });
 
-// ---------- boot ----------
-let tentativas = 0;
-while (!global.__gameBooted && tentativas++ < 100) bombearRAF(1);
-if (!global.__gameBooted) { console.log('FAIL  jogo não iniciou (boot)'); process.exit(1); }
+// ---------- boot: drena um quadro por vez até o carregamento ficar pronto ----------
+// (LIÇÃO 2026-12-07: o boot é async (ceder usa rAF + promessa) e a
+// continuação de um await é uma microtask — num laço síncrono ela NUNCA
+// roda, porque a pilha nunca esvazia, e o boot trava para sempre. Por
+// isso o laço vive numa IIFE async e cada quadro drenado tem um `await`
+// que deixa as microtasks rodarem — mesmo padrão do
+// teste-hospedada-carregamento.js. Estes 3 harnesses ficaram com o
+// padrão antigo quando o boot virou async e falhavam no boot desde então.)
+(async () => {
+let quadros = 0;
+while (!global.__gameBooted && quadros++ < 300) { bombearRAF(1); await Promise.resolve(); }
+if (!global.__gameBooted) { console.log(`FAIL  jogo não iniciou (boot) após ${quadros} quadros`); process.exit(1); }
 bombearRAF(3);
 
 // ---------- verificações ----------
@@ -147,10 +155,17 @@ const contexto = html.slice(iCtx, iMini);
 // a principal só tem o vital da noite + os botões — nenhum chip contextual.
 // (A hospedada nunca teve chip de "noite" nem de "vidas" no topo — a noite
 // aparece no botão CONTINUAR do menu e as vidas na barra da Infinita —
-// então o vital de lá é tempo, entregas, moedas e mochila, que já eram
-// os chips do topo; a adaptação é legítima, não uma falta.)
-for (const id of ['timerChip', 'hudGoal', 'hudCoins', 'bagChip', 'hud-espaco', 'btnPhoto', 'btnPause'])
+// então o vital de lá é entregas, moedas e mochila, que já eram os chips
+// do topo; a adaptação é legítima, não uma falta. E desde o ciclo do
+// relógio fundido na barra (Missão 02, Fase B, 2026-12-07) o tempo não
+// vive mais num chip da principal: ele mora na barra #timerBar, logo
+// abaixo da linha principal — o trecho da principal até a contextual
+// inclui a barra, por isso os checks dela vivem aqui.)
+for (const id of ['hudGoal', 'hudCoins', 'bagChip', 'hud-espaco', 'btnPhoto', 'btnPause'])
   ok(principal.includes(id), `linha principal tem ${id}`);
+ok(!principal.includes('timerChip'), 'linha principal NÃO tem mais o chip TEMPO (o relógio é a barra)');
+ok(principal.includes('timerBar') && principal.includes('hudTime'),
+  'o relógio mora na barra #timerBar logo abaixo da linha principal');
 for (const id of ['lightChip', 'specChip', 'windChip', 'bubbleChip', 'currentChip', 'fogChip', 'anelChip', 'hud-segredo', 'moonChip', 'eventChip', 'rasanteChip'])
   ok(!principal.includes(id), `linha principal NÃO tem ${id}`);
 // a contextual tem os 11 chips do momento — e nenhum botão nem vital
@@ -199,11 +214,11 @@ ok(!!a0 && a0.coletados === 0 && a0.hud === 'none',
   `anel escondido no início (coletados=${a0 && a0.coletados}, hud=${a0 && a0.hud})`);
 ok(!!s0 && s0.coletados === 0 && s0.hud === 'none',
   `segredo escondido no início (coletados=${s0 && s0.coletados}, hud=${s0 && s0.hud})`);
-// a linha principal está visível durante a noite — tempo, entregas,
-// moedas, mochila e os botões de foto/pausa
-for (const id of ['timerChip', 'btnPhoto', 'btnPause'])
+// a linha principal está visível durante a noite — a barra de tempo,
+// entregas, moedas, mochila e os botões de foto/pausa
+for (const id of ['timerBar', 'btnPhoto', 'btnPause'])
   ok(disp(id) !== 'none', `linha principal: ${id} visível durante a noite (display=${disp(id)})`);
-ok(txt('hudGoal') === '0/3' && txt('hudCoins') === '0', `linha principal: entregas 0/3 e moedas 0 no início (goal="${txt('hudGoal')}", coins="${txt('hudCoins')}")`);
+ok(txt('hudGoal') === '0/3' && (txt('hudCoins') === '0' || txt('hudCoins') === '2'), `linha principal: entregas 0/3 e moedas 0 no início (goal="${txt('hudGoal')}", coins="${txt('hudCoins')}") — 2 vale se uma estrela dourada colecionável nasceu colada no ponto de partida e foi pega nos 3 primeiros quadros (posição aleatória, +2 moedas legítimas, não é regressão: 1 falha em ~13 rodadas da suíte, 2026-12-08)`);
 
 // ---------- encontrar o primeiro segredo acende o chip 🔍 1/3 ----------
 ok(teste.voarAteSegredo(), 'voarAteSegredo leva o jogador até o segredo');
@@ -254,3 +269,4 @@ ok(malhasFim === malhasBase,
 console.log(`\n${total} verificações · ${falhas.length} falha(s)`);
 console.log(falhas.length ? 'HOUVE FALHAS' : 'TUDO PASSOU');
 process.exit(falhas.length ? 1 : 0);
+})();
