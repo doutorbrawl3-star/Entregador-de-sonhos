@@ -819,7 +819,7 @@ if (teste) {
   const entrega = teste.entregarDourada();
   ok(!!entrega && entrega.ganho === 45, `entrega dourada vale o triplo (ganho=${entrega && entrega.ganho}, esperado 45)`);
   ok(!!entrega && entrega.douradoEntregue, `casa dourada marcada como entregue (douradoEntregue=${entrega && entrega.douradoEntregue})`);
-  ok(!!entrega && entrega.hudComDourado, `HUD da mochila mostra o ✦ do sonho dourado (hudComDourado=${entrega && entrega.hudComDourado})`);
+  ok(!!entrega && entrega.hudComDourado, `HUD da mochila mostra o ★ do sonho dourado (hudComDourado=${entrega && entrega.hudComDourado})`);
   rodarFrames(3);
   const d2 = teste.estadoNoite();
   ok(!!d2 && d2.dourado === 0, `marcador dourado some após a entrega (dourado=${d2 && d2.dourado})`);
@@ -9812,7 +9812,7 @@ if (teste) {
   // 5 filhos diretos (h1, p, 3 botões) em cascata como nas outras telas
   const pausa = fatia('tela-pausa');
   ok(!pausa.includes('class="painel"'), 'pausa sem cartão interno (.painel só existia nela)');
-  ok(pausa.includes('<h1>⏸ Pausado</h1>'), 'pausa com título h1 (antes era o único h2 de tela)');
+  ok(pausa.includes('<h1>Pausado</h1>'), 'pausa com título h1 (antes era o único h2 de tela)');
   ok(!pausa.includes('<h2'), 'pausa sem nenhum h2');
   ok(pausa.includes('<p class="sub" id="pausa-sub">A noite está te esperando — o tempo está congelado.</p>'),
     'pausa com subtítulo .sub (mesma língua das outras telas)');
@@ -9828,7 +9828,7 @@ if (teste) {
   // o erro: botão primário RECARREGAR, ligado no script inline (o jogo
   // nem roda quando o 3D falha, então a ligação não pode viver nele)
   const erro = fatia('tela-erro');
-  ok(erro.includes('<button id="btn-erro-recarregar" class="btn-grande">↻ RECARREGAR</button>'),
+  ok(erro.includes('<button id="btn-erro-recarregar" class="btn-grande">RECARREGAR</button>'),
     'erro termina com o botão primário RECARREGAR (antes era a única tela sem ação)');
   // cada tela COM ESCOLHA tem pelo menos uma ação primária dourada — a
   // de carregamento é transitória (some sozinha) e não tem botão, por
@@ -9860,9 +9860,9 @@ if (teste) {
   // a mudança viaja nos standalones
   const stT = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
   const stOffT = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
-  ok(stT.includes('<h1>⏸ Pausado</h1>') && !stT.includes('class="painel"') && stT.includes('btn-erro-recarregar'),
+  ok(stT.includes('<h1>Pausado</h1>') && !stT.includes('class="painel"') && stT.includes('btn-erro-recarregar'),
     'standalone.html com a pausa unificada e o RECARREGAR');
-  ok(stOffT.includes('<h1>⏸ Pausado</h1>') && !stOffT.includes('class="painel"') && stOffT.includes('btn-erro-recarregar'),
+  ok(stOffT.includes('<h1>Pausado</h1>') && !stOffT.includes('class="painel"') && stOffT.includes('btn-erro-recarregar'),
     'standalone-offline.html com a pausa unificada e o RECARREGAR');
 }
 
@@ -10034,13 +10034,13 @@ if (teste) {
   ok(String(elementos['btn-entregar'].style.background).includes('#5effa2'),
     'longe das casas, o botão volta ao verde padrão');
   // dourado sem o sonho: a dica continua nomeando o que falta (nunca o
-  // 'ENTREGAR ✦ DOURADO' — o dourado não muda o fato de faltar o sonho)
+  // 'ENTREGAR ★ DOURADO' — o dourado não muda o fato de faltar o sonho)
   const alvoD = teste.forcarDourado();
   ok(!!alvoD, 'dourado forçado para o teste');
   teste.esvaziarMochila();
   pertoJanela(alvoD); rodarFrames(3);
   ok(elementos['dica-entregar'].textContent.includes('Falta o sonho de')
-    && !elementos['dica-entregar'].textContent.includes('ENTREGAR ✦ DOURADO'),
+    && !elementos['dica-entregar'].textContent.includes('ENTREGAR ★ DOURADO'),
     `dourado sem o sonho: a dica nomeia o que falta ("${elementos['dica-entregar'].textContent}")`);
   ok(String(elementos['btn-entregar'].style.background).includes('#7b8aa8'),
     'dourado sem o sonho: o botão também fica apagado');
@@ -10484,7 +10484,7 @@ if (teste) {
     'pausa com subtítulo padrão e id (o aviso escreve nele)');
   ok(htmlPausa.includes('<button id="btn-pausa-menu" class="btn-grande secundario">🏠 MENU</button>'),
     'MENU nasce com o texto de sempre no HTML');
-  ok(htmlPausa.includes('<button id="btn-reiniciar-noite" class="btn-grande secundario">↻ REINICIAR A NOITE</button>'),
+  ok(htmlPausa.includes('<button id="btn-reiniciar-noite" class="btn-grande secundario">REINICIAR A NOITE</button>'),
     'REINICIAR nasce com o texto de sempre no HTML');
   const cssPausa = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
   ok(cssPausa.includes('--perigo:') && cssPausa.includes('.btn-grande.armado'),
@@ -10508,12 +10508,12 @@ if (teste) {
   // armar o REINICIAR desarma o MENU: só um botão pede confirmação por vez
   elementos['btn-reiniciar-noite'].onclick();
   const p1b = teste.estadoPausa();
-  ok(!!p1b && p1b.confirmar === 'reiniciar' && p1b.reiniciarTexto === '↻ REINICIAR MESMO?' && p1b.reiniciarArmado === true && p1b.menuTexto === '🏠 MENU' && p1b.menuArmado === false,
+  ok(!!p1b && p1b.confirmar === 'reiniciar' && p1b.reiniciarTexto === 'REINICIAR MESMO?' && p1b.reiniciarArmado === true && p1b.menuTexto === '🏠 MENU' && p1b.menuArmado === false,
     `armar o REINICIAR desarma o MENU (reiniciar="${p1b && p1b.reiniciarTexto}", menu="${p1b && p1b.menuTexto}")`);
   // CONTINUAR desarma tudo: os botões voltam ao normal e o subtítulo também
   elementos['btn-pausa-continuar'].onclick();
   const p2 = teste.estadoPausa();
-  ok(!!p2 && p2.confirmar === null && p2.menuTexto === '🏠 MENU' && p2.menuArmado === false && p2.reiniciarTexto === '↻ REINICIAR A NOITE' && p2.reiniciarArmado === false && p2.pausado === false,
+  ok(!!p2 && p2.confirmar === null && p2.menuTexto === '🏠 MENU' && p2.menuArmado === false && p2.reiniciarTexto === 'REINICIAR A NOITE' && p2.reiniciarArmado === false && p2.pausado === false,
     `CONTINUAR desarma (menu="${p2 && p2.menuTexto}", pausado=${p2 && p2.pausado})`);
   ok(!!p2 && p2.subTexto === 'A noite está te esperando — o tempo está congelado.',
     `CONTINUAR restaura o subtítulo ("${p2 && p2.subTexto}")`);
@@ -10544,7 +10544,7 @@ if (teste) {
   elementos['btn-pausa'].onclick();
   elementos['btn-reiniciar-noite'].onclick();
   const p4 = teste.estadoPausa();
-  ok(!!p4 && p4.confirmar === 'reiniciar' && p4.reiniciarTexto === '↻ REINICIAR MESMO?' && p4.reiniciarArmado === true,
+  ok(!!p4 && p4.confirmar === 'reiniciar' && p4.reiniciarTexto === 'REINICIAR MESMO?' && p4.reiniciarArmado === true,
     `1º toque arma o REINICIAR ("${p4 && p4.reiniciarTexto}")`);
   ok(!!p4 && p4.subTexto.includes('recomeça a noite do zero') && p4.subTexto.includes('⭐ ficam'),
     `o subtítulo do reinício diz o custo ("${p4 && p4.subTexto}")`);
@@ -10555,7 +10555,7 @@ if (teste) {
   ok(teste.estadoMinimapa().pedidos === 3, `a noite recomeçou do zero (pedidos=${teste.estadoMinimapa().pedidos})`);
   ok(teste.moedas() === moedasEntrega, `as ⭐ da entrega ficaram no bolso (moedas=${teste.moedas()})`);
   const p5 = teste.estadoPausa();
-  ok(!!p5 && p5.confirmar === null && p5.reiniciarTexto === '↻ REINICIAR A NOITE' && p5.reiniciarArmado === false,
+  ok(!!p5 && p5.confirmar === null && p5.reiniciarTexto === 'REINICIAR A NOITE' && p5.reiniciarArmado === false,
     `depois de reiniciar, o botão volta ao normal (reiniciar="${p5 && p5.reiniciarTexto}")`);
   // Infinita: o aviso fala da corrida, não da noite — e o 2º toque encerra a corrida
   teste.iniciarInfinito();
@@ -10579,13 +10579,13 @@ if (teste) {
   ok(stOffP.includes('Chegue mais perto da janela') && stOffP.includes('c.janelaPos.x, c.janelaPos.y, c.janelaPos.z, 7'), 'standalone-offline.html com a correção do tutorial (raio 7u + aviso)');
   // ⌨️ Tecla P pausa e retoma (B/P3, Fase F, 2026-12-08 — sonda ao vivo
   // do 4º teste real: um toque na tecla P não pausou, o cronômetro
-  // seguiu de 0:39 para 0:32, e o botão ⏸ sempre pausou. A causa estava
+  // seguiu de 0:39 para 0:32, e o botão de pausa sempre pausou. A causa estava
   // no código: o keydown tratava Espaço, X, C e Esc, mas não KeyP — e o
   // botão promete "(P)" no título. Agora P é o mesmo par pausar()/
   // retomar() do botão, sem tocar em mais nada.)
   const htmlP = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
-  ok(htmlP.includes('<button id="btn-pausa" title="Pausar (P)">⏸</button>'),
-    'o botão ⏸ promete a tecla P no título (o atalho tem que existir)');
+  ok(htmlP.includes('<button id="btn-pausa" title="Pausar (P)">II</button>'),
+    'o botão de pausa promete a tecla P no título (o atalho tem que existir)');
   const teclaP = (rep = false) => (docOuvintes.keydown || []).forEach(fn => fn({ code: 'KeyP', repeat: rep, preventDefault() {} }));
   const teclaC = () => (docOuvintes.keydown || []).forEach(fn => fn({ code: 'KeyC', preventDefault() {} }));
   // P pausa no meio da noite: a tela de pausa abre e o relógio congela
@@ -10966,6 +10966,76 @@ if (teste) {
     ok(nucleo.includes('./' + essencial), `NUCLEO tem ${essencial}`);
   });
   ok(nucleo.every(e => fs.existsSync(path.join(BASE, e.replace(/^\.\//, '')))), 'tudo que está no NUCLEO existe no disco');
+  // ---------- Glifos de cobertura ampla: U+2726/U+23F8/U+21BB viram estrela, "II" e texto (Missão 02, Fase F, 2026-12-08) ----------
+  // O 4º teste real viu os três glifos como retângulo vazio no Chrome
+  // desktop — a fonte do sistema não os tem. No Android do Isaac eles
+  // provavelmente renderizam, mas o jogo não pode depender disso. A troca
+  // é só de texto: a estrela de quatro pontas vira a estrela comum (a
+  // mesma que o jogo já usa nos níveis da Oficina e no progresso), o
+  // símbolo de pausa vira "II" no botão e some do título da pausa, e a
+  // seta circular some, ficando só o texto do botão. Nenhuma regra muda.
+  // Os glifos são conferidos pelos escapes unicode, para o próprio teste
+  // não carregar os literais que ele proíbe.
+  const GLIFOS_QUEBRADOS = ['\u2726', '\u23F8', '\u21BB'];
+  const htmlGlifos = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  GLIFOS_QUEBRADOS.forEach(g => {
+    ok(!htmlGlifos.includes(g), `index.html sem o glifo U+${g.codePointAt(0).toString(16).toUpperCase()} (vira retângulo vazio no Chrome desktop)`);
+  });
+  fs.readdirSync(path.join(BASE, 'js')).filter(f => f.endsWith('.js')).forEach(f => {
+    const fonte = fs.readFileSync(path.join(BASE, 'js', f), 'utf-8');
+    GLIFOS_QUEBRADOS.forEach(g => {
+      ok(!fonte.includes(g), `js/${f} sem o glifo U+${g.codePointAt(0).toString(16).toUpperCase()}`);
+    });
+  });
+  const cssGlifos = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  GLIFOS_QUEBRADOS.forEach(g => {
+    ok(!cssGlifos.includes(g), `style.css sem o glifo U+${g.codePointAt(0).toString(16).toUpperCase()}`);
+  });
+  // os substitutos estão nos lugares certos, no markup
+  ok(htmlGlifos.includes('<button id="btn-pausa" title="Pausar (P)">II</button>'),
+    'o botão de pausa usa "II" (texto puro, renderiza em qualquer fonte)');
+  ok(htmlGlifos.includes('<h1>Pausado</h1>'),
+    'o título da pausa é só "Pausado", sem glifo antes');
+  ok(htmlGlifos.includes('★ Sonhos dourados'), 'a linha de estatísticas usa a estrela comum (★ Sonhos dourados)');
+  ok(htmlGlifos.includes('<button id="btn-reiniciar-noite" class="btn-grande secundario">REINICIAR A NOITE</button>'),
+    'o REINICIAR da pausa é só texto, sem a seta circular');
+  ok(htmlGlifos.includes('<button id="btn-erro-recarregar" class="btn-grande">RECARREGAR</button>'),
+    'o RECARREGAR do erro é só texto, sem a seta circular');
+  // o comportamento: a placa dourada, a mochila e o popup usam a estrela comum
+  const jogoGlifos = fs.readFileSync(path.join(BASE, 'js', 'jogo.js'), 'utf-8');
+  ok(jogoGlifos.includes("`★ ${sonho.nome.toUpperCase()} ★`") || jogoGlifos.includes('★ ${sonho.nome.toUpperCase()} ★'),
+    'a placa dourada usa a estrela comum dos dois lados do nome');
+  ok(jogoGlifos.includes("'★ '") && jogoGlifos.includes("id === douradoId ? '★ '"),
+    'a mochila marca o sonho dourado com a estrela comum');
+  ok(jogoGlifos.includes('★ SONHO DOURADO!'), 'o popup da entrega dourada usa a estrela comum');
+  ok(jogoGlifos.includes("'ENTREGAR ★ DOURADO'"), 'o botão de entrega dourada usa a estrela comum');
+  ok(jogoGlifos.includes('Um sonho dourado ★ '), 'o texto de abertura da noite usa a estrela comum');
+  if (teste) {
+    teste.novaNoite(2);
+    rodarFrames(5);
+    const casaDouradaG = teste.forcarDourado();
+    rodarFrames(5);
+    const placasG = teste.estadoPlacas();
+    const placaDourada = placasG && placasG.find(p => p.texto && p.texto.startsWith('★ ') && p.texto.endsWith(' ★'));
+    ok(!!casaDouradaG && !!placaDourada,
+      `a placa da casa dourada é "★ NOME ★" ao vivo (texto=${placaDourada && placaDourada.texto})`);
+    const diarioAntesG = diarioMsg.length;
+    const entregaG = teste.entregarDourada();
+    ok(!!entregaG && entregaG.hudComDourado, 'a mochila continua marcando o dourado com a estrela comum (hudComDourado)');
+    ok(diarioMsg.slice(diarioAntesG).some(e => e.texto.includes('★ SONHO DOURADO!')),
+      'o popup da entrega dourada ao vivo usa a estrela comum');
+    teste.novaNoite(1);
+    rodarFrames(3);
+  }
+  // a mudança viaja nos standalones, sem nenhum dos três glifos
+  const stG = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffG = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  GLIFOS_QUEBRADOS.forEach(g => {
+    ok(!stG.includes(g), `standalone.html sem o glifo U+${g.codePointAt(0).toString(16).toUpperCase()}`);
+    ok(!stOffG.includes(g), `standalone-offline.html sem o glifo U+${g.codePointAt(0).toString(16).toUpperCase()}`);
+  });
+  ok(stG.includes('★ SONHO DOURADO!') && stG.includes('ENTREGAR ★ DOURADO'), 'standalone.html com a estrela comum na entrega dourada');
+  ok(stOffG.includes('★ SONHO DOURADO!') && stOffG.includes('ENTREGAR ★ DOURADO'), 'standalone-offline.html com a estrela comum na entrega dourada');
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
