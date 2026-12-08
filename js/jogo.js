@@ -40,6 +40,10 @@
     // JS puro, mesmo padrão da tensão — o teste verifica que o som
     // respeita "sons desligados" sem precisar de AudioContext).
     let raspoesSom = 0;
+    // 🌆 Limite do voo: quantos avisos de borda já tocaram (mesmo
+    // padrão do raspão — contagem em JS puro, para o teste verificar
+    // que o som respeita "sons desligados" sem AudioContext).
+    let limitesSom = 0;
     // 🔥 Farejo de segredos: quantos sons de farejo já tocaram (mesmo
     // padrão do raspão — contagem em JS puro, para o teste verificar
     // que o som respeita "sons desligados" sem AudioContext).
@@ -470,6 +474,15 @@
       raspao() { if (cfg.sons) raspoesSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(190, t, 0.14, 'triangle', 0.08); nota(140, t + 0.05, 0.18, 'triangle', 0.06); },
       // quantos sons de raspão já tocaram (só para o teste)
       raspoesSom() { return raspoesSom; },
+      // 🌆 limite do voo: duas notas graves e suaves que descem devagar
+      // — um "bump" baixo, sem susto (o jogo é de sonhos, não de susto):
+      // a borda do bairro não é perigo, é só o fim do mapa, então o som
+      // informa em vez de alarmar. A contagem roda mesmo sem
+      // AudioContext, para o teste verificar que o som respeita "sons
+      // desligados" (mesmo padrão do raspão).
+      limite() { if (cfg.sons) limitesSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(196, t, 0.25, 'sine', 0.08); nota(147, t + 0.12, 0.35, 'sine', 0.07); },
+      // quantos avisos de borda já tocaram (só para o teste)
+      limitesSom() { return limitesSom; },
       // 💡 poste apagado: "fiu" grave e curto que desce — a luz se foi,
       // sem susto (o jogo é de sonhos, não de susto). A contagem roda
       // mesmo sem AudioContext, para o teste verificar sem som.
@@ -639,6 +652,12 @@
   // zonaSeguraAvisada = a mensagem de estreia já tocou (uma só vez por
   // sessão, quando a zona quebra uma perseguição de verdade).
   let anelZonaMesh = null, zonaSeguraAvisada = false;
+  // 🌆 Limite do voo: limiteBordas = as 4 faixas luminosas no chão que
+  // marcam o retângulo do clamp (norte/sul/leste/oeste, 1 mesh cada, com
+  // material próprio — a opacidade de cada uma sobe sozinha perto
+  // daquela borda); limiteAvisado = o aviso desta aproximação já tocou
+  // (rearma quando o jogador se afasta 6u de todas as bordas).
+  let limiteBordas = [], limiteAvisado = false;
   // 🌠 Eventos Noturnos Imprevisíveis: a partir da Noite 2, cada noite
   // sorteia um evento no meio (chuva/alfa/nevoeiro). eventoSorteado = o
   // tipo sorteado desta noite/onda (null = noite sem evento — a Noite 1
@@ -1479,6 +1498,7 @@
     passo(65, 'Erguendo a Agência…');
     await ceder();
     criarAgencia();
+    criarLimiteVoo(); // 🌆 a borda luminosa do bairro nasce com a cena
     passo(78, 'Acendendo as janelas…');
     await ceder();
     criarCasas();
@@ -2852,6 +2872,42 @@
       return true;
     },
     carregarMochila: () => { tentarRecarregar(); return mochila.length; },
+    // 🌆 Limite do voo: estado da borda luminosa + aviso (só para o
+    // teste). bordas = as 4 faixas com lado, opacidade, distância do
+    // jogador até aquela borda, cor, aditivo e posição · noLimite = o
+    // jogador está encostado numa borda (distância ≤ 0,05u) ·
+    // distMaisPerto = distância até a borda mais próxima · avisado =
+    // o aviso desta aproximação já tocou · avisos = quantos avisos de
+    // borda já tocaram na sessão (o som conta mesmo sem AudioContext) ·
+    // msg = o texto atual da linha de mensagem.
+    estadoLimite: () => ({
+      x: LIM.x, z: LIM.z,
+      bordas: limiteBordas.map(b => ({
+        lado: b.lado,
+        opacidade: b.mesh.material.opacity,
+        distancia: distanciaAteBorda(b.lado),
+        cor: b.mesh.material.color.getHexString(),
+        aditivo: b.mesh.material.blending === THREE.AdditiveBlending,
+        x: b.mesh.position.x, z: b.mesh.position.z,
+      })),
+      noLimite: Math.abs(distanciaAteBordaMaisPerto()) <= 0.05,
+      distMaisPerto: distanciaAteBordaMaisPerto(),
+      avisado: limiteAvisado,
+      avisos: Audio3.limitesSom(),
+      msg: document.getElementById('msg').textContent,
+    }),
+    // teleporta o jogador para 2u ALÉM da borda pedida — o clamp do
+    // próximo frame segura na borda e o aviso dispara (o teletransporte
+    // em si não encosta no clamp: é o frame seguinte que segura).
+    voarAteLimite: (lado) => {
+      if (!player) return false;
+      if (lado === 'norte') player.position.set(0, 5, LIM.z + 2);
+      else if (lado === 'sul') player.position.set(0, 5, -LIM.z - 2);
+      else if (lado === 'leste') player.position.set(LIM.x + 2, 5, 0);
+      else player.position.set(-LIM.x - 2, 5, 0);
+      vel.set(0, 0, 0);
+      return true;
+    },
     definirIma: nv => { save.niveis.ima = nv; Save.save(save); return save.niveis.ima; },
     comprarIma: () => {
       const nv = save.niveis.ima;
@@ -3807,6 +3863,38 @@
     anelZonaMesh.rotation.x = -Math.PI / 2;
     anelZonaMesh.position.set(agenciaPos.x, 0.06, agenciaPos.z);
     scene.add(anelZonaMesh);
+  }
+
+  // 🌆 Limite do voo: a borda luminosa do bairro — 4 faixas aditivas no
+  // chão sobre o retângulo do clamp (x ±68, z ±46), no mesmo idioma do
+  // anel da zona segura (âmbar quente, blending aditivo — sobre o chão
+  // escuro da noite soma luz, nunca vira mancha cinza). As faixas
+  // norte/sul cobrem os cantos (comprimento 2×68 + largura); as de
+  // leste/oeste ficam entre elas (2×46) para o canto não somar duas
+  // camadas. Cada faixa tem material próprio: a opacidade de cada uma
+  // sobe sozinha quando o jogador chega perto daquela borda (ver
+  // atualizarLimiteVoo). 4 meshes, sem luz nova, sem regra nova.
+  function criarLimiteVoo() {
+    limiteBordas = [];
+    const geoNS = new THREE.PlaneGeometry(LIM.x * 2 + LIMITE_VOO.largura, LIMITE_VOO.largura);
+    const geoLO = new THREE.PlaneGeometry(LIMITE_VOO.largura, LIM.z * 2);
+    const bordas = [
+      { lado: 'norte', geo: geoNS, x: 0, z: LIM.z },
+      { lado: 'sul', geo: geoNS, x: 0, z: -LIM.z },
+      { lado: 'leste', geo: geoLO, x: LIM.x, z: 0 },
+      { lado: 'oeste', geo: geoLO, x: -LIM.x, z: 0 },
+    ];
+    for (const b of bordas) {
+      const faixa = new THREE.Mesh(b.geo, new THREE.MeshBasicMaterial({
+        color: new THREE.Color(LIMITE_VOO.cor), transparent: true,
+        opacity: LIMITE_VOO.opacidadeBase, side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      faixa.rotation.x = -Math.PI / 2;
+      faixa.position.set(b.x, 0.06, b.z);
+      scene.add(faixa);
+      limiteBordas.push({ lado: b.lado, mesh: faixa });
+    }
   }
 
   const CORES_CASAS = [0x7a5a48, 0x4a6b8a, 0x8a4a5e, 0x5e7a4a, 0x746a9a, 0x9a7a3c, 0x6b4a8a, 0x4a8a7a];
@@ -6431,6 +6519,41 @@
       zonaSeguraAvisada = true;
       msg('🛡️ Zona segura — os Comedores não te caçam aqui!', 3200);
     }
+  }
+
+  // 🌆 Limite do voo: distância do jogador até uma borda do retângulo
+  // do clamp (norte = z +46, sul = z −46, leste = x +68, oeste = x −68).
+  // Negativa só existe no frame em que o jogador foi parar além da
+  // borda (o clamp segura no mesmo frame, antes desta leitura).
+  function distanciaAteBorda(lado) {
+    if (!player) return Infinity;
+    if (lado === 'norte') return LIM.z - player.position.z;
+    if (lado === 'sul') return player.position.z + LIM.z;
+    if (lado === 'leste') return LIM.x - player.position.x;
+    return player.position.x + LIM.x; // oeste
+  }
+  function distanciaAteBordaMaisPerto() {
+    return Math.min(
+      distanciaAteBorda('norte'), distanciaAteBorda('sul'),
+      distanciaAteBorda('leste'), distanciaAteBorda('oeste'));
+  }
+
+  // 🌆 Limite do voo: a faixa da borda mais perto do jogador brilha
+  // mais (proximidade = 1 − dist/10, o mesmo "quente/frio" da Luz do
+  // Sonho — a borda avisa antes de o jogador encostar nela) e o aviso
+  // rearma quando o jogador se afasta 6u de TODAS as bordas — longe da
+  // borda, a próxima aproximação avisa de novo. Só roda com o jogo em
+  // andamento, como atualizarZonaSegura (na pausa e no menu as faixas
+  // congelam no brilho que tinham).
+  function atualizarLimiteVoo(dt, agora) {
+    if (!jogando) return;
+    for (const b of limiteBordas) {
+      const dist = distanciaAteBorda(b.lado);
+      const prox = Math.max(0, Math.min(1, 1 - dist / LIMITE_VOO.raioProximidade));
+      b.mesh.material.opacity = LIMITE_VOO.opacidadeBase +
+        (LIMITE_VOO.opacidadePerto - LIMITE_VOO.opacidadeBase) * prox;
+    }
+    if (limiteAvisado && distanciaAteBordaMaisPerto() > LIMITE_VOO.avisoRearme) limiteAvisado = false;
   }
 
   // ================= PIRILAMPO, O VAGA-LUME COMPANHEIRO =================
@@ -9677,8 +9800,19 @@
       const rapidez = vel.length();
       if (rapidez > velMax + mergulhoExtra) vel.multiplyScalar((velMax + mergulhoExtra) / rapidez);
       player.position.addScaledVector(vel, dt);
+      // 🌆 Limite do voo: o clamp é invisível — sem aviso, o jogador
+      // para no vazio lilás sem entender por quê. Quando o clamp segura
+      // de verdade (a posição mudou por causa dele), o aviso toca uma
+      // vez por aproximação, com um "bump" grave e suave — o rearmamento
+      // vive em atualizarLimiteVoo (afastar 6u de todas as bordas).
+      const limXAntes = player.position.x, limZAntes = player.position.z;
       player.position.x = Math.max(-LIM.x, Math.min(LIM.x, player.position.x));
       player.position.z = Math.max(-LIM.z, Math.min(LIM.z, player.position.z));
+      if ((player.position.x !== limXAntes || player.position.z !== limZAntes) && !limiteAvisado) {
+        limiteAvisado = true;
+        msg(LIMITE_VOO.msg, 2800);
+        Audio3.limite();
+      }
       player.position.y = Math.max(LIM.yMin, Math.min(LIM.yMax, player.position.y));
       // 🧱 colisão suave com casas e árvores: o bairro é sólido — o
       // jogador desliza pelas paredes em vez de atravessá-las
@@ -9858,6 +9992,9 @@
 
       // --- 🛡️ zona segura da Agência: protege quem recarrega de mochila vazia ---
       atualizarZonaSegura(dt, agora);
+
+      // --- 🌆 limite do voo: a borda do bairro brilha perto e o aviso rearma longe dela ---
+      atualizarLimiteVoo(dt, agora);
 
       // --- rastros de sonho: poeira brilhante atrás do jogador no voo ---
       soltarRastro(agora, t);
