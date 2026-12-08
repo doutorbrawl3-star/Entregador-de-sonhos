@@ -393,6 +393,35 @@ const DIA = {
     raioAviso: 20,
     cor: '#7ab8ff',
   },
+  // 🌅 Essências da manhã (Fase 1, fatia 4, 2026-12-08): o dia ganha
+  // o que coletar — 3 essências douradas flutuam BAIXAS pelo bairro
+  // (altura 2,5–4u, sobre jardins e ruas, não no alto do céu: o dia é
+  // para voar baixo, perto dos moradores). Voar até uma coleta
+  // (+recompensa ⭐ na hora, como um fragmento de dia) e coletar as 3
+  // destrava a preparação na Oficina. quantidade = o total do dia (sem
+  // respawn: 3 é o dia inteiro) · raioColeta = o mesmo do fragmento
+  // (3u — o gesto de coleta é o mesmo que o jogador já conhece) ·
+  // cor = dourado da manhã, o oposto do azul frio do fragmento da
+  // noite, para o jogador ler "dia" sem ler texto.
+  essencias: {
+    quantidade: 3,
+    recompensa: 2,
+    raioColeta: 3,
+    altura: [2.5, 4],
+    cor: 0xffd76a,
+    corHalo: 0xffd76a,
+  },
+  // 🌅 Preparação da manhã (Fase 1, fatia 4, 2026-12-08): com as 3
+  // essências coletadas, a Oficina (botão 🧪 OFICINA na barra do dia)
+  // deixa PREPARAR um tipo de sonho — de graça, uma só vez por dia.
+  // O tipo preparado vale mult × nas entregas dele na noite seguinte
+  // (só ela: o preparado expira no fimDaNoite). mult = 1,25 (+25% —
+  // o bastante para a escolha pesar, sem virar outra moeda: a decisão
+  // é QUAL tipo preparar — o do desejo investigado de manhã paga o
+  // especial com o bônus junto — e não quantas ⭐ gastar).
+  preparacao: {
+    mult: 1.25,
+  },
 };
 
 // 💧 Reflexos na rua molhada (2026-12-07): na chuva, o asfalto molhado
