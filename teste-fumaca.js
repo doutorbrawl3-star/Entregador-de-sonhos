@@ -123,7 +123,7 @@ function rodarFrames(n) {
 }
 
 // ---------- carrega os arquivos do jogo na ordem ----------
-for (const nome of ['sonhos', 'save', 'desafio', 'album', 'historias', 'titulos', 'oficina', 'loja', 'jogo']) {
+for (const nome of ['sonhos', 'save', 'desafio', 'album', 'historias', 'titulos', 'oficina', 'criacao', 'loja', 'jogo']) {
   vm.runInThisContext(fs.readFileSync(path.join(BASE, 'js', `${nome}.js`), 'utf-8'), { filename: `${nome}.js` });
 }
 
@@ -5242,6 +5242,158 @@ ok(OFICINA.custoLapidar === 10 && OFICINA.multLapidado === 2, `oficina: lapidar 
   ok(css3.includes('.popup-pontos.lapidado'), 'CSS tem o popup do lapidado (.popup-pontos.lapidado)');
 }
 
+// ---------- ✨ Criação de Sonhos: elementos + receitas na Oficina (Evolução Definitiva, Fase 3) ----------
+// cada entrega rende 1 elemento do tipo entregue (teto 9); 2 elementos
+// viram 1 sonho criado — um curinga que serve em qualquer pedido e
+// paga o multiplicador da receita (×1,5 a ×2). Só 1 por vez; as
+// receitas 3 e 4 desbloqueiam com 1 e 3 sonhos criados.
+ok(!!Criacao, 'módulo Criacao existe (criacao.js)');
+ok(CRIACAO.tetoElemento === 9, `criação: teto de ${CRIACAO.tetoElemento} elementos por tipo (esperado 9)`);
+ok(CRIACAO.receitas.length === 4, `criação: ${CRIACAO.receitas.length} receitas (esperado 4)`);
+const recFerias = CRIACAO.receitas.find(r => r.id === 'ferias');
+const recExp = CRIACAO.receitas.find(r => r.id === 'expedicao');
+const recBaile = CRIACAO.receitas.find(r => r.id === 'baile');
+const recCaca = CRIACAO.receitas.find(r => r.id === 'caca');
+ok(!!recFerias && recFerias.elementos.join('+') === 'praia+mar' && recFerias.mult === 1.5 && recFerias.desbloqueio === 0,
+  `receita Férias Encantadas: Praia+Mar, ×1,5, aberta (${JSON.stringify(recFerias && recFerias.elementos)} ×${recFerias && recFerias.mult})`);
+ok(!!recExp && recExp.elementos.join('+') === 'voar+aventura' && recExp.mult === 1.75 && recExp.desbloqueio === 0,
+  `receita Expedição nas Nuvens: Voar+Aventura, ×1,75, aberta (${JSON.stringify(recExp && recExp.elementos)} ×${recExp && recExp.mult})`);
+ok(!!recBaile && recBaile.elementos.join('+') === 'festa+jovem' && recBaile.mult === 1.75 && recBaile.desbloqueio === 1,
+  `receita Baile da Juventude: Festa+Jovem, ×1,75, com 1 criado (${JSON.stringify(recBaile && recBaile.elementos)} ×${recBaile && recBaile.mult})`);
+ok(!!recCaca && recCaca.elementos.join('+') === 'tesouro+aventura' && recCaca.mult === 2 && recCaca.desbloqueio === 3,
+  `receita Caça ao Tesouro: Tesouro+Aventura, ×2, com 3 criados (${JSON.stringify(recCaca && recCaca.elementos)} ×${recCaca && recCaca.mult})`);
+{
+  // save padrão nasce com a criação zerada (7 elementos em 0)
+  const pad = Save.padrao();
+  ok(pad.criacao && Object.keys(pad.criacao.elementos).length === 7 && SONHOS.every(s => pad.criacao.elementos[s.id] === 0)
+    && pad.criacao.pronto === null && pad.criacao.criados === 0 && pad.estatisticas.criados === 0,
+    'save padrão: criação zerada, 7 elementos em 0, nenhum sonho criado');
+  // save antigo sem criação: a migração completa sem perder as moedas
+  localStorage.setItem('entregadorSonhosSaveV2', JSON.stringify({ moedas: 5, noite: 2 }));
+  const antigo = Save.load();
+  ok(antigo.criacao && SONHOS.every(s => antigo.criacao.elementos[s.id] === 0) && antigo.criacao.pronto === null
+    && antigo.criacao.criados === 0 && antigo.moedas === 5,
+    `migração: save antigo ganha criação zerada sem perder moedas (moedas=${antigo.moedas})`);
+  if (teste) teste.darMoedas(0); // devolve o save de verdade do jogo para o localStorage
+  // coletar elemento num save avulso: soma 1, trava no teto, tipo inválido não coleta
+  const s = Save.padrao();
+  ok(Criacao.coletarElemento(s, 'voar') === 1 && s.criacao.elementos.voar === 1, 'coletar elemento: Voar 0 → 1');
+  s.criacao.elementos.voar = 9;
+  ok(Criacao.coletarElemento(s, 'voar') === 9, 'no teto (9), não soma');
+  ok(Criacao.coletarElemento(s, 'inexistente') === null, 'tipo inválido não coleta elemento');
+  // criar num save avulso: sem elementos não cria nem consome; receita
+  // trancada não cria mesmo com elementos; criar consome 1 de cada e
+  // marca o pronto; com um pronto, não cria outro
+  ok(Criacao.criar(s, 'ferias').ok === false && s.criacao.pronto === null,
+    'sem elementos, não cria (pronto continua null)');
+  s.criacao.elementos = { voar: 1, mar: 1, praia: 1, festa: 1, tesouro: 1, jovem: 1, aventura: 1 };
+  ok(Criacao.podeCriar(s, 'caca') === false && Criacao.criar(s, 'caca').ok === false,
+    'Caça ao Tesouro trancada com 0 criados, mesmo com os elementos');
+  ok(Criacao.criar(s, 'inexistente').ok === false, 'receita inválida não cria');
+  const c2 = Criacao.criar(s, 'ferias');
+  ok(c2.ok === true && c2.receita.id === 'ferias' && s.criacao.pronto === 'ferias'
+    && s.criacao.elementos.praia === 0 && s.criacao.elementos.mar === 0
+    && s.criacao.criados === 1 && s.estatisticas.criados === 1,
+    `criar Férias Encantadas: consome 1 Praia + 1 Mar, pronto='ferias', criados=${s.criacao.criados}`);
+  ok(Criacao.criar(s, 'expedicao').ok === false && s.criacao.pronto === 'ferias',
+    'com um sonho pronto, não cria outro');
+  // desbloqueio: com 1 criado o Baile abre e a Caça continua trancada
+  const est = Criacao.estado(s);
+  ok(est.receitas.find(r => r.id === 'baile').desbloqueada === true
+    && est.receitas.find(r => r.id === 'caca').desbloqueada === false,
+    'com 1 criado, Baile desbloqueia e Caça continua trancada');
+  ok(est.receitas.find(r => r.id === 'ferias').falta === 2
+    && est.receitas.find(r => r.id === 'expedicao').falta === 0,
+    'estado: Férias falta 2 (Praia e Mar em 0), Expedição falta 0');
+  ok(Criacao.ehCriado('ferias') === true && Criacao.ehCriado('voar') === false,
+    'ehCriado: receita é criado, tipo de sonho não é');
+  if (teste) {
+    // tela da Oficina: mostra os elementos, as 4 receitas e a tranca da Caça
+    teste.definirElementos({ voar: 0, mar: 0, praia: 0, festa: 0, tesouro: 0, jovem: 0, aventura: 0 });
+    teste.definirPronto(null);
+    teste.mostrarOficina('menu');
+    const htmlCri = String(elementos['oficina-criacao'].innerHTML);
+    ok(htmlCri.includes('Seus elementos') && htmlCri.includes('Férias Encantadas')
+      && htmlCri.includes('Caça ao Tesouro') && htmlCri.includes('CRIAR'),
+      'tela mostra os elementos e as receitas com o botão CRIAR');
+    ok(htmlCri.includes('CRIE 3 SONHOS'), 'Caça ao Tesouro trancada mostra o desbloqueio (CRIE 3 SONHOS)');
+    // no jogo: criar Férias com elementos forçados — o arpejo toca e o
+    // cartão do pronto aparece
+    teste.novaNoite(1);
+    rodarFrames(3);
+    teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+    teste.definirElementos({ praia: 1, mar: 1 });
+    const somAntes = teste.sonsCriacao();
+    const cr = teste.criarSonho('ferias');
+    ok(!!cr && cr.ok === true && teste.estadoCriacao().pronto === 'ferias',
+      `criar Férias no jogo: pronto='ferias' (ok=${cr && cr.ok})`);
+    ok(teste.sonsCriacao() === somAntes + 1, 'o arpejo de criação tocou 1 vez');
+    teste.mostrarOficina('menu');
+    ok(String(elementos['oficina-criacao'].innerHTML).includes('Férias Encantadas pronto!')
+      && String(elementos['oficina-criacao'].innerHTML).includes('PRONTO'),
+      'tela mostra o sonho criado esperando entrega');
+    // o criado entra na mochila PRIMEIRO, ao recarregar na Agência
+    teste.esvaziarMochila();
+    const moch = teste.recarregar();
+    ok(moch[0] === 'ferias' && moch.length === 3,
+      `mochila recarregada com o criado primeiro (${JSON.stringify(moch)})`);
+    ok(String(elementos['hud-mochila'].textContent).includes('✨ 🏖️ Férias Encantadas'),
+      `mochila mostra o sonho criado ("${elementos['hud-mochila'].textContent}")`);
+    // o curinga entrega um pedido cujo tipo NÃO está na mochila — o
+    // ganho é a base da 1ª metade × nível do tipo × 1,5 da receita
+    const pedidos = teste.estadoNoite().pedidos;
+    const t3 = pedidos.find(id => !moch.includes(id));
+    ok(!!t3, `há um pedido fora da mochila para o curinga (${JSON.stringify(pedidos)} vs ${JSON.stringify(moch)})`);
+    const nvT3 = teste.estadoOficina().niveis[t3];
+    const esperado = Math.round(15 * Oficina.multNivel(nvT3) * 1.5);
+    const popAntes = teste.estadoPopup().ativos;
+    const ent = teste.entregarTipo(t3);
+    ok(!!ent && ent.ganho === esperado,
+      `entrega com o sonho criado: +${ent && ent.ganho} ⭐ (esperado ${esperado} = 15 × ${Oficina.multNivel(nvT3)} × 1,5)`);
+    rodarFrames(2);
+    const pq = teste.estadoPopup();
+    ok(!!pq && pq.lista.slice(popAntes).some(p => p.texto === `+${esperado} ⭐ ✨` && p.classe === 'criado'),
+      `popup do criado é "+${esperado} ⭐ ✨" da classe criado (novos=${JSON.stringify(pq && pq.lista.slice(popAntes))})`);
+    ok(String(elementos['msg'].textContent).includes('Férias Encantadas')
+      && String(elementos['msg'].textContent).includes('×1,5'),
+      `mensagem da entrega cita o sonho criado ("${elementos['msg'].textContent}")`);
+    // o criado some ao ser entregue e a entrega rendeu 1 elemento do tipo
+    ok(teste.estadoCriacao().pronto === null, 'o criado some depois de entregue');
+    ok(teste.estadoCriacao().elementos[t3] === 1,
+      `a entrega do curinga rendeu 1 elemento de ${t3} (${teste.estadoCriacao().elementos[t3]})`);
+    ok(teste.estadoCriacao().criados === 1, '1 sonho criado no total');
+    // entrega normal também rende 1 elemento do tipo entregue (2ª da
+    // noite: combo x2, Nv.1 Mar: (15 + 2) × 1 = 17)
+    teste.definirElementos({ mar: 0 });
+    const alvoM = teste.forcarPedido('mar');
+    ok(!!alvoM, 'pedido de Mar forçado para o elemento');
+    teste.recarregar();
+    const entM = teste.entregarTipo('mar');
+    ok(!!entM && entM.ganho === 17, `entrega normal de Mar: +${entM && entM.ganho} ⭐ (esperado 17 = (15 + 2) × 1)`);
+    ok(teste.estadoCriacao().elementos.mar === 1, 'a entrega normal rendeu 1 elemento de Mar');
+    ok(String(elementos['msg'].textContent).includes('✨ +1 🌊'),
+      `mensagem da entrega conta o elemento coletado ("${elementos['msg'].textContent}")`);
+    // estado limpo no fim da seção: o menu, sem temporizador pendente
+    teste.voltarMenu();
+    rodarFrames(3);
+  }
+  // HTML e CSS batem com o JS novo
+  const htmlCri2 = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(htmlCri2.includes('id="oficina-criacao"'), 'index.html tem a seção de criação na Oficina');
+  ok(htmlCri2.includes('js/criacao.js'), 'index.html carrega js/criacao.js');
+  ok(htmlCri2.includes('id="estat-criados"'), 'index.html tem a estatística de sonhos criados');
+  ok(htmlCri2.includes('combine 2 elementos'), 'a ajuda explica a criação de sonhos');
+  const cssCri = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  ok(cssCri.includes('#oficina-criacao'), 'CSS tem o layout da criação (#oficina-criacao)');
+  ok(cssCri.includes('.popup-pontos.criado'), 'CSS tem o popup do sonho criado (.popup-pontos.criado)');
+  const stCri = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stCriOff = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stCri.includes('Criacao.criar') && stCri.includes('tetoElemento: 9'),
+    'standalone.html com a criação');
+  ok(stCriOff.includes('Criacao.criar') && stCriOff.includes('tetoElemento: 9'),
+    'standalone-offline.html com a criação');
+}
+
 // ---------- 💗 Pedidos Especiais dos Moradores: a casa pede um sonho, o morador agradece ----------
 // constantes de tuning: 1 especial nas Noites 1-2, 2 nas Noites 3-4,
 // 1 por onda na Infinita; entregar o especial paga +8 ⭐ fixos
@@ -9831,8 +9983,8 @@ if (teste) {
     'pausa com 1 ação primária e 2 secundárias (hierarquia das outras telas)');
   // os únicos h2 do arquivo são as seções da loja/oficina (subtítulos, não telas)
   const h2s = [...htmlTelas.matchAll(/<h2[^>]*>/g)].map(m => m[0]);
-  ok(h2s.length === 4 && h2s.every(h => h.includes('loja-secao')),
-    `só 4 h2 no arquivo, todos .loja-secao (${h2s.length})`);
+  ok(h2s.length === 5 && h2s.every(h => h.includes('loja-secao')),
+    `só 5 h2 no arquivo, todos .loja-secao (${h2s.length})`);
   // o erro: botão primário RECARREGAR, ligado no script inline (o jogo
   // nem roda quando o 3D falha, então a ligação não pode viver nele)
   const erro = fatia('tela-erro');
