@@ -10263,6 +10263,73 @@ if (teste) {
   // é o da entrega (7u) e o ENTREGAR avisa quando está perto demais
   ok(stP.includes('Chegue mais perto da janela') && stP.includes('c.janelaPos.x, c.janelaPos.y, c.janelaPos.z, 7'), 'standalone.html com a correção do tutorial (raio 7u + aviso)');
   ok(stOffP.includes('Chegue mais perto da janela') && stOffP.includes('c.janelaPos.x, c.janelaPos.y, c.janelaPos.z, 7'), 'standalone-offline.html com a correção do tutorial (raio 7u + aviso)');
+  // ⌨️ Tecla P pausa e retoma (B/P3, Fase F, 2026-12-08 — sonda ao vivo
+  // do 4º teste real: um toque na tecla P não pausou, o cronômetro
+  // seguiu de 0:39 para 0:32, e o botão ⏸ sempre pausou. A causa estava
+  // no código: o keydown tratava Espaço, X, C e Esc, mas não KeyP — e o
+  // botão promete "(P)" no título. Agora P é o mesmo par pausar()/
+  // retomar() do botão, sem tocar em mais nada.)
+  const htmlP = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(htmlP.includes('<button id="btn-pausa" title="Pausar (P)">⏸</button>'),
+    'o botão ⏸ promete a tecla P no título (o atalho tem que existir)');
+  const teclaP = (rep = false) => (docOuvintes.keydown || []).forEach(fn => fn({ code: 'KeyP', repeat: rep, preventDefault() {} }));
+  const teclaC = () => (docOuvintes.keydown || []).forEach(fn => fn({ code: 'KeyC', preventDefault() {} }));
+  // P pausa no meio da noite: a tela de pausa abre e o relógio congela
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const tempoAntesP = teste.estadoFoto().tempo;
+  teclaP();
+  rodarFrames(2);
+  const pp0 = teste.estadoPausa();
+  ok(!!pp0 && pp0.pausado === true && elementos['tela-pausa'].style.display === 'flex',
+    `P pausa a noite (pausado=${pp0 && pp0.pausado}, tela=${elementos['tela-pausa'].style.display})`);
+  rodarFrames(30);
+  ok(Math.abs(teste.estadoFoto().tempo - tempoAntesP) < 0.001,
+    `o relógio congela na pausa por P (tempo ${tempoAntesP} -> ${teste.estadoFoto().tempo})`);
+  // P de novo retoma: a pausa some e o relógio volta a andar
+  teclaP();
+  rodarFrames(2);
+  const pp1 = teste.estadoPausa();
+  ok(!!pp1 && pp1.pausado === false && elementos['tela-pausa'].style.display === 'none',
+    `P de novo retoma (pausado=${pp1 && pp1.pausado}, tela=${elementos['tela-pausa'].style.display})`);
+  rodarFrames(30);
+  ok(teste.estadoFoto().tempo < tempoAntesP, `o relógio volta a andar após retomar por P (tempo=${teste.estadoFoto().tempo})`);
+  // segurar a tecla não alterna sem parar: o repeat do keydown é ignorado
+  teclaP();
+  rodarFrames(2);
+  ok(teste.estadoPausa().pausado === true, 'P pausa de novo para o teste do repeat');
+  teclaP(true);
+  rodarFrames(2);
+  ok(teste.estadoPausa().pausado === true && elementos['tela-pausa'].style.display === 'flex',
+    'P segurada (repeat) não retoma sozinha');
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(2);
+  ok(teste.estadoPausa().pausado === false, 'CONTINUAR retoma após o teste do repeat');
+  // P no menu não faz nada: a pausa não abre fora da noite
+  teste.voltarMenu();
+  rodarFrames(2);
+  teclaP();
+  rodarFrames(2);
+  ok(teste.estadoPausa().pausado === false && elementos['tela-pausa'].style.display === 'none',
+    'P no menu não abre a pausa');
+  // P no modo foto não faz nada: lá só C, Esc e o toque saem
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teclaC();
+  rodarFrames(2);
+  ok(teste.estadoFoto().ativo === true, 'modo foto ligado para o teste do P');
+  teclaP();
+  rodarFrames(2);
+  ok(teste.estadoFoto().ativo === true && teste.estadoFoto().pausado === true,
+    'P no modo foto não desliga a foto nem retoma o jogo');
+  teclaC();
+  rodarFrames(2);
+  ok(teste.estadoFoto().ativo === false && teste.estadoFoto().pausado === false, 'C sai do modo foto após o teste do P');
+  // a mudança viaja nos standalones
+  ok(stP.includes("e.code === 'KeyP'") && stP.includes('!e.repeat') && stP.includes('!modoFoto'),
+    'standalone.html com a tecla P (com as guardas repeat e modo foto)');
+  ok(stOffP.includes("e.code === 'KeyP'") && stOffP.includes('!e.repeat') && stOffP.includes('!modoFoto'),
+    'standalone-offline.html com a tecla P (com as guardas repeat e modo foto)');
   // 🎥 Câmera respeita a Agência (Missão 02, Fase F, 2026-12-08 — teste
   // real no navegador, desktop 1920×1000): no nascimento e sempre que o
   // entregador ficava perto da Agência, o letreiro "AGÊNCIA DOS SONHOS"
