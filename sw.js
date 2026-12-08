@@ -4,7 +4,17 @@
 // VERSAO: o worker antigo é descartado e o novo assume, sem misturar
 // arquivos de versões diferentes. Navegações sem rede caem no index.html
 // em cache. Nada aqui toca no save do jogador (localStorage).
-const VERSAO = 1;
+// ⚠️ REGRA DURA (2026-12-08, 4º teste real): o navegador só instala um
+// worker novo quando o sw.js MUDA de bytes — e o cache-first serve os
+// arquivos da 1ª visita para sempre enquanto a VERSAO não muda. A VERSAO
+// ficou no 1 desde a criação do PWA (2026-12-07) e NENHUMA publicação
+// depois disso chegou a quem já tinha visitado o jogo: o 4º teste real
+// jogou uma versão congelada sem nenhuma das correções de 2026-12-07
+// 23h–2026-12-08 01h36 (pausa com confirmação, zona segura, jogador
+// fora do menu, câmera da Agência, tutorial da entrega, barra do turbo).
+// Por isso o publicar-ciclo.py SOBE a VERSAO sozinho a cada publicação —
+// nunca publique arquivos do jogo sem subir este número.
+const VERSAO = 2;
 const CACHE = "entregador-sonhos-v" + VERSAO;
 
 // Arquivos do jogo servidos do GitHub Pages, sempre relativos à raiz do
