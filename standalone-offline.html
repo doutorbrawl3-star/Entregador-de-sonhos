@@ -6715,6 +6715,8 @@ document.addEventListener('DOMContentLoaded', () => {
     soltarBotaoVoo: chave => { botoesVoo[chave] = false; return true; },
     // volta ao menu (só para o teste verificar que o Pirilampo some)
     voltarMenu: () => { voltarMenu(); return true; },
+    // 🧹 Toast sobre o menu: o toast visível, o texto e o temporizador pendente (só para o teste)
+    estadoMsg: () => ({ visivel: $('msg').style.opacity, texto: $('msg').textContent, temporizador: msg._t }),
     // 🔔 Confirmar antes de sair da noite: o botão armado, os textos e o subtítulo (só para o teste)
     estadoPausa: () => ({
       confirmar: pausaConfirmar,
@@ -10645,6 +10647,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const el = $('msg'); el.textContent = texto; el.style.opacity = '1';
     clearTimeout(msg._t); msg._t = setTimeout(() => el.style.opacity = '0', ms);
   }
+  // 🧹 o toast não fica no menu: ao sair da noite ele some na hora
+  // (antes, "Mochila carregada na Agência!" ficava visível sobre o
+  // menu até o temporizador apagar sozinho — achado do 4º teste real).
+  // Limpa também o temporizador pendente e zera o slot, para nenhum
+  // aviso velho apagar o toast de uma noite nova começada na janela.
+  function esconderMsg() {
+    clearTimeout(msg._t); msg._t = null; $('msg').style.opacity = '0';
+  }
 
   // ================= INTRODUÇÃO =================
   // Abertura narrativa: conta que você é um entregador de sonhos da
@@ -11913,6 +11923,7 @@ document.addEventListener('DOMContentLoaded', () => {
     esconderTutorial(); // a dica de voo não fica no menu
     esconderGuia(); // a guia de sistema não fica no menu
     esconderGuiaMochila(); // 🧳 nem a guia da mochila vazia
+    esconderMsg(); // 🧹 o toast não fica no menu
     esconderEstrelaCadente(); // a estrela não fica no céu do menu
     esconderFragmentos(); // os fragmentos não ficam no céu do menu
     esconderCorrentes(); // as correntes não ficam no céu do menu
