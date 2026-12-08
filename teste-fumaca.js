@@ -91,8 +91,8 @@ global.addEventListener = (ev, fn) => { (docOuvintes[ev] = docOuvintes[ev] || []
 // ---------- WebGLRenderer falso: só captura a cena do render() ----------
 let ultimaCena = null, ultimaCamera = null, framesRenderizados = 0;
 class RendererFalso {
-  constructor() { this.domElement = elemStub('canvas'); this.shadowMap = {}; }
-  setPixelRatio() {} setSize() {} render(cena, camera) { ultimaCena = cena; ultimaCamera = camera; framesRenderizados++; }
+  constructor() { this.domElement = elemStub('canvas'); this.shadowMap = {}; this._pr = 1; }
+  setPixelRatio(v) { this._pr = v; } getPixelRatio() { return this._pr; } setSize() {} render(cena, camera) { ultimaCena = cena; ultimaCamera = camera; framesRenderizados++; }
 }
 THREE.WebGLRenderer = RendererFalso;
 
@@ -134,6 +134,17 @@ for (const nome of ['sonhos', 'save', 'desafio', 'album', 'titulos', 'oficina', 
 // ---------- começa a Noite 1 (botão JOGAR) ----------
 elementos['btn-jogar'].click();
 rodarFrames(8);
+
+// 📊 Desempenho: a qualidade automática nasce LIGADA no jogo de
+// verdade, mas o teste desliga logo após o boot — o relógio falso
+// avança 16ms por chamada de performance.now() e as seções pesadas
+// fazem o loop "rodar" a ~21 FPS, o que degradaria o nível sem motivo
+// (e esconderia o vento, que some sem sombras efetivas). O medidor
+// continua medindo; só a decisão fica desligada — a seção do medidor
+// liga de novo para os cenários dela e desliga no fim.
+// (o `const teste` só nasce lá embaixo, na seção da chuva — aqui o
+// gancho é lido direto do global.)
+global.__jogoTeste.definirQualidadeAuto(false);
 
 // ---------- verificações ----------
 const falhas = [];
@@ -5516,6 +5527,10 @@ if (teste) {
   // teste serem determinísticos (15 ⭐ na primeira metade da noite)
   elementos['btn-apagar'].click();
   rodarFrames(2);
+  // 📊 o apagar restaura os padrões — inclusive a qualidade automática
+  // LIGADA: o teste desliga de novo, para o relógio falso não degradar
+  // o nível sem motivo nas seções seguintes (ver o boot do teste)
+  teste.definirQualidadeAuto(false);
   // Noite 1 nunca tem evento: nem passando do meio da noite o sorteio aparece
   teste.novaNoite(1);
   rodarFrames(3);
@@ -9548,6 +9563,190 @@ if (teste) {
   const stOffT = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
   ok(stT.includes('acaoNoToque') && stT.includes('pointerdown'), 'standalone.html com a ação no toque');
   ok(stOffT.includes('acaoNoToque') && stOffT.includes('pointerdown'), 'standalone-offline.html com a ação no toque');
+}
+
+// ---------- 📊 Medidor de FPS com qualidade automática (Missão 02, Fase F, 2026-12-07) ----------
+// O jogo não media nada — nenhuma decisão de desempenho tinha dado
+// real (o Redmi Note 8 Pro do Isaac é o aparelho de referência e
+// ninguém sabia quantos FPS ele faz). Agora o loop mede o FPS numa
+// janela de 1s e a qualidade cai em níveis quando fica baixo por 2
+// janelas seguidas, e só volta a subir depois de 8 janelas boas
+// seguidas (histerese — a resolução não pisca entre dois níveis).
+// Pesquisa: vlam.voluma.ai (limiares separados p/ subir e descer +
+// warmup + filtro de engasgo), supagamesai.com (janela de 0,5–1s;
+// tiers de pixelRatio 1 / 1,35 / 1,75; sombras off no nível baixo),
+// vgpu.sh (começar no Alto e só descer — a subida aqui existe, mas
+// exige 8 janelas boas seguidas). O relógio falso avança 16ms por
+// chamada de performance.now() e o loop chama 2x por quadro, então o
+// FPS "real" do teste é ~31 — dentro da faixa de espera (26–50), por
+// isso os limiares são provados com o alimentador sintético
+// (alimentarDesempenho), não com o relógio falso; o loop de verdade
+// só prova que alimenta o medidor.
+{
+  const cfgD = DESEMPENHO;
+  // o chip nasce escondido no HTML e as duas linhas vivem nas
+  // Configurações (o mostrador é opt-in — o HUD enxugado não ganha
+  // nada por padrão); o CSS tem a regra do chip
+  const htmlD = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  const cssD = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  ok(htmlD.includes('<span id="hud-fps" style="display:none">'), 'chip de FPS no HUD, escondido por padrão');
+  ok(htmlD.includes('id="cfg-qualidade-auto"') && htmlD.includes('id="cfg-mostrar-fps"'), 'Configurações com Qualidade automática e Mostrar FPS');
+  ok(htmlD.includes('qualidade automática (o jogo baixa a resolução sozinho'), 'manual explica a qualidade automática');
+  ok(cssD.includes('#hud-fps'), 'CSS com a regra do chip de FPS');
+  // o stub nasce com devicePixelRatio=1 (tudo seria 1,0): a seção usa
+  // dpr=2 para o teto de cada nível se ler no pixelRatio aplicado
+  global.devicePixelRatio = 2;
+  // a tabela: 4 níveis, limiares separados (histerese), janelas e
+  // aquecimento — e o piso de queda é menor que o piso de subida
+  ok(cfgD && cfgD.niveis.length === 4 && cfgD.janelaMs === 1000 && cfgD.pisoBaixo === 26 && cfgD.pisoAlto === 50
+    && cfgD.janelasParaDescer === 2 && cfgD.janelasParaSubir === 8 && cfgD.aquecimentoMs === 3000,
+    `DESEMPENHO: 4 níveis, janela 1s, piso baixo 26 / alto 50, 2 p/ descer, 8 p/ subir, aquecimento 3s`);
+  ok(cfgD.niveis[0].tetoPixelRatio === 2 && cfgD.niveis[0].sombras === true
+    && cfgD.niveis[1].tetoPixelRatio === 1.5 && cfgD.niveis[1].sombras === true
+    && cfgD.niveis[2].tetoPixelRatio === 1.25 && cfgD.niveis[2].sombras === false
+    && cfgD.niveis[3].tetoPixelRatio === 1 && cfgD.niveis[3].sombras === false,
+    'níveis: N0 2,0 com sombras · N1 1,5 com sombras · N2 1,25 sem sombras · N3 1,0 sem sombras');
+  // o save novo nasce com a automática ligada e o mostrador desligado;
+  // um save antigo (sem as chaves) migra para os mesmos padrões
+  const saveNovo = Save.padrao();
+  ok(saveNovo.config.qualidadeAuto === true && saveNovo.config.mostrarFps === false,
+    'save novo: qualidade automática LIGADA, mostrar FPS DESLIGADO');
+  // um save antigo (sem as chaves de desempenho) migra para os mesmos
+  // padrões — o bruto do localStorage é restaurado depois, para as
+  // seções seguintes não lerem o save falso do teste de migração
+  const brutoAntes = localStorage.getItem('entregadorSonhosSaveV2');
+  localStorage.setItem('entregadorSonhosSaveV2', JSON.stringify({ moedas: 7, noite: 2 }));
+  const saveAntigo = Save.load();
+  ok(saveAntigo.config.qualidadeAuto === true && saveAntigo.config.mostrarFps === false && saveAntigo.moedas === 7,
+    'save antigo sem as chaves migra para automática ligada e FPS desligado, sem perder as moedas');
+  if (brutoAntes !== null) localStorage.setItem('entregadorSonhosSaveV2', brutoAntes); else localStorage.removeItem('entregadorSonhosSaveV2');
+  // --- a seção liga a automática (o boot do teste desliga) ---------
+  // (o relógio falso degradaria sem motivo nas seções pesadas; a
+  // seção começa desligando de novo para valer mesmo se uma seção
+  // anterior restaurou os padrões com um "apagar save")
+  teste.definirQualidadeAuto(false);
+  ok(teste.estadoDesempenho().auto === false, 'a automática começa desligada nesta seção');
+  teste.definirQualidadeAuto(true);
+  ok(teste.estadoDesempenho().auto === true, 'a seção liga a automática para os cenários');
+  // --- o loop de verdade alimenta o medidor (fiação, não limiar) ---
+  const dAntes = teste.estadoDesempenho();
+  rodarFrames(70);
+  const dDepois = teste.estadoDesempenho();
+  ok(dDepois.quadros > 0 || dDepois.fps > 0, `o loop alimenta o medidor (quadros=${dDepois.quadros}, fps=${dDepois.fps.toFixed(1)})`);
+  ok(dDepois.fps > 0 && dDepois.fps < 200, `FPS medido pelo loop é um número são (${dDepois.fps.toFixed(1)})`);
+  // o nível não pode ter caído sozinho no teste: o FPS do relógio
+  // falso (~31) vive na faixa de espera — se um dia cair, o check
+  // avisa que o teste (não o jogo) mudou de ritmo
+  ok(dDepois.nivel === dAntes.nivel, `o nível não muda sozinho na corrida normal (antes=${dAntes.nivel}, depois=${dDepois.nivel})`);
+  // --- a queda: 25 FPS por 2 janelas seguidas desce um nível -------
+  // (o alimentador usa 40ms por quadro = 25 FPS; 25 quadros = 1s)
+  teste.definirQualidade(0);
+  teste.alimentarDesempenho(25, 40);
+  const dQ1 = teste.estadoDesempenho();
+  ok(dQ1.nivel === 0 && dQ1.janelasBaixas === 1, `1 janela a 25 FPS só arma o contador (nível=${dQ1.nivel}, baixas=${dQ1.janelasBaixas})`);
+  teste.alimentarDesempenho(25, 40);
+  const dQ2 = teste.estadoDesempenho();
+  ok(dQ2.nivel === 1 && dQ2.ultimoNivel === 0 && dQ2.tetoPixelRatio === 1.5 && dQ2.pixelRatio === 1.5,
+    `2ª janela a 25 FPS desce para N1 (nível=${dQ2.nivel}, teto=1,5, pixelRatio=${dQ2.pixelRatio})`);
+  ok(dQ2.sombraLua === true && dQ2.sombrasEfetivas === true, 'N1 mantém as sombras ligadas');
+  // --- a queda continua até o piso: N1 → N2 apaga as sombras ------
+  teste.alimentarDesempenho(50, 40);
+  const dQ3 = teste.estadoDesempenho();
+  ok(dQ3.nivel === 2 && dQ3.tetoPixelRatio === 1.25 && dQ3.pixelRatio === 1.25,
+    `mais 2 janelas a 25 FPS: N2 (nível=${dQ3.nivel}, teto=1,25)`);
+  ok(dQ3.sombraLua === false && dQ3.sombrasEfetivas === false, 'N2 apaga as sombras em tempo real (castShadow=false)');
+  teste.alimentarDesempenho(50, 40);
+  const dQ4 = teste.estadoDesempenho();
+  ok(dQ4.nivel === 3 && dQ4.tetoPixelRatio === 1 && dQ4.pixelRatio === 1, `mais 2 janelas a 25 FPS: N3, o piso (nível=${dQ4.nivel}, teto=1)`);
+  teste.alimentarDesempenho(50, 40);
+  ok(teste.estadoDesempenho().nivel === 3, 'no piso, mais janelas ruins não descem além de N3');
+  // --- o meio não acumula: uma janela boa no meio zera a contagem --
+  teste.definirQualidade(0);
+  teste.alimentarDesempenho(25, 40); // 1 baixa
+  teste.alimentarDesempenho(32, 32); // 1s a ~31 FPS = meio (entre 26 e 50)
+  const dMeio = teste.estadoDesempenho();
+  ok(dMeio.nivel === 0 && dMeio.janelasBaixas === 0, `janela no meio zera a contagem de queda (baixas=${dMeio.janelasBaixas})`);
+  teste.alimentarDesempenho(25, 40);
+  ok(teste.estadoDesempenho().nivel === 0, 'depois do meio, 1 janela ruim não desce (precisa de 2 seguidas)');
+  // --- a recuperação: 62 FPS precisa de 8 janelas seguidas --------
+  // (16ms por quadro ≈ 62 FPS; 63 quadros ≈ 1s)
+  teste.definirQualidade(2);
+  teste.alimentarDesempenho(63 * 7, 16);
+  const dR7 = teste.estadoDesempenho();
+  ok(dR7.nivel === 2 && dR7.janelasAltas === 7, `7 janelas a 62 FPS ainda não sobem (nível=${dR7.nivel}, altas=${dR7.janelasAltas})`);
+  teste.alimentarDesempenho(63, 16);
+  const dR8 = teste.estadoDesempenho();
+  ok(dR8.nivel === 1 && dR8.ultimoNivel === 2 && dR8.sombraLua === true,
+    `8ª janela a 62 FPS sobe para N1 (nível=${dR8.nivel}) e as sombras voltam`);
+  // --- a automática desligada não decide (o medidor continua) -----
+  teste.definirQualidade(0);
+  elementos['btn-config'].click();
+  ok(elementos['cfg-qualidade-auto'].textContent === 'LIGADA', 'config abre com a qualidade automática LIGADA');
+  elementos['cfg-qualidade-auto'].click();
+  ok(elementos['cfg-qualidade-auto'].textContent === 'DESLIGADA' && teste.estadoDesempenho().auto === false,
+    'clicar desliga a automática (botão + save)');
+  teste.alimentarDesempenho(100, 40);
+  const dOff = teste.estadoDesempenho();
+  ok(dOff.nivel === 0 && dOff.fps > 0 && dOff.fps < 26, `com a automática desligada, 4s a 25 FPS não mudam o nível (nível=${dOff.nivel}, fps=${dOff.fps.toFixed(1)})`);
+  // desligar no meio de um nível baixo restaura a qualidade total
+  teste.definirQualidade(3);
+  ok(teste.estadoDesempenho().nivel === 3, 'nível forçado a N3 para o teste de restauração');
+  elementos['cfg-qualidade-auto'].click(); // liga de novo
+  elementos['cfg-qualidade-auto'].click(); // desliga de novo (restaura)
+  const dRest = teste.estadoDesempenho();
+  ok(dRest.nivel === 0 && dRest.pixelRatio === 2 && dRest.sombraLua === true,
+    `desligar a automática restaura N0 (nível=${dRest.nivel}, pixelRatio=${dRest.pixelRatio}, sombras de volta)`);
+  elementos['cfg-qualidade-auto'].click(); // liga de novo para o resto do teste
+  ok(teste.estadoDesempenho().auto === true, 'automática ligada de novo no fim');
+  // --- mostrar FPS: o chip aparece com o número e o nível ---------
+  ok(elementos['cfg-mostrar-fps'].textContent === 'DESLIGADO', 'config abre com Mostrar FPS DESLIGADO');
+  elementos['cfg-mostrar-fps'].click();
+  ok(elementos['cfg-mostrar-fps'].textContent === 'LIGADO' && teste.estadoDesempenho().mostrarFps === true,
+    'clicar liga o Mostrar FPS (botão + save)');
+  teste.definirQualidade(1);
+  teste.alimentarDesempenho(63, 16); // 1 janela a ~62 FPS com N1
+  const dChip = teste.estadoDesempenho();
+  ok(dChip.chip && dChip.chip.visivel === true && /^6[0-3] FPS · Q1$/.test(dChip.chip.texto),
+    `chip mostra o FPS e o nível ("${dChip.chip ? dChip.chip.texto : 'sem chip'}")`);
+  elementos['cfg-mostrar-fps'].click();
+  ok(teste.estadoDesempenho().chip.visivel === false && teste.estadoDesempenho().mostrarFps === false,
+    'desligar esconde o chip de novo');
+  elementos['btn-config-voltar'].click();
+  // --- o pior FPS da sessão é registrado (o número do Isaac) ------
+  teste.definirQualidade(0);
+  teste.alimentarDesempenho(63, 16); // ~62 FPS
+  teste.alimentarDesempenho(25, 40); // 25 FPS (pior)
+  const dPior = teste.estadoDesempenho();
+  ok(dPior.pior > 20 && dPior.pior < 26, `pior FPS da sessão registrado (${dPior.pior.toFixed(1)})`);
+  // --- o botão de sombras mostra o estado EFETIVO (como a hospedada)
+  // (a preferência do jogador não muda — só o texto; o clique continua
+  // alternando a preferência, e o texto acompanha na hora da mudança
+  // de nível, mesmo com as Configurações abertas)
+  elementos['btn-config'].click(); // abre as Configurações (atualiza roda)
+  ok(elementos['cfg-sombras'].textContent === 'LIGADAS', 'botão de sombras mostra LIGADAS em N0 (efetivo = preferência)');
+  teste.definirQualidade(2);
+  ok(elementos['cfg-sombras'].textContent === 'DESLIGADAS', 'em N2 o botão mostra DESLIGADAS na hora (efetivo, sem abrir nada)');
+  elementos['cfg-sombras'].click(); // preferência OFF (o efetivo continua off)
+  ok(elementos['cfg-sombras'].textContent === 'DESLIGADAS', 'clicar em N2 não muda o texto (o efetivo continua desligado)');
+  elementos['cfg-sombras'].click(); // preferência ON de novo
+  teste.definirQualidade(0);
+  ok(elementos['cfg-sombras'].textContent === 'LIGADAS', 'de volta a N0, o botão mostra LIGADAS (preferência ON)');
+  elementos['cfg-sombras'].click(); // preferência OFF
+  ok(elementos['cfg-sombras'].textContent === 'DESLIGADAS', 'com a preferência OFF, em N0 o botão mostra DESLIGADAS');
+  elementos['cfg-sombras'].click(); // preferência ON (restaura)
+  ok(elementos['cfg-sombras'].textContent === 'LIGADAS', 'preferência restaurada para LIGADAS');
+  elementos['btn-config-voltar'].click();
+  // restaura a qualidade total no fim da seção (o nível é da sessão)
+  // e desliga a automática de novo (o boot do teste desliga — o
+  // relógio falso não é um aparelho de verdade)
+  teste.definirQualidade(0);
+  teste.definirQualidadeAuto(false);
+  ok(teste.estadoDesempenho().nivel === 0 && teste.estadoDesempenho().auto === false, 'seção termina com a qualidade total restaurada e a automática desligada');
+  // a mudança viaja nos standalones
+  const stD = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffD = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stD.includes('DESEMPENHO') && stD.includes('registrarQuadro') && stD.includes('hud-fps'), 'standalone.html com o medidor de FPS');
+  ok(stOffD.includes('DESEMPENHO') && stOffD.includes('registrarQuadro') && stOffD.includes('hud-fps'), 'standalone-offline.html com o medidor de FPS');
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
