@@ -1,13 +1,13 @@
 // sonhos.js — tipos de sonho, noites e definição da loja
 const SONHOS = [
-  { id: 'voar',    nome: 'Voar',    cor: '#4fd1ff' },
-  { id: 'mar',     nome: 'Mar',     cor: '#2e9bff' },
-  { id: 'praia',   nome: 'Praia',   cor: '#ffd34a' },
-  { id: 'festa',   nome: 'Festa',   cor: '#ff6bd5' },
-  { id: 'tesouro', nome: 'Tesouro', cor: '#ffb02e' },
-  { id: 'jovem',   nome: 'Jovem',   cor: '#7dff8a' },
+  { id: 'voar',    nome: 'Voar',    cor: '#4fd1ff', emoji: '🪽' },
+  { id: 'mar',     nome: 'Mar',     cor: '#2e9bff', emoji: '🌊' },
+  { id: 'praia',   nome: 'Praia',   cor: '#ffd34a', emoji: '🏖️' },
+  { id: 'festa',   nome: 'Festa',   cor: '#ff6bd5', emoji: '🎉' },
+  { id: 'tesouro', nome: 'Tesouro', cor: '#ffb02e', emoji: '💎' },
+  { id: 'jovem',   nome: 'Jovem',   cor: '#7dff8a', emoji: '🌱' },
   // Aventura: laranja vivo — distinto do âmbar do Tesouro (#ffb02e)
-  { id: 'aventura', nome: 'Aventura', cor: '#ff6a1a' },
+  { id: 'aventura', nome: 'Aventura', cor: '#ff6a1a', emoji: '🗺️' },
 ];
 
 // ORBES — identidade visual de cada tipo de sonho no marcador: cada
@@ -356,6 +356,28 @@ const DIA = {
   solCor: 0xffd76a,
   solTamanho: 42,
   solPos: { x: 80, y: 130, z: -60 },
+  // 🕵️ Desejos da manhã (Fase 1, fatia 2, 2026-12-08): o dia ganha o
+  // que fazer — os moradores estão acordados no jardim, cada um com um
+  // balão 💭 mostrando o sonho que quer hoje à noite. Voe perto (XZ) de
+  // um morador para descobrir o desejo dele (nome + tipo + estado) e
+  // descobrir todos paga bonusTodos ⭐. Os desejos VIRAM os Pedidos
+  // Especiais da noite seguinte: a noite honra o que o jogador
+  // investigou de dia (a quantidade é a da próxima noite, em
+  // ESPECIAIS.porNoite — 1 na Noite 2, 2 nas Noites 3–4 — e só valem
+  // casas que terão pedido na noite, para o desejo nunca ficar sem
+  // casa). emocoes = o estado visível do morador (o balão mostra o
+  // emoji dele junto com o do sonho; a animação segue o estado:
+  // animado pula, cansado balança devagar, preocupado vira a cabeça).
+  // raioDescoberta = distância horizontal para revelar o desejo.
+  desejos: {
+    raioDescoberta: 10,
+    bonusTodos: 5,
+    emocoes: [
+      { id: 'animado',    emoji: '😊', nome: 'animado' },
+      { id: 'cansado',    emoji: '😴', nome: 'cansado' },
+      { id: 'preocupado', emoji: '😟', nome: 'preocupado' },
+    ],
+  },
 };
 
 // 💧 Reflexos na rua molhada (2026-12-07): na chuva, o asfalto molhado
