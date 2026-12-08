@@ -1717,6 +1717,41 @@ const OFICINA = {
   multLapidado: 2,
 };
 
+// ✨ Criação de Sonhos (Evolução Definitiva, Fase 3, 2026-12-08): a
+// Oficina não só melhora e lapida — ela CRIA sonhos novos, combinando
+// os elementos que as entregas deixam para trás. Cada entrega rende 1
+// elemento do tipo entregue (teto 9 por tipo, para não acumular para
+// sempre): entregar é colher. Duas unidades de elementos viram 1 sonho
+// criado — um sonho curinga, que serve em QUALQUER pedido pendente e
+// paga o multiplicador da receita. Só há 1 sonho criado por vez (como
+// o lapidado): ele some ao ser entregue, e a próxima criação pede
+// outros 2 elementos. As receitas são uma lista (o padrão phone-friendly
+// de crafting — startbase.ai: lista de receitas conhecidas, craft
+// atômico, primeiro craft em 1–2 minutos): com 2 entregas o jogador já
+// tem os 2 elementos da primeira receita. O desbloqueio é por sonhos
+// criados, não por moeda nova — a progressão é jogar, não pagar
+// (game-designers.net: o loop colher-criar-usar é o motor; a recompensa
+// tem que valer o esforço, então o criado paga ×1,5 a ×2).
+// desbloqueio = nº de sonhos criados para a receita aparecer.
+// mult = multiplicador do ganho da entrega feita com o sonho criado,
+// na mesma cadeia dos outros multiplicadores (nível, lapidado,
+// preparado, lua cheia) — o criado não duplica o sonho, ele o
+// potencializa: o tipo entregue continua contando para álbum, Oficina,
+// histórias e desafio.
+const CRIACAO = {
+  tetoElemento: 9,
+  receitas: [
+    { id: 'ferias', nome: 'Férias Encantadas', emoji: '🏖️', elementos: ['praia', 'mar'], mult: 1.5, desbloqueio: 0,
+      desc: 'Praia + Mar: o sonho das férias perfeitas, com cheiro de maresia.' },
+    { id: 'expedicao', nome: 'Expedição nas Nuvens', emoji: '☁️', elementos: ['voar', 'aventura'], mult: 1.75, desbloqueio: 0,
+      desc: 'Voar + Aventura: voar para onde ninguém foi ainda.' },
+    { id: 'baile', nome: 'Baile da Juventude', emoji: '🎶', elementos: ['festa', 'jovem'], mult: 1.75, desbloqueio: 1,
+      desc: 'Festa + Jovem: a festa que devolve a juventude a quem dança.' },
+    { id: 'caca', nome: 'Caça ao Tesouro', emoji: '🗺️', elementos: ['tesouro', 'aventura'], mult: 2, desbloqueio: 3,
+      desc: 'Tesouro + Aventura: o mapa do tesouro perdido sob a lua.' },
+  ],
+};
+
 // 🏅 Títulos de Entregador: progressão de longo prazo por entregas
 // totais (a carreira do entregador, não de uma noite só). Ideia da
 // pesquisa de progressão (gtstu.com "Game Progression System": combinar
