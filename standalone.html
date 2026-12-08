@@ -6369,6 +6369,10 @@ document.addEventListener('DOMContentLoaded', () => {
       })() : null,
       stamina,
     }),
+    // 🙈 o entregador fora do menu (Missão 02, Fase F, 2026-12-08): se
+    // o jogador está visível na cena — só para o teste provar que o
+    // menu e o resumo nunca mostram o modelo por trás do texto.
+    estadoJogador: () => (player ? { visivel: player.visible, x: player.position.x, y: player.position.y, z: player.position.z } : null),
     // 🎯 Joystick flutuante (Missão 02, Fase D, 2026-12-07): o centro
     // atual da base (o ponto do toque que pilota), se o joystick está
     // ativo e a direção — só para o teste medir que a base segue o
@@ -10881,6 +10885,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     player.position.set(agenciaPos.x + 4, 6, agenciaPos.z + 4);
+    mostrarJogador(); // 🙈 a noite começa com o entregador visível
     rumo = rumoAlvo = Math.PI / 2;
     // 🎯 direção firme: a noite nova não herda o lateral filtrado da
     // noite anterior (o primeiro toque já leria um rumo torto)
@@ -11421,6 +11426,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (guiaAtiva) $('dica-guia').style.display = 'block';
     tocarSom('clique');
   }
+  // 🙈 o entregador não fica por trás do texto das telas: ao voltar ao
+  // menu, a câmera fica atrás dele (onde a noite terminou) e o modelo
+  // parado no centro da tela sobrepõe a linha de progresso e o topo do
+  // cartão do Desafio do Dia (achado do 3º teste real, 2026-12-08) — e
+  // no boot ele já nasce no quadro da câmera do menu, atrás do texto.
+  // O menu e o resumo ficam com o bairro, a lua e as estrelas de fundo,
+  // sem o personagem: esconder o grupo inteiro (modelo + asas + bolha,
+  // tudo filho dele) e mostrar de novo só quando a noite começa — o
+  // resumo de fim de noite usa o mesmo desenho. Nenhuma regra muda.
+  function esconderJogador() { if (player) player.visible = false; }
+  function mostrarJogador() { if (player) player.visible = true; }
   function voltarMenu() {
     retomar(); jogando = false;
     celebrando = false; // 🌅 sair para o menu no meio da festa cancela a festa
@@ -11446,6 +11462,7 @@ document.addEventListener('DOMContentLoaded', () => {
     resetarGesto(); // 🎉 o entregador volta ao repouso no menu
     resetarReacaoRoubo(); // 😖 e sem o susto do roubo
     esconderVentoVisual(); // o vento não fica no céu do menu
+    esconderJogador(); // 🙈 o entregador não fica no menu
     acenderPostes(); // 💡 os postes voltam a acender no menu
     Audio3.vento(0); // o vento cala no menu (antes ficava no último ganho)
     Audio3.zerarAmbiente(); // os grilos e a coruja não ficam no menu
@@ -11633,6 +11650,7 @@ document.addEventListener('DOMContentLoaded', () => {
     resetarGesto(); // 🎉 a noite acabou: o entregador volta ao repouso
     resetarReacaoRoubo(); // 😖 a noite acabou: o susto some junto
     esconderVentoVisual(); // a noite acabou: o vento some com ela
+    esconderJogador(); // 🙈 o entregador não fica por trás do texto do resumo
     acenderPostes(); // 💡 a noite acabou: os postes voltam a acender
     limparRelampago(); // a noite acabou: o relâmpago expira junto
     limparEspeciais(); // a noite acabou: os pedidos especiais expiram junto
@@ -11770,6 +11788,7 @@ document.addEventListener('DOMContentLoaded', () => {
     resetarGesto(); // 🎉 a corrida acabou: o entregador volta ao repouso
     resetarReacaoRoubo(); // 😖 a corrida acabou: o susto some junto
     esconderVentoVisual(); // a corrida acabou: o vento some com ela
+    esconderJogador(); // 🙈 o entregador não fica por trás do texto do resumo
     acenderPostes(); // 💡 a corrida acabou: os postes voltam a acender
     limparRelampago(); // a corrida acabou: o relâmpago expira junto
     limparEspeciais(); // a corrida acabou: os pedidos especiais expiram junto
@@ -13139,6 +13158,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setaGuia.visible = false;
     scene.add(setaGuia);
     player.position.set(agenciaPos.x + 6, 6, agenciaPos.z + 8);
+    esconderJogador(); // 🙈 o menu nasce sem o entregador no quadro
     rumo = rumoAlvo = Math.PI / 2;
     ligarControles();
     ligarConfig();
