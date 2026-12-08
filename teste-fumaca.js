@@ -10487,6 +10487,33 @@ if (teste) {
   const stOffJ = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
   ok(stJ.includes('esconderJogador') && stJ.includes('mostrarJogador'), 'standalone.html com o entregador fora do menu');
   ok(stOffJ.includes('esconderJogador') && stOffJ.includes('mostrarJogador'), 'standalone-offline.html com o entregador fora do menu');
+  // ---------- 🆙 Service Worker entrega as atualizações (PWA, 2026-12-08) ----------
+  // O navegador só instala um worker novo quando o sw.js MUDA de bytes, e o
+  // worker instalado serve os arquivos da 1ª visita (cache-first) para
+  // sempre enquanto a VERSAO não muda. A VERSAO ficou no 1 desde a criação
+  // do PWA e nenhuma publicação chegou a quem já tinha visitado o jogo —
+  // o 4º teste real jogou uma versão congelada sem nenhuma das correções
+  // de 2026-12-07 23h–2026-12-08 01h36. O publicar-ciclo.py sobe a VERSAO
+  // sozinho a cada publicação; este teste trava o mecanismo.
+  const swTexto = fs.readFileSync(path.join(BASE, 'sw.js'), 'utf-8');
+  const swVersao = (swTexto.match(/const\s+VERSAO\s*=\s*(\d+)/) || [])[1];
+  ok(!!swVersao && +swVersao >= 2, `sw.js com VERSAO ${swVersao} (>= 2: a v1 nunca subiu e o worker instalado servia a 1ª visita para sempre)`);
+  ok(swTexto.includes('"entregador-sonhos-v" + VERSAO'), 'o nome do cache usa a VERSAO (cache novo a cada publicação)');
+  ok(swTexto.includes('skipWaiting()') && swTexto.includes('clients.claim()'), 'o worker novo assume na hora (skipWaiting + clients.claim)');
+  ok(swTexto.includes('cache.addAll(NUCLEO)'), 'a instalação pré-carrega o NUCLEO (app shell)');
+  const idxTexto = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(idxTexto.includes('serviceWorker.register("sw.js")'), 'index.html registra o sw.js');
+  // o NUCLEO tem que cobrir todos os arquivos do jogo: um .js novo fora
+  // dele nunca chegaria ao jogador instalado (o worker só serve o que
+  // está no cache) — e tudo que está nele tem que existir no disco.
+  const nucleoBloco = (swTexto.match(/const NUCLEO = \[([\s\S]*?)\];/) || [])[1] || '';
+  const nucleo = [...nucleoBloco.matchAll(/"(\.\/[^"]+)"/g)].map(m => m[1]);
+  const jsNoDisco = fs.readdirSync(path.join(BASE, 'js')).filter(f => f.endsWith('.js'));
+  ok(jsNoDisco.every(f => nucleo.includes('./js/' + f)), `NUCLEO cobre todos os js/ do disco (${jsNoDisco.length} arquivos)`);
+  ['index.html', 'style.css', 'manifest.json', 'vendor/three-r128.min.js'].forEach(essencial => {
+    ok(nucleo.includes('./' + essencial), `NUCLEO tem ${essencial}`);
+  });
+  ok(nucleo.every(e => fs.existsSync(path.join(BASE, e.replace(/^\.\//, '')))), 'tudo que está no NUCLEO existe no disco');
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
