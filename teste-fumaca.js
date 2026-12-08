@@ -3721,6 +3721,72 @@ if (teste) {
   rodarFrames(3);
 }
 
+// ---------- 🪟 Placa na janela: o rótulo marca a casa certa (Missão 02, Fase F, 2026-12-08) ----------
+// O rótulo flutuava sobre o telhado (altura + 6,3u) e, visto de lado,
+// aparecia por cima da casa vizinha — o jogador voava até a casa que o
+// rótulo parecia marcar e a entrega não valia (achado do 4º teste real).
+// Agora a placa mora na fachada, 1,6u acima da janela de entrega e 0,6u
+// à frente dela, e não balança com o orbe: o orbe e o anel continuam no
+// alto, marcando a casa de longe e por trás.
+ok(!!PLACA, 'config PLACA existe em sonhos.js');
+ok(!!PLACA && PLACA.acimaJanela === 1.6 && PLACA.afastamento === 0.6,
+  `PLACA: acimaJanela=${PLACA && PLACA.acimaJanela}, afastamento=${PLACA && PLACA.afastamento} (esperado 1,6/0,6)`);
+if (teste) {
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const pl0 = teste.estadoPlacas();
+  ok(!!pl0 && pl0.length === 3, `Noite 1 tem 3 placas (placas=${pl0 && pl0.length})`);
+  // a placa está na fachada da casa certa: mesmo x da janela, 1,6u acima
+  // dela e 0,6u à frente (fora da parede, fora do beiral)
+  ok(!!pl0 && pl0.every(p => p.placa && Math.abs(p.placa.x - p.janela.x) < 0.01),
+    'toda placa está no x da janela da casa dela');
+  ok(!!pl0 && pl0.every(p => p.placa && Math.abs(p.placa.y - (p.janela.y + 1.6)) < 0.05),
+    `toda placa está 1,6u acima da janela (ys=${pl0 && pl0.map(p => p.placa && p.placa.y.toFixed(2)).join('/')})`);
+  ok(!!pl0 && pl0.every(p => p.placa && Math.abs(p.placa.z - (p.janela.z + p.frente * 0.6)) < 0.05),
+    `toda placa está 0,6u à frente da janela (zs=${pl0 && pl0.map(p => p.placa && p.placa.z.toFixed(2)).join('/')})`);
+  // a placa está ABAIXO do telhado: ela nunca mais flutua no céu sobre
+  // a casa vizinha — o topo da casa é o limite de cima dela
+  ok(!!pl0 && pl0.every(p => p.placa && p.placa.y < p.topo),
+    `toda placa está abaixo do telhado da casa dela (placa/topo=${pl0 && pl0.map(p => `${p.placa && p.placa.y.toFixed(1)}/${p.topo.toFixed(1)}`).join(' ')})`);
+  // ... e dentro da coluna da casa: no x, dentro da largura dela, e na
+  // frente da fachada — de qualquer ângulo, a placa tem a casa dela
+  // como fundo, nunca o céu sobre a vizinha
+  ok(!!pl0 && pl0.every(p => p.placa && Math.abs(p.placa.x - p.janela.x) <= p.largura / 2),
+    'toda placa está dentro da largura da casa dela');
+  ok(!!pl0 && pl0.every(p => p.placa && Math.abs(p.placa.z - (p.janela.z - p.frente * 4.6)) > 4.0),
+    'toda placa está fora da parede da frente (além da fachada, não dentro da casa)');
+  // a placa NÃO balança com o orbe: ao longo de 60 frames o grupo sobe
+  // e desce e a placa continua no mesmo y do mundo
+  const ysAntesPlaca = pl0.map(p => p.placa.y);
+  let grupoMin = Infinity, grupoMax = -Infinity;
+  for (let f = 0; f < 60; f++) {
+    rodarFrames(1);
+    teste.estadoPlacas().forEach(q => { grupoMin = Math.min(grupoMin, q.grupoY); grupoMax = Math.max(grupoMax, q.grupoY); });
+  }
+  const pl1 = teste.estadoPlacas();
+  ok(!!pl1 && pl1.every((p, i) => p.placa && Math.abs(p.placa.y - ysAntesPlaca[i]) < 0.01),
+    `a placa fica parada no mundo (ys=${pl1 && pl1.map(p => p.placa && p.placa.y.toFixed(2)).join('/')})`);
+  ok(grupoMax - grupoMin > 0.1,
+    `o grupo balançou de verdade no mesmo trecho (grupo ${grupoMin.toFixed(2)}–${grupoMax.toFixed(2)}) — a placa não acompanhou`);
+  // o texto da placa não mudou: o nome do sonho continua nela
+  ok(!!pl1 && pl1.every(p => typeof p.texto === 'string' && p.texto.length > 0),
+    `toda placa continua com o nome do sonho (textos=${pl1 && pl1.map(p => p.texto).join(' | ')})`);
+  // censo: 0 meshes novas — a placa só mudou de lugar
+  const censoPlaca = teste.estadoMeshes();
+  ok(!!censoPlaca && censoPlaca.total < 900, `censo Noite 1 com as placas na janela: total ${censoPlaca && censoPlaca.total} (< 900)`);
+  // a mudança viaja nos standalones
+  const stP = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffP = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stP.includes('PLACA') && stP.includes('placaLocalY'), 'standalone.html com a placa na janela');
+  ok(stOffP.includes('PLACA') && stOffP.includes('placaLocalY'), 'standalone-offline.html com a placa na janela');
+  // a ajuda do menu explica onde fica a placa
+  ok(fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8').includes('placa com o nome do sonho fica na fachada'),
+    'a ajuda do menu explica que a placa fica na fachada, acima da janela');
+  // volta para a Noite 1: as seções seguintes esperam começar nela
+  teste.novaNoite(1);
+  rodarFrames(3);
+}
+
 // ---------- Noite de Lua Cheia: Noite 4 e ondas múltiplas de 4 ----------
 ok(!!LUA_CHEIA, 'config LUA_CHEIA existe em sonhos.js');
 ok(!!LUA_CHEIA && LUA_CHEIA.bonus === 1.5, `LUA_CHEIA: bonus=${LUA_CHEIA && LUA_CHEIA.bonus} (esperado 1.5, entregas +50%)`);
