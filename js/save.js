@@ -25,7 +25,7 @@ const Save = (() => {
     // na última noite (base para lapidar) e o tipo lapidado esperando
     // entrega (null = nenhum)
     oficina: { niveis: { voar: 1, mar: 1, praia: 1, festa: 1, tesouro: 1, jovem: 1, aventura: 1 }, ultimaNoite: {}, lapidado: null },
-    config: { musica: true, sons: true, sombras: true, minimapa: true, vagalume: true },
+    config: { musica: true, sons: true, sombras: true, minimapa: true, vagalume: true, qualidadeAuto: true, mostrarFps: false },
     // Introdução e tutorial guiado: o que já foi explicado ao jogador
     // (intro = abertura vista; turbo/comedor/mergulho = dicas de 1ª vez)
     guias: { intro: false, turbo: false, comedor: false, mergulho: false },
@@ -78,10 +78,15 @@ const Save = (() => {
       if (out.oficina.lapidado && !SONHOS.some(s => s.id === out.oficina.lapidado)) out.oficina.lapidado = null;
     }
     // saves antigos não têm a opção do minimapa: começa ligado
-    out.config = Object.assign({ musica: true, sons: true, sombras: true, minimapa: true, vagalume: true }, (salvo && salvo.config) || {});
+    out.config = Object.assign({ musica: true, sons: true, sombras: true, minimapa: true, vagalume: true, qualidadeAuto: true, mostrarFps: false }, (salvo && salvo.config) || {});
     if (typeof out.config.minimapa !== 'boolean') out.config.minimapa = true;
     // saves antigos não têm a opção do vaga-lume: começa ligado
     if (typeof out.config.vagalume !== 'boolean') out.config.vagalume = true;
+    // saves antigos não têm a qualidade automática: começa ligada (o
+    // jogo baixa a resolução sozinho se o celular engasgar) nem o
+    // mostrador de FPS: começa desligado (só quem quer medir liga)
+    if (typeof out.config.qualidadeAuto !== 'boolean') out.config.qualidadeAuto = true;
+    if (typeof out.config.mostrarFps !== 'boolean') out.config.mostrarFps = false;
     // saves antigos não têm as guias do tutorial: nada foi explicado ainda
     if (!out.guias || typeof out.guias !== 'object') {
       out.guias = { intro: false, turbo: false, comedor: false, mergulho: false };
