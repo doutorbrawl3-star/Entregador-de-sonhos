@@ -1358,6 +1358,19 @@ const GUIAS = {
   mergulho: { texto: '🕊️ Mergulho! Descer em picada ganha velocidade — mergulhe para cruzar o bairro rápido ou fugir de um Comedor!', duracaoMs: 7000 },
 };
 
+// 🧳 Guia da mochila vazia (E/P4, 2026-12-07): quando a mochila
+// esvazia no meio da noite, o jogador precisa voltar à Agência — a
+// seta já apontava para lá, mas nada dizia isso, e o teste real no
+// navegador viu um jogador novo voar até as casas e apertar ENTREGAR
+// 6 vezes sem nunca carregar sonhos. A guia é proativa: aparece antes
+// de o jogador chegar à casa, não só quando ele já bateu no "falta o
+// sonho" — e a seta pulsa quando aponta a Agência, para a direção se
+// ler sem ler o texto.
+const GUIA_MOCHILA = {
+  texto: '🧳 Mochila vazia — siga a seta dourada até a Agência',
+  pulsoSeta: 0.2, // amplitude do pulso da seta quando aponta a Agência
+};
+
 // Oficina de Sonhos: na Agência, os sonhos são fabricados e melhorados.
 // Cada tipo de sonho tem um nível (Nv.1→3) comprado com ⭐: nível maior
 // paga mais na entrega daquele tipo e deixa o orbe/placa mais bonito no
