@@ -2908,6 +2908,30 @@
       vel.set(0, 0, 0);
       return true;
     },
+    // 🪟 Placa na janela: a posição da placa de cada marcador no mundo
+    // (grupo + local, sem depender de matrixWorld — o teste roda sem
+    // renderer) e os dados da casa, para o teste provar que a placa está
+    // na fachada da casa certa, acima da janela de entrega, abaixo do
+    // telhado e parada no mundo enquanto o orbe balança.
+    estadoPlacas: () => casas3d.filter(c => c.marcador).map(c => {
+      const u = c.marcador.userData;
+      const p = u.placaObj;
+      return {
+        casa: casas3d.indexOf(c),
+        placa: p ? {
+          x: c.marcador.position.x + p.position.x,
+          y: c.marcador.position.y + p.position.y,
+          z: c.marcador.position.z + p.position.z,
+        } : null,
+        placaLocalY: p ? p.position.y : null,
+        grupoY: c.marcador.position.y,
+        baseY: u.baseY,
+        janela: c.janelaPos ? { x: c.janelaPos.x, y: c.janelaPos.y, z: c.janelaPos.z } : null,
+        frente: c.frente, altura: c.altura, largura: c.largura,
+        topo: topoCasa(c.altura, c.arq.telhado),
+        texto: u.placa,
+      };
+    }),
     definirIma: nv => { save.niveis.ima = nv; Save.save(save); return save.niveis.ima; },
     comprarIma: () => {
       const nv = save.niveis.ima;
@@ -4944,7 +4968,18 @@
     const textoPlaca = dourado ? `✦ ${sonho.nome.toUpperCase()} ✦` : relampago ? `⚡ ${sonho.nome.toUpperCase()} ⚡` : especial ? `💗 ${morador.curto} · ${sonho.nome.toUpperCase()}` : cadeia ? `🔗 ${morador.curto} · ${sonho.nome.toUpperCase()}` : lapidado ? `💎 ${sonho.nome.toUpperCase()} 💎` : sonho.nome.toUpperCase() + (nv > 1 ? ' ' + '★'.repeat(nv - 1) : '');
     const placa = textoSprite(textoPlaca,
       dourado ? '#8a6d00' : relampago ? '#3d0a00' : '#10162e', dourado ? 44 : relampago || especial || cadeia ? 48 : 52);
-    placa.position.y = 1.7; placa.scale.set(6.4, 1.6, 1); g.add(placa);
+    // 🪟 a placa mora na fachada, acima da janela de entrega — não mais
+    // flutuando sobre o telhado (PLACA em sonhos.js). A posição é local
+    // ao grupo (origem em casa.x, altura + 4,6, casa.z): y = janela + 1,6u
+    // menos a origem; z = a janela (frente × 4,6) + 0,6u para fora, para
+    // a placa não encostar no beiral (que sai 0,7u da parede). A placa
+    // continua sprite (sempre de frente para a câmera), mas presa à
+    // casa: de lado, ela está na fachada da casa certa, nunca no céu
+    // sobre a vizinha. O balanço do grupo é compensado no loop — a placa
+    // é uma placa de verdade e não flutua na parede.
+    placa.position.set(0, (casa.janelaPos.y + PLACA.acimaJanela) - (casa.altura + 4.6),
+      (casa.janelaPos.z - casa.z) + casa.frente * PLACA.afastamento);
+    placa.scale.set(6.4, 1.6, 1); g.add(placa);
     const luz = new THREE.PointLight(cor, dourado ? 1.5 : relampago || especial || cadeia ? 1.2 : 0.8, dourado ? 16 : relampago || especial || cadeia ? 14 : 11); g.add(luz);
     // faíscas douradas: pontinhos que orbitam o orbe (só no dourado)
     let faiscas = null;
@@ -4962,7 +4997,7 @@
       g.add(faiscas);
     }
     g.position.set(casa.x, casa.altura + 4.6, casa.z);
-    g.userData = { orbe, anel, baseY: casa.altura + 4.6, dourado, relampago, especial, cadeia, placa: textoPlaca, faiscas, nivel: nv, lapidado, tipo: sonho.id, perfil };
+    g.userData = { orbe, anel, baseY: casa.altura + 4.6, dourado, relampago, especial, cadeia, placa: textoPlaca, placaObj: placa, placaLocalY: placa.position.y, faiscas, nivel: nv, lapidado, tipo: sonho.id, perfil };
     scene.add(g);
     return g;
   }
@@ -9628,6 +9663,11 @@
         const p = u.perfil || ORBES.voar;
         const ehDourado = u.dourado, ehRelampago = u.relampago;
         c.marcador.position.y = u.baseY + Math.sin(t * 2 + c.x) * (ehDourado || ehRelampago ? 0.45 : p.balanco);
+        // 🪟 a placa é uma placa de verdade, presa à fachada: não balança
+        // com o orbe — sem esta compensação ela subiria e desceria junto
+        // com o grupo (±0,45u) e pareceria flutuar na parede. O orbe, o
+        // anel e a luz balançam; a placa fica parada no mundo.
+        if (u.placaObj) u.placaObj.position.y = u.placaLocalY - (c.marcador.position.y - u.baseY);
         u.anel.rotation.z += dt * (ehDourado || ehRelampago ? 1.4 : p.anel);
         // o dourado pulsa mais forte e as faíscas orbitam o orbe; o
         // relâmpago pulsa ainda mais rápido, para gritar "pressa!"
