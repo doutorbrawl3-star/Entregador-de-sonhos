@@ -746,6 +746,10 @@
   let luzJogador = null;
   // bolha 3D da Bolha de Sonho (esfera translúcida ao redor do jogador)
   let bolhaMesh = null;
+  // 🔤 Prioridade de leitura: o letreiro da Agência é um sprite criado
+  // dentro de criarAgencia() — a referência fica aqui para o gancho
+  // estadoLeitura provar a ordem dele sem varrer a cena.
+  let letreiroAgencia = null;
   // Pirilampo, o vaga-lume companheiro: grupo 3D (corpo, halo e luz), o
   // ângulo da órbita preguiçosa e se ele está em alerta (Comedor perto).
   // vagalumeFarejo = ele sentiu um segredo por perto agora ·
@@ -1076,6 +1080,11 @@
     g.fillText(texto, 256, 66);
     const tex = new THREE.CanvasTexture(cv);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    // 🔤 Prioridade de leitura (LEITURA em sonhos.js): o rótulo desenha
+    // por último, por cima das nuvens, do tubo e da bolha — sem isso um
+    // volume translúcido com o centro mais perto da câmera lavava a
+    // placa por cima (achado do 4º teste real, 2026-12-08).
+    sp.renderOrder = LEITURA.ordem;
     sp.scale.set(10, 2.5, 1);
     return sp;
   }
@@ -1414,7 +1423,13 @@
     // malha (mesmo material, mesmo lugar, mesmo achatamento) — o grupo
     // continua se mexendo inteiro no loop, como antes; só o número de
     // malhas cai (~37 esferas viram 9 malhas, uma por nuvem).
-    const matNuvem = new THREE.MeshLambertMaterial({ color: 0xdfe8ff, transparent: true, opacity: 0.55 });
+    // 🔤 Prioridade de leitura (LEITURA em sonhos.js): a nuvem
+    // decorativa é translúcida e NÃO escreve profundidade — sem isso
+    // ela deixava uma parede de profundidade no céu e descartava o
+    // rótulo e o anel mesmo desenhados depois dela (achado do 4º teste
+    // real, 2026-12-08). O teste de profundidade contra a casa continua
+    // valendo: a nuvem atrás da casa segue escondida por ela.
+    const matNuvem = new THREE.MeshLambertMaterial({ color: 0xdfe8ff, transparent: true, opacity: 0.55, depthWrite: false });
     for (let i = 0; i < 9; i++) {
       const grp = new THREE.Group();
       const qtd = 3 + Math.floor(Math.random() * 3);
@@ -2935,6 +2950,45 @@
         texto: u.placa,
       };
     }),
+    // 🔤 Prioridade de leitura (LEITURA em sonhos.js): os valores que
+    // provam que os marcadores e os anéis-guia desenham por último e
+    // que os volumes translúcidos não escrevem profundidade — o teste
+    // lê daqui em vez de adivinhar pela fonte. null = o objeto ainda
+    // não existe na noite (sem marcador, sem anel, sem Comedor...).
+    estadoLeitura: () => {
+      const marcador = casas3d.find(c => c.marcador);
+      const u = marcador ? marcador.marcador.userData : null;
+      const anel = aneis3d[0];
+      const nuvemDecor = nuvens[0];
+      const nevoa = nevoas3d[0];
+      const corrente = correntes3d[0];
+      const comedor = comedores3d[0];
+      return {
+        ordem: LEITURA.ordem,
+        placa: u && u.placaObj ? u.placaObj.renderOrder : null,
+        orbe: u ? u.orbe.renderOrder : null,
+        anelMarcador: u ? {
+          ordem: u.anel.renderOrder,
+          transparente: u.anel.material.transparent,
+          opacidade: u.anel.material.opacity,
+        } : null,
+        anelSonho: anel ? {
+          aro: anel.aro.renderOrder,
+          aroTransparente: anel.aro.material.transparent,
+          aroOpacidade: anel.aro.material.opacity,
+          brilho: anel.brilho.renderOrder,
+          faisca: anel.faiscas[0] ? anel.faiscas[0].renderOrder : null,
+        } : null,
+        letreiro: letreiroAgencia ? letreiroAgencia.renderOrder : null,
+        farejo: comedor && comedor.farejoSinal ? comedor.farejoSinal.renderOrder : null,
+        pinca: comedor && comedor.pincaSinal ? comedor.pincaSinal.renderOrder : null,
+        nuvemDecorativa: nuvemDecor && nuvemDecor.children[0]
+          ? nuvemDecor.children[0].material.depthWrite : null,
+        bolha: bolhaMesh ? bolhaMesh.material.depthWrite : null,
+        tubo: corrente ? corrente.tubo.material.depthWrite : null,
+        nevoa: nevoa ? nevoa.puffs[0].material.depthWrite : null,
+      };
+    },
     definirIma: nv => { save.niveis.ima = nv; Save.save(save); return save.niveis.ima; },
     comprarIma: () => {
       const nv = save.niveis.ima;
@@ -3861,6 +3915,7 @@
     porta.position.set(0, 2.3, 5.1); g.add(porta);
     const placa = textoSprite('AGÊNCIA DOS SONHOS', '#3a2f8f', 40);
     placa.position.set(0, 10.6, 6.4); placa.scale.set(13, 3.2, 1); g.add(placa);
+    letreiroAgencia = placa; // 🔤 Prioridade de leitura: ver estadoLeitura
     // beiral: laje que ultrapassa as paredes, sob o telhado
     const beiralAg = new THREE.Mesh(new THREE.BoxGeometry(14.4, 0.4, 11.4), mat(0x2e2560));
     beiralAg.position.y = 8.2; beiralAg.castShadow = true; g.add(beiralAg);
@@ -4730,9 +4785,15 @@
     luz.position.set(0.82, -0.03, 0); bracosJogador[1].add(luz);
     luzJogador = luz;
     // Bolha de Sonho: esfera translúcida azul-clara ao redor do jogador,
-    // visível só enquanto houver cargas na noite (aplicarBolha controla)
+    // visível só enquanto houver cargas na noite (aplicarBolha controla).
+    // 🔤 Prioridade de leitura (LEITURA em sonhos.js): a bolha é
+    // translúcida e NÃO escreve profundidade — sem isso ela deixava uma
+    // parede de profundidade ao redor do jogador e descartava o rótulo
+    // e o anel mesmo desenhados depois dela (achado do 4º teste real,
+    // 2026-12-08). A bolha continua cobrindo o jogador por cima das
+    // casas, como antes — só não apaga mais os marcadores.
     bolhaMesh = new THREE.Mesh(new THREE.SphereGeometry(1.7, 24, 18),
-      new THREE.MeshStandardMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.28, emissive: 0x4fb8e8, emissiveIntensity: 0.5, roughness: 0.15, metalness: 0 }));
+      new THREE.MeshStandardMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.28, depthWrite: false, emissive: 0x4fb8e8, emissiveIntensity: 0.5, roughness: 0.15, metalness: 0 }));
     bolhaMesh.position.set(0, 0.7, 0);
     bolhaMesh.visible = false;
     g.add(bolhaMesh);
@@ -4839,6 +4900,9 @@
     const farejoSinal = new THREE.Sprite(new THREE.SpriteMaterial({
       map: criarTexturaInterrogacao(), transparent: true, depthWrite: false, opacity: 0.85,
     }));
+    // 🔤 Prioridade de leitura (LEITURA em sonhos.js): o "?" informa o
+    // jogador e desenha por último, como a placa.
+    farejoSinal.renderOrder = LEITURA.ordem;
     farejoSinal.position.set(0, IA_COMEDORES.sinalFarejo.altura, 0);
     farejoSinal.scale.setScalar(IA_COMEDORES.sinalFarejo.escala);
     farejoSinal.visible = false; g.add(farejoSinal);
@@ -4854,6 +4918,9 @@
     const pincaSinal = new THREE.Sprite(new THREE.SpriteMaterial({
       map: criarTexturaExclamacao(), transparent: true, depthWrite: false, opacity: 0.85,
     }));
+    // 🔤 Prioridade de leitura (LEITURA em sonhos.js): o "!" informa o
+    // jogador e desenha por último, como a placa.
+    pincaSinal.renderOrder = LEITURA.ordem;
     pincaSinal.position.set(0, IA_COMEDORES.sinalPinca.altura, 0);
     pincaSinal.scale.setScalar(IA_COMEDORES.sinalPinca.escala);
     pincaSinal.visible = false; g.add(pincaSinal);
@@ -5018,9 +5085,17 @@
     const g = new THREE.Group();
     const orbe = new THREE.Mesh(new THREE.SphereGeometry((dourado ? 0.85 : relampago || especial || cadeia ? 0.75 : 0.62 * perfil.tamanho) * esc, 16, 16),
       new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: (dourado ? 2.6 : relampago || especial || cadeia ? 2.2 : 1.5) + 0.4 * (nv - 1) + (lapidado ? 0.5 : 0), transparent: true, opacity: 0.95 }));
+    // 🔤 Prioridade de leitura (LEITURA em sonhos.js): o orbe desenha
+    // por último, por cima das nuvens, do tubo e da bolha.
+    orbe.renderOrder = LEITURA.ordem;
     g.add(orbe);
     const anel = new THREE.Mesh(new THREE.TorusGeometry((dourado ? 1.3 : relampago || especial || cadeia ? 1.15 : 1.0) * esc, dourado ? 0.14 : relampago || especial || cadeia ? 0.12 : 0.09, 8, 24),
-      new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: dourado ? 1.8 : relampago || especial || cadeia ? 1.5 : 1 }));
+      // 🔤 Prioridade de leitura: o anel era opaco e desenhava no passe
+      // opaco, antes de qualquer transparente — a névoa lavava por cima
+      // dele. Com transparent:true e opacidade 1 ele entra no passe
+      // tardio e a mistura é idêntica à opaca.
+      new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: dourado ? 1.8 : relampago || especial || cadeia ? 1.5 : 1, transparent: true, opacity: 1 }));
+    anel.renderOrder = LEITURA.ordem;
     anel.rotation.x = dourado || relampago || especial || cadeia ? Math.PI / 2.4 : perfil.inclinacao; g.add(anel);
     const textoPlaca = dourado ? `★ ${sonho.nome.toUpperCase()} ★` : relampago ? `⚡ ${sonho.nome.toUpperCase()} ⚡` : especial ? `💗 ${morador.curto} · ${sonho.nome.toUpperCase()}` : cadeia ? `🔗 ${morador.curto} · ${sonho.nome.toUpperCase()}` : lapidado ? `💎 ${sonho.nome.toUpperCase()} 💎` : sonho.nome.toUpperCase() + (nv > 1 ? ' ' + '★'.repeat(nv - 1) : '');
     const placa = textoSprite(textoPlaca,
@@ -5051,6 +5126,8 @@
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       faiscas = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffd700, size: 0.32, transparent: true, opacity: 0.95 }));
+      // 🔤 Prioridade de leitura (LEITURA em sonhos.js).
+      faiscas.renderOrder = LEITURA.ordem;
       g.add(faiscas);
     }
     g.position.set(casa.x, casa.altura + 4.6, casa.z);
@@ -6271,16 +6348,25 @@
     const g = new THREE.Group();
     const aro = new THREE.Mesh(
       new THREE.TorusGeometry(ANEIS.raio, 0.22, 10, 40),
-      new THREE.MeshBasicMaterial({ color: 0xffd700 }));
+      // 🔤 Prioridade de leitura (LEITURA em sonhos.js): o aro era opaco
+      // e desenhava no passe opaco, antes de qualquer transparente — a
+      // névoa e o tubo lavavam por cima dele. Com transparent:true e
+      // opacidade 1 ele entra no passe tardio e a mistura é idêntica.
+      new THREE.MeshBasicMaterial({ color: 0xffd700, transparent: true, opacity: 1 }));
+    aro.renderOrder = LEITURA.ordem;
     g.add(aro);
     const brilho = new THREE.Mesh(
       new THREE.TorusGeometry(ANEIS.raio, 0.5, 8, 40),
       new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.18, depthWrite: false }));
+    brilho.renderOrder = LEITURA.ordem;
     g.add(brilho);
     const faiscas = [];
     for (let i = 0; i < 8; i++) {
       const p = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 6),
-        new THREE.MeshBasicMaterial({ color: 0xfff3b0 }));
+        // 🔤 Prioridade de leitura: a faísca era opaca e ficava no passe
+        // opaco, como o aro — mesmo tratamento, mesma razão.
+        new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 1 }));
+      p.renderOrder = LEITURA.ordem;
       const ang = (i / 8) * Math.PI * 2;
       p.position.set(Math.cos(ang) * ANEIS.raio, Math.sin(ang) * ANEIS.raio, 0);
       p.userData.ang = ang;
