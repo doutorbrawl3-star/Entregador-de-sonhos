@@ -1291,11 +1291,16 @@ const MERGULHO = {
 // perto dela, o letreiro de 13u ficava a ~9u da câmera e preenchia a
 // tela cortado, com a câmera na altura do telhado (11,6u) — perto, ela
 // sobe agenciaAltura e recua agenciaRecuo; o fator some a agenciaRaio.
+// O recuo é 10, não 6: o letreiro é um sprite (sempre encara a câmera)
+// e a ponta dele é centro + raio angular — com recuo 6 a ponta oeste
+// ficava a 46,2° do olhar no nascimento (na borda em 1920×1000, meio-H
+// 46,8°, e cortada em 1280×720); com 10 ela fica a 32,9° no 1º quadro
+// e 37,7° assentado, com folga nas duas resoluções.
 const CAMERA = {
   antecipacao: 0.35, olharVerticalMax: 4,
   rolagemCurva: 0.043, rolagemMax: 0.12,
   suavizacaoVertical: 2.2,
-  agenciaRaio: 18, agenciaAltura: 6, agenciaRecuo: 6,
+  agenciaRaio: 18, agenciaAltura: 6, agenciaRecuo: 10,
 };
 
 // 🧱 Colisão suave com casas e árvores (física/game feel): o bairro é
