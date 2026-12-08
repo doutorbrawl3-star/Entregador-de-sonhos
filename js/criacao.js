@@ -1,0 +1,140 @@
+// criacao.js — Criação de Sonhos: combinar elementos em sonhos novos.
+// Cada entrega rende 1 elemento do tipo entregue (teto 9 por tipo); na
+// Oficina, 2 elementos viram 1 sonho criado — um curinga que serve em
+// qualquer pedido pendente e paga o multiplicador da receita. Só há 1
+// sonho criado por vez (ele some ao ser entregue, como o lapidado).
+// As receitas são dados (CRIACAO.receitas): id, nome, emoji, os 2
+// elementos, o multiplicador e o desbloqueio (nº de sonhos criados).
+// O craft é atômico: verifica tudo antes de consumir qualquer elemento
+// (sem ingredientes ou com um sonho pronto, nada muda no save).
+const Criacao = (() => {
+  // Elementos zerados: um contador por tipo de sonho.
+  function elementosPadrao() {
+    const o = {};
+    SONHOS.forEach(s => { o[s.id] = 0; });
+    return o;
+  }
+
+  // Garante a criação no save (saves antigos não têm: começa zerada).
+  // Não salva sozinho: quem muda a criação salva (coletar/criar).
+  function garantir(save) {
+    if (!save.criacao || typeof save.criacao !== 'object') {
+      save.criacao = { elementos: elementosPadrao(), pronto: null, criados: 0 };
+    } else {
+      if (!save.criacao.elementos || typeof save.criacao.elementos !== 'object') {
+        save.criacao.elementos = elementosPadrao();
+      }
+      // contagens inválidas (negativas, acima do teto ou de tipo que não
+      // existe) voltam para dentro do intervalo — nunca pagam elemento
+      // por engano nem travam uma receita
+      SONHOS.forEach(s => {
+        const n = save.criacao.elementos[s.id];
+        save.criacao.elementos[s.id] = (typeof n === 'number' && n >= 0)
+          ? Math.min(Math.floor(n), CRIACAO.tetoElemento) : 0;
+      });
+      if (save.criacao.pronto && !CRIACAO.receitas.some(r => r.id === save.criacao.pronto)) {
+        save.criacao.pronto = null;
+      }
+      if (typeof save.criacao.criados !== 'number' || save.criacao.criados < 0) {
+        save.criacao.criados = 0;
+      }
+      save.criacao.criados = Math.floor(save.criacao.criados);
+    }
+    return save.criacao;
+  }
+
+  // A receita pelo id (null quando não existe).
+  function receita(id) {
+    return CRIACAO.receitas.find(r => r.id === id) || null;
+  }
+
+  // true quando o id é de uma receita (um sonho criado na mochila).
+  function ehCriado(id) {
+    return CRIACAO.receitas.some(r => r.id === id);
+  }
+
+  // A receita já apareceu para o jogador? O desbloqueio é por sonhos
+  // criados: as 2 primeiras nascem abertas, as outras chegam jogando.
+  function desbloqueada(save, rec) {
+    return garantir(save).criados >= rec.desbloqueio;
+  }
+
+  // Quantos elementos faltam para a receita (0 = dá para criar).
+  // Receitas com o mesmo elemento 2 vezes não existem — cada par tem
+  // 2 tipos diferentes, então basta 1 de cada.
+  function falta(save, rec) {
+    const c = garantir(save);
+    return rec.elementos.reduce((n, id) => n + ((c.elementos[id] || 0) < 1 ? 1 : 0), 0);
+  }
+
+  // Dá para criar esta receita agora? Precisa estar desbloqueada, ter
+  // os 2 elementos e não haver um sonho criado esperando entrega.
+  function podeCriar(save, receitaId) {
+    const rec = receita(receitaId);
+    if (!rec) return false;
+    const c = garantir(save);
+    return c.pronto === null && desbloqueada(save, rec) && falta(save, rec) === 0;
+  }
+
+  // Cria o sonho: consome 1 de cada elemento, marca o pronto e conta
+  // mais um criado (o que pode desbloquear a próxima receita). Devolve
+  // { ok, receita } ou { ok: false, motivo } — sem os elementos, sem
+  // desbloqueio ou com um sonho pronto, não consome nada.
+  function criar(save, receitaId) {
+    const rec = receita(receitaId);
+    if (!rec) return { ok: false, motivo: 'receita inválida' };
+    const c = garantir(save);
+    if (c.pronto !== null) return { ok: false, motivo: 'já há um sonho criado esperando entrega' };
+    if (!desbloqueada(save, rec)) return { ok: false, motivo: 'receita ainda trancada' };
+    if (falta(save, rec) > 0) return { ok: false, motivo: 'faltam elementos' };
+    rec.elementos.forEach(id => { c.elementos[id] -= 1; });
+    c.pronto = rec.id;
+    c.criados += 1;
+    if (save.estatisticas) save.estatisticas.criados = (save.estatisticas.criados || 0) + 1;
+    Save.save(save);
+    return { ok: true, receita: rec };
+  }
+
+  // A entrega rende 1 elemento do tipo entregue — colher é entregar.
+  // No teto, não soma (o elemento já está cheio). Devolve a contagem
+  // nova do elemento, ou null quando o tipo não existe.
+  function coletarElemento(save, tipoId) {
+    if (!SONHOS.some(s => s.id === tipoId)) return null;
+    const c = garantir(save);
+    if (c.elementos[tipoId] >= CRIACAO.tetoElemento) return c.elementos[tipoId];
+    c.elementos[tipoId] += 1;
+    Save.save(save);
+    return c.elementos[tipoId];
+  }
+
+  // Consome o sonho criado (na entrega): o pronto some e a mochila
+  // volta a carregar só os sonhos dos pedidos.
+  function consumirPronto(save) {
+    const c = garantir(save);
+    c.pronto = null;
+    Save.save(save);
+    return true;
+  }
+
+  // Estado pronto para mostrar na tela da Oficina (elementos, receitas
+  // com o que falta e se dá para criar) e para o teste verificar.
+  function estado(save) {
+    const c = garantir(save);
+    return {
+      elementos: Object.assign({}, c.elementos),
+      pronto: c.pronto,
+      criados: c.criados,
+      tetoElemento: CRIACAO.tetoElemento,
+      receitas: CRIACAO.receitas.map(r => ({
+        id: r.id, nome: r.nome, emoji: r.emoji, desc: r.desc,
+        elementos: r.elementos.slice(), mult: r.mult,
+        desbloqueio: r.desbloqueio,
+        desbloqueada: desbloqueada(save, r),
+        falta: falta(save, r),
+        podeCriar: podeCriar(save, r.id),
+      })),
+    };
+  }
+
+  return { garantir, receita, ehCriado, desbloqueada, falta, podeCriar, criar, coletarElemento, consumirPronto, estado };
+})();
