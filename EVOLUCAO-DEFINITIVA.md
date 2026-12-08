@@ -47,6 +47,39 @@ validação e relatório como sempre.
   coletar materiais, preparar sonhos) continua sendo o resto da Fase 1
   e das Fases 2–3 — a próxima fatia é dar alguma coisa para fazer no
   dia, não só voar por ele.
+- [x] FEITO 2026-12-08 — fatia 2: 🕵️ Desejos da manhã (ciclo 2026-12-08,
+  categoria C/H): o dia ganhou o primeiro conteúdo — os moradores
+  acordam no jardim com um balão 💭 (estado + sonho que querem hoje à
+  noite); voar perto revela o desejo e descobrir todos paga +5 ⭐. Os
+  desejos viram os Pedidos Especiais da noite seguinte (com troca de
+  pedido quando a casa não tinha um; dourado e relâmpago nunca caem em
+  casa desejada) — a primeira causalidade dia → noite do jogo. Sair do
+  dia pelo MENU mantém os desejos; a Infinita os descarta. O chip do
+  dia nasceu com um bug na hospedada ("☀️ Dia · voo livre" até a
+  primeira descoberta) e já foi corrigido e verificado (60/60).
+- [x] FEITO 2026-12-08 — fatia 3: 😴 Dorminhoco diurno (ciclo 2026-12-08,
+  categoria C/H): o dia ganhou a primeira entrega — um morador dorme de
+  dia (trabalha à noite) e quer um sonho: marcador azul na casa dele
+  (orbe + anel + placa "💤 {curto} · {TIPO}"), o jogador carrega só o
+  sonho dele na Agência e entrega na janela por +15 ⭐ fixos, e o
+  morador acorda descansado e acena. O sorteio exclui as casas de
+  desejo; o chip conta "😴 dormindo/entregue"; o minimapa marca a casa
+  em azul; sair do dia limpa marcador e sonho — a noite nunca herda
+  nada. É a segunda causalidade do dia (a primeira foi desejos →
+  especiais) e a primeira entrega fora da noite. O resto da Fase 1 é
+  coletar materiais / preparar sonhos na Oficina durante o dia.
+- [x] FEITO 2026-12-08 — fatia 4: 🌅 Preparação da Manhã (ciclo 2026-12-08,
+  categoria C/F): o dia ganhou o que colher e o que preparar — 3
+  essências douradas flutuam baixas sobre jardins e ruas e cada uma paga
+  +2 ⭐ na hora; coletar as 3 destrava a preparação na Oficina aberta
+  pelo dia (botão 🧪 OFICINA na barra do dia, dia congelado sem tela de
+  pausa): 1 tipo de sonho, grátis, fica preparado para a noite seguinte
+  e toda entrega dele paga ×1,25 (15 → 19 no Nv.1), com popup marcado,
+  mensagem e linha no resumo; expira no fim daquela noite, sem trocar
+  (o segundo preparado é recusado com aviso) e sem valer na Infinita.
+  O chip do dia conta as essências e o preparado. Com ela, a Fase 1
+  está completa: estrutura do dia, desejos, dorminhoco e preparação —
+  o dia agora investiga, entrega, colhe e prepara. Próximo: Fase 2.
 
 ### Fase 2 — Moradores com vida (seções 2, 3, 10)
 - Rotinas: cada um dos 8 moradores ganha horário de trabalho/descanso
