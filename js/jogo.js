@@ -9917,6 +9917,16 @@
       if (celebrando && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); encerrarCelebracao(); return; }
       if (e.code === 'Space') { e.preventDefault(); tentarEntregar(); }
       if (e.code === 'KeyX') usarPo();
+      // ⌨️ Tecla P pausa e retoma (o botão ⏸ promete "(P)" no título —
+      // sem este ramo a tecla não fazia nada: o atalho era uma promessa
+      // vazia, achado da sonda ao vivo do 4º teste real, 2026-12-08 —
+      // um toque na tecla P não pausou, o cronômetro seguiu andando).
+      // É o mesmo par pausar()/retomar() do botão: no menu e no fim de
+      // noite pausar() volta sozinho (jogando=false); no modo foto a
+      // tecla não entra, para não desfazer o congelamento da foto — lá
+      // só C, Esc e o toque saem. Segurar a tecla não alterna sem parar
+      // (o repeat do keydown é ignorado).
+      if (e.code === 'KeyP' && !e.repeat && !modoFoto) { if (pausado) retomar(); else pausar(); }
       // modo foto: C entra/sai, Esc sai
       if (e.code === 'KeyC') { modoFoto ? sairModoFoto() : entrarModoFoto(); }
       if (e.code === 'Escape' && modoFoto) sairModoFoto();
