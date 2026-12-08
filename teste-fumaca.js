@@ -11283,6 +11283,73 @@ if (teste) {
   rodarFrames(3);
 }
 
+// ---------- 🧰 passo() com o portão da pausa (I, 2026-12-08) ----------
+// O gancho passo() é um quadro do loop real (quadroLoop) com o mesmo
+// portão do ramo do jogo (jogando && !pausado && !celebrando): jogando,
+// avança um quadro e devolve true; na pausa, no menu e no fim de noite
+// é um não-op e devolve false — o mundo nunca anda por baixo do teste.
+// A hospedada tinha o gancho sem o portão e o relógio andava pausado
+// (já mordeu duas vezes: o relógio no ciclo da tecla P e o aviso de
+// borda). Aqui fica a prova nos arquivos, pelos dois lados do portão.
+{
+  // o gancho existe e o quadro do loop existe na fonte
+  ok(typeof teste.passo === 'function', 'gancho passo() exposto no __jogoTeste');
+  const jogoFonte = fs.readFileSync(path.join(BASE, 'js', 'jogo.js'), 'utf-8');
+  ok(jogoFonte.includes('function quadroLoop()'), 'o corpo do loop vive em quadroLoop()');
+  ok(/passo: \(\) => \{\s*if \(!\(jogando && player && !pausado && !celebrando\)\) return false;\s*quadroLoop\(\);\s*return true;/.test(jogoFonte),
+    'passo() tem o portão do loop (jogando && !pausado && !celebrando) antes de quadroLoop()');
+  // no menu, o passo é um não-op
+  ok(teste.passo() === false, 'passo() no menu não avança (false)');
+  // jogando, o passo avança: o relógio anda e o jogador se move
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.forcarTempo(100);
+  teste.moverJogador(0, 10, 0);
+  teste.definirVel(10, 0, 0);
+  const tPassoAntes = teste.estadoFoto().tempo;
+  const jPassoAntes = teste.estadoJogador();
+  ok(teste.passo() === true, 'passo() jogando avança (true)');
+  const tPassoDepois = teste.estadoFoto().tempo;
+  const jPassoDepois = teste.estadoJogador();
+  ok(tPassoDepois < tPassoAntes, `passo() jogando anda o relógio (${tPassoAntes} -> ${tPassoDepois})`);
+  ok(!!jPassoDepois && !!jPassoAntes && jPassoDepois.x > jPassoAntes.x,
+    `passo() jogando move o jogador (x ${jPassoAntes && jPassoAntes.x} -> ${jPassoDepois && jPassoDepois.x})`);
+  // pausado, o passo é um não-op: 30 passos não andam nada
+  elementos['btn-pausa'].onclick();
+  rodarFrames(2);
+  const tPausaPasso = teste.estadoFoto().tempo;
+  const jPausaPasso = teste.estadoJogador();
+  // o pulso do marcador é ambiente (quadroLoop balança o orbe mesmo
+  // pausado, no loop real): é o observável que só o portão do passo
+  // congela — o relógio e o jogador já congelam pelo portão interno
+  // do ramo do jogo, então os checks deles passam mesmo sem o portão
+  // de fora; o grupoY prova o portão de fora.
+  const placaPausaPasso = teste.estadoPlacas()[0];
+  let avancouPausado = 0;
+  for (let i = 0; i < 30; i++) if (teste.passo() === true) avancouPausado++;
+  ok(avancouPausado === 0, `30 passos pausados não avançam nenhum (${avancouPausado})`);
+  ok(teste.estadoFoto().tempo === tPausaPasso, `relógio congelado nos 30 passos pausados (${tPausaPasso})`);
+  const jPausaDepois = teste.estadoJogador();
+  ok(!!jPausaDepois && !!jPausaPasso && jPausaDepois.x === jPausaPasso.x && jPausaDepois.z === jPausaPasso.z,
+    `jogador congelado nos 30 passos pausados (x ${jPausaPasso && jPausaPasso.x} -> ${jPausaDepois && jPausaDepois.x})`);
+  const placaPausaDepois = teste.estadoPlacas()[0];
+  ok(!!placaPausaDepois && !!placaPausaPasso && placaPausaDepois.grupoY === placaPausaPasso.grupoY,
+    `marcador parado nos 30 passos pausados (grupoY ${placaPausaPasso && placaPausaPasso.grupoY} -> ${placaPausaDepois && placaPausaDepois.grupoY})`);
+  // ao retomar, o passo volta a avançar
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(2);
+  ok(teste.passo() === true, 'passo() volta a avançar ao retomar (true)');
+  ok(teste.estadoFoto().tempo < tPausaPasso, 'relógio volta a andar ao retomar');
+  // a mudança viaja nos standalones
+  const stP = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffP = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stP.includes('function quadroLoop()') && stP.includes('passo: () =>'), 'standalone.html com quadroLoop() e o gancho passo()');
+  ok(stOffP.includes('function quadroLoop()') && stOffP.includes('passo: () =>'), 'standalone-offline.html com quadroLoop() e o gancho passo()');
+  // estado limpo no fim da seção: o menu, sem temporizador pendente
+  teste.voltarMenu();
+  rodarFrames(3);
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
 })();
