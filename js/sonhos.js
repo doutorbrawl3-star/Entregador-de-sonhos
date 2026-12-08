@@ -395,6 +395,13 @@ const VISUAL = {
     // passar). A escuridão azul vira azul claro — nunca preto, nunca
     // branco. O modo é escolhido por aplicarCeuModo quando emDia.
     dia: { topo: 0x4f9fe0, meio: 0x8ec8f0, horizonte: 0xffd9a0 },
+    // 🌇 Entardecer (Evolução Definitiva, Fase 5 — fatia 3, 2026-12-08):
+    // o céu entre o dia e a noite, quando o sol se põe — o zênite fica
+    // azul-violeta profundo (a escuridão é azul, nunca preta), o meio
+    // vira vinho e o horizonte queima laranja. Não é um modo que o
+    // aplicarCeuModo escolhe: é a parada do meio do pôr-do-sol (o
+    // atualizarEntardecer interpola dia → entardecer → noite).
+    entardecer: { topo: 0x2a1b4a, meio: 0x6b2d4e, horizonte: 0xe86a3c },
   },
   lua: { raio: 6, halo: 30, opacidadeHalo: 0.5,
     // 🌕 Lua que atravessa o céu (2026-12-07): a lua nasce no leste,
@@ -429,14 +436,41 @@ const VISUAL = {
 // (explorar sem objetivo nenhum, com ciclo dinâmico de 24h —
 // pcgamesn.com) e Hogwarts Legacy (o controle "Esperar" troca dia/noite
 // — o pulo explícito é o padrão para não prender o jogador —
-// itechguides.com). transicaoSeg = o amanhecer da festa vira o céu de
-// dia · luzAmbExtra = luz ambiente cheia (o mesmo nível da alvorada da
-// festa) · luzSol = a luz direcional da lua, recolorida de sol · corSol
-// = sol quente, não branco · posSol = o sol nasce alto, do outro lado
-// da lua · solCor/solTamanho/solPos = o disco do sol (sprite aditivo,
-// 0 meshes novas).
+// itechguides.com). nascerSeg = o amanhecer da festa vira o céu de
+// dia (6s, com o sol subindo junto) · luzAmbExtra = luz ambiente cheia
+// (o mesmo nível da alvorada da festa) · luzSol = a luz direcional da
+// lua, recolorida de sol · corSol = sol quente, não branco · posSol = o
+// sol nasce alto, do outro lado da lua · solCor/solTamanho/solPos = o
+// disco do sol (sprite aditivo, 0 meshes novas).
 const DIA = {
-  transicaoSeg: 2,
+  // 🌅🌇 Amanhecer e entardecer (Evolução Definitiva, Fase 5 — fatia 3,
+  // 2026-12-08): o ciclo visual dia/noite completo — o sol NASCE ao
+  // entrar no dia (sobe do horizonte leste em nascerSeg segundos,
+  // enquanto o céu desce da alvorada da festa ao azul do dia) e se PÕE
+  // ao sair do dia (desce para o horizonte oeste em porSolSeg segundos,
+  // o céu passando pelo entardecer antes da noite). O jogador voa
+  // durante os dois — são ambiente, não cinemática trancada (a pausa
+  // e o modo foto congelam os dois, como o resto do jogo). Antes desta
+  // fatia o dia nascia com o sol já alto e fixo (o céu descia da
+  // alvorada em 2s) e a saída do dia era um corte instantâneo de azul
+  // para índigo — o sol nunca nascia nem se punha.
+  // nascerSeg = o amanhecer dura 6s (antes transicaoSeg: 2 — curto
+  // demais para o sol subir) · porSolSeg = o entardecer dura 3,5s ·
+  // solNascente/solPoente = os horizontes leste e oeste do sol (o
+  // mesmo arco da lua: nasce no leste, se põe no oeste) · solCorQuente
+  // = o sol baixo é laranja, não dourado · solEscalaHorizonte = o sol
+  // baixo parece maior, como no horizonte de verdade · porSolFaseCeu
+  // = o céu vai dia → entardecer até 55% do pôr-do-sol e depois
+  // entardecer → noite · nuvemEntardecer = as nuvens ficam laranja no
+  // pôr-do-sol (a mesma técnica das nuvens brancas do dia).
+  nascerSeg: 6,
+  porSolSeg: 3.5,
+  solNascente: { x: 135, y: 12, z: -60 },
+  solPoente: { x: -135, y: 12, z: -60 },
+  solCorQuente: 0xff8a3c,
+  solEscalaHorizonte: 1.35,
+  porSolFaseCeu: 0.55,
+  nuvemEntardecer: { cor: 0xffb38a, opacidade: 0.85 },
   luzAmbExtra: 0.45,
   luzSol: 1.1,
   corSol: 0xfff2cc,
