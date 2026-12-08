@@ -754,6 +754,33 @@ const NUVENS = {
   altura: [10, 14], perderRastroEm: 1200, cor: '#dfe9ff',
 };
 
+// 🛡️ Zona Segura da Agência (2026-12-08, Missão 02 Fase F): perto da
+// Agência (raio em XZ do ponto de recarga), os Comedores não caçam — a
+// Agência é o centro de cada viagem (carregar → entregar → voltar) e o
+// jogador precisa recarregar sem um Comedor acampado na porta. A
+// proteção NÃO depende da mochila: o recarregamento é automático por
+// proximidade (tentarRecarregar enche a mochila no 1º frame dentro de
+// 7,5u), então "mochila vazia na Agência" é um estado que dura zero
+// frames no jogo de verdade — o teste provou (o nascimento nascia
+// "protegido=false" com a mochila já cheia no frame 1) e a regra da
+// mochila vazia foi descartada por isso. Anti-exploit: o amortecedor é
+// o relógio da noite (que nunca para — acampar queima a noite) e não
+// haver nada para ganhar parado lá (as entregas ficam nas casas e os
+// colecionáveis já nascem longe da Agência por regra própria). A regra
+// é a mesma da névoa (sem visão = sem caçada, o perseguidor perde o
+// rastro), mas sem contar fuga na névoa. raio = 12u cobre toda a
+// esfera de recarga (7,5u) e o nascimento (5,7u) — o jogador nasce
+// protegido. Pesquisa: compendium.tallmove.com (safe rooms — o refúgio
+// precisa ser marcado com clareza; o limite de permanência é não haver
+// nada a ganhar parado lá) e a Agência como hub (cada viagem é um
+// vai-e-volta do centro seguro).
+// raio = distância XZ do ponto de recarga até a borda da zona · cor =
+// dourado da Agência (a mesma luz quente do letreiro e da porta).
+const ZONA_SEGURA = {
+  raio: 12,
+  cor: '#ffe27a',
+};
+
 // Pirilampo, o vaga-lume companheiro: um vaga-lume verde-dourado voa
 // com você em todas as noites — orbita preguiçoso ao seu redor com uma
 // luzinha suave e, quando um Comedor chega perto, pisca vermelho, dispara
