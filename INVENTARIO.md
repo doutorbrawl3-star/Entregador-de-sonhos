@@ -87,12 +87,100 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   no save (save.noite já avançou no fimDaNoite) e não aparece na derrota
   nem depois da Noite 4. Conteúdo do dia (investigar, coletar, preparar)
   é das Fases 2–3 e não existe ainda.
+- 🕵️ Desejos da manhã (Evolução Definitiva, Fase 1 — fatia 2, 2026-12-08):
+  o dia agora tem conteúdo — a primeira causalidade dia → noite. Ao
+  entrar no dia, sortearDesejos(noite) sorteia os desejos da próxima
+  noite (quantidade = ESPECIAIS.porNoite[noite-1]: 1 na Noite 2, 2 nas
+  Noites 3–4; só casas que terão pedido na próxima noite, tipos
+  distintos, emoção aleatória animado/cansado/preocupado) e os moradores
+  acordam em pé no jardim da frente (lado oposto ao objeto da história
+  do jardim) com balão de pensamento em sprite (estado + emoji do sonho,
+  renderOrder de leitura 10, 0 meshes; 5 meshes por morador: corpo,
+  cabeça, cabelo, 2 braços — nos arquivos; 3 meshes na hospedada, sem
+  braços). Voar a ≤ 10u na horizontal revela o desejo (mensagem com o
+  nome e o tipo, sino quente do especial, chip contando "🕵️ X/Y"); todos
+  descobertos pagam +5 ⭐ na hora (uma vez por dia). A noite honra os
+  desejos: aplicarDesejosNaNoite marca cada casa desejada como Pedido
+  Especial do tipo desejado (com troca de pedido quando a casa não tinha
+  um — preserva os tipos sorteados); dourado e relâmpago nunca caem em
+  casa desejada e o sorteio aleatório só completa a quantidade da noite.
+  Sair do dia pelo MENU mantém os desejos (amarrados ao número da
+  noite); a Infinita os descarta. Na hospedada o sorteio é entre as 8
+  casas (a troca garante o pedido na casa desejada) e o morador tem 3
+  meshes. Bug conhecido e corrigido (2026-12-08): na hospedada o chip do dia
+  nascia como "☀️ Dia · voo livre" e só virava "🕵️ X/Y desejos" na
+  primeira descoberta — a correção (atualizarChipDesejos() ao entrar no
+  dia) foi aplicada pelo builder e verificada pelo harness novo (60/60
+  em 2/2 execuções, chip 0/1 e 0/2 na entrada).
+- 😴 Dorminhoco diurno (Evolução Definitiva, Fase 1 — fatia 3, 2026-12-08):
+  a primeira entrega do dia. Ao entrar no dia, sortearDorminhoco sorteia
+  um morador que dorme de dia numa casa fora das casas de desejo, com
+  tipo aleatório (DREAMS); o marcador reutiliza o orbe/feixe/anel da
+  casa em azul 0x7ab8ff (h.dream = o tipo, para a animação seguir o
+  ritmo dele; h.active=false, h.dorminhoco=true, h.orbEsc=1) e a placa
+  diz "💤 {curto} · {TIPO}" (drawLabel, cor '#7ab8ff'). A recarga
+  diurna na Agência (6.5u, como a da noite) carrega SÓ o sonho dele;
+  tentarEntregarDorminhoco (via tryDeliver quando emDia) entrega a <
+  7u do ponto da janela (h.pos.x, 3.4, h.pos.z) por +15 ⭐ fixos — sem
+  combo, lua cheia, Oficina ou lapidado, sem tocar em G.delivered,
+  pedidos, Desafio Diário, Álbum ou Títulos — e o morador acorda e
+  acena (mostrarMorador + iniciarGesto(1) + burst azul + sfx('spec') +
+  vibração 30ms + floatScore '+15 ⭐ 😴' classe 'dorminhoco'). Sem o
+  sonho, o aviso da noite ("Você não tem o sonho"); entre 7u e 20u, o
+  aviso "chegue mais perto da janela". O bloco diurno do loop gerencia
+  recarga, G.nearHouse, promptBar e btnDeliver (azul com a classe
+  'dorminhoco' quando tem o sonho, 'falta' quando não tem); o
+  atualizarMorador roda no dia quando há morador ativo; o chip do dia
+  conta "😴 dormindo/entregue"; o minimapa marca a casa em azul (ponto
+  4.4 + anel 7) e minimapaUltimo.dorminhoco; esconderDorminhocoDia (no
+  encerrarDiaVisual) limpa marcador, h.dream/h.dorminhoco e o sonho não
+  entregue da mochila. Estatística dorminhocos (freshStats + migração +
+  card stDorminhocos + estadoMoradores). Ganchos: estadoDia().dorminhoco
+  {casa, tipo, tipoNome, morador, entregue, marcador, placa, janela} +
+  dicaEntregar (promptBar) e voarAteDorminhoco() (2u à frente da janela).
+  Nos arquivos, o marcador é um grupo novo (orbe + anel + placa sprite +
+  luz, 2 meshes) com balanço no atualizarDia; na hospedada, reutiliza o
+  marcador da casa (0 meshes novas) e o refreshHUD do dia redesenha as
+  bolinhas da mochila quando o conteúdo muda.
+- 🌅 Preparação da Manhã (Evolução Definitiva, Fase 1 — fatia 4, 2026-12-08):
+  o que colher e o que preparar no dia. Ao entrar no dia,
+  nascerEssenciasDia sorteia 3 essências douradas (DIA.essencias:
+  quantidade 3, recompensa 2, raioColeta 3, altura [2.5, 4] — na
+  hospedada 2,8–3,7u, com balanço ±0,3u; pontos: jardins + ruas, ≥14u
+  entre elas) com folgas (longe do jogador >8u, da Agência >10u XZ, das
+  janelas >9u XZ, umas das outras >6u, fora de colisões com folga 2,0,
+  longe dos moradores do dia >8u XZ); cada essência é um grupo (núcleo
+  octaedro + halo, 2 meshes) que flutua baixo com balanço e ímã (mesmo
+  raio da noite). Coletar paga +2 ⭐ na hora (explosão dourada, popup
+  "+2 ⭐ ★" classe 'essencia', sino ascendente, vibrate 15ms) e soma a
+  estatística essencias; sem respawn no mesmo dia; sair do dia esconde
+  as essências (encerrarDiaVisual) e o preparado sobrevive no save
+  (preparadoDia {tipo, noite}, validado no mesclar). Com 3/3, a Oficina
+  aberta pelo dia (botão 🧪 OFICINA #btn-dia-oficina na #dia-barra, entre
+  COMEÇAR A NOITE e MENU; mostrarOficina com origem 'dia' congela com a
+  flag pausado=true sem tela de pausa; a tecla P não despausa com a
+  Oficina aberta; voltarDia() despausa e restaura o HUD) mostra a seção
+  #oficina-preparacao com 1 botão PREPARAR grátis por tipo (7); preparar
+  grava save.preparadoDia e o segundo é recusado. Na noite seguinte, o
+  tipo preparado paga ×1,25 (DIA.preparacao.mult) depois do nível da
+  Oficina e do lapidado — com o mesmo fator na conta sem combo, para o
+  combo real não carregar o bônus — e soma preparadoBonusNoite (linha no
+  resumo, popup com ★ e classe 'preparado', mensagem "★ Sonho Preparado!
+  (+25%)"); expira no fimDaNoite; não vale na Infinita. O chip do dia
+  conta "★ n/3 essências" e "★ {Nome} preparado". Ganchos: estadoDia()
+  .essencias {total/coletadas/ativas/pos} + .preparado + .preparadoBonusNoite
+  + .oficinaDia + .pausado, voarAteEssenciaDia(), prepararSonhoDia,
+  definirPreparadoDia(tipo, noite), voltarDia; estadoResumo().preparadoBonus.
+  Na hospedada, as essências nascem por pontos (jardins + ruas) e o
+  preparado só troca com a guarda (aviso "Você já preparou um sonho para
+  esta noite!"); o botão do tipo preparado fica desabilitado. Com ela, a
+  Fase 1 está completa.
 - Orçamento de meshes (2026-12-07): geometria estática fundida com
   fundirGeometrias — árvores 52→2 malhas, postes 16→1 (lâmpadas e poças
   separadas, com material próprio), faixas da rua 35→1, calçadas 6→1,
   nuvens decorativas ~37→9; censo padronizado no teste de fumaça
   (gancho estadoMeshes: total e visíveis no início das Noites 1–4 —
-  Noite 4: 805/750, tudo abaixo do teto de 900; na hospedada 870/780).
+  Noite 4: 805/750, tudo abaixo do teto de 900; na hospedada 876/780).
   Os reflexos somam 16 malhas nos arquivos (12 na hospedada).
   As casas (470 malhas + 8 poças do bairro que acorda = 478; na
   hospedada 508 + 8 = 516) ficaram fora da fusão.
