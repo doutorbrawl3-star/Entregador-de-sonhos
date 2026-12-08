@@ -725,6 +725,12 @@
   // dia (voo livre depois de uma noite completa); solMesh = o sprite
   // do sol, escondido à noite e aceso no dia (0 meshes novas).
   let emDia = false, solMesh = null;
+  // 🕵️ Desejos da manhã (Fase 1, fatia 2, 2026-12-08): desejosDia = os
+  // desejos sorteados no dia ({ noite, lista: [{ casa, tipo, emocao,
+  // descoberto }] }) — a noite seguinte honra a lista (cada desejo vira
+  // um Pedido Especial na casa dele); moradoresDia = as figuras dos
+  // moradores acordados no jardim (só existem no dia).
+  let desejosDia = null, moradoresDia = [];
   // 🌕 Lua que atravessa o céu: o progresso do arco (0 = nascendo no
   // leste, 1 = se pondo no oeste) — o mesmo do relógio da noite.
   let luaProgresso = 0;
@@ -1157,6 +1163,37 @@
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.shadowColor = IA_COMEDORES.sinalPinca.cor; g.shadowBlur = 16;
     g.fillText('!', 64, 62);
+    return new THREE.CanvasTexture(cv);
+  }
+  // 🕵️ Balão de desejo do dia: um balãozinho branco de pensamento com
+  // o estado do morador e o sonho que ele quer (😊 🌊) — desenhado num
+  // canvas, como o "?" do farejo. O balão é a investigação de longe: o
+  // jogador voa pelo bairro, lê os balões no céu e sabe o que cada casa
+  // quer hoje à noite — de perto, a descoberta registra o desejo. O
+  // balão nasce opaco por cima (renderOrder 10, como os rótulos) para
+  // não sumir lavado dentro de nuvem nenhuma — de dia não há névoa,
+  // mas a regra é a mesma dos rótulos: o que informa, desenha por último.
+  function criarTexturaBalao(emocaoEmoji, sonhoEmoji) {
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128;
+    const g = cv.getContext('2d');
+    // o balão: retângulo arredondado branco, quase opaco, com borda
+    // suave — de dia, contra o céu azul, o branco lê de longe
+    g.fillStyle = 'rgba(255, 252, 240, 0.95)';
+    g.strokeStyle = 'rgba(90, 70, 40, 0.45)'; g.lineWidth = 4;
+    const rx = 8, ry = 8, rw = 240, rh = 96;
+    g.beginPath();
+    g.moveTo(rx + 20, ry); g.lineTo(rx + rw - 20, ry); g.quadraticCurveTo(rx + rw, ry, rx + rw, ry + 20);
+    g.lineTo(rx + rw, ry + rh - 20); g.quadraticCurveTo(rx + rw, ry + rh, rx + rw - 20, ry + rh);
+    g.lineTo(rx + 20, ry + rh); g.quadraticCurveTo(rx, ry + rh, rx, ry + rh - 20);
+    g.lineTo(rx, ry + 20); g.quadraticCurveTo(rx, ry, rx + 20, ry);
+    g.fill(); g.stroke();
+    // a rabinha do pensamento: dois círculos descendo para o morador
+    g.beginPath(); g.arc(52, 112, 9, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(38, 122, 5, 0, Math.PI * 2); g.fill();
+    g.font = '64px system-ui, Arial';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(emocaoEmoji, 72, 58);
+    g.fillText(sonhoEmoji, 176, 58);
     return new THREE.CanvasTexture(cv);
   }
   // 🔦 Brilho branco (mesmo desenho do halo, sem cor): o sprite da luz
@@ -1944,6 +1981,19 @@
       hudNoite: (() => { const el = $('hud-noite'); return el ? el.textContent : null; })(),
       jogando,
       saveNoite: save ? save.noite : null,
+      saveMoedas: save ? save.moedas : null,
+      // 🕵️ Desejos da manhã: a lista sorteada no dia (casa, tipo,
+      // emoção, descoberto), a conta e o bônus — e os moradores do dia
+      // com a posição no mundo, para o teste voar até eles
+      desejos: desejosDia ? {
+        noite: desejosDia.noite,
+        total: desejosDia.lista.length,
+        descobertos: desejosDia.lista.filter(d => d.descoberto).length,
+        bonusPago: !!desejosDia.bonusPago,
+        lista: desejosDia.lista.map(d => ({ casa: d.casa, tipo: d.tipo.id, emocao: d.emocao.id, descoberto: d.descoberto })),
+      } : null,
+      moradoresDia: moradoresDia.length,
+      moradoresDiaPos: moradoresDia.map(m => ({ casa: m.casa, x: m.mundoX, z: m.mundoZ })),
     }),
     iniciarDia,
     encerrarDia,
@@ -7616,6 +7666,12 @@
     if (emDia) {
       $('hud-noite').textContent = '☀️ Dia';
       $('hud-moedas').textContent = save.moedas + ' ⭐';
+      // 🕵️ o chip do dia conta os desejos descobertos — é o objetivo do
+      // dia, legível sem abrir nada (sem desejos, o dia é só voo livre)
+      const hd = $('hud-dia');
+      if (hd) hd.textContent = desejosDia
+        ? `☀️ Dia · 🕵️ ${desejosDia.lista.filter(d => d.descoberto).length}/${desejosDia.lista.length} desejos`
+        : '☀️ Dia · voo livre';
       $('hud-entregas').style.display = 'none';
       const hv = $('hud-vidas');
       if (hv) hv.style.display = 'none';
@@ -8208,6 +8264,11 @@
       c.especial = false;
       c.cadeia = false; // 🔗 noite nova começa sem nenhuma cadeia pendente
     });
+    // 🕵️ Desejos da manhã: o que o jogador investigou de dia vira
+    // especial AGORA, antes do dourado e do relâmpago — os dois nunca
+    // caem numa casa de desejo (o filtro !c.especial) e o sorteio
+    // aleatório de especiais só completa o que os desejos não cobriram.
+    const desejosAplicados = aplicarDesejosNaNoite();
     // sonho dourado raro: com chance por noite, um pedido vira dourado
     // (vale o triplo e brilha). Só vale um tipo que aparece uma só vez
     // na noite, para o dourado não se confundir com o pedido repetido.
@@ -8216,7 +8277,7 @@
     if (comPedido.length >= 2 && Math.random() < DOURADO.chance) {
       const contagem = {};
       comPedido.forEach(c => contagem[c.pedido.id] = (contagem[c.pedido.id] || 0) + 1);
-      const candidatas = comPedido.filter(c => contagem[c.pedido.id] === 1);
+      const candidatas = comPedido.filter(c => contagem[c.pedido.id] === 1 && !c.especial);
       if (candidatas.length) {
         douradoCasa = candidatas[Math.floor(Math.random() * candidatas.length)];
         douradoCasa.dourado = true;
@@ -8228,7 +8289,7 @@
     // dois bônus não se misturarem na mesma entrega.
     relampagoCasa = null; relampagoRestante = 0; relampagoUltimoTique = -1;
     if (comPedido.length >= 2 && Math.random() < RELAMPAGO.chance) {
-      const candidatasR = comPedido.filter(c => c !== douradoCasa);
+      const candidatasR = comPedido.filter(c => c !== douradoCasa && !c.especial);
       if (candidatasR.length) {
         relampagoCasa = candidatasR[Math.floor(Math.random() * candidatasR.length)];
         relampagoCasa.relampago = true;
@@ -8242,9 +8303,9 @@
     especiaisNoite = 0; especiaisBonusNoite = 0;
     cadeiasNoite = 0; cadeiasBonusNoite = 0; // 🔗 os contadores de cadeia são por noite/onda, como os especiais
     const qtdEspeciais = modoInfinito ? ESPECIAIS.infinito : (ESPECIAIS.porNoite[noiteAtual - 1] || 1);
-    const candidatasE = comPedido.filter(c => c !== douradoCasa && c !== relampagoCasa);
+    const candidatasE = comPedido.filter(c => c !== douradoCasa && c !== relampagoCasa && !c.especial);
     candidatasE.sort(() => Math.random() - 0.5);
-    candidatasE.slice(0, Math.min(qtdEspeciais, candidatasE.length)).forEach(c => { c.especial = true; });
+    candidatasE.slice(0, Math.min(Math.max(0, qtdEspeciais - desejosAplicados), candidatasE.length)).forEach(c => { c.especial = true; });
     casas3d.forEach(c => { if (c.pedido) c.marcador = criarMarcador(c); });
     pedidosRestantes = cfg.entregas;
 
@@ -9309,6 +9370,12 @@
       if (c.marcador) { scene.remove(c.marcador); c.marcador = null; }
       c.pedido = null;
     });
+    // 🕵️ os desejos da manhã: o dia sorteia o que cada morador quer
+    // hoje à noite e os moradores acordam no jardim com o balão 💭 —
+    // a noite seguinte honra exatamente esta lista (ver
+    // aplicarDesejosNaNoite, no comecarNoite)
+    desejosDia = sortearDesejos(save.noite);
+    mostrarMoradoresDia();
     // o céu amanhece: aplicarCeuModo já escolhe as cores do dia
     // (emDia) e o kCeuAtual desce de ~1 (a alvorada da festa) para 0
     // em ~2s no loop — o sol nasce por cima da alvorada, sem pulo.
@@ -9346,14 +9413,14 @@
     $('hud').style.display = 'flex';
     $('controles').style.display = 'block';
     $('tempo-bar').style.display = 'none';
-    // o chip do dia marca o modo de voo livre — o texto é escrito aqui
-    // (o HUD escreve os textos dele no JS, como o hud-noite) e não só
-    // no HTML, para o estado do chip ser legível em qualquer lugar.
-    const hd = $('hud-dia'); if (hd) { hd.textContent = '☀️ Dia · voo livre'; hd.style.display = 'inline'; }
+    // o chip do dia marca o modo de voo livre — o texto é escrito no
+    // atualizarHUD (com a conta dos desejos descobertos) e não só no
+    // HTML, para o estado do chip ser legível em qualquer lugar.
+    const hd = $('hud-dia'); if (hd) hd.style.display = 'inline';
     $('btn-entregar').style.display = 'none';
     $('dia-barra').style.display = 'flex';
     atualizarHUD(); // o ramo do dia esconde os chips da noite
-    msg('☀️ Bom dia! O bairro acordou — voe livre, sem pressa. Quando quiser, toque em 🌙 COMEÇAR A NOITE.', 5000);
+    msg('☀️ Bom dia! Os moradores estão acordados no jardim — voe perto deles para descobrir o que querem sonhar hoje à noite. Quando quiser, toque em 🌙 COMEÇAR A NOITE.', 5000);
   }
   // Restaura tudo que o dia mudou no visual e no HUD — o caminho
   // comum de volta, usado tanto para começar a próxima noite quanto
@@ -9363,6 +9430,10 @@
   function encerrarDiaVisual() {
     if (!emDia) return;
     emDia = false;
+    // 🕵️ os moradores do dia voltam para dentro (a noite é dos sonhos,
+    // não dos moradores acordados) — os desejos ficam, para o JOGAR do
+    // menu honrar a investigação mesmo sem passar pelo dia de novo
+    esconderMoradoresDia();
     // o sol se põe e a lua volta: a noite que vem já pinta o céu dela
     if (solMesh) solMesh.visible = false;
     if (luaMesh) luaMesh.visible = true;
@@ -9386,6 +9457,152 @@
     if (!emDia) return;
     encerrarDiaVisual();
     novaNoite(save.noite);
+  }
+
+  // ================= 🕵️ DESEJOS DA MANHÃ (Fase 1, fatia 2) =================
+  // O dia ganha o que fazer: os moradores estão acordados no jardim e
+  // cada um quer um sonho hoje à noite. O jogador voa pelo bairro, lê
+  // os balões 💭 e descobre os desejos de perto — e a noite seguinte
+  // HONRA a investigação: cada desejo vira um Pedido Especial na casa
+  // dele (o sorteio aleatório da noite só completa o que falta). É a
+  // primeira causalidade dia → noite do jogo: o dia vira o prólogo da
+  // noite, não um passeio solto. A quantidade de desejos é a de
+  // especiais da próxima noite (ESPECIAIS.porNoite) e os tipos são
+  // distintos entre si, para o jogador planejar a rota sem ambiguidade.
+  function sortearDesejos(noiteSeguinte) {
+    const qtd = ESPECIAIS.porNoite[noiteSeguinte - 1] || 1;
+    // só valem as casas que TERÃO pedido na próxima noite (as primeiras
+    // cfg.entregas, na ordem fixa do sorteio da noite) — um desejo numa
+    // casa sem pedido seria uma promessa que a noite não poderia cumprir
+    const entregas = (NOITES[noiteSeguinte - 1] || NOITES[0]).entregas;
+    const casas = [];
+    for (let i = 0; i < Math.min(entregas, casas3d.length); i++) casas.push(i);
+    casas.sort(() => Math.random() - 0.5);
+    const tipos = [...SONHOS].sort(() => Math.random() - 0.5);
+    const lista = casas.slice(0, Math.min(qtd, casas.length)).map((casa, k) => ({
+      casa,
+      tipo: tipos[k % tipos.length],
+      emocao: DIA.desejos.emocoes[Math.floor(Math.random() * DIA.desejos.emocoes.length)],
+      descoberto: false,
+    }));
+    return { noite: noiteSeguinte, lista, bonusPago: false };
+  }
+  // O morador acordado no jardim: a mesma família do morador da janela
+  // (cabeça, cabelo, pijama na cor dele), em pé no jardim da frente —
+  // no lado oposto ao objeto da história do jardim, para não tapar a
+  // pipa, o telescópio ou o banco de ninguém. O balão 💭 acima da
+  // cabeça mostra o estado dele e o sonho que ele quer. Só existe de
+  // dia: são 5 meshes por morador (corpo, cabeça, cabelo, 2 braços) e
+  // o balão é sprite (0 meshes) — e o dia não tem Comedores, marcadores
+  // nem eventos, então o censo do dia fica folgado mesmo com eles.
+  function criarMoradorDia(i, desejo) {
+    const morador = MORADORES[i] || MORADORES[0];
+    const casa = casas3d[i];
+    const h = HISTORIAS_JARDIM[i] || { dx: 0 };
+    const g = new THREE.Group();
+    const corpo = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.05, 0.45), mat(morador.pijama));
+    corpo.position.set(0, 0.85, 0); g.add(corpo);
+    const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.33, 14, 14), mat(0xffd9a0));
+    cabeca.position.set(0, 1.72, 0); g.add(cabeca);
+    const cabelo = new THREE.Mesh(new THREE.SphereGeometry(0.35, 14, 14), mat(morador.cabelo));
+    cabelo.scale.set(1, 0.72, 1); cabelo.position.set(0, 1.82, -0.05); g.add(cabelo);
+    [-0.56, 0.56].forEach(bx => {
+      const braco = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.7, 0.16), mat(0xffd9a0));
+      braco.position.set(bx, 0.95, 0); g.add(braco);
+    });
+    // o balão do desejo: o estado dele + o sonho que ele quer, legível
+    // de longe — é a investigação de longe, antes de voar para perto
+    const balao = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: criarTexturaBalao(desejo.emocao.emoji, desejo.tipo.emoji),
+      transparent: true, depthWrite: false,
+    }));
+    balao.scale.set(3.4, 1.7, 1);
+    balao.position.set(0, 2.9, 0);
+    balao.renderOrder = LEITURA.ordem; // o que informa, desenha por último
+    g.add(balao);
+    // no jardim da frente, do lado oposto ao objeto da história dele,
+    // de frente para a rua (o mesmo rumo do morador da janela)
+    const dx = h.dx > 0 ? -2.6 : 2.6;
+    g.position.set(dx, 0, casa.frente * 5.0);
+    g.rotation.y = casa.frente > 0 ? 0 : Math.PI;
+    casa.grupo.add(g);
+    return {
+      grupo: g, cabeca, balao, desejo, casa: i,
+      fase: Math.random() * Math.PI * 2,
+      mundoX: casa.x + dx, mundoZ: casa.z + casa.frente * 5.0,
+    };
+  }
+  function mostrarMoradoresDia() {
+    esconderMoradoresDia();
+    if (!desejosDia) return;
+    desejosDia.lista.forEach(d => moradoresDia.push(criarMoradorDia(d.casa, d)));
+  }
+  function esconderMoradoresDia() {
+    moradoresDia.forEach(m => { if (m.grupo.parent) m.grupo.parent.remove(m.grupo); });
+    moradoresDia = [];
+  }
+  // O dia vivo: cada morador se mexe do jeito do estado dele e a
+  // descoberta acontece voando perto. Animado pula de leve, cansado
+  // balança devagar de cabeça baixa, preocupado vira a cabeça de um
+  // lado para o outro — o estado se lê sem ler nada. A descoberta usa
+  // a distância HORIZONTAL (o jogador voa alto; o que vale é passar
+  // pelo jardim dele) e só acontece uma vez por morador por dia.
+  function atualizarDia(dt, agora) {
+    if (!emDia || !desejosDia) return;
+    const t = agora / 1000;
+    moradoresDia.forEach(m => {
+      const e = m.desejo.emocao.id;
+      if (e === 'animado') {
+        m.grupo.position.y = Math.abs(Math.sin(t * 3 + m.fase)) * 0.18;
+        m.cabeca.rotation.x = 0;
+      } else if (e === 'cansado') {
+        m.grupo.rotation.z = Math.sin(t * 0.8 + m.fase) * 0.06;
+        m.cabeca.rotation.x = 0.25; // cabeça baixa, de sono
+      } else { // preocupado
+        m.cabeca.rotation.y = Math.sin(t * 1.2 + m.fase) * 0.6;
+        m.cabeca.rotation.x = 0;
+      }
+      m.balao.position.y = 2.9 + Math.sin(t * 2 + m.fase) * 0.08;
+      // a descoberta: voar perto do jardim dele revela o desejo
+      if (!m.desejo.descoberto && player) {
+        const dxz = Math.hypot(player.position.x - m.mundoX, player.position.z - m.mundoZ);
+        if (dxz <= DIA.desejos.raioDescoberta) {
+          m.desejo.descoberto = true;
+          const morador = MORADORES[m.casa] || MORADORES[0];
+          msg(`💭 ${morador.nome} ${m.desejo.emocao.emoji} quer um sonho de ${m.desejo.tipo.nome} hoje à noite! (+8 ⭐ se entregar o certo)`, 4200);
+          Audio3.especial(); // o sino quente do especial, que o desejo anuncia
+          atualizarHUD(); // o chip do dia conta o desejo descoberto
+          if (desejosDia.lista.every(d => d.descoberto) && !desejosDia.bonusPago) {
+            desejosDia.bonusPago = true;
+            save.moedas += DIA.desejos.bonusTodos;
+            Save.save(save);
+            mostrarPopupPontos(`+${DIA.desejos.bonusTodos} ⭐ 🕵️`, new THREE.Vector3(m.mundoX, 3.4, m.mundoZ), 'desejo');
+            msg(`🕵️ Todos os desejos descobertos! +${DIA.desejos.bonusTodos} ⭐ — a noite já tem os pedidos especiais marcados.`, 4200);
+            atualizarHUD();
+          }
+        }
+      }
+    });
+  }
+  // A noite honra o dia: cada desejo vira um Pedido Especial na casa
+  // dele, com o tipo desejado (o tipo pode se repetir com outra casa —
+  // a Noite 4 já tem um tipo repetido por desenho — e o dourado, que
+  // exige tipo único, simplesmente não cai nessas casas). Chamado no
+  // comecarNoite logo depois do sorteio dos pedidos, antes do dourado
+  // e do relâmpago — os dois nunca caem numa casa de desejo, para os
+  // bônus não se misturarem. Sem desejos (o dia foi pulado), a noite
+  // sorteia os especiais como sempre. Devolve quantos desejos viraram
+  // especiais, para o sorteio aleatório completar só o que falta.
+  function aplicarDesejosNaNoite() {
+    let aplicados = 0;
+    if (desejosDia && desejosDia.noite === noiteAtual && !modoInfinito) {
+      desejosDia.lista.forEach(d => {
+        const casa = casas3d[d.casa];
+        if (casa && casa.pedido) { casa.pedido = d.tipo; casa.especial = true; aplicados++; }
+      });
+    }
+    desejosDia = null; // o dia já entregou os desejos — a noite é deles agora
+    return aplicados;
   }
 
   // ================= IA DOS COMEDORES =================
@@ -10456,6 +10673,11 @@
 
       // --- histórias do jardim: a pipa voa, a cadeira balança, o telescópio varre o céu ---
       atualizarHistoriasJardim(dt, agora);
+
+      // --- 🕵️ desejos da manhã: os moradores do dia se mexem e a
+      // descoberta acontece voando perto (só no dia; congela na pausa e
+      // no modo foto como o resto deste bloco, que só roda jogando)
+      if (emDia) atualizarDia(dt, agora);
 
       // ☀️ morador, relâmpago e evento são da noite: ninguém aparece na
       // janela sem entrega, não há pedido com pressa nem evento no dia.
