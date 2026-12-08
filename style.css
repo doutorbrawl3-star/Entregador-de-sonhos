@@ -8,6 +8,7 @@
 :root {
   --noite-fundo: #05070d;
   --noite-indigo: #1a2340;
+  --noite-violeta: #3a2a4a;
   --painel: #141d38;
   --painel-claro: #1a2547;
   --borda: #2c3a63;
@@ -184,6 +185,20 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
   .tela, .tela > *, .hud-contexto span, #dica-entregar { animation: none; }
 }
 .tela h2 { margin: 10px 0 0; font-size: 16px; color: var(--dourado); text-transform: uppercase; letter-spacing: .08em; }
+/* 🌙 Tela de carregamento real (Missão 02, Fase F, 2026-12-07): o véu
+   translúcido das outras telas mostraria o #gl vazio atrás — a tela de
+   carga é opaca, no gradiente do céu da noite, e fica por cima de tudo
+   (z-index 30) até o boot terminar. O orbe pulsa como o sonho que o
+   entregador carrega; no movimento reduzido ele fica parado, brilhando
+   (o bloco de movimento reduzido acima já zera a animação dos filhos
+   de .tela). A barra é a mesma linguagem dourada dos botões primários. */
+#tela-carregamento { z-index: 30; background: linear-gradient(180deg, var(--noite-fundo), var(--noite-indigo) 55%, var(--noite-violeta)); }
+.carreg-orbe { width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, var(--dourado-claro), var(--dourado) 45%, rgba(255,211,74,0) 72%); box-shadow: 0 0 24px 6px rgba(255,211,74,.45); animation: carreg-pulso 1.6s ease-in-out infinite; }
+@keyframes carreg-pulso { 0%, 100% { transform: scale(1); opacity: .85; } 50% { transform: scale(1.12); opacity: 1; } }
+#carreg-barra { width: min(280px, 72vw); height: 10px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; }
+#carreg-fill { height: 100%; width: 0%; border-radius: 6px; background: linear-gradient(90deg, var(--dourado-escuro), var(--dourado-claro)); transition: width .25s ease; }
+#carreg-rotulo { font-weight: 700; color: var(--dourado-claro); }
+#carreg-pct { font-weight: 800; color: var(--texto); font-variant-numeric: tabular-nums; }
 .sub { color: var(--texto); max-width: 540px; margin: 0; line-height: 1.45; }
 .sub.menor { font-size: 13px; }
 /* 🌅 Resumo animado do fim de noite: as estrelas estalam uma a uma
