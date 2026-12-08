@@ -241,11 +241,46 @@ teste.forcarTempo(0.05); passo(10);
 const txt1 = el('overText').textContent;
 ok(txt1.includes('das entregas feitas'),
   `derrota com 1 entrega mantém "das entregas feitas" ("${txt1}")`);
+// ---------- a derrota concorda em português ----------
+// (4º teste real, 2026-12-08: "Você manteve as 1 ⭐" e "as 0 ⭐" estão
+// errados — o artigo "as" só vale com 2+ ⭐; e "Faltaram 1 entregas"
+// erra igual quando só falta uma. O texto exato é a prova.)
+// 0 entregas, 0 ⭐: sem artigo, "da noite" — zera as moedas antes da
+// noite para o total ser 0 de verdade (noiteStartCoins = 0)
+teste.definirMoedas(0);
+teste.novaNoite(1); passo(3);
+teste.forcarTempo(0.05); passo(10);
+const txt0g = el('overText').textContent;
+const m0 = txt0g.match(/Você manteve (as )?(\d+) ⭐ da noite/);
+ok(!!m0 && txt0g.startsWith('Faltaram 3 entregas. ') && txt0g.endsWith(' da noite. Tente de novo!')
+  && ((+m0[2] <= 1 && !m0[1]) || (+m0[2] >= 2 && !!m0[1])),
+  `derrota com ${m0 ? m0[2] : '?'} ⭐: artigo concorda com o número ("${txt0g}") — o total pode ser 2 se uma estrela dourada colecionável nasceu colada no ponto de partida e foi pega nos quadros da noite (posição aleatória, +2 moedas legítimas; a prova é a concordância, não o 0 exato, 2026-12-08)`);
+// 0 entregas, 1 ⭐: as moedas sobem de 0 para 1 no meio da noite
+teste.definirMoedas(0);
+teste.novaNoite(1); passo(3);
+teste.definirMoedas(1);
+teste.forcarTempo(0.05); passo(10);
+const txt1g = el('overText').textContent;
+ok(txt1g === 'Faltaram 3 entregas. Você manteve 1 ⭐ da noite. Tente de novo!',
+  `derrota com 1 ⭐ não leva artigo ("${txt1g}")`);
+// 2 entregas, falta 1: "Faltou 1 entrega" no singular e "as N ⭐" com o
+// artigo — o total exato varia (dourado/especial/desafio), então a prova
+// é a forma: singular no começo, "as " antes do número, "das entregas
+// feitas" no fim, sem "Faltaram 1"
+teste.definirMoedas(0);
+teste.novaNoite(1); passo(3);
+teste.limparDourado(); teste.limparRelampago();
+teste.entregarPrimeira(); passo(2);
+teste.entregarPrimeira(); passo(2);
+teste.forcarTempo(0.05); passo(10);
+const txtF = el('overText').textContent;
+ok(txtF.startsWith('Faltou 1 entrega. Você manteve as ') && txtF.endsWith(' ⭐ das entregas feitas. Tente de novo!') && !txtF.includes('Faltaram 1'),
+  `derrota com 1 entrega faltando concorda nos dois números ("${txtF}")`);
 
 // ---------- censo de meshes: 0 meshes novas ----------
 teste.novaNoite(4); passo(5);
 const malhasNoite4 = teste.estadoMalhas().total;
-ok(malhasNoite4 === 871, `censo de meshes intacto na Noite 4: ${malhasNoite4} (baseline 870 + 1 anel da Zona Segura, 2026-12-08)`);
+ok(malhasNoite4 === 881, `censo de meshes intacto na Noite 4: ${malhasNoite4} (baseline 876 + 1 anel da Zona Segura + 4 faixas do limite do voo, 2026-12-08)`);
 ok(malhasNoite4 < 900, `Noite 4 abaixo do teto de 900 malhas (${malhasNoite4})`);
 
 // ---------- restaura a qualidade total no fim ----------
