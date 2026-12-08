@@ -259,6 +259,14 @@ function esperarFimNoite() {
   for (let i = 0; i < 20 && teste.estadoCelebracao().celebrando; i++) rodarFrames(10);
   rodarFrames(40);
 }
+// 🌇 esperar o pôr-do-sol: o COMEÇAR A NOITE põe o sol (3,5s) e só então
+// a noite começa — a espera é por estado (emDia=false), não por frames
+// fixos, para não depender do relógio falso; os 10 frames finais deixam
+// a noite assentar (HUD, marcadores, especiais).
+function esperarEntardecer() {
+  for (let i = 0; i < 20 && teste.estadoDia().emDia; i++) rodarFrames(10);
+  rodarFrames(10);
+}
 // o estado do jogo espelha a tabela (nada de casa com arquétipo trocado)
 const ec = teste.estadoCasas();
 ok(ec.length === 8, `estadoCasas: ${ec.length} casas (esperado 8)`);
@@ -7608,10 +7616,11 @@ if (teste) {
   teste.acordeAgora();
   ok(teste.estadoMusica().acordes === acordesOffDia0 + 1,
     `a música volta no tema do dia (acordes ${acordesOffDia0} -> ${teste.estadoMusica().acordes})`);
-  // sair do dia: COMEÇAR A NOITE começa a Noite 2 — tema de chuva, grilos de volta, coruja de volta
+  // sair do dia: COMEÇAR A NOITE põe o sol (3,5s) e só então começa a
+  // Noite 2 — tema de chuva, grilos de volta, coruja de volta.
   ok(teste.estadoMusica().noite === 'dia', 'o dia continua com o tema da manhã antes de sair');
   document.getElementById('btn-dia-noite').click();
-  rodarFrames(10);
+  esperarEntardecer();
   const mN2 = teste.estadoMusica();
   ok(mN2.noite === 2 && mN2.raiz === 196 && mN2.intervalo === 4600,
     `COMEÇAR A NOITE volta ao tema da Noite 2 (noite ${mN2.noite}, raiz ${mN2.raiz}, intervalo ${mN2.intervalo}ms)`);
@@ -7733,9 +7742,10 @@ if (teste) {
   rodarFrames(10);
   ok(teste.estadoPassarosDia().liderX > xPausa0,
     `ao retomar o dia, o bando voa de novo (líder ${xPausa0.toFixed(1)} -> ${teste.estadoPassarosDia().liderX.toFixed(1)}u)`);
-  // sair do dia: COMEÇAR A NOITE começa a Noite 2 — os pássaros se escondem e as nuvens voltam
+  // sair do dia: COMEÇAR A NOITE põe o sol (3,5s) e só então começa a
+  // Noite 2 — os pássaros se escondem e as nuvens voltam.
   document.getElementById('btn-dia-noite').click();
-  rodarFrames(10);
+  esperarEntardecer();
   const pN2 = teste.estadoPassarosDia();
   ok(!!pN2 && pN2.visiveis === 0, `na Noite 2, o bando se esconde (${pN2 && pN2.visiveis} visíveis)`);
   const nN2 = teste.estadoDia().nuvens;
@@ -7770,6 +7780,169 @@ if (teste) {
   const stOffCeuDia = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
   ok(stOffCeuDia.includes('DIA.passaros') && stOffCeuDia.includes('criarPassarosDia') && stOffCeuDia.includes('aplicarNuvensDia') && stOffCeuDia.includes('atualizarPassarosDia'),
     'standalone-offline.html tem o bando e as nuvens do dia');
+}
+
+// ---------- 🌅🌇 Amanhecer e entardecer — o ciclo visual dia/noite completo (Fase 5, fatia 3, 2026-12-08) ----------
+// O dia nascia com o sol já alto e fixo (o céu descia da alvorada em 2s)
+// e a saída do dia era um corte instantâneo de azul para índigo — o sol
+// nunca nascia nem se punha. Agora o sol NASCE ao entrar no dia (sobe do
+// horizonte leste em 6s, laranja e grande, enquanto o céu desce da
+// alvorada ao azul do dia) e se PÕE ao sair (desce para o horizonte
+// oeste em 3,5s, o céu passando pelo entardecer antes da noite). O
+// jogador voa durante os dois — são ambiente, não cinemática trancada —
+// e a pausa/modo foto congelam os dois, como o resto do jogo.
+{
+  // config: a paleta do entardecer e os parâmetros das duas transições
+  ok(!!VISUAL.ceu.entardecer && VISUAL.ceu.entardecer.topo === 0x2a1b4a && VISUAL.ceu.entardecer.meio === 0x6b2d4e && VISUAL.ceu.entardecer.horizonte === 0xe86a3c,
+    'céu do entardecer na tabela VISUAL (zênite azul-violeta, meio vinho, horizonte laranja)');
+  ok(!!DIA && DIA.nascerSeg === 6 && DIA.porSolSeg === 3.5 && DIA.porSolFaseCeu === 0.55,
+    `DIA: nascer ${DIA && DIA.nascerSeg}s, pôr-do-sol ${DIA && DIA.porSolSeg}s, fase do céu ${DIA && DIA.porSolFaseCeu} (esperado 6, 3.5 e 0.55)`);
+  ok(!!DIA && DIA.solNascente && DIA.solNascente.x === 135 && DIA.solNascente.y === 12 && DIA.solPoente && DIA.solPoente.x === -135 && DIA.solPoente.y === 12,
+    'o sol nasce no leste (135, 12) e se põe no oeste (-135, 12) — o arco da lua');
+  ok(!!DIA && DIA.solCorQuente === 0xff8a3c && DIA.solEscalaHorizonte === 1.35,
+    'o sol baixo é laranja e 1,35x maior (como no horizonte de verdade)');
+  ok(!!DIA && DIA.nuvemEntardecer && DIA.nuvemEntardecer.cor === 0xffb38a && DIA.nuvemEntardecer.opacidade === 0.85,
+    'as nuvens ficam laranja no entardecer (cor 0xffb38a, opacidade 0,85)');
+  // canal de cor de '#rrggbb' (0 = r, 1 = g, 2 = b) — as checagens do
+  // meio das transições usam faixas, não o hex exato, porque o relógio
+  // falso vale ~32ms por frame e o instante da leitura varia
+  const canal = (hex, i) => parseInt(String(hex || '').slice(1 + i * 2, 3 + i * 2), 16);
+  if (teste) {
+    // --- cenário 1: o amanhecer — Noite 1 → dia, o sol sobe do leste ---
+    teste.novaNoite(1);
+    rodarFrames(5);
+    teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+    for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+    esperarFimNoite();
+    document.getElementById('btn-fim-dia').click();
+    rodarFrames(3);
+    const sol0 = teste.estadoDia().sol;
+    ok(!!sol0 && sol0.x > 120 && sol0.y < 25,
+      `o sol nasce baixo no leste (x=${sol0 && sol0.x.toFixed(1)}, y=${sol0 && sol0.y.toFixed(1)} — esperado x>120, y<25)`);
+    ok(!!sol0 && canal(sol0.cor, 1) < 160 && sol0.escala > 50,
+      `o sol nasce laranja e grande (cor=${sol0 && sol0.cor}, escala=${sol0 && sol0.escala.toFixed(1)} — esperado g<160, escala>50)`);
+    ok(!!teste.estadoDia() && teste.estadoDia().nascerK0 > 0.9,
+      `o nascer mede a alvorada da festa (nascerK0=${teste.estadoDia().nascerK0.toFixed(2)})`);
+    rodarFrames(100);
+    const solMeio = teste.estadoDia().sol;
+    ok(!!solMeio && solMeio.y > 40 && solMeio.y < 110 && solMeio.x > 90 && solMeio.x < 120,
+      `no meio do nascer o sol já subiu (x=${solMeio && solMeio.x.toFixed(1)}, y=${solMeio && solMeio.y.toFixed(1)})`);
+    ok(!!solMeio && canal(solMeio.cor, 1) > 160 && canal(solMeio.cor, 1) < 200 && solMeio.escala > 44 && solMeio.escala < 54,
+      `no meio do nascer o sol esquenta e encolhe (cor=${solMeio && solMeio.cor}, escala=${solMeio && solMeio.escala.toFixed(1)})`);
+    rodarFrames(250);
+    const solFim = teste.estadoDia().sol;
+    const dNascer = teste.estadoDia();
+    ok(!!solFim && Math.abs(solFim.x - 80) < 0.5 && Math.abs(solFim.y - 130) < 0.5 && Math.abs(solFim.z + 60) < 0.5,
+      `o sol chegou no lugar dele (x=${solFim && solFim.x.toFixed(1)}, y=${solFim && solFim.y.toFixed(1)}, z=${solFim && solFim.z.toFixed(1)})`);
+    ok(!!solFim && solFim.cor === '#ffd76a' && Math.abs(solFim.escala - 42) < 0.01,
+      `o sol nascido é dourado e do tamanho do dia (cor=${solFim && solFim.cor}, escala=${solFim && solFim.escala})`);
+    ok(!!dNascer && dNascer.kCeu === 0 && dNascer.nascerK0 === 0,
+      `o nascer terminou (kCeu=${dNascer && dNascer.kCeu}, nascerK0=${dNascer && dNascer.nascerK0})`);
+    // --- cenário 2: o entardecer — COMEÇAR A NOITE põe o sol antes da Noite 2 ---
+    const msgsAntes = diarioMsg.length;
+    document.getElementById('btn-dia-noite').click();
+    rodarFrames(3);
+    const ent0 = teste.estadoDia();
+    ok(!!ent0 && ent0.entardecerAtivo && ent0.entardecerK > 0 && ent0.entardecerK < 0.1,
+      `o pôr-do-sol começou (ativo=${ent0 && ent0.entardecerAtivo}, k=${ent0 && ent0.entardecerK.toFixed(3)})`);
+    ok(diarioMsg.slice(msgsAntes).some(m => m.texto.includes('sol se põe')),
+      'a mensagem conta o pôr-do-sol ("O sol se põe sobre o bairro…")');
+    ok(!!ent0 && ent0.barraDia === 'none', 'a barra do dia some no pôr-do-sol (sem 2º toque)');
+    rodarFrames(30);
+    const solPor1 = teste.estadoDia().sol;
+    const ceuPor1 = teste.estadoDia().ceu;
+    ok(!!solPor1 && solPor1.y < 125 && solPor1.y > 50 && solPor1.x < 60 && solPor1.x > -50,
+      `no meio do pôr-do-sol o sol já desceu (x=${solPor1 && solPor1.x.toFixed(1)}, y=${solPor1 && solPor1.y.toFixed(1)})`);
+    ok(!!solPor1 && solPor1.cor !== '#ffd76a' && solPor1.escala > 42,
+      `o sol que se põe fica laranja e cresce (cor=${solPor1 && solPor1.cor}, escala=${solPor1 && solPor1.escala.toFixed(1)})`);
+    ok(!!ceuPor1 && canal(ceuPor1.horizonte, 1) > 100 && canal(ceuPor1.horizonte, 1) < 217 && canal(ceuPor1.topo, 0) >= 0x2a && canal(ceuPor1.topo, 0) < 0x4f,
+      `o céu esquenta no entardecer (horizonte=${ceuPor1 && ceuPor1.horizonte}, topo=${ceuPor1 && ceuPor1.topo} — o da noite seria #3a2a4a/#0b1030)`);
+    ok(!!teste.estadoDia() && teste.estadoDia().estrelasA === 0,
+      'na 1ª metade do pôr-do-sol as estrelas ainda estão apagadas');
+    ok(!!teste.estadoDia() && teste.estadoDia().luzAmb > 0.8 && teste.estadoDia().luzAmb < 1.1,
+      `a luz ambiente desce com o sol (luzAmb=${teste.estadoDia().luzAmb.toFixed(2)} — a da noite seria ~0,65)`);
+    // o 2º toque no COMEÇAR A NOITE não recomeça o pôr-do-sol: 90 frames
+    // depois do 2º toque a noite já começou (se recomeçasse, faltariam
+    // ~0,6s e o dia continuaria)
+    document.getElementById('btn-dia-noite').click();
+    rodarFrames(90);
+    const entFim = teste.estadoDia();
+    ok(!!entFim && !entFim.emDia && !entFim.entardecerAtivo,
+      'o 2º toque não recomeçou o pôr-do-sol — a noite começou no prazo');
+    ok(!!entFim && !entFim.solVisivel && entFim.luaVisivel,
+      'na Noite 2 o sol sumiu e a lua voltou');
+    ok(!!entFim && entFim.nuvens && entFim.nuvens.cor === '#dfe8ff' && entFim.nuvens.opacidade === 0.55,
+      `na Noite 2 as nuvens voltaram às da noite (cor=${entFim && entFim.nuvens && entFim.nuvens.cor})`);
+    ok(!!entFim && entFim.ceu && entFim.ceu.topo === '#0b1030',
+      `na Noite 2 o céu é o da noite (topo=${entFim && entFim.ceu && entFim.ceu.topo})`);
+    ok(!!entFim && entFim.luzLua && entFim.luzLua.cor === '#bdd7ff' && entFim.luzLua.intensidade < 1.1,
+      `a luz voltou a ser lua (cor=${entFim && entFim.luzLua && entFim.luzLua.cor}, intensidade=${entFim && entFim.luzLua && entFim.luzLua.intensidade})`);
+    // --- cenário 3: sair para o menu no meio do pôr-do-sol não prende o flag ---
+    // Noite 2 → dia 2 → pôr-do-sol → pausa → MENU: o encerrarDiaVisual
+    // tem que matar o entardecer, senão o flag ficaria preso e o ramo
+    // das estrelas da noite leria um entardecerK congelado.
+    teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+    for (let k = 0; k < 5; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+    esperarFimNoite();
+    document.getElementById('btn-fim-dia').click();
+    rodarFrames(250); // o sol do dia 2 nasce inteiro antes do pôr-do-sol
+    document.getElementById('btn-dia-noite').click();
+    rodarFrames(20);
+    ok(!!teste.estadoDia() && teste.estadoDia().entardecerAtivo, 'o pôr-do-sol do dia 2 começou');
+    elementos['btn-pausa'].onclick();
+    elementos['btn-pausa-menu'].onclick(); // 🔔 1º toque arma ("SAIR MESMO?")
+    elementos['btn-pausa-menu'].onclick(); // 2º toque sai de verdade
+    rodarFrames(5);
+    const entMenu = teste.estadoDia();
+    ok(!!entMenu && !entMenu.emDia && !entMenu.entardecerAtivo && entMenu.entardecerK === 0,
+      `no menu o entardecer morreu (emDia=${entMenu && entMenu.emDia}, ativo=${entMenu && entMenu.entardecerAtivo}, k=${entMenu && entMenu.entardecerK})`);
+    ok(!!entMenu && entMenu.ceu && entMenu.ceu.topo === '#0b1030' && !entMenu.solVisivel,
+      'no menu o céu é o da noite e o sol sumiu');
+    ok(!!entMenu && entMenu.estrelasA > 0,
+      `no menu as estrelas piscam de novo (estrelasA=${entMenu && entMenu.estrelasA.toFixed(2)})`);
+    // --- cenário 4: a pausa congela o pôr-do-sol e a retomada continua ---
+    // Noite 3 → dia 3 → pôr-do-sol → pausa (k e sol congelados) → retomar
+    // → a noite começa no prazo.
+    teste.novaNoite(3);
+    rodarFrames(5);
+    teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+    for (let k = 0; k < 6; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+    esperarFimNoite();
+    document.getElementById('btn-fim-dia').click();
+    rodarFrames(250); // o sol do dia 3 nasce inteiro antes do pôr-do-sol
+    document.getElementById('btn-dia-noite').click();
+    rodarFrames(30);
+    const kPausa0 = teste.estadoDia().entardecerK;
+    const solPausa0 = teste.estadoDia().sol;
+    elementos['btn-pausa'].onclick();
+    rodarFrames(30);
+    ok(!!teste.estadoDia() && teste.estadoDia().entardecerK === kPausa0,
+      `na pausa o pôr-do-sol congela (k=${teste.estadoDia().entardecerK.toFixed(3)}, antes ${kPausa0.toFixed(3)})`);
+    ok(!!teste.estadoDia() && !!solPausa0 && teste.estadoDia().sol.y === solPausa0.y && teste.estadoDia().sol.x === solPausa0.x,
+      'na pausa o sol congela junto');
+    elementos['btn-pausa-continuar'].onclick();
+    for (let i = 0; i < 20 && teste.estadoDia().emDia; i++) rodarFrames(10);
+    rodarFrames(10);
+    const entNoite4 = teste.estadoDia();
+    ok(!!entNoite4 && !entNoite4.emDia && !entNoite4.entardecerAtivo && entNoite4.pedidos === 8,
+      `depois da retomada a Noite 4 começou (pedidos=${entNoite4 && entNoite4.pedidos})`);
+    ok(!!entNoite4 && !entNoite4.solVisivel && entNoite4.luaVisivel,
+      'na Noite 4 o sol sumiu e a lua voltou');
+    // regressão: o ciclo não soma meshes (o sol é o mesmo sprite, o céu
+    // é o mesmo domo) e os standalones e a ajuda carregam a regra
+    let meshesCeu = 0;
+    ultimaCena.traverse(o => { if (o.isMesh) meshesCeu++; });
+    ok(meshesCeu < 900, `meshes na cena com o amanhecer/entardecer: ${meshesCeu} (< 900)`);
+    const htmlCeu = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+    ok(htmlCeu.includes('se põe no oeste') && htmlCeu.includes('fica laranja no entardecer'),
+      'index.html explica o nascer e o pôr-do-sol no menu');
+    const stCeu = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+    ok(stCeu.includes('atualizarEntardecer') && stCeu.includes('entardecer') && stCeu.includes('nascerSeg: 6'),
+      'standalone.html tem o amanhecer e o entardecer');
+    const stOffCeu = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+    ok(stOffCeu.includes('atualizarEntardecer') && stOffCeu.includes('entardecer') && stOffCeu.includes('nascerSeg: 6'),
+      'standalone-offline.html tem o amanhecer e o entardecer');
+  }
 }
 
 // ---------- ⚡ Trovão distante nas noites de chuva: o clarão vem primeiro, o estrondo depois ----------
@@ -12193,8 +12366,8 @@ if (teste) {
 // curto e opcional: pular é só não tocar no botão, e o fluxo da noite
 // não muda. O conteúdo do dia (investigar, coletar, preparar) é das
 // Fases 2–3 — esta fatia é só a estrutura: o dia existe, se vê e se voa.)
-ok(!!DIA && DIA.transicaoSeg === 2 && DIA.luzAmbExtra === 0.45 && DIA.luzSol === 1.1,
-  `DIA: transição ${DIA && DIA.transicaoSeg}s, luz ambiente +${DIA && DIA.luzAmbExtra}, sol ${DIA && DIA.luzSol} (esperado 2, 0.45 e 1.1)`);
+ok(!!DIA && DIA.nascerSeg === 6 && DIA.porSolSeg === 3.5 && DIA.luzAmbExtra === 0.45 && DIA.luzSol === 1.1,
+  `DIA: nascer ${DIA && DIA.nascerSeg}s, pôr-do-sol ${DIA && DIA.porSolSeg}s, luz ambiente +${DIA && DIA.luzAmbExtra}, sol ${DIA && DIA.luzSol} (esperado 6, 3.5, 0.45 e 1.1)`);
 ok(!!VISUAL.ceu.dia && VISUAL.ceu.dia.topo === 0x4f9fe0 && VISUAL.ceu.dia.meio === 0x8ec8f0 && VISUAL.ceu.dia.horizonte === 0xffd9a0,
   'céu de dia na tabela VISUAL (azul de manhã, horizonte quente)');
 if (teste) {
@@ -12246,8 +12419,10 @@ if (teste) {
   // e os marcadores saíram — o censo do dia fica dentro do teto
   const censoDia = teste.estadoMeshes();
   ok(!!censoDia && censoDia.total < 900, `censo do dia: total ${censoDia && censoDia.total} (< 900)`);
-  // o céu de dia: kCeu desce de ~1 (alvorada da festa) para 0 em ~2s
-  rodarFrames(150);
+  // o céu de dia: kCeu desce de ~1 (alvorada da festa) para 0 em ~6s
+  // (DIA.nascerSeg) — e o sol nasce junto (a seção do amanhecer mede o
+  // sol; aqui só o céu precisa estar pronto — 250 frames ≈ 8s)
+  rodarFrames(250);
   const d2 = teste.estadoDia();
   ok(!!d2 && d2.kCeu === 0, `o céu terminou de amanhecer (kCeu=${d2 && d2.kCeu})`);
   ok(!!d2 && d2.ceu && d2.ceu.topo === '#4f9fe0' && d2.ceu.meio === '#8ec8f0' && d2.ceu.horizonte === '#ffd9a0',
@@ -12304,9 +12479,10 @@ if (teste) {
   rodarFrames(2);
   ok(document.getElementById('tela-pausa').style.display === 'none', 'a pausa fecha no dia (tecla P de novo)');
   ok(document.getElementById('btn-reiniciar-noite').style.display === '', 'REINICIAR volta ao retomar do dia');
-  // sair do dia para a noite: COMEÇAR A NOITE começa a Noite 2
+  // sair do dia para a noite: COMEÇAR A NOITE põe o sol (3,5s) e só
+  // então começa a Noite 2 (o esperarEntardecer espera o pôr-do-sol)
   document.getElementById('btn-dia-noite').click();
-  rodarFrames(5);
+  esperarEntardecer();
   const n2 = teste.estadoNoite();
   ok(!!n2 && n2.noite === 2, `COMEÇAR A NOITE começa a Noite 2 (noite=${n2 && n2.noite})`);
   const d4 = teste.estadoDia();
@@ -12369,9 +12545,9 @@ if (teste) {
   ok(cssDia.includes('#dia-barra'), 'style.css com a barra do dia');
   const stDia = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
   const stOffDia = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
-  ok(stDia.includes('iniciarDia') && stDia.includes('transicaoSeg: 2') && stDia.includes('btn-fim-dia'),
+  ok(stDia.includes('iniciarDia') && stDia.includes('nascerSeg: 6') && stDia.includes('btn-fim-dia'),
     'standalone.html com o dia');
-  ok(stOffDia.includes('iniciarDia') && stOffDia.includes('transicaoSeg: 2') && stOffDia.includes('btn-fim-dia'),
+  ok(stOffDia.includes('iniciarDia') && stOffDia.includes('nascerSeg: 6') && stOffDia.includes('btn-fim-dia'),
     'standalone-offline.html com o dia');
   // estado limpo no fim da seção: o menu, sem temporizador pendente
   teste.voltarMenu();
@@ -12441,10 +12617,11 @@ if (teste) {
     // a descoberta não se repete: ficar no jardim não paga de novo
     rodarFrames(30);
     ok(teste.estadoDia().saveMoedas === moedasAntesDia + 5, 'o bônus não se repete ficando no jardim');
-    // COMEÇAR A NOITE: a Noite 2 honra o desejo — a casa dele é o
-    // especial, com o tipo desejado, e não há outro especial
+    // COMEÇAR A NOITE: o pôr-do-sol (3,5s) e a Noite 2 honra o desejo —
+    // a casa dele é o especial, com o tipo desejado, e não há outro
+    // especial
     document.getElementById('btn-dia-noite').click();
-    rodarFrames(5);
+    esperarEntardecer();
     const e2 = teste.estadoEspeciais();
     ok(!!teste.estadoDia() && teste.estadoDia().moradoresDia === 0, 'os moradores do dia sumiram na noite');
     ok(!!e2 && e2.quantidade === 1, `a Noite 2 tem 1 especial (quantidade=${e2 && e2.quantidade})`);
@@ -12607,9 +12784,10 @@ if (teste) {
     teclaDia('Space');
     rodarFrames(2);
     ok(diarioMsg.length === msgsPos, 'o Espaço depois da entrega é silencioso');
-    // COMEÇAR A NOITE: a noite não herda o dorminhoco nem o sonho dele
+    // COMEÇAR A NOITE: o pôr-do-sol (3,5s) e a noite não herda o
+    // dorminhoco nem o sonho dele
     document.getElementById('btn-dia-noite').click();
-    rodarFrames(5);
+    esperarEntardecer();
     const n2d = teste.estadoNoite();
     ok(!!n2d && n2d.noite === 2, 'COMEÇAR A NOITE começa a Noite 2');
     ok(!!teste.estadoDia() && teste.estadoDia().dorminhoco === null, 'a noite não herda o dorminhoco');
@@ -12800,9 +12978,9 @@ if (teste) {
     rodarFrames(2);
     const of3c = teste.estadoDia();
     ok(!!of3c && !!of3c.chipDia && of3c.chipDia.texto.includes('★ Voar preparado'), `o chip do dia marca o preparado ("${of3c && of3c.chipDia ? of3c.chipDia.texto : 'sem chip'}")`);
-    // --- cenário 4: a noite honra o preparado (+25% na entrega) ---
+    // --- cenário 4: o pôr-do-sol (3,5s) e a noite honra o preparado (+25% na entrega) ---
     document.getElementById('btn-dia-noite').click();
-    rodarFrames(5);
+    esperarEntardecer();
     const n2p = teste.estadoNoite();
     ok(!!n2p && n2p.noite === 2, 'COMEÇAR A NOITE começa a Noite 2');
     teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
