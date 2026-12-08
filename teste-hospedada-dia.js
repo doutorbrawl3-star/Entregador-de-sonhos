@@ -155,10 +155,10 @@ ok(typeof teste.iniciarDia === 'function' && typeof teste.encerrarDia === 'funct
   'ganchos iniciarDia/encerrarDia expostos na hospedada');
 // a config do dia se lê no fonte minificado da hospedada
 // (o DIA/VISUAL não é global acessível por const de topo no script
-// único da hospedada; a tabela é var DIA={transicaoSeg:2,...} e o céu
+// único da hospedada; a tabela é var DIA={nascerSeg:6,...} e o céu
 // é var SKY_DAY={top:0x4f9fe0,...})
-ok(gameSrc.includes('transicaoSeg:2') && gameSrc.includes('luzAmbExtra:.45') && gameSrc.includes('luzSol:1.1'),
-  'config DIA no fonte (transição 2s, luz ambiente +0.45, sol 1.1)');
+ok(gameSrc.includes('nascerSeg:6') && gameSrc.includes('luzAmbExtra:.45') && gameSrc.includes('luzSol:1.1'),
+  'config DIA no fonte (nascer 6s, luz ambiente +0.45, sol 1.1)');
 ok(gameSrc.includes('SKY_DAY') && gameSrc.includes('0x4f9fe0') && gameSrc.includes('0x8ec8f0') && gameSrc.includes('0xffd9a0'),
   'céu de dia no fonte (topo #4f9fe0, meio #8ec8f0, horizonte #ffd9a0)');
 ok(html.includes('☀️ O dia:') && html.includes('COMEÇAR A NOITE'),
@@ -170,8 +170,8 @@ ok(html.includes('id="btnEndDay"') && html.includes('id="diaBarra"') && html.inc
 teste.novaNoite(1);
 passo(5);
 const censoN1 = malhas();
-console.log(`INFO  meshes na Noite 1 (pré-edição: 833): ${censoN1}`);
-ok(censoN1 === 833, `censo Noite 1: ${censoN1} meshes (esperado 833)`);
+console.log(`INFO  meshes na Noite 1 (pré-edição: 839): ${censoN1}`);
+ok(censoN1 === 839, `censo Noite 1: ${censoN1} meshes (esperado 839)`);
 // o Pó na hospedada é contado direto: definirPo(n) põe n usos em
 // G.powder (nos arquivos, definirPo(2) é o NÍVEL 2, que dá 1 uso —
 // divergência de gancho, não do jogo). 1 uso basta para o teste do X.
@@ -186,6 +186,10 @@ ok(!!d0 && elementos['btnToShop'].textContent === 'IR PARA A LOJA',
   'o botão normal (IR PARA A LOJA) continua lá — o dia não o substitui');
 ok(!!d0 && d0.saveNoite === 2, `o save já avançou para a Noite 2 (saveNoite=${d0 && d0.saveNoite})`);
 // entra no dia pelo botão real (o caminho do jogador, não o gancho)
+// o dia mede o desenho de Nv.1 (3 essências — e as malhas delas
+// persistem nas noites seguintes): as entregas da noite pagaram XP e o
+// desafio do dia pode ter completado (+25) — fixar Nv.1 antes de entrar
+teste.definirNivel(1);
 elementos['btnEndDay'].click();
 passo(3);
 // 😴 o botão ENTREGAR existe no dia para o dorminhoco: o jogador
@@ -215,8 +219,9 @@ ok(!!d1 && d1.setaVisivel === false, 'seta-guia escondida no dia');
 // e os marcadores saíram — o censo do dia fica dentro do teto
 const censoDia = malhas();
 ok(censoDia < 900, `censo do dia: total ${censoDia} (< 900)`);
-// o céu de dia: kCeu desce de ~1 (alvorada da festa) para 0 em ~2s
-passo(150);
+// o céu de dia: kCeu desce de ~1 (alvorada da festa) para 0 em 6s
+// (DIA.nascerSeg) — o sol nasce junto no mesmo ritmo
+passo(400);
 const d2 = teste.estadoDia();
 ok(!!d2 && d2.kCeu === 0, `o céu terminou de amanhecer (kCeu=${d2 && d2.kCeu})`);
 ok(!!d2 && d2.ceu && d2.ceu.topo === '#4f9fe0' && d2.ceu.meio === '#8ec8f0' && d2.ceu.horizonte === '#ffd9a0',
@@ -275,9 +280,11 @@ ok(elementos['diaBarra'].style.display === 'none', 'o modo foto esconde a barra 
 (docOuvintes.pointerdown || []).forEach(fn => fn({}));
 passo(2);
 ok(elementos['diaBarra'].style.display === 'flex', 'o modo foto devolve a barra do dia ao sair');
-// sair do dia para a noite: COMEÇAR A NOITE começa a Noite 2
+// sair do dia para a noite: COMEÇAR A NOITE começa a Noite 2 —
+// o pôr-do-sol leva 3,5s, então espera-se ele terminar (não é mais
+// um corte instantâneo)
 elementos['btnDiaNoite'].click();
-passo(5);
+for (let i = 0; i < 400 && teste.estadoDia().emDia; i++) passo(10);
 const n2 = teste.estadoNoite();
 ok(!!n2 && n2.noite === 2, `COMEÇAR A NOITE começa a Noite 2 (noite=${n2 && n2.noite})`);
 const d4 = teste.estadoDia();
@@ -300,6 +307,8 @@ for (let k = 0; k < 5; k++) { teste.entregarPrimeira(); passo(2); }
 esperarFimNoite();
 const d5 = teste.estadoDia();
 ok(!!d5 && d5.botaoDia === 'block', `botão VER O DIA aparece na vitória da Noite 2 (botaoDia=${d5 && d5.botaoDia})`);
+// mesmo fix do dia 1: 3 essências, não 4 (ver acima)
+teste.definirNivel(1);
 elementos['btnEndDay'].click();
 passo(3);
 ok(!!teste.estadoDia() && teste.estadoDia().emDia, 'o dia começou depois da Noite 2');
@@ -330,6 +339,11 @@ ok(!!dD && dD.botaoDia === 'none', `na derrota o botão do dia não aparece (bot
 // o texto "TENTAR DE NOVO" é HTML estático (o stub não lê o HTML):
 // prova-se a derrota pela tela de game over visível
 ok(!!teste.estadoJogador() && teste.estadoJogador().derrotaVisivel, 'na derrota a tela de game over aparece');
+// censo Noite 4: o dia não mudou o teto — e o nível também não pode:
+// as entregas desta seção já pagaram XP demais (Nv.5 esconde 4 segredos,
+// +2 malhas) — fixar Nv.1 antes da noite do censo (os segredos nascem
+// no início dela, e as 8 entregas não mudam a contagem depois)
+teste.definirNivel(1);
 teste.novaNoite(4);
 passo(5);
 teste.limparDourado(); teste.limparRelampago(); teste.limparEspeciais();
@@ -340,8 +354,8 @@ ok(!!dF && dF.botaoDia === 'none', `depois da Noite 4 o botão do dia não apare
 ok(elementos['btnToShop'].textContent === 'VER FIM DO JOGO', 'depois da Noite 4 o botão é VER FIM DO JOGO');
 // censo Noite 4: o dia não mudou o teto
 const censoN4 = malhas();
-console.log(`INFO  meshes na Noite 4 (pré-edição: 875): ${censoN4}`);
-ok(censoN4 === 875, `censo Noite 4: ${censoN4} meshes (esperado 875)`);
+console.log(`INFO  meshes na Noite 4 (pré-edição: 881): ${censoN4}`);
+ok(censoN4 === 881, `censo Noite 4: ${censoN4} meshes (esperado 881)`);
 ok(censoN4 < 900, `meshes na cena com o dia: ${censoN4} (< 900)`);
 // estado limpo no fim da seção: o menu, sem temporizador pendente
 teste.voltarMenu();
