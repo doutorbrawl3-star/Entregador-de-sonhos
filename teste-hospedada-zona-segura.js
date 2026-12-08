@@ -142,7 +142,15 @@ function passo(n, dt) { for (let i = 0; i < n; i++) teste.passo(dt === undefined
 ok(/SAFE_R=12/.test(gameSrc), 'fonte: SAFE_R=12 (raio da zona em XZ do ponto de recarga)');
 ok(/safeRing=new THREE\.Mesh\(new THREE\.RingGeometry\(SAFE_R-\.25,SAFE_R,72\),safeRingMat\)/.test(gameSrc),
   'fonte: anel dourado (RingGeometry SAFE_R-0,25..SAFE_R, 72 segmentos)');
-ok(/color:0xffe27a/.test(gameSrc), 'fonte: anel dourado #ffe27a');
+ok(/color:0xffc93c/.test(gameSrc), 'fonte: anel dourado saturado #ffc93c');
+// 🟡 anel dourado vivo (2026-12-08): a sonda ao vivo viu o anel pálido
+// (cor clara + opacidade baixa + mistura normal sobre o chão escuro) —
+// agora o material é aditivo e a opacidade é 0,55 calmo / 0,75 ± 0,12
+// protegido. O check de fonte é frouxo de propósito (o builder pode
+// formatar o objeto de outro jeito); a prova de verdade é o runtime
+// (anelAditivo === true no gancho).
+ok(/safeRingMat[\s\S]{0,400}AdditiveBlending/.test(gameSrc),
+  'fonte: safeRingMat com blending aditivo');
 ok(/!\(inFogNow\|\|inSafeNow\)&&dist<16/.test(gameSrc),
   'fonte: gatilho de patrulha exige céu aberto (sem névoa e sem zona) e dist<16');
 ok(/!\(inFogNow\|\|inSafeNow\)&&dist<16\)\{e\.state='chase'/.test(gameSrc),
@@ -178,16 +186,20 @@ ok(!!z0 && z0.protegido, `nascimento protegido (dist=${z0 && z0.distAgencia && z
 ok(!!z0 && Math.abs(z0.distAgencia - 8.5) < 0.3,
   `nascimento a 8,5u da Agência (dist=${z0 && z0.distAgencia && z0.distAgencia.toFixed(2)}u)`);
 ok(!!z0 && z0.chip !== 'none', `chip "🛡️ Zona segura" aparece no nascimento (display=${z0 && z0.chip})`);
-ok(!!z0 && z0.anelOpacidade >= 0.24 && z0.anelOpacidade <= 0.41,
-  `anel pulsa mais forte protegido (opacidade=${z0 && z0.anelOpacidade && z0.anelOpacidade.toFixed(2)}, faixa 0,24–0,40)`);
+ok(!!z0 && z0.anelOpacidade >= 0.63 && z0.anelOpacidade <= 0.87,
+  `anel pulsa mais forte protegido (opacidade=${z0 && z0.anelOpacidade && z0.anelOpacidade.toFixed(2)}, faixa 0,63–0,87)`);
+ok(!!z0 && z0.anelCor === 'ffc93c', `anel dourado saturado (cor=#${z0 && z0.anelCor}, esperado #ffc93c)`);
+ok(!!z0 && z0.anelAditivo === true, 'anel usa blending aditivo (soma luz ao chão escuro, não vira cinza)');
 
 // ---------- fora da zona, o anel acalma e o chip some ----------
 teste.teleportar(0, 6, 0); passo(3);
 const zFora = z();
 ok(!!zFora && !zFora.protegido, `fora da zona, sem proteção (dist=${zFora && zFora.distAgencia && zFora.distAgencia.toFixed(1)}u)`);
 ok(!!zFora && zFora.chip === 'none', `chip some fora da zona (display=${zFora && zFora.chip})`);
-ok(!!zFora && Math.abs(zFora.anelOpacidade - 0.18) < 0.02,
-  `anel calmo fora da zona (opacidade=${zFora && zFora.anelOpacidade && zFora.anelOpacidade.toFixed(2)}, esperado 0,18)`);
+ok(!!zFora && Math.abs(zFora.anelOpacidade - 0.55) < 0.02,
+  `anel calmo fora da zona (opacidade=${zFora && zFora.anelOpacidade && zFora.anelOpacidade.toFixed(2)}, esperado 0,55)`);
+ok(!!zFora && zFora.anelCor === 'ffc93c' && zFora.anelAditivo === true,
+  'anel calmo continua dourado e aditivo fora da zona');
 
 // ---------- na Noite 2, um Comedor a 10u NÃO persegue o jogador protegido ----------
 teste.novaNoite(2); passo(3);
