@@ -541,6 +541,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
       <span id="hud-lua" style="display:none">🌕 Lua Cheia</span>
       <span id="hud-relampago" style="display:none">⚡ 20s</span>
       <span id="hud-especial" style="display:none">💗 1 especial</span>
+      <span id="hud-missao" style="display:none">🎯 0/5</span>
       <span id="hud-evento" style="display:none">🌠 25s</span>
       <span id="hud-vento" style="display:none">💨</span>
     </div>
@@ -684,6 +685,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
     <div id="historias-menu" class="album-card" style="display:none"></div>
     <div id="titulo-menu" class="titulo-card" style="display:none"></div>
     <div id="nivel-menu" class="titulo-card" style="display:none"></div>
+    <div id="missoes-menu" class="desafio-card" style="display:none"></div>
     <button id="btn-historia" class="btn-link">📖 A história</button>
     <button id="btn-apagar" class="btn-link">apagar save</button>
   </div>
@@ -710,7 +712,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
     <p class="sub menor">📱 Celular: joystick flutuante — toque em qualquer lugar da metade esquerda e arraste para voar · ▲▼ sobe/desce · ENTREGAR entrega<br>🛫 Primeira vez? A história te apresenta e a Noite 1 ensina tudo passo a passo!<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>🗺️ Minimapa no canto superior direito mostra as casas com pedidos, a Agência e você!<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!<br>✨ Fragmentos de sonho brilham no céu — voe até eles para ganhar +1 ⭐ cada! O 🧲 Ímã de Sonhos na loja atrai os fragmentos de longe!<br>🌬️ Correntes de sonho douradas sobem no céu e vagam devagar — voe dentro delas para subir rápido, recarregar o turbo e ganhar +2 ⭐! Acompanhe o tubo dourado (o pontinho dourado no minimapa se move junto)!<br>🛫 Voo rasante: voe baixo (perto do chão) e rápido para ganhar +1 ⭐ a cada 2s — até +10 ⭐ por noite! Um raspão na parede ou um roubo quebra o rasante!<br>🕊️ Mergulho: desça em picada para ganhar velocidade — a altura vira velocidade, e o embalo dura pouco depois da saída! Subir forte gasta o embalo mais rápido!<br>💍 Anéis de sonho dourados flutuam no céu — atravesse um para ganhar +2 ⭐ e encher o turbo! Em cadeia, valem mais!<br>🔥 Pirilampo, seu vaga-lume, voa com você e avisa quando um Comedor se aproxima! Quando ele fica animado (brilho mais forte, asas mais rápidas), há um segredo escondido por perto — explore o bairro! E a cada entrega ele comemora junto com você — uma volta rápida ao redor de você com um chilro alegre!<br>☁️ Nuvens de névoa escondem você — entre numa nuvem e os Comedores perdem seu rastro!<br>🛡️ Zona segura da Agência: perto da Agência, os Comedores não te caçam — o anel dourado no chão marca até onde vale! Mas o relógio não para: fugir para a Agência custa tempo de noite, então não fique parado aí!<br>🌆 O bairro termina numa borda dourada no chão — além dela não há casas, só o vazio lilás! A borda brilha mais forte quando você chega perto dela, e o jogo avisa quando você encosta nela!<br>🌕 A Noite 4 é noite de Lua Cheia: entregas valem 50% a mais — mas os Comedores voam mais rápido! Na Noite Infinita, a Lua Cheia volta a cada 4 ondas!<br>🌕 A lua atravessa o céu durante a noite — nasce no leste e se põe no oeste: quando ela está baixa no oeste, o amanhecer está chegando!<br>☀️ O dia: depois de completar uma noite, você pode ver o bairro amanhecer — voe livre pelo bairro de dia, sem Comedores e sem pressa, e toque em 🌙 COMEÇAR A NOITE quando quiser continuar a campanha!<br>🕵️ Desejos da manhã: de dia, os moradores estão acordados no jardim — cada um com um balão 💭 mostrando o sonho que quer hoje à noite! Voe perto de um morador para descobrir o desejo dele (o chip do dia conta quantos faltam) — e o desejo descoberto vira um Pedido Especial na noite, valendo +8 ⭐! Descubra todos os desejos do dia e ganhe +5 ⭐!<br>😴 Dorminhoco diurno: de dia, um dos moradores que trabalham à noite (a Luna, o Seu Zé ou o Beto) dorme e quer um sonho — o marcador azul na casa dele mostra qual! Carregue o sonho na Agência e leve até a janela dele para ganhar +15 ⭐ e vê-lo acordar e acenar!<br>🌅 Preparação da manhã: de dia, 3 essências douradas flutuam baixas pelo bairro — colete as 3 voando até elas (+2 ⭐ cada) e prepare um sonho na Oficina (botão 🧪 OFICINA na barra do dia): as entregas daquele tipo hoje à noite valem +25%! Prepare o tipo do desejo que você investigou de manhã para o especial pagar com o bônus junto!<br>🧪 Oficina de Sonhos na Agência: melhore cada tipo de sonho para valer mais ⭐ e lapide sonhos raros para valer o dobro! ✨ Criar sonho: cada entrega deixa 1 elemento do tipo entregue — combine 2 elementos na Oficina e crie um sonho que serve em qualquer pedido e vale ×1,5 a ×2! Só dá para ter 1 sonho criado por vez, e novas receitas desbloqueiam conforme você cria, entrega e completa histórias!<br>💗 Pedidos especiais: alguns moradores pedem um sonho específico — entregue o pedido certo e ganhe +8 ⭐ e um agradecimento!<br>🔗 Entregas em cadeia: ao entregar um pedido especial, o vizinho mais próximo também quer um sonho — o marcador verde-menta mostra a casa! Entregue se quiser e ganhe +4 ⭐ (a cadeia é um bônus, não conta nos pedidos da noite)!<br>🔍 Segredos do bairro: 3 estrelas escondidas por noite valem +5 ⭐ cada — explore além da seta-guia, atrás das casas e no alto do céu!<br>🪟 Ao entregar um sonho, o morador aparece na janela e acena para agradecer!<br>🪟 Janelas com vida: a janela de cima conta a rotina da casa — quem espera o sonho fica acordado na janela, e depois da entrega o morador dorme com um Z subindo!<br>
 📖 Histórias dos moradores: cada entrega revela um capítulo da história de quem mora na casa — e descobrir o desejo dele de dia também! Leia tudo no cartão 📖 HISTÓRIAS no menu (o capítulo novo vem marcado) — completar a história de um morador paga +10 ⭐!<br>
 🕰️ Quem trabalha à noite dorme de dia: a Luna observa as estrelas, o Seu Zé pesca de madrugada e o Beto entrega pão antes do sol — de dia, a janela deles mostra o sono (com o Z subindo), e à noite eles trabalham na janela, com a lamparina acesa, em vez de esperar em pé!<br>🎉 Ao entregar, o Jovem comemora — braços para cima, pulinho e faíscas douradas! Nas entregas especiais (dourado, relâmpago, especial, cadeia ou combo x3+), a festa é maior!<br>🔥 Combo: entregas seguidas sem roubo pagam bônus — a 2ª entrega +2 ⭐, a 3ª +4, da 4ª em diante +6 por entrega! O bônus entra no valor da entrega e é multiplicado junto — o número que aparece é o que o combo pagou de verdade (maior com lua cheia, Oficina e sonho lapidado) e aparece no resumo da noite. O dourado vale o triplo fixo (45 ⭐ na 1ª metade, 30 ⭐ na 2ª), sem bônus de combo. Um roubo zera o combo!<br>😖 Se um Comedor roubar seu sonho, o Jovem sente — braços caem, corpo murcha e o sonho escapa num sopro lilás!<br>🌠 A partir da Noite 2, cada noite sorteia um evento no meio — Chuva de Estrelas, Comedor Alfa, Nevoeiro Espesso, Chuva de Meteoros, Lua Vermelha ou Noite sem Lua! Os eventos pagam bônus, nunca punem — exceto a Lua Vermelha, que avisa na hora: os Comedores voam mais rápido, mas cada entrega vale +50%!<br>
-🌑 Noite sem Lua: a lua some por 30s — o céu escurece, as estrelas brilham mais forte e os segredos do bairro valem o dobro (+10 ⭐ cada)! O Pirilampo fareja os segredos de mais longe no escuro — e se você já achou todos, uma estrela escondida a mais acorda!<br>🌕 Lua Vermelha: a lua sangra por 30s — o céu fica vermelho, os Comedores voam 30% mais rápido e cada entrega vale +50%! Entregue valendo mais ou esconda-se na névoa até passar!<br>☄️ Na Chuva de Meteoros, os meteoros riscam o céu e caem nas ruas — voe baixo até o fragmento laranja para ganhar +3 ⭐ cada! Pontinhos laranja no minimapa mostram onde caiu!<br>✨ Cada sonho brilha do seu jeito — o pulso do orbe no céu conta o tipo de longe, sem ler a placa!<br>🪟 A placa com o nome do sonho fica na fachada da casa, logo acima da janela de entrega — é nessa janela que a entrega vale!<br>🧱 Casas e árvores são sólidas — voe por cima dos telhados ou deslize pelas paredes, mas não tente atravessá-las!<br>🌳 As copas das árvores são redondas — não dá para pousar nelas: você escorrega para o lado e desce até o chão!<br>💡 Comedores apagam os postes por onde passam — voe perto de um poste apagado para reacendê-lo e ganhar +1 ⭐!<br>🪟 Quando um Comedor caça, as janelas das casas perto dele escurecem — os moradores se escondem! A casa do seu pedido fica acesa, e a Agência nunca escurece.<br>🏠 O bairro acorda com você: cada casa entregue fica com as janelas mais quentes e uma luz no jardim — no fim da noite, o bairro inteiro está aceso!<br>💧 Na chuva, a rua molhada reflete a luz dos postes — o brilho some junto quando um Comedor apaga o poste!<br>🛣️ As ruas ganharam vida: asfalto e grama com textura, faixa de pedestres no cruzamento e ✨ vaga-lumes dançando baixo sobre os jardins!<br>🌱 Cada jardim conta uma história sem palavras — a pipa do Theo, o telescópio da Luna, a cadeira de balanço da Vovó Nina... repare nos objetos de cada morador!<br>🏅 Títulos de Entregador: cada entrega conta para a sua carreira — suba de título (de Aprendiz de Sonhos até Lenda da Noite) e ganhe ⭐ de bônus a cada subida!<br>📈 XP e nível: cada entrega e cada feito rende XP — segredos, desvios, essências, histórias e o desafio do dia contam também! Suba de nível (até o Nv.10) e desbloqueie a 4ª essência da manhã, a receita Aurora Boreal, o 4º segredo, +1 Pó do Sono por noite e +1 ❤ na Noite Infinita! O nível nunca paga ⭐ — o prêmio é o desbloqueio!<br>🌙 A noite tem som: grilos cantam baixinho por baixo da música e uma coruja pia de longe de tempos em tempos — na chuva, os grilos cantam mais baixo e a coruja pia menos!<br>🎵 Cada noite tem sua música: a Noite 1 é calma, a de chuva é mais lenta e grave, a de lua cheia brilha mais alto — e a Noite Infinita empurra sem parar! A abertura da noite apresenta o tema dela.<br>⚡ Nas noites de chuva, um trovão distante pode rolar — o clarão vem primeiro, lá no horizonte, e o estrondo grave chega 1–3s depois!<br>🦉 Uma coruja mora nos telhados do bairro — ela pia de verdade quando você ouve o "hu-hu", vira a cabeça para olhar você e voa para outro telhado se você chegar perto!<br>🔦 O sonho na mochila brilha — um halo na cor do sonho ao seu redor e luz no chão abaixo de você: quanto mais perto da casa certa, mais forte a luz!<br>🧳 Mochila vazia? A seta dourada aponta a Agência e o anel dourado no minimapa mostra onde ela está — voe até lá para carregar mais sonhos!<br>🐾 Comedor farejando? O "?" âmbar acima dele e o nariz para baixo contam que ele parou para cheirar o ar — ele ainda pode te ver, mas está distraído!<br>⚠️ Dois Comedores perseguindo? O "!" laranja acima de um deles avisa que ele está cortando o seu caminho — vire de repente para quebrar a previsão dele!<br>👹 Cada Comedor caça do seu jeito — o Caçador (olhos vermelhos) vai direto em você, o Emboscador (laranja) corta o seu caminho, o Volúvel (azul) flanqueia pelo outro lado e o Tímido (amarelo) foge quando chega perto demais — mas volta mais corajoso!<br>👹 O Comedor Alfa investe: quando ele parar, brilhar roxo e rugir grave, desvie para o lado — a investida é em linha reta e não vira! Cada investida desviada conta nas estatísticas!<br>📊 Desempenho: nas Configurações dá para ligar a qualidade automática (o jogo baixa a resolução sozinho se o celular engasgar) e mostrar o FPS na tela — o número ajuda a saber se o celular está aguentando!</p>
+🌑 Noite sem Lua: a lua some por 30s — o céu escurece, as estrelas brilham mais forte e os segredos do bairro valem o dobro (+10 ⭐ cada)! O Pirilampo fareja os segredos de mais longe no escuro — e se você já achou todos, uma estrela escondida a mais acorda!<br>🌕 Lua Vermelha: a lua sangra por 30s — o céu fica vermelho, os Comedores voam 30% mais rápido e cada entrega vale +50%! Entregue valendo mais ou esconda-se na névoa até passar!<br>☄️ Na Chuva de Meteoros, os meteoros riscam o céu e caem nas ruas — voe baixo até o fragmento laranja para ganhar +3 ⭐ cada! Pontinhos laranja no minimapa mostram onde caiu!<br>✨ Cada sonho brilha do seu jeito — o pulso do orbe no céu conta o tipo de longe, sem ler a placa!<br>🪟 A placa com o nome do sonho fica na fachada da casa, logo acima da janela de entrega — é nessa janela que a entrega vale!<br>🧱 Casas e árvores são sólidas — voe por cima dos telhados ou deslize pelas paredes, mas não tente atravessá-las!<br>🌳 As copas das árvores são redondas — não dá para pousar nelas: você escorrega para o lado e desce até o chão!<br>💡 Comedores apagam os postes por onde passam — voe perto de um poste apagado para reacendê-lo e ganhar +1 ⭐!<br>🪟 Quando um Comedor caça, as janelas das casas perto dele escurecem — os moradores se escondem! A casa do seu pedido fica acesa, e a Agência nunca escurece.<br>🏠 O bairro acorda com você: cada casa entregue fica com as janelas mais quentes e uma luz no jardim — no fim da noite, o bairro inteiro está aceso!<br>💧 Na chuva, a rua molhada reflete a luz dos postes — o brilho some junto quando um Comedor apaga o poste!<br>🛣️ As ruas ganharam vida: asfalto e grama com textura, faixa de pedestres no cruzamento e ✨ vaga-lumes dançando baixo sobre os jardins!<br>🌱 Cada jardim conta uma história sem palavras — a pipa do Theo, o telescópio da Luna, a cadeira de balanço da Vovó Nina... repare nos objetos de cada morador!<br>🏅 Títulos de Entregador: cada entrega conta para a sua carreira — suba de título (de Aprendiz de Sonhos até Lenda da Noite) e ganhe ⭐ de bônus a cada subida!<br>📈 XP e nível: cada entrega e cada feito rende XP — segredos, desvios, essências, histórias e o desafio do dia contam também! Suba de nível (até o Nv.10) e desbloqueie a 4ª essência da manhã, a receita Aurora Boreal, o 4º segredo, +1 Pó do Sono por noite e +1 ❤ na Noite Infinita! O nível nunca paga ⭐ — o prêmio é o desbloqueio!<br>🎯 Missões: o cartão MISSÕES do menu mostra os 3 próximos objetivos — entregue, explore, desvie e crie para completá-los! Cada missão paga ⭐ e XP na hora, e a principal aparece no HUD durante a noite (🎯 2/3, por exemplo). São 12 no total, com +300 ⭐ e +290 XP para ganhar!<br>🌙 A noite tem som: grilos cantam baixinho por baixo da música e uma coruja pia de longe de tempos em tempos — na chuva, os grilos cantam mais baixo e a coruja pia menos!<br>🎵 Cada noite tem sua música: a Noite 1 é calma, a de chuva é mais lenta e grave, a de lua cheia brilha mais alto — e a Noite Infinita empurra sem parar! A abertura da noite apresenta o tema dela.<br>⚡ Nas noites de chuva, um trovão distante pode rolar — o clarão vem primeiro, lá no horizonte, e o estrondo grave chega 1–3s depois!<br>🦉 Uma coruja mora nos telhados do bairro — ela pia de verdade quando você ouve o "hu-hu", vira a cabeça para olhar você e voa para outro telhado se você chegar perto!<br>🔦 O sonho na mochila brilha — um halo na cor do sonho ao seu redor e luz no chão abaixo de você: quanto mais perto da casa certa, mais forte a luz!<br>🧳 Mochila vazia? A seta dourada aponta a Agência e o anel dourado no minimapa mostra onde ela está — voe até lá para carregar mais sonhos!<br>🐾 Comedor farejando? O "?" âmbar acima dele e o nariz para baixo contam que ele parou para cheirar o ar — ele ainda pode te ver, mas está distraído!<br>⚠️ Dois Comedores perseguindo? O "!" laranja acima de um deles avisa que ele está cortando o seu caminho — vire de repente para quebrar a previsão dele!<br>👹 Cada Comedor caça do seu jeito — o Caçador (olhos vermelhos) vai direto em você, o Emboscador (laranja) corta o seu caminho, o Volúvel (azul) flanqueia pelo outro lado e o Tímido (amarelo) foge quando chega perto demais — mas volta mais corajoso!<br>👹 O Comedor Alfa investe: quando ele parar, brilhar roxo e rugir grave, desvie para o lado — a investida é em linha reta e não vira! Cada investida desviada conta nas estatísticas!<br>📊 Desempenho: nas Configurações dá para ligar a qualidade automática (o jogo baixa a resolução sozinho se o celular engasgar) e mostrar o FPS na tela — o número ajuda a saber se o celular está aguentando!</p>
     <button id="btn-como-jogar-voltar" class="btn-grande">VOLTAR AO MENU</button>
   </div>
 
@@ -744,6 +746,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
       <div class="estat-linha"><span>😴 Dorminhocos acordados</span><b id="estat-dorminhocos">0</b></div>
       <div class="estat-linha"><span>★ Essências da manhã</span><b id="estat-essencias">0</b></div>
       <div class="estat-linha"><span>✨ Sonhos criados</span><b id="estat-criados">0</b></div>
+      <div class="estat-linha"><span>🎯 Missões concluídas</span><b id="estat-missoes">0</b></div>
       <div class="estat-linha"><span>📖 Histórias completas</span><b id="estat-historias">0 / 8</b></div>
       <div class="estat-linha"><span>📖 Capítulos descobertos</span><b id="estat-capitulos">0 / 24</b></div>
       <div class="estat-linha"><span>😱 Roubos de Comedor</span><b id="estat-roubos">0</b></div>
@@ -2813,7 +2816,11 @@ const Save = (() => {
     // paga ⭐, paga desbloqueios (ver js/nivel.js)
     nivel: { xp: 0, nivel: 1 },
     // estatísticas da tela de estatísticas do menu (zeram com "apagar save")
-    estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, rasantes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, cadeias: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0, corujas: 0, investidas: 0, dorminhocos: 0, essencias: 0, criados: 0 },
+    estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, rasantes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, cadeias: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0, corujas: 0, investidas: 0, dorminhocos: 0, essencias: 0, criados: 0, missoes: 0 },
+    // 🎯 Missões: objetivos de médio prazo com recompensa em ⭐ e XP
+    // (progresso por missão e as já concluídas); saves antigos começam
+    // com a lista vazia — nenhuma missão vem concluída de graça
+    missoes: { prog: {}, feitas: [] },
     // desafio diário: null até o primeiro acesso sortear o de hoje
     desafio: null,
     // Asas de Sonho: asas compradas na loja e a equipada no voo
@@ -2851,7 +2858,7 @@ const Save = (() => {
     const out = Object.assign(base, salvo || {});
     out.niveis = Object.assign({ mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1, ima: 1 }, (salvo && salvo.niveis) || {});
     // saves antigos não têm estatísticas: completam com zeros
-    out.estatisticas = Object.assign({ entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, rasantes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, cadeias: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0, corujas: 0, investidas: 0, dorminhocos: 0, essencias: 0, criados: 0 }, (salvo && salvo.estatisticas) || {});
+    out.estatisticas = Object.assign({ entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, rasantes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, cadeias: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0, corujas: 0, investidas: 0, dorminhocos: 0, essencias: 0, criados: 0, missoes: 0 }, (salvo && salvo.estatisticas) || {});
     // saves antigos não têm o desbloqueio da Noite Infinita: começa bloqueada
     if (typeof out.infinitoDesbloqueado !== 'boolean') out.infinitoDesbloqueado = false;
     // saves antigos não têm o título de entregador: começam como Aprendiz
@@ -2865,6 +2872,22 @@ const Save = (() => {
     } else {
       out.nivel.xp = Math.floor(out.nivel.xp);
       out.nivel.nivel = Nivel.nivelPara(out.nivel.xp);
+    }
+    // saves antigos não têm as Missões: começam vazias; progressos de
+    // missões que não existem e conclusões inválidas são descartados,
+    // para nunca pagar bônus por engano nem mostrar missão que não existe
+    if (!out.missoes || typeof out.missoes !== 'object'
+      || !out.missoes.prog || typeof out.missoes.prog !== 'object'
+      || !Array.isArray(out.missoes.feitas)) {
+      out.missoes = { prog: {}, feitas: [] };
+    } else {
+      const prog = {};
+      Object.keys(out.missoes.prog).forEach(id => {
+        const m = Missoes.porId(id);
+        const n = out.missoes.prog[id];
+        if (m && typeof n === 'number' && n >= 0) prog[id] = Math.min(Math.floor(n), m.meta);
+      });
+      out.missoes = { prog, feitas: out.missoes.feitas.filter(id => !!Missoes.porId(id)) };
     }
     // saves antigos não têm o desafio diário: começa sem desafio (o primeiro acesso sorteia o de hoje)
     if (!out.desafio || typeof out.desafio !== 'object') out.desafio = null;
@@ -3645,6 +3668,173 @@ const Nivel = (() => {
     garantir, xpAcumulado, xpParaProximo, nivelPara, desbloqueioEm,
     proximoDesbloqueio, estado, ganhar, essenciasQuantidade,
     segredosQuantidade, usosPoExtra, vidasInfinitoExtra,
+  };
+})();
+
+// ===== missoes =====
+// missoes.js — 🎯 Missões: objetivos de médio prazo com recompensa em ⭐ e XP
+// (Evolução Definitiva, Fase 4, fatia 2, 2026-12-08). O Desafio Diário é
+// 1 por dia e os Títulos são de longo prazo (só entregas totais) — entre
+// os dois não havia nada que dissesse "nesta noite, faça X" além de
+// entregar tudo. As missões preenchem esse meio: 12 objetivos fixos, em
+// ordem, cada um celebrando um sistema que o jogador já conhece
+// (entregar, especial, segredo, combo, cadeia, dourado, rasante,
+// investida, criação, história, noite limpa). O cartão do menu mostra as
+// 3 próximas (a 1ª é a principal e aparece no HUD durante a noite); a
+// recompensa é ⭐ + XP, paga uma só vez ao concluir, com mensagem e som
+// de vitória na hora — e a linha entra no resumo do fim de noite.
+// O progresso de TODAS as missões incompletas anda em segundo plano
+// (como os Títulos): o jogador nunca perde esforço feito antes de a
+// missão aparecer no cartão — a janela de 3 é foco, não portão. As de
+// modo 'max' (combo, rasante) valem o melhor numa só noite, como o
+// combo do Desafio Diário. Quando as 12 acabam, o cartão vira troféu:
+// 300 ⭐ e 290 XP no total, finitos como os Títulos e as histórias.
+// Puro como Titulos/Nivel: sem tocar na cena — o jogo chama registrar()
+// nos eventos e lê estado() no menu, no HUD e no resumo.
+const Missoes = (() => {
+  // A lista, na ordem: cada missão tem o evento que conta (tipo), a
+  // meta, o texto do cartão, o nome curto do chip do HUD e a recompensa.
+  // modo 'max' = vale o melhor valor numa só noite (combo, rasante);
+  // sem modo, o progresso acumula entre as noites.
+  const MISSOES = [
+    { id: 'entregas-5', tipo: 'entregas', meta: 5, texto: 'Entregue 5 sonhos', chip: 'sonhos', estrelas: 15, xp: 15 },
+    { id: 'tipo-voar-3', tipo: 'tipo-voar', meta: 3, texto: 'Entregue 3 sonhos de Voar', chip: 'Voar', estrelas: 15, xp: 15 },
+    { id: 'especial-1', tipo: 'especial', meta: 1, texto: 'Entregue 1 Pedido Especial', chip: 'especiais', estrelas: 20, xp: 20 },
+    { id: 'segredo-1', tipo: 'segredo', meta: 1, texto: 'Encontre 1 segredo do bairro', chip: 'segredos', estrelas: 20, xp: 20 },
+    { id: 'combo-3', tipo: 'combo', meta: 3, texto: 'Alcance combo x3 numa noite', chip: 'combo', estrelas: 20, xp: 20, modo: 'max' },
+    { id: 'cadeia-1', tipo: 'cadeia', meta: 1, texto: 'Complete 1 entrega em cadeia', chip: 'cadeia', estrelas: 25, xp: 25 },
+    { id: 'dourado-1', tipo: 'dourado', meta: 1, texto: 'Entregue 1 sonho dourado', chip: 'dourados', estrelas: 25, xp: 25 },
+    { id: 'rasante-10', tipo: 'rasante', meta: 10, texto: 'Voe 10s em Voo Rasante numa noite', chip: 'rasante', estrelas: 25, xp: 25, modo: 'max' },
+    { id: 'investida-2', tipo: 'investida', meta: 2, texto: 'Desvie 2 investidas do Alfa', chip: 'desvios', estrelas: 30, xp: 25 },
+    { id: 'criado-1', tipo: 'criado', meta: 1, texto: 'Crie 1 sonho na Oficina', chip: 'criado', estrelas: 30, xp: 30 },
+    { id: 'historia-1', tipo: 'historia', meta: 1, texto: 'Complete 1 história de morador', chip: 'histórias', estrelas: 35, xp: 30 },
+    { id: 'noite-limpa-2', tipo: 'noiteLimpa', meta: 2, texto: 'Complete 2 noites sem nenhum roubo', chip: 'noites limpas', estrelas: 40, xp: 40 },
+  ];
+  const JANELA_ATIVAS = 3; // quantas missões o cartão do menu mostra por vez
+
+  // Totais finitos da lista inteira (o teto do que as missões pagam).
+  const TOTAL_ESTRELAS = MISSOES.reduce((s, m) => s + m.estrelas, 0);
+  const TOTAL_XP = MISSOES.reduce((s, m) => s + m.xp, 0);
+
+  function porId(id) {
+    return MISSOES.find(m => m.id === id) || null;
+  }
+
+  // Garante o estado das missões no save (saves antigos não têm: começam
+  // vazios). Progressos de missões que não existem são descartados, para
+  // nunca pagar bônus por engano nem mostrar missão que não existe.
+  function garantir(save) {
+    if (!save.missoes || typeof save.missoes !== 'object') save.missoes = { prog: {}, feitas: [] };
+    if (!save.missoes.prog || typeof save.missoes.prog !== 'object') save.missoes.prog = {};
+    if (!Array.isArray(save.missoes.feitas)) save.missoes.feitas = [];
+    Object.keys(save.missoes.prog).forEach(id => {
+      const m = porId(id);
+      if (!m || typeof save.missoes.prog[id] !== 'number' || save.missoes.prog[id] < 0) {
+        delete save.missoes.prog[id];
+      } else {
+        save.missoes.prog[id] = Math.min(Math.floor(save.missoes.prog[id]), m.meta);
+      }
+    });
+    save.missoes.feitas = save.missoes.feitas.filter(id => !!porId(id));
+    return save.missoes;
+  }
+
+  // Progresso atual de uma missão (0 sem nada; no teto quando concluída).
+  function progresso(save, missao) {
+    const st = garantir(save);
+    if (st.feitas.includes(missao.id)) return missao.meta;
+    return st.prog[missao.id] || 0;
+  }
+
+  function concluida(save, missao) {
+    return garantir(save).feitas.includes(missao.id);
+  }
+
+  // As próximas missões incompletas, na ordem — a janela que o cartão
+  // do menu mostra (a 1ª é a principal, a do chip do HUD).
+  function ativas(save) {
+    garantir(save);
+    return MISSOES.filter(m => !concluida(save, m)).slice(0, JANELA_ATIVAS)
+      .map(m => Object.assign({}, m, { progresso: progresso(save, m) }));
+  }
+
+  function principal(save) {
+    const a = ativas(save);
+    return a.length ? a[0] : null;
+  }
+
+  // Registra um evento do jogo (tipo, valor) nas missões incompletas
+  // daquele tipo — todas elas, não só as da janela (o esforço feito
+  // antes de a missão aparecer no cartão também conta). No modo 'max',
+  // o progresso é o melhor valor numa só noite; sem ele, acumula. Ao
+  // bater a meta, paga as ⭐ na hora (o XP é pago pelo jogo, no aviso —
+  // como o Desafio paga as ⭐ e o jogo paga o XP dele) e marca a missão
+  // como feita, uma só vez. Devolve as missões concluídas agora
+  // (vazio quando nenhuma concluiu — o normal).
+  function registrar(save, tipo, valor) {
+    const st = garantir(save);
+    const concluidas = [];
+    let mudou = false;
+    MISSOES.forEach(m => {
+      if (m.tipo !== tipo || st.feitas.includes(m.id)) return;
+      const v = Math.max(0, Math.floor(valor) || 0);
+      const antes = st.prog[m.id] || 0;
+      const novo = m.modo === 'max' ? Math.max(antes, v) : antes + v;
+      const travado = Math.min(novo, m.meta);
+      if (travado !== antes) { st.prog[m.id] = travado; mudou = true; }
+      if (travado >= m.meta) {
+        st.feitas.push(m.id);
+        save.moedas += m.estrelas;
+        concluidas.push({ id: m.id, texto: m.texto, estrelas: m.estrelas, xp: m.xp });
+      }
+    });
+    if (mudou || concluidas.length) Save.save(save);
+    return concluidas;
+  }
+
+  // Estado pronto para o menu, o HUD e as estatísticas: as ativas com
+  // progresso, quantas já foram feitas e os totais (pagos e a pagar).
+  function estado(save) {
+    const st = garantir(save);
+    const feitas = MISSOES.filter(m => st.feitas.includes(m.id));
+    return {
+      total: MISSOES.length,
+      concluidas: feitas.length,
+      concluidasTotal: feitas.length,
+      ativas: ativas(save),
+      principal: principal(save),
+      todasConcluidas: feitas.length >= MISSOES.length,
+      totalEstrelas: TOTAL_ESTRELAS,
+      totalXp: TOTAL_XP,
+      estrelasGanhas: feitas.reduce((s, m) => s + m.estrelas, 0),
+      xpGanho: feitas.reduce((s, m) => s + m.xp, 0),
+    };
+  }
+
+  // Força o progresso de uma missão para meta − 1 (só para o teste de
+  // fumaça): o próximo evento daquele tipo a conclui — sem zerar as
+  // outras nem pagar nada antes da hora. Devolve a missão, ou null.
+  function forcar(save, id) {
+    const m = porId(id);
+    if (!m) return null;
+    const st = garantir(save);
+    if (st.feitas.includes(id)) return null;
+    st.prog[id] = Math.max(0, m.meta - 1);
+    Save.save(save);
+    return Object.assign({}, m, { progresso: st.prog[id] });
+  }
+
+  // Zera todas as missões (só para o teste de fumaça).
+  function zerar(save) {
+    save.missoes = { prog: {}, feitas: [] };
+    Save.save(save);
+    return estado(save);
+  }
+
+  return {
+    lista: MISSOES, JANELA_ATIVAS, TOTAL_ESTRELAS, TOTAL_XP,
+    porId, garantir, progresso, concluida, ativas, principal,
+    registrar, estado, forcar, zerar,
   };
 })();
 
@@ -4757,6 +4947,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // 📈 XP + Nível de Entregador: o XP ganho nesta noite/corrida e os
   // níveis subidos nela — o resumo do fim de noite anuncia os dois
   let xpNoite = 0, niveisSubidosNoite = [];
+  // 🎯 Missões: as concluídas nesta noite/corrida — o resumo do fim de
+  // noite anuncia cada uma com a recompensa (⭐ e XP)
+  let missoesConcluidasNoite = [];
   let usosPo = 0, congeladoAte = 0, invulneravelAte = 0, animEntregaAte = 0;
   // Bolha de Sonho: cargas restantes nesta noite (recarregam a cada noite)
   let bolhasRestantes = 0;
@@ -8165,6 +8358,16 @@ document.addEventListener('DOMContentLoaded', () => {
     definirNivel: n => { const nv = Nivel.garantir(save); nv.xp = Nivel.xpAcumulado(n); nv.nivel = Nivel.nivelPara(nv.xp); Save.save(save); return Nivel.estado(save); },
     estadoNivel: () => Object.assign(Nivel.estado(save), { xpNoite, niveisSubidos: niveisSubidosNoite.slice() }),
     ganharXpTeste: qtd => ganharXp(qtd),
+    // 🎯 Missões: estado, registrar um evento pelo caminho do jogo
+    // (paga ⭐ e XP, avisa e guarda para o resumo), forçar o progresso
+    // para meta − 1, zerar e redesenhar o cartão do menu (só para o teste)
+    estadoMissoes: () => Missoes.estado(save),
+    missoesFeitas: () => [...save.missoes.feitas],
+    estadoMissao: id => { const m = Missoes.porId(id); return m ? { id: m.id, texto: m.texto, meta: m.meta, progresso: Missoes.progresso(save, m), feita: Missoes.concluida(save, m) } : null; },
+    registrarMissaoTeste: (tipo, valor, avisar) => registrarMissao(tipo, valor, avisar),
+    forcarMissao: id => Missoes.forcar(save, id),
+    zerarMissoes: () => Missoes.zerar(save),
+    mostrarMissoesMenu: () => { mostrarMissoesMenu(); return document.getElementById('missoes-menu').innerHTML; },
     // Oficina de Sonhos: estado, melhorar, lapidar, abrir a tela,
     // forçar um pedido de um tipo e entregar um tipo (só para o teste)
     estadoOficina: () => Oficina.estado(save),
@@ -8173,7 +8376,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ✨ Criação de Sonhos: estado, criar (com o som), forçar elementos
     // e forçar um sonho pronto (só para o teste)
     estadoCriacao: () => Criacao.estado(save),
-    criarSonho: id => { const r = Criacao.criar(save, id); if (r.ok) Audio3.criacao(); return r; },
+    criarSonho: id => { const r = Criacao.criar(save, id); if (r.ok) { Audio3.criacao(); registrarMissao('criado', 1); } return r; },
     sonsCriacao: () => Audio3.criacoesSom(),
     definirElementos: mapa => {
       const c = Criacao.garantir(save);
@@ -10603,6 +10806,10 @@ document.addEventListener('DOMContentLoaded', () => {
     mostrarPopupPontos(`+${ganho} ⭐ 🔍`, s.grupo.position, 'segredo');
     Audio3.segredo();
     if (navigator.vibrate) navigator.vibrate(25);
+    // 🎯 Missões: o segredo conta para a missão de segredos — o registro
+    // vem ANTES da mensagem, para o aviso da missão concluída não cobrir
+    // a mensagem do segredo (que diz o ganho e, sem lua, que vale o dobro)
+    registrarMissao('segredo', 1);
     msg(`🔍 Segredo do bairro encontrado! (${segredosNoite}/${qtdSegredosNoite()})${eventoAtivo === 'semLua' ? ' 🌑 Vale o dobro sem a lua!' : ''}`);
     scene.remove(s.grupo);
     segredos3d.splice(segredos3d.indexOf(s), 1);
@@ -10940,6 +11147,8 @@ document.addEventListener('DOMContentLoaded', () => {
     rasantesNoite++;
     rasanteGanhosNoite += ganho;
     save.estatisticas.rasantes = (save.estatisticas.rasantes || 0) + 1;
+    // 🎯 Missões: cada rasante pago soma 2s no melhor da noite
+    registrarMissao('rasante', rasantesNoite * 2);
     explosaoMagica(player.position.clone().add(new THREE.Vector3(0, 1, 0)), 0x9fd8ff, 8, 2);
     mostrarPopupPontos(`+${ganho} ⭐ 🛫`, player.position.clone().add(new THREE.Vector3(0, 1.5, 0)), 'rasante');
     Audio3.rasante();
@@ -12318,7 +12527,7 @@ document.addEventListener('DOMContentLoaded', () => {
       $('hud-entregas').style.display = 'none';
       const hv = $('hud-vidas');
       if (hv) hv.style.display = 'none';
-      ['hud-combo', 'hud-bolha', 'hud-corrente', 'hud-rasante', 'hud-anel', 'hud-segredo', 'hud-nuvem', 'hud-zona', 'hud-lua', 'hud-relampago', 'hud-especial', 'hud-evento', 'hud-vento'].forEach(id => { const el = $(id); if (el) el.style.display = 'none'; });
+      ['hud-combo', 'hud-bolha', 'hud-corrente', 'hud-rasante', 'hud-anel', 'hud-segredo', 'hud-nuvem', 'hud-zona', 'hud-lua', 'hud-relampago', 'hud-especial', 'hud-evento', 'hud-vento', 'hud-missao'].forEach(id => { const el = $(id); if (el) el.style.display = 'none'; });
       $('hud-mochila').textContent = 'Mochila: ' + (mochila.length ? mochila.map(id => (SONHOS.find(x => x.id === id) || {}).nome || id).join(' · ') : 'vazia');
       $('btn-po').style.display = 'none';
       return;
@@ -12393,6 +12602,14 @@ document.addEventListener('DOMContentLoaded', () => {
       const restantes = casas3d.filter(c => c.especial && !c.entregue).length;
       hesp.style.display = restantes > 0 ? 'inline' : 'none';
       if (restantes > 0) hesp.textContent = restantes === 1 ? '💗 1 especial' : `💗 ${restantes} especiais`;
+    }
+    // 🎯 a Missão principal aparece no HUD com o progresso — o objetivo
+    // da noite, legível sem abrir o menu; some quando não há mais missão
+    const hmis = $('hud-missao');
+    if (hmis) {
+      const p = Missoes.principal(save);
+      hmis.style.display = p ? 'inline' : 'none';
+      if (p) hmis.textContent = `🎯 ${p.progresso}/${p.meta} ${p.chip}`;
     }
     // a Lua Cheia aparece no HUD durante a noite de lua cheia
     const hl = $('hud-lua');
@@ -12692,6 +12909,27 @@ document.addEventListener('DOMContentLoaded', () => {
     el.innerHTML = `<div class="titulo-titulo">🏅 TÍTULO DE ENTREGADOR</div><div class="titulo-texto">${t.icone} ${t.nome} — ${t.entregas}/${t.proximo.entregas} entregas</div><div class="desafio-barra"><div class="desafio-preenchimento" style="width:${pct}%"></div></div><div class="desafio-recompensa">Faltam ${t.proximo.faltam} entregas para ${t.proximo.icone} ${t.proximo.nome} (+${t.proximo.bonus} ⭐)</div>`;
   }
 
+  // 🎯 Missões: cartão no menu com as 3 próximas missões — cada uma com
+  // o texto, a barra de progresso e a recompensa (⭐ e XP). A 1ª é a
+  // principal (a do chip do HUD). Com as 12 feitas, o cartão vira
+  // troféu, com os totais finitos. O progresso de missões fora da
+  // janela também anda — o cartão só mostra as 3 próximas.
+  function mostrarMissoesMenu() {
+    const m = Missoes.estado(save);
+    const el = $('missoes-menu');
+    if (!el) return;
+    el.style.display = 'block';
+    if (m.todasConcluidas) {
+      el.innerHTML = `<div class="desafio-titulo">🎯 MISSÕES ✅</div><div class="desafio-texto">Todas as 12 missões concluídas!</div><div class="desafio-recompensa">+${m.totalEstrelas} ⭐ · +${m.totalXp} XP no total — a Agência não tem mais nada a te pedir!</div>`;
+      return;
+    }
+    const itens = m.ativas.map((a, i) => {
+      const pct = Math.min(100, Math.round((a.progresso / a.meta) * 100));
+      return `<div class="desafio-texto">${i === 0 ? '🎯 ' : '· '}${a.texto} — ${a.progresso}/${a.meta}</div><div class="desafio-barra"><div class="desafio-preenchimento" style="width:${pct}%"></div></div><div class="desafio-recompensa">+${a.estrelas} ⭐ · +${a.xp} XP ao concluir</div>`;
+    }).join('');
+    el.innerHTML = `<div class="desafio-titulo">🎯 MISSÕES — ${m.concluidas}/${m.total}</div>${itens}`;
+  }
+
   // Oficina de Sonhos: a tela da Agência onde os sonhos são melhorados
   // e lapidados. origem = 'menu' (botão do menu) ou 'loja' (botão da
   // loja, depois de uma noite) — o voltar devolve para onde o jogador
@@ -12824,7 +13062,7 @@ document.addEventListener('DOMContentLoaded', () => {
     listaCri.querySelectorAll('[data-criar]').forEach(b =>
       b.addEventListener('click', () => {
         const r = Criacao.criar(save, b.getAttribute('data-criar'));
-        if (r.ok) { Audio3.criacao(); mostrarOficina(oficinaOrigem); }
+        if (r.ok) { Audio3.criacao(); registrarMissao('criado', 1); mostrarOficina(oficinaOrigem); }
       }));
     // 🌅 Preparação da manhã: a seção só existe de dia (origem 'dia')
     // — no menu e na loja ela nasce vazia. Com as 3 essências, cada
@@ -12914,7 +13152,7 @@ document.addEventListener('DOMContentLoaded', () => {
     modoInfinito = true; fimInfinito = false;
     ondaInfinita = 1; vidasInfinito = INFINITO.vidas + Nivel.vidasInfinitoExtra(save);
     pontosInfinito = 0; entregasInfinito = 0;
-    xpNoite = 0; niveisSubidosNoite = []; // o XP da corrida ainda não existe
+    xpNoite = 0; niveisSubidosNoite = []; missoesConcluidasNoite = []; // o XP da corrida ainda não existe
     novaOndaInfinita(1);
   }
 
@@ -13037,7 +13275,7 @@ document.addEventListener('DOMContentLoaded', () => {
     velPatrulha = 5.5 * fatorVelLua;
     tempoRestante = cfg.tempo; moedasNoite = 0; entregasFeitas = 0;
     tituloSubiuNoite = null; // o título novo desta noite ainda não existe
-    xpNoite = 0; niveisSubidosNoite = []; // o XP desta noite ainda não existe
+    xpNoite = 0; niveisSubidosNoite = []; missoesConcluidasNoite = []; // o XP desta noite ainda não existe
     comboAtual = 0; // o combo recomeça a cada noite (e a cada onda infinita)
     comboBonusNoite = 0; melhorComboNoite = 0; // o bônus e o melhor combo são da noite/onda
     preparadoBonusNoite = 0; // 🌅 o bônus do preparado também é da noite/onda
@@ -13295,6 +13533,32 @@ document.addEventListener('DOMContentLoaded', () => {
     msg(`🎉 Desafio do dia concluído! +${r.recompensa} ⭐ · 🔥 ${r.sequencia} dia${r.sequencia > 1 ? 's' : ''} seguido${r.sequencia > 1 ? 's' : ''}!`, 4500);
     Audio3.vitoria();
     atualizarHUD();
+  }
+
+  // 🎯 Missões: registra um evento e, se alguma missão se concluiu,
+  // paga o XP dela (as ⭐ o Missoes.registrar já pagou), guarda para o
+  // resumo e conta na estatística. O aviso na linha só aparece quando
+  // avisar não é false — na entrega que fecha a noite, a mensagem da
+  // entrega e a festa mandam, e a missão concluída é anunciada no
+  // resumo do fim de noite (o mesmo padrão do Desafio Diário).
+  // Devolve as missões concluídas agora (vazio quando nenhuma concluiu).
+  function registrarMissao(tipo, valor, avisar) {
+    const concluidas = Missoes.registrar(save, tipo, valor);
+    concluidas.forEach(m => {
+      ganharXp(m.xp);
+      save.estatisticas.missoes = (save.estatisticas.missoes || 0) + 1;
+      missoesConcluidasNoite.push(m);
+    });
+    if (concluidas.length) {
+      Save.save(save);
+      atualizarHUD();
+      if (avisar !== false) concluidas.forEach(avisarMissaoConcluida);
+    }
+    return concluidas;
+  }
+  function avisarMissaoConcluida(m) {
+    msg(`🎯 Missão concluída: ${m.texto}! +${m.estrelas} ⭐ · +${m.xp} XP`, 4500);
+    Audio3.vitoria();
   }
 
   // 🎉 Gesto de alegria na entrega: o entregador comemora — braços para
@@ -13674,6 +13938,18 @@ document.addEventListener('DOMContentLoaded', () => {
     let rDesafio = Desafio.registrar(save, 'entregas', 1);
     if (eraDourado) rDesafio = Desafio.registrar(save, 'dourado', 1) || rDesafio;
     rDesafio = Desafio.registrar(save, 'combo', comboAtual) || rDesafio;
+    // 🎯 Missões: a entrega conta para as missões (entregas, o tipo
+    // entregue, especial, cadeia, dourado, combo e história completa).
+    // Na entrega que fecha a noite, sem aviso na linha — o resumo
+    // anuncia a missão (o mesmo padrão do Desafio Diário acima).
+    const avisarMissao = modoInfinito || pedidosRestantes > 0;
+    registrarMissao('entregas', 1, avisarMissao);
+    registrarMissao('tipo-' + c.pedido.id, 1, avisarMissao);
+    if (eraEspecial) registrarMissao('especial', 1, avisarMissao);
+    if (eraCadeia) registrarMissao('cadeia', 1, avisarMissao);
+    if (eraDourado) registrarMissao('dourado', 1, avisarMissao);
+    registrarMissao('combo', comboAtual, avisarMissao);
+    if (rHist.completo && rHist.recompensa > 0) registrarMissao('historia', 1, avisarMissao);
     if (pedidosRestantes <= 0) {
       if (modoInfinito) {
         // onda completa: bônus em moedas e nos pontos, e a próxima onda
@@ -14121,6 +14397,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (r && r.concluiu && !textoDesafio) { textoDesafio = ` 🎉 Desafio do dia concluído! +${r.recompensa} ⭐`; ganharXp(NIVEL.xp.desafio); }
       }
       if (rDesafio && rDesafio.concluiu && !textoDesafio) textoDesafio = ` 🎉 Desafio do dia concluído! +${rDesafio.recompensa} ⭐`;
+      // 🎯 Missões: a noite sem nenhum roubo conta para a missão de
+      // noites limpas, e o rasante da noite fecha aqui — o resto da
+      // parcial que não chegou a pagar (menos de 2s) também vale. Sem
+      // aviso na linha: o resumo abaixo anuncia as missões concluídas.
+      if (roubosNaNoite === 0) registrarMissao('noiteLimpa', 1, false);
+      registrarMissao('rasante', rasantesNoite * 2 + Math.floor(rasanteMs / 1000), false);
       // estrelas cadentes coletadas nesta noite entram no resumo
       const textoEstrela = estrelasCadentes > 0 ? ` · 🌠 ${estrelasCadentes} estrela${estrelasCadentes > 1 ? 's' : ''} cadente${estrelasCadentes > 1 ? 's' : ''}` : '';
       // fragmentos de sonho coletados nesta noite entram no resumo
@@ -14173,6 +14455,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const textoCombo = comboBonusNoite > 0 ? ` · 🔥 combo x${melhorComboNoite} (+${comboBonusNoite} ⭐)` : '';
       // 🌅 o sonho preparado entra no resumo (quantos ⭐ o +25% pagou a mais)
       const textoPreparado = preparadoBonusNoite > 0 ? ` · ★ Sonho preparado (+${preparadoBonusNoite} ⭐)` : '';
+      // 🎯 Missões concluídas nesta noite entram no resumo (cada uma
+      // com a recompensa — o aviso na linha já passou, ou nem houve,
+      // quando a missão fechou na última entrega)
+      const textoMissao = missoesConcluidasNoite.length > 0
+        ? ' · 🎯 ' + missoesConcluidasNoite.map(m => `Missão concluída: ${m.texto} (+${m.estrelas} ⭐ · +${m.xp} XP)`).join(' · 🎯 ')
+        : '';
       Save.save(save);
       // 🌅 a fanfarra já tocou no início da festa (iniciarCelebracao) —
       // aqui só aparece o resumo animado: as estrelas estalam uma a
@@ -14181,7 +14469,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // linha do detalhe); as estrelas saíram do texto e ganharam a
       // linha própria (#fim-estrelas).
       $('fim-titulo').textContent = noiteAtual >= 4 ? '🌟 Campanha completa!' : `Noite ${noiteAtual} completa!`;
-      mostrarResumoAnimado(est, moedasNoite, `${entregasFeitas} entregas · +20 ⭐ de bônus por completar a noite${textoCombo}${textoPreparado}${textoEstrela}${textoFragmento}${textoCorrente}${textoRasante}${textoNuvem}${textoAnel}${textoEspecial}${textoCadeia}${textoSegredo}${textoAceno}${textoPoste}${textoLua}${textoEvento}${textoInvestida}${textoTitulo}${textoXp}${textoNivel}${textoDesbloqueio}${textoDesafio}`);
+      mostrarResumoAnimado(est, moedasNoite, `${entregasFeitas} entregas · +20 ⭐ de bônus por completar a noite${textoCombo}${textoPreparado}${textoEstrela}${textoFragmento}${textoCorrente}${textoRasante}${textoNuvem}${textoAnel}${textoEspecial}${textoCadeia}${textoSegredo}${textoAceno}${textoPoste}${textoLua}${textoEvento}${textoInvestida}${textoTitulo}${textoXp}${textoNivel}${textoDesbloqueio}${textoDesafio}${textoMissao}`);
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
       // ☀️ O dia nasce aqui: só na vitória da campanha e só antes da
       // última noite — depois da Noite 4 o fluxo é o fim do jogo (o
@@ -14256,6 +14544,10 @@ document.addEventListener('DOMContentLoaded', () => {
     esconderGuiaMochila(); // 🧳 a corrida acabou: a guia da mochila não fica no resumo
     const recorde = pontosInfinito > save.estatisticas.melhorInfinito;
     if (recorde) { save.estatisticas.melhorInfinito = pontosInfinito; Save.save(save); }
+    // 🎯 Missões: o rasante da corrida fecha aqui (a parcial que não
+    // chegou a pagar também vale) — sem aviso na linha, o resumo
+    // abaixo anuncia as missões concluídas
+    registrarMissao('rasante', rasantesNoite * 2 + Math.floor(rasanteMs / 1000), false);
     Audio3.derrota();
     $('fim-titulo').textContent = motivo === 'tempo'
       ? 'O sol nasceu na Noite Infinita...'
@@ -14295,7 +14587,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const textoInvestidaInf = investidasNoite > 0 ? ` · 👹 ${investidasNoite}` : '';
     // 🔥 o combo da onda entra no resumo (melhor sequência e ⭐ pagos por ela)
     const textoComboInf = comboBonusNoite > 0 ? ` · 🔥 combo x${melhorComboNoite} (+${comboBonusNoite} ⭐)` : '';
-    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoRasanteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoCadeiaInf}${textoComboInf}${textoSegredoInf}${textoAcenoInf}${textoPosteInf}${textoLuaInf}${textoEventoInf}${textoInvestidaInf}${textoTituloInf}${textoXpInf}${textoNivelInf}`
+    // 🎯 Missões concluídas nesta corrida entram no resumo (como no fim de noite)
+    const textoMissaoInf = missoesConcluidasNoite.length > 0
+      ? ' · 🎯 ' + missoesConcluidasNoite.map(m => `Missão concluída: ${m.texto} (+${m.estrelas} ⭐ · +${m.xp} XP)`).join(' · 🎯 ')
+      : '';
+    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoRasanteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoCadeiaInf}${textoComboInf}${textoSegredoInf}${textoAcenoInf}${textoPosteInf}${textoLuaInf}${textoEventoInf}${textoInvestidaInf}${textoTituloInf}${textoXpInf}${textoNivelInf}${textoMissaoInf}`
       + (recorde ? ' — NOVO RECORDE! 🌙' : ` · recorde: ${save.estatisticas.melhorInfinito} ⭐`);
     $('btn-fim-acao').textContent = '🌙 DE NOVO';
     $('btn-fim-dia').style.display = 'none'; // ☀️ o fim da corrida não tem dia (a Infinita não é campanha)
@@ -15236,6 +15532,8 @@ document.addEventListener('DOMContentLoaded', () => {
               save.estatisticas.investidas = (save.estatisticas.investidas || 0) + 1;
               // 📈 desviar da investida do Alfa também rende XP
               ganharXp(NIVEL.xp.investida);
+              // 🎯 Missões: o desvio conta para a missão de investidas
+              registrarMissao('investida', 1);
               Save.save(save);
             }
             c.investida = 'recuperar'; c.investidaTempo = 0;
@@ -16344,6 +16642,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // 📈 Nível de Entregador: o cartão do menu mostra o nível atual, a
     // barra de XP até o próximo e o próximo desbloqueio
     mostrarNivelMenu();
+    // 🎯 Missões: o cartão do menu mostra as 3 próximas missões com o
+    // progresso e a recompensa de cada uma
+    mostrarMissoesMenu();
   }
 
   // ================= BOOT =================
@@ -16451,6 +16752,7 @@ document.addEventListener('DOMContentLoaded', () => {
       $('estat-dorminhocos').textContent = e.dorminhocos || 0; // 😴 quantos dorminhocos você já acordou de dia
       $('estat-essencias').textContent = e.essencias || 0; // 🌅 quantas essências da manhã você já coletou
       $('estat-criados').textContent = e.criados || 0; // ✨ quantos sonhos você já criou na Oficina
+      $('estat-missoes').textContent = e.missoes || 0; // 🎯 quantas missões você já concluiu
       // 📖 Histórias dos Moradores: quantas histórias completas e
       // quantos capítulos descobertos (de 8 e de 24)
       const hEst = Historias.estado(save);
