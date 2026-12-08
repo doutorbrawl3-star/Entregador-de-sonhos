@@ -8241,7 +8241,7 @@
   // ================= TELAS / HUD =================
   const $ = id => document.getElementById(id);
   function mostrar(id) {
-    ['tela-inicial', 'tela-intro', 'tela-config', 'tela-estatisticas', 'tela-fim-noite', 'tela-fim-jogo', 'tela-loja', 'tela-oficina', 'tela-pausa', 'tela-como-jogar'].forEach(t =>
+    ['tela-inicial', 'tela-intro', 'tela-config', 'tela-estatisticas', 'tela-fim-noite', 'tela-fim-jogo', 'tela-loja', 'tela-oficina', 'tela-pausa', 'tela-como-jogar', 'tela-historias'].forEach(t =>
       $(t).style.display = t === id ? 'flex' : 'none');
   }
   function msg(texto, ms = 2400) {
@@ -8733,6 +8733,14 @@
     const el = $('historias-menu');
     if (!el) return;
     el.style.display = 'block';
+    // 📖 Histórias dos Moradores: o cartão com os capítulos vivia dentro
+    // do menu e, com nível e missões, empurrava o menu para ~3000px em
+    // 1920×1000 — agora ele mora na tela própria #tela-historias (o mesmo
+    // precedente do COMO JOGAR) e o menu mostra só o botão com o progresso
+    // (X/24). O botão é atualizado por mostrarHistoriasMenu, junto com o
+    // cartão — o jogador vê o progresso sem abrir a tela.
+    const btnHist = $('btn-historias-menu');
+    if (btnHist) btnHist.textContent = `📖 HISTÓRIAS DOS MORADORES · ${h.descobertos}/24`;
     const blocos = h.porMorador.map(p => {
       const caps = [0, 1, 2].map(n => {
         if (n < p.descobertos) {
@@ -12768,8 +12776,9 @@
     mostrarDesafioMenu();
     // Álbum de Sonhos: o cartão do menu mostra os 7 tipos coletados
     mostrarAlbumMenu();
-    // 📖 Histórias dos Moradores: o cartão do menu mostra os capítulos
-    // descobertos de cada morador (e os que faltam trancados)
+    // 📖 Histórias dos Moradores: o cartão com os capítulos descobertos
+    // de cada morador (e os que faltam trancados) mora na tela própria
+    // #tela-historias; o botão no menu mostra o progresso (X/24)
     mostrarHistoriasMenu();
     // 🏅 Títulos de Entregador: o cartão do menu mostra o título atual
     // e a barra até o próximo (o motivo de longo prazo para voltar)
@@ -12828,6 +12837,11 @@
     // só com o logotipo, a introdução e os botões
     $('btn-como-jogar').addEventListener('click', () => { tocarSom('clique'); mostrar('tela-como-jogar'); });
     $('btn-como-jogar-voltar').addEventListener('click', () => { tocarSom('clique'); mostrar('tela-inicial'); });
+    // 📖 HISTÓRIAS no menu abre a tela própria com os 24 capítulos
+    // (2026-12-08): o cartão saiu do menu para o menu caber no 1º quadro;
+    // o voltar devolve ao menu e atualiza os cartões (o progresso X/24)
+    $('btn-historias-menu').addEventListener('click', () => { tocarSom('clique'); mostrar('tela-historias'); });
+    $('btn-historias-voltar').addEventListener('click', () => { tocarSom('clique'); mostrar('tela-inicial'); atualizarMenu(); });
     // Oficina de Sonhos: abre do menu ou da loja (depois de uma noite);
     // o voltar devolve para onde o jogador estava
     $('btn-oficina').addEventListener('click', () => { tocarSom('clique'); mostrarOficina('menu'); });
