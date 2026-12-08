@@ -7277,8 +7277,8 @@ if (teste) {
 // no Node. A abertura da noite apresenta o tema (o nome dele vai no
 // texto da abertura, como a intro de cada zona em Temtem).
 ok(!!MUSICA_NOITES, 'config MUSICA_NOITES existe em sonhos.js');
-ok(!!MUSICA_NOITES && Object.keys(MUSICA_NOITES).length === 5 && MUSICA_NOITES[1] && MUSICA_NOITES[2] && MUSICA_NOITES[3] && MUSICA_NOITES[4] && MUSICA_NOITES.infinito,
-  `MUSICA_NOITES: 5 temas (noites 1–4 + Infinita, chaves ${MUSICA_NOITES && Object.keys(MUSICA_NOITES).join(',')})`);
+ok(!!MUSICA_NOITES && Object.keys(MUSICA_NOITES).length === 6 && MUSICA_NOITES[1] && MUSICA_NOITES[2] && MUSICA_NOITES[3] && MUSICA_NOITES[4] && MUSICA_NOITES.infinito && MUSICA_NOITES.dia,
+  `MUSICA_NOITES: 6 temas (noites 1–4 + Infinita + dia, chaves ${MUSICA_NOITES && Object.keys(MUSICA_NOITES).join(',')})`);
 ok(!!MUSICA_NOITES && MUSICA_NOITES[1].nome === 'Primeira Noite' && MUSICA_NOITES[1].raiz === 220 && MUSICA_NOITES[1].intervalo === 4000 && MUSICA_NOITES[1].volume === 0.045 && MUSICA_NOITES[1].brilho === false,
   `Noite 1 = o tema de hoje, intacto (raiz ${MUSICA_NOITES && MUSICA_NOITES[1].raiz} Hz, intervalo ${MUSICA_NOITES && MUSICA_NOITES[1].intervalo}ms, volume ${MUSICA_NOITES && MUSICA_NOITES[1].volume}, sem brilho)`);
 ok(!!MUSICA_NOITES && MUSICA_NOITES[2].raiz === 196 && MUSICA_NOITES[2].intervalo === 4600 && MUSICA_NOITES[2].volume === 0.038 && MUSICA_NOITES[2].brilho === false,
@@ -7289,8 +7289,10 @@ ok(!!MUSICA_NOITES && MUSICA_NOITES[4].raiz === 220 && MUSICA_NOITES[4].interval
   `Noite 4 é a mais rápida e ganha o sino da lua cheia (raiz ${MUSICA_NOITES && MUSICA_NOITES[4].raiz} Hz, intervalo ${MUSICA_NOITES && MUSICA_NOITES[4].intervalo}ms, volume ${MUSICA_NOITES && MUSICA_NOITES[4].volume}, brilho ${MUSICA_NOITES && MUSICA_NOITES[4].brilho})`);
 ok(!!MUSICA_NOITES && MUSICA_NOITES.infinito.raiz === 174.61 && MUSICA_NOITES.infinito.intervalo === 3200 && MUSICA_NOITES.infinito.volume === 0.05 && MUSICA_NOITES.infinito.brilho === false,
   `Infinita desce e empurra sem parar (raiz ${MUSICA_NOITES && MUSICA_NOITES.infinito.raiz} Hz, intervalo ${MUSICA_NOITES && MUSICA_NOITES.infinito.intervalo}ms)`);
-ok(!!MUSICA_NOITES && new Set([MUSICA_NOITES[1].intervalo, MUSICA_NOITES[2].intervalo, MUSICA_NOITES[3].intervalo, MUSICA_NOITES[4].intervalo, MUSICA_NOITES.infinito.intervalo]).size === 5,
-  'cada noite tem seu andamento (os 5 intervalos são diferentes)');
+ok(!!MUSICA_NOITES && MUSICA_NOITES.dia.nome === 'Manhã no Bairro' && MUSICA_NOITES.dia.raiz === 261.63 && MUSICA_NOITES.dia.intervalo === 3800 && MUSICA_NOITES.dia.volume === 0.04 && MUSICA_NOITES.dia.brilho === false,
+  `dia tem tema próprio, mais claro que a noite (\"${MUSICA_NOITES && MUSICA_NOITES.dia.nome}\", raiz ${MUSICA_NOITES && MUSICA_NOITES.dia.raiz} Hz, intervalo ${MUSICA_NOITES && MUSICA_NOITES.dia.intervalo}ms, volume ${MUSICA_NOITES && MUSICA_NOITES.dia.volume}, sem brilho)`);
+ok(!!MUSICA_NOITES && new Set([MUSICA_NOITES[1].intervalo, MUSICA_NOITES[2].intervalo, MUSICA_NOITES[3].intervalo, MUSICA_NOITES[4].intervalo, MUSICA_NOITES.infinito.intervalo, MUSICA_NOITES.dia.intervalo]).size === 6,
+  'cada tema tem seu andamento (os 6 intervalos são diferentes)');
 if (teste) {
   // a seção anterior terminou no menu: o menu volta ao tema de casa
   const mMenu = teste.estadoMusica();
@@ -7497,6 +7499,154 @@ if (teste) {
   let meshesAmbiente = 0;
   ultimaCena.traverse(o => { if (o.isMesh) meshesAmbiente++; });
   ok(meshesAmbiente < 900, `meshes na cena com os sons da noite: ${meshesAmbiente} (< 900)`);
+}
+
+// ---------- ☀️ O dia tem som próprio: tema da manhã e pássaros, sem a noite ----------
+// A Fase 5 começa pelo som: o dia era a única fase sem tema nem
+// ambiência próprios — tocava o tema calmo da Noite 1 e ouvia os grilos
+// e a coruja ao meio-dia (a ambiência rodava no bloco jogando &&
+// !pausado do loop sem distinguir emDia, e o comentário do loop até
+// listava "ambiente" entre os sistemas da noite, mas a chamada ficava
+// fora do bloco if (!emDia)). Agora o dia tem o tema da manhã (a mesma
+// progressão de 4 acordes, na raiz Dó — mais clara que o Lá da noite) e
+// os pássaros no lugar da coruja, em trinados agudos e intervalos
+// irregulares, no mesmo padrão do pio. Os sons são contados em JS puro,
+// como a tensão e o pio, então o teste verifica o ritmo sem
+// AudioContext; as notas só tocam com contexto de áudio de verdade.
+// Tempo do teste: cada frame vale ~32ms (ver a seção da música), então
+// rodarFrames(60) são ~1,9s de jogo e o 1º pássaro chega em ~6s.
+ok(!!SONS_DIA, 'config SONS_DIA existe em sonhos.js');
+ok(!!SONS_DIA && SONS_DIA.passaroMin === 8 && SONS_DIA.passaroMax === 25,
+  `SONS_DIA: trinado a cada ${SONS_DIA && SONS_DIA.passaroMin}–${SONS_DIA && SONS_DIA.passaroMax}s (irregular, nunca metrônomo)`);
+ok(!!SONS_DIA && SONS_DIA.passaroVolume === 0.05 && SONS_DIA.passaroFreqMin === 2400 && SONS_DIA.passaroFreqMax === 3400,
+  `SONS_DIA: trinados agudos ${SONS_DIA && SONS_DIA.passaroFreqMin}–${SONS_DIA && SONS_DIA.passaroFreqMax} Hz, volume ${SONS_DIA && SONS_DIA.passaroVolume}`);
+if (teste) {
+  // o gancho direto: o tema do dia transpõe o loop para Dó (o 1º acorde
+  // recomeça, 3 notas, sem brilho — o sino é da lua cheia, não da manhã)
+  const mDia = teste.definirMusicaDia();
+  ok(mDia.noite === 'dia' && mDia.nome === 'Manhã no Bairro' && mDia.raiz === 261.63 && mDia.intervalo === 3800 && mDia.volume === 0.04 && mDia.brilho === false,
+    `definirMusicaDia(): tema da manhã no estado (noite \"${mDia.noite}\", raiz ${mDia.raiz} Hz, intervalo ${mDia.intervalo}ms, volume ${mDia.volume}, brilho ${mDia.brilho})`);
+  const espDia = [220, 261.6, 329.6].map(f => +(f * 261.63 / 220).toFixed(2));
+  teste.acordeAgora();
+  const mDia2 = teste.estadoMusica();
+  ok(JSON.stringify(mDia2.acordeAtual) === JSON.stringify(espDia) && mDia2.acordeAtual.length === 3,
+    `dia: o loop transpõe para Dó (notas ${JSON.stringify(mDia2.acordeAtual)}, esperado ${JSON.stringify(espDia)}, sem brilho)`);
+  ok(JSON.stringify(mDia2.notasTensao) === JSON.stringify([+(55 * 261.63 / 220).toFixed(2), +(82.41 * 261.63 / 220).toFixed(2)]),
+    `dia: o pulso transpõe junto (notas ${JSON.stringify(mDia2.notasTensao)}, esperado [65.41,98])`);
+  // entrar no dia pelo caminho do jogador: Noite 1 → 3 entregas → resumo → VER O DIA
+  teste.novaNoite(1);
+  rodarFrames(5);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  esperarFimNoite();
+  document.getElementById('btn-fim-dia').click();
+  rodarFrames(3);
+  const mDiaJogo = teste.estadoMusica();
+  ok(mDiaJogo.noite === 'dia' && mDiaJogo.nome === 'Manhã no Bairro' && mDiaJogo.raiz === 261.63,
+    `ao entrar no dia, o tema vira o da manhã (noite \"${mDiaJogo.noite}\", \"${mDiaJogo.nome}\", raiz ${mDiaJogo.raiz} Hz)`);
+  const aDia0 = teste.estadoAmbiente();
+  ok(!!aDia0 && !aDia0.ativo && aDia0.grilos === 0 && aDia0.passaros === 0,
+    `no dia, os grilos calam na hora (grilos=${aDia0 && aDia0.grilos}, passaros=${aDia0 && aDia0.passaros})`);
+  ok(!!aDia0 && aDia0.proximaPassaro > 0 && aDia0.proximaPassaro <= 8,
+    `o 1º pássaro chega logo (próximo ${aDia0 && aDia0.proximaPassaro.toFixed(1)}s, esperado <= 8s)`);
+  // o relógio do pássaro anda com o voo: o 1º trinado chega sozinho em ~6s
+  const corujasDia0 = teste.estadoAmbiente().corujas;
+  let trinados = 0;
+  for (let i = 0; i < 40 && trinados === 0; i++) { rodarFrames(10); trinados = teste.estadoAmbiente().passaros; }
+  ok(trinados === 1, `o 1º pássaro canta sozinho no dia (passaros=${trinados})`);
+  ok(teste.estadoAmbiente().corujas === corujasDia0 && teste.estadoAmbiente().grilos === 0,
+    `e a coruja não pia de dia (corujas ${corujasDia0}, grilos ${teste.estadoAmbiente().grilos})`);
+  // forçar um trinado conta 1 e sorteia o próximo dentro da faixa
+  const passaros0 = teste.estadoAmbiente().passaros;
+  ok(teste.passaroAgora() === passaros0 + 1, `passaroAgora() trina uma vez (passaros ${passaros0} -> ${passaros0 + 1})`);
+  const passaroForcado = teste.estadoAmbiente().proximaPassaro;
+  ok(passaroForcado >= SONS_DIA.passaroMin && passaroForcado <= SONS_DIA.passaroMax,
+    `próximo trinado sorteado em ${passaroForcado && passaroForcado.toFixed(1)}s (faixa ${SONS_DIA.passaroMin}–${SONS_DIA.passaroMax}s)`);
+  // a pausa congela a manhã: os grilos continuam calados e o relógio do pássaro para
+  elementos['btn-pausa'].onclick();
+  const aPausaDia = teste.estadoAmbiente();
+  ok(!!aPausaDia && !aPausaDia.ativo && aPausaDia.grilos === 0,
+    `na pausa do dia os grilos continuam calados (grilos=${aPausaDia && aPausaDia.grilos})`);
+  const passaroPausa0 = teste.estadoAmbiente().proximaPassaro;
+  const passarosPausa0 = teste.estadoAmbiente().passaros;
+  rodarFrames(30);
+  ok(teste.estadoAmbiente().proximaPassaro === passaroPausa0 && teste.estadoAmbiente().passaros === passarosPausa0,
+    `nenhum trinado na pausa do dia (próximo ${passaroPausa0 && passaroPausa0.toFixed(1)}s, passaros ${passarosPausa0})`);
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(3);
+  const passaroVolta0 = teste.estadoAmbiente().proximaPassaro;
+  rodarFrames(60);
+  const passaroVolta1 = teste.estadoAmbiente().proximaPassaro;
+  ok(passaroVolta1 < passaroVolta0 && (passaroVolta0 - passaroVolta1) > 1 && (passaroVolta0 - passaroVolta1) < 3,
+    `ao retomar o dia, o relógio do pássaro anda de novo (${passaroVolta0 && passaroVolta0.toFixed(1)}s -> ${passaroVolta1 && passaroVolta1.toFixed(1)}s em ~1,9s)`);
+  // sons desligados no dia: o trinado não conta e o relógio congela
+  ok(teste.definirSons(false) === false, 'definirSons(false) desliga os sons no dia');
+  rodarFrames(10);
+  const aOffDia = teste.estadoAmbiente();
+  ok(!!aOffDia && !aOffDia.ativo && aOffDia.grilos === 0 && !aOffDia.sonsLigados,
+    `com sons off no dia, nada canta (grilos=${aOffDia && aOffDia.grilos})`);
+  const passarosOff0 = teste.estadoAmbiente().passaros;
+  const passaroOff0 = teste.estadoAmbiente().proximaPassaro;
+  ok(teste.passaroAgora() === passarosOff0, `com sons off, o trinado forçado não conta (passaros ${passarosOff0})`);
+  rodarFrames(30);
+  ok(teste.estadoAmbiente().proximaPassaro === passaroOff0,
+    `com sons off, o relógio do pássaro congela (próximo ${passaroOff0 && passaroOff0.toFixed(1)}s)`);
+  ok(teste.definirSons(true) === true, 'definirSons(true) liga os sons de novo no dia');
+  const passarosOn0 = teste.estadoAmbiente().passaros;
+  ok(teste.passaroAgora() === passarosOn0 + 1, `ao ligar os sons, o trinado volta a contar (passaros ${passarosOn0} -> ${passarosOn0 + 1})`);
+  // sem música no dia, nem o acorde conta — mas o tema continua sendo o da manhã
+  // (tudo aqui dentro do dia: novaNoite a partir do dia deixaria emDia=true,
+  // porque só encerrarDiaVisual() baixa a bandeira do dia)
+  ok(teste.definirMusica(false) === false, 'definirMusica(false) desliga a música no dia');
+  const acordesOffDia0 = teste.estadoMusica().acordes;
+  teste.acordeAgora();
+  ok(teste.estadoMusica().acordes === acordesOffDia0,
+    `sem música no dia, sem acorde (acordes ${acordesOffDia0} -> ${teste.estadoMusica().acordes})`);
+  ok(teste.definirMusicaDia().noite === 'dia',
+    'o tema do dia troca mesmo com a música off (só o estado muda)');
+  ok(teste.definirMusica(true) === true, 'definirMusica(true) liga a música de novo no dia');
+  teste.acordeAgora();
+  ok(teste.estadoMusica().acordes === acordesOffDia0 + 1,
+    `a música volta no tema do dia (acordes ${acordesOffDia0} -> ${teste.estadoMusica().acordes})`);
+  // sair do dia: COMEÇAR A NOITE começa a Noite 2 — tema de chuva, grilos de volta, coruja de volta
+  ok(teste.estadoMusica().noite === 'dia', 'o dia continua com o tema da manhã antes de sair');
+  document.getElementById('btn-dia-noite').click();
+  rodarFrames(10);
+  const mN2 = teste.estadoMusica();
+  ok(mN2.noite === 2 && mN2.raiz === 196 && mN2.intervalo === 4600,
+    `COMEÇAR A NOITE volta ao tema da Noite 2 (noite ${mN2.noite}, raiz ${mN2.raiz}, intervalo ${mN2.intervalo}ms)`);
+  const aN2 = teste.estadoAmbiente();
+  ok(!!aN2 && aN2.grilos === SONS_NOITE.grilosVolume * SONS_NOITE.grilosChuva,
+    `na Noite 2, os grilos voltam mais baixos na chuva (grilos=${aN2 && aN2.grilos}, esperado ${SONS_NOITE.grilosVolume * SONS_NOITE.grilosChuva})`);
+  // 🎁 o contador de entregas volta com a noite: o dia o esconde e a
+  // noite tem que trazê-lo de volta (sem isso, depois de um dia ele
+  // sumia para o resto da campanha — o ramo do dia põe display none e
+  // o da noite só trocava o texto)
+  ok(elementos['hud-entregas'].style.display !== 'none' && String(elementos['hud-entregas'].textContent).includes('🎁'),
+    `na Noite 2, o contador de entregas voltou (display="${elementos['hud-entregas'].style.display}", texto="${elementos['hud-entregas'].textContent}")`);
+  const corujasN2 = teste.estadoAmbiente().corujas;
+  ok(teste.corujaAgora() === corujasN2 + 1, `na Noite 2, a coruja volta a piar (corujas ${corujasN2} -> ${corujasN2 + 1})`);
+  // voltar ao menu volta ao tema de casa — o tema do dia não vaza para o menu
+  elementos['btn-pausa'].onclick();
+  elementos['btn-pausa-menu'].onclick(); // 🔔 1º toque arma ("SAIR MESMO?")
+  elementos['btn-pausa-menu'].onclick(); // 2º toque sai de verdade
+  const mMenuDia = teste.estadoMusica();
+  ok(mMenuDia.noite === 1 && mMenuDia.raiz === 220 && mMenuDia.nome === 'Primeira Noite',
+    `menu: tema de casa (noite ${mMenuDia.noite}, raiz ${mMenuDia.raiz}, "${mMenuDia.nome}")`);
+  // regressão: o som do dia não cria mesh nenhuma
+  let meshesDia = 0;
+  ultimaCena.traverse(o => { if (o.isMesh) meshesDia++; });
+  ok(meshesDia < 900, `meshes na cena com o som do dia: ${meshesDia} (< 900)`);
+  // HTML bate com o JS novo (standalones e ajuda)
+  const htmlDia = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(htmlDia.includes('os pássaros cantam') && htmlDia.includes('Manhã no Bairro'),
+    'index.html explica o som do dia no menu (pássaros + tema da manhã)');
+  const stDia = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  ok(stDia.includes('Manhã no Bairro') && stDia.includes('SONS_DIA') && stDia.includes('tocarPassaro') && stDia.includes('definirMusicaDia'),
+    'standalone.html tem o tema e os pássaros do dia');
+  const stOffDia = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stOffDia.includes('Manhã no Bairro') && stOffDia.includes('SONS_DIA') && stOffDia.includes('tocarPassaro') && stOffDia.includes('definirMusicaDia'),
+    'standalone-offline.html tem o tema e os pássaros do dia');
 }
 
 // ---------- ⚡ Trovão distante nas noites de chuva: o clarão vem primeiro, o estrondo depois ----------
@@ -9610,8 +9760,19 @@ if (teste) {
   ok(!!c0 && c0.telaFim === 'none', `o resumo não aparece na hora (tela-fim-noite=${c0 && c0.telaFim})`);
   ok(!!c0 && c0.gestoNivel === 2, `a festa é a grande (gestoNivel=${c0 && c0.gestoNivel})`);
   const msgs3 = diarioMsg.slice(diarioAntes3).map(m => String(m.texto)).join(' ');
-  const extras3 = (msgs3.includes('Álbum completo') ? 1 : 0) + (msgs3.includes('Novo título') ? 1 : 0);
-  ok(!!c0 && c0.fanfarra === fanfarraAntes + 1 + extras3, `a fanfarra tocou 1x na festa (+${extras3} extra de Álbum/título na 3ª) (fanfarra=${c0 && c0.fanfarra}, antes ${fanfarraAntes})`);
+  // 🔧 a vitória extra da entrega (jogo.js:9664) é UMA só, se qualquer
+  // recompensa disparou — Álbum, título, história completa, subida de
+  // nível (a mensagem da entrega traz o marcador: 'Álbum completo',
+  // 'Novo título', 'História de X completa!', '🌟 Nível N!') — e cada
+  // missão/desafio concluído toca a SUA vitória além dela (9271/9244),
+  // então contam-se as ocorrências; uma missão concluída conta 2 vezes
+  // (a dela + a da entrega, que lê missoesConcluidasNoite). O flake era
+  // este: a 3ª entrega subia de nível ('🌟 Nível 6!') e a fanfarra
+  // marcava +2 com extras3=0.
+  const contaVit3 = (re) => (msgs3.match(re) || []).length;
+  const extras3 = (/Álbum completo|Novo título|História de .* completa!|🌟 Nível \d+!|Missão concluída/.test(msgs3) ? 1 : 0)
+    + contaVit3(/Missão concluída/g) + contaVit3(/Desafio do dia concluído/g);
+  ok(!!c0 && c0.fanfarra === fanfarraAntes + 1 + extras3, `a fanfarra tocou 1x na festa (+${extras3} extra de Álbum/título/história/nível/missão/desafio na 3ª) (fanfarra=${c0 && c0.fanfarra}, antes ${fanfarraAntes})`);
   // a festa segura a cena: o sol nasce (kCeu sobe) e o resumo continua escondido
   const k0 = teste.estadoCelebracao().kCeu;
   rodarFrames(20);
@@ -9771,9 +9932,13 @@ if (teste) {
   // completar o Álbum ou subir de título e tocar a vitória dela antes
   // da festa — a base é lida logo antes da 8ª e o diário conta o extra
   const msgs8 = diarioMsg.slice(diarioAntes8).map(m => String(m.texto)).join(' ');
-  const extras8 = (msgs8.includes('Álbum completo') ? 1 : 0) + (msgs8.includes('Novo título') ? 1 : 0);
+  // 🔧 como na 3ª entrega: a vitória extra da entrega é uma só (9664)
+  // e cada missão/desafio toca a sua além dela (9271/9244)
+  const contaVit8 = (re) => (msgs8.match(re) || []).length;
+  const extras8 = (/Álbum completo|Novo título|História de .* completa!|🌟 Nível \d+!|Missão concluída/.test(msgs8) ? 1 : 0)
+    + contaVit8(/Missão concluída/g) + contaVit8(/Desafio do dia concluído/g);
   ok(!!f0 && f0.fanfarra === fanfarraAntes + 1 + extras8,
-    `a fanfarra abriu o final 1x (+${extras8} extra de Álbum/título na 8ª) (fanfarra=${f0 && f0.fanfarra}, antes ${fanfarraAntes})`);
+    `a fanfarra abriu o final 1x (+${extras8} extra de Álbum/título/história/nível/missão/desafio na 8ª) (fanfarra=${f0 && f0.fanfarra}, antes ${fanfarraAntes})`);
   // os fogos seguintes estouram no ritmo: o 2º por volta dos 800ms
   let fA = f0, passosAte2 = 0;
   while (fA.fogos < 2 && passosAte2 < 20) { rodarFrames(5); passosAte2++; fA = teste.estadoCelebracao(); }
