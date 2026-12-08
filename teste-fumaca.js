@@ -12020,6 +12020,155 @@ if (teste) {
   }
 }
 
+// 🪟 Janelas vivas — a rotina na janela (Evolução Definitiva, Fase 2,
+// fatia 1, 2026-12-08): a silhueta do morador na janela de cima conta
+// a rotina da casa — acordada esperando o sonho enquanto o pedido está
+// pendente, dormindo depois da entrega (com um "Z" subindo de tempos
+// em tempos). O aceno continua sendo o momento do agradecimento; a
+// silhueta é o estado, não o momento — e o bairro adormece casa a casa
+// conforme o jogador trabalha.
+ok(!!JANELA_ROTINA && JANELA_ROTINA.cor === '#232c4a' && JANELA_ROTINA.corZ === '#cfe6ff'
+  && JANELA_ROTINA.intervaloZ === 4 && JANELA_ROTINA.duracaoZ === 2.5
+  && JANELA_ROTINA.subidaZ === 1.1 && JANELA_ROTINA.afastamento === 0.18
+  && JANELA_ROTINA.larguraAcordado === 0.95 && JANELA_ROTINA.alturaAcordado === 1.5
+  && JANELA_ROTINA.larguraDormindo === 1.35 && JANELA_ROTINA.alturaDormindo === 0.62,
+  `JANELA_ROTINA: cor ${JANELA_ROTINA && JANELA_ROTINA.cor}, Z ${JANELA_ROTINA && JANELA_ROTINA.corZ}, intervalo ${JANELA_ROTINA && JANELA_ROTINA.intervaloZ}s, subida ${JANELA_ROTINA && JANELA_ROTINA.subidaZ}u (esperado #232c4a, #cfe6ff, 4, 1.1)`);
+if (teste) {
+  // --- cenário 1: Noite 1 fresca — casa com pedido espera, sem pedido não mostra ninguém ---
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const r0 = teste.estadoRotinaJanelas();
+  ok(!!r0 && r0.casas.length === 8, `rotina: ${r0 && r0.casas.length} casas (esperado 8)`);
+  const comPedido0 = r0.casas.filter(c => c.pedido);
+  const esperando0 = r0.casas.filter(c => c.estado === 'esperando');
+  const nenhum0 = r0.casas.filter(c => c.estado === 'nenhum');
+  ok(comPedido0.length > 0 && esperando0.length === comPedido0.length,
+    `casas com pedido esperam: ${esperando0.length}/${comPedido0.length} com pedido em 'esperando'`);
+  ok(nenhum0.length === 8 - comPedido0.length && nenhum0.every(c => !c.acordado.visivel && !c.dormindo.visivel && !c.z.visivel),
+    `casas sem pedido sem silhueta: ${nenhum0.length} em 'nenhum', todas escondidas (esperado ${8 - comPedido0.length})`);
+  // geometria da silhueta acordada: janela de cima da esquerda, fora do
+  // vidro (+0,18 — fora da cruzeta a +0,13, dentro do plano do morador
+  // a +0,30), escala da config, ordem de leitura 10 sem escrever profundidade.
+  // (A casa de medida é a primeira com pedido — mesmo com a rotina
+  // desligada ela existe, e é a visibilidade que prova o comportamento.)
+  const esp0 = esperando0[0] || r0.casas.find(c => c.pedido) || r0.casas[0];
+  ok(!!esp0 && esp0.acordado.visivel === true,
+    `casa esperando mostra a silhueta acordada (visível=${esp0 && esp0.acordado.visivel})`);
+  const wx0 = esp0.largura / 2 - 2.1;
+  ok(Math.abs(esp0.acordado.x - (-wx0)) < 0.01 && Math.abs(esp0.acordado.z - esp0.frente * 4.18) < 0.01
+    && Math.abs(esp0.acordado.y - (esp0.altura - 1.6 + 0.05)) <= 0.031,
+    `silhueta acordada na janela de cima da esquerda (x=${esp0.acordado.x.toFixed(2)} vs ${(-wx0).toFixed(2)}, z=${esp0.acordado.z.toFixed(2)} vs ${(esp0.frente * 4.18).toFixed(2)}, y=${esp0.acordado.y.toFixed(2)})`);
+  ok(Math.abs(esp0.acordado.escalaX - JANELA_ROTINA.larguraAcordado) < 0.01
+    && Math.abs(esp0.acordado.escalaY - JANELA_ROTINA.alturaAcordado) < 0.01,
+    `escala da silhueta acordada ${esp0.acordado.escalaX.toFixed(2)}x${esp0.acordado.escalaY.toFixed(2)} (esperado ${JANELA_ROTINA.larguraAcordado}x${JANELA_ROTINA.alturaAcordado})`);
+  ok(esp0.acordado.ordem === 10 && esp0.acordado.depthWrite === false
+    && esp0.dormindo.ordem === 10 && esp0.z.ordem === 10,
+    `silhuetas com ordem de leitura 10 e sem escrever profundidade (ordem=${esp0.acordado.ordem}, depthWrite=${esp0.acordado.depthWrite})`);
+  ok(esp0.dormindo.visivel === false && esp0.z.visivel === false,
+    'casa esperando não mostra a silhueta dormindo nem o Z');
+  // a respiração mexe: o y do acordado varia ao longo de 60 quadros
+  let yMinR = Infinity, yMaxR = -Infinity;
+  for (let k = 0; k < 6; k++) {
+    rodarFrames(10);
+    const yk = teste.estadoRotinaJanelas().casas[esp0.casa].acordado.y;
+    if (yk < yMinR) yMinR = yk;
+    if (yk > yMaxR) yMaxR = yk;
+  }
+  ok(yMaxR - yMinR > 0.01, `silhueta acordada respira (y ${yMinR.toFixed(3)}..${yMaxR.toFixed(3)}, faixa > 0,01)`);
+  // 0 meshes novas: as silhuetas são sprites (não contam no censo) — o
+  // contador de meshes das casas segue na faixa de antes (460–480); se
+  // os 24 sprites fossem meshes, as casas marcariam 494
+  const cenRot = teste.estadoMeshes();
+  ok(!!cenRot && cenRot.casas >= 460 && cenRot.casas <= 480,
+    `casas no censo com as silhuetas: ${cenRot && cenRot.casas} meshes (faixa 460–480 — 0 meshes novas)`);
+  ok(!!cenRot && cenRot.total < 900, `censo Noite 1 com a rotina: total ${cenRot && cenRot.total} (< 900)`);
+  // --- cenário 2: entregar — o aceno esconde as silhuetas, depois a casa dorme ---
+  const ent0 = teste.entregarTipo(esp0.pedido);
+  ok(!!ent0 && ent0.ganho !== null, `entrega do tipo ${esp0.pedido} valeu +${ent0 && ent0.ganho} ⭐`);
+  rodarFrames(2);
+  const casaOnda = teste.estadoMorador().casa;
+  ok(teste.estadoMorador().ativo && casaOnda !== null, `o morador acena na casa entregue (casa=${casaOnda})`);
+  const rOnda = teste.estadoRotinaJanelas().casas[casaOnda];
+  ok(!!rOnda && !rOnda.acordado.visivel && !rOnda.dormindo.visivel && !rOnda.z.visivel,
+    'durante o aceno as silhuetas somem (o aceno é o momento, a silhueta é o estado)');
+  for (let i = 0; i < 40 && teste.estadoMorador().ativo; i++) rodarFrames(10);
+  ok(!teste.estadoMorador().ativo, 'o aceno terminou');
+  const rDorme = teste.estadoRotinaJanelas().casas[casaOnda];
+  ok(!!rDorme && rDorme.estado === 'dormindo' && rDorme.dormindo.visivel && !rDorme.acordado.visivel,
+    `depois do aceno a casa dorme (estado=${rDorme && rDorme.estado}, dormindo visível, acordado escondido)`);
+  ok(Math.abs(rDorme.dormindo.escalaX - JANELA_ROTINA.larguraDormindo) < 0.01
+    && Math.abs(rDorme.dormindo.escalaY - JANELA_ROTINA.alturaDormindo) < 0.01
+    && Math.abs(rDorme.dormindo.y - (rDorme.altura - 1.6 - 0.3)) < 0.01,
+    `silhueta dormindo deitada na metade de baixo da janela (${rDorme.dormindo.escalaX.toFixed(2)}x${rDorme.dormindo.escalaY.toFixed(2)}, y=${rDorme.dormindo.y.toFixed(2)})`);
+  // o "Z": sobe, some em fade e recomeça — 5s de amostras cobrem um ciclo inteiro (4s)
+  let zVisto = false, zYMin = Infinity, zYMax = -Infinity, zOpBaixa = false, zReiniciou = false, zYAnt = null;
+  for (let k = 0; k < 30; k++) {
+    rodarFrames(10);
+    const zk = teste.estadoRotinaJanelas().casas[casaOnda].z;
+    if (zk.visivel) {
+      zVisto = true;
+      if (zk.y < zYMin) zYMin = zk.y;
+      if (zk.y > zYMax) zYMax = zk.y;
+      if (zk.opacidade < 0.5) zOpBaixa = true;
+      // o último y visível NÃO zera no intervalo invisível: é ele que
+      // prova o reinício, quando o Z novo nasce mais baixo que o fim
+      // do anterior (se zerasse no gap, a comparação nunca rodaria)
+      if (zYAnt !== null && zk.y < zYAnt - 0.3) zReiniciou = true;
+      zYAnt = zk.y;
+    }
+  }
+  ok(zVisto && zYMax - zYMin > 0.5, `o Z sobe da janela (y ${zYMin.toFixed(2)}..${zYMax.toFixed(2)}, subida > 0,5)`);
+  ok(zOpBaixa, 'o Z some em fade (opacidade < 0,5 numa amostra)');
+  ok(zReiniciou, 'o Z recomeça depois de sumir (um novo Z nasce mais baixo)');
+  // a pausa congela o relógio do Z (o atualizarRotinaJanelas não roda parado)
+  const zTAntes = teste.estadoRotinaJanelas().casas[casaOnda].zT;
+  elementos['btn-pausa'].onclick();
+  rodarFrames(10);
+  const zTPausa = teste.estadoRotinaJanelas().casas[casaOnda].zT;
+  ok(zTPausa === zTAntes, `Z congelado na pausa (zT ${zTAntes} -> ${zTPausa})`);
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(2);
+  ok(teste.estadoRotinaJanelas().casas[casaOnda].zT > zTAntes, 'o Z volta a andar ao retomar');
+  // --- cenário 3: menu esconde tudo; Noite 2 nasce limpa ---
+  teste.voltarMenu();
+  rodarFrames(3);
+  const rMenu = teste.estadoRotinaJanelas();
+  ok(!!rMenu && rMenu.casas.every(c => !c.acordado.visivel && !c.dormindo.visivel && !c.z.visivel && c.estado === 'nenhum'),
+    'no menu nenhuma silhueta fica na janela');
+  teste.novaNoite(2);
+  rodarFrames(5);
+  const r2 = teste.estadoRotinaJanelas();
+  const comPedido2 = r2.casas.filter(c => c.pedido);
+  ok(comPedido2.length > 0 && r2.casas.filter(c => c.estado === 'esperando').length === comPedido2.length
+    && r2.casas.filter(c => c.estado === 'dormindo').length === 0,
+    `Noite 2 nasce limpa: ${r2.casas.filter(c => c.estado === 'esperando').length} esperando, 0 dormindo`);
+  // --- cenário 4: o dia não tem rotina na janela (os moradores estão no jardim) ---
+  teste.novaNoite(1);
+  rodarFrames(5);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  esperarFimNoite();
+  const dRot = teste.estadoDia();
+  ok(!!dRot && dRot.botaoDia === 'block', 'vitória da Noite 1 oferece VER O DIA');
+  document.getElementById('btn-fim-dia').click();
+  rodarFrames(3);
+  const rDia = teste.estadoRotinaJanelas();
+  ok(!!teste.estadoDia().emDia && !!rDia && rDia.casas.every(c => !c.acordado.visivel && !c.dormindo.visivel && !c.z.visivel),
+    'no dia nenhuma silhueta fica na janela');
+  // a ajuda explica a rotina; os standalones carregam a rotina
+  const htmlRot = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(htmlRot.includes('Janelas com vida'), 'a ajuda explica as janelas com vida');
+  const stRot = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stRotOff = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stRot.includes('criarTexturaSilhuetaAcordado') && stRot.includes('atualizarRotinaJanelas') && stRot.includes('JANELA_ROTINA'),
+    'standalone.html com as silhuetas e a rotina');
+  ok(stRotOff.includes('criarTexturaSilhuetaAcordado') && stRotOff.includes('atualizarRotinaJanelas') && stRotOff.includes('JANELA_ROTINA'),
+    'standalone-offline.html com as silhuetas e a rotina');
+  // estado limpo no fim da seção: o menu, sem temporizador pendente
+  teste.voltarMenu();
+  rodarFrames(3);
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
 })();
