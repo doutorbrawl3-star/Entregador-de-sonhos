@@ -841,7 +841,19 @@
   // ☀️ O Dia (Fase 1, fatia 1, 2026-12-08): emDia = o jogador está no
   // dia (voo livre depois de uma noite completa); solMesh = o sprite
   // do sol, escondido à noite e aceso no dia (0 meshes novas).
+  // 🐦 passarosDia (Fase 5, fatia 2, 2026-12-08): o bando que cruza o
+  // céu de dia — o corpo do canto que o jogador ouve desde a fatia 1.
+  // O líder manda a travessia (passarosLiderX/Y/Z/Vel) e cada ave segue
+  // com um desvio fixo (dx/dy/dz) — a formação solta nunca se espalha.
+  // As duas texturas (asaCima/asaBaixo) são partilhadas; cada ave tem o
+  // seu material (a troca de asa é por ave, com fase própria) e o seu
+  // relógio de asa. passarosDiaTrocas conta as batidas desde o boot (só
+  // para o teste). Escondidos no boot (a noite e o menu não têm
+  // pássaros): iniciarDia mostra, encerrarDiaVisual esconde.
   let emDia = false, solMesh = null;
+  let passarosDia = [], passarosDiaTexCima = null, passarosDiaTexBaixo = null;
+  let passarosLiderX = -DIA.passaros.limiteX, passarosLiderY = 36, passarosLiderZ = -20, passarosLiderVel = 7.5;
+  let passarosDiaTrocas = 0;
   // 🕵️ Desejos da manhã (Fase 1, fatia 2, 2026-12-08): desejosDia = os
   // desejos sorteados no dia ({ noite, lista: [{ casa, tipo, emocao,
   // descoberto }] }) — a noite seguinte honra a lista (cada desejo vira
@@ -1001,7 +1013,7 @@
   // estrondo do clarão atual (-1 = nenhum pendente) · trovaoNivel =
   // quanto o céu está clareado agora (0 = noite normal, 1 = pico).
   let trovaoProximoEm = 0, trovaoTempo = -1, trovaoSomEm = -1, trovaoNivel = 0;
-  let pocas = [], ruaMat = null, ruaMat2 = null, chaoMat = null;
+  let pocas = [], ruaMat = null, ruaMat2 = null, chaoMat = null, matNuvem = null;
   // 💧 reflexos na rua molhada: um risco de luz por poste, só com chuva
   let reflexos = [];
   // 🛣️ chão e ruas com vida: vaga-lumes do bairro — pontos de luz que
@@ -1297,6 +1309,33 @@
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.shadowColor = IA_COMEDORES.sinalPinca.cor; g.shadowBlur = 16;
     g.fillText('!', 64, 62);
+    return new THREE.CanvasTexture(cv);
+  }
+  // 🐦 Pássaro do dia (Fase 5, fatia 2, 2026-12-08): a silhueta do
+  // pássaro em voo, desenhada num canvas como o "?" do farejo — duas
+  // curvas em "V" (asaCima: o V fundo, asas para cima; asaBaixo: o V
+  // raso, asas para baixo). A troca entre as duas texturas é a batida
+  // da asa. Silhueta escura (DIA.passaros.cor) contra o céu claro: o
+  // pássaro lê-se de longe sem cor, luz ou mesh nenhuma — é um sprite,
+  // como os sinais dos Comedores. O traço grosso (lineWidth 10, com
+  // sombra suave) é para o V não sumir a 30u de distância.
+  function criarTexturaPassaro(asaCima) {
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64;
+    const g = cv.getContext('2d');
+    g.strokeStyle = DIA.passaros.cor;
+    g.lineWidth = 10; g.lineCap = 'round';
+    g.shadowColor = DIA.passaros.cor; g.shadowBlur = 6;
+    g.beginPath();
+    if (asaCima) {
+      g.moveTo(6, 44);
+      g.quadraticCurveTo(36, 10, 64, 32);
+      g.quadraticCurveTo(92, 10, 122, 44);
+    } else {
+      g.moveTo(6, 20);
+      g.quadraticCurveTo(36, 52, 64, 32);
+      g.quadraticCurveTo(92, 52, 122, 20);
+    }
+    g.stroke();
     return new THREE.CanvasTexture(cv);
   }
   // 🪟 Silhueta acordada: quem se debruça na janela esperando o
@@ -1699,6 +1738,15 @@
     solMesh.visible = false;
     scene.add(solMesh);
 
+    // 🐦 Pássaros do dia (Fase 5, fatia 2, 2026-12-08): o bando nasce
+    // aqui, escondido — só o dia o mostra. Cada ave é um sprite com o
+    // seu material (a troca de asa é por ave) e um desvio fixo da
+    // formação (dx atrás do líder, dy/dz ao lado): o líder manda a
+    // travessia e as aves seguem juntas, sem se espalhar. A escala é
+    // achatada em y (a textura é 128×64) e a opacidade nasce em 0 — o
+    // fade das bordas é quem acende e apaga cada ave na travessia.
+    criarPassarosDia();
+
     // nuvens decorativas: as esferas de cada nuvem são fundidas numa só
     // malha (mesmo material, mesmo lugar, mesmo achatamento) — o grupo
     // continua se mexendo inteiro no loop, como antes; só o número de
@@ -1709,7 +1757,7 @@
     // rótulo e o anel mesmo desenhados depois dela (achado do 4º teste
     // real, 2026-12-08). O teste de profundidade contra a casa continua
     // valendo: a nuvem atrás da casa segue escondida por ela.
-    const matNuvem = new THREE.MeshLambertMaterial({ color: 0xdfe8ff, transparent: true, opacity: 0.55, depthWrite: false });
+    matNuvem = new THREE.MeshLambertMaterial({ color: DIA.nuvens.noite.cor, transparent: true, opacity: DIA.nuvens.noite.opacidade, depthWrite: false });
     for (let i = 0; i < 9; i++) {
       const grp = new THREE.Group();
       const qtd = 3 + Math.floor(Math.random() * 3);
@@ -2185,6 +2233,10 @@
         horizonte: '#' + ceuUniformes.corHorizonte.value.getHexString(),
       } : null,
       solVisivel: solMesh ? solMesh.visible : null,
+      // ☁️ nuvens do dia: a cor e a opacidade do material único das
+      // nuvens decorativas — brancas e opacas de dia, azul-pálidas e
+      // translúcidas à noite (Fase 5, fatia 2)
+      nuvens: matNuvem ? { cor: '#' + matNuvem.color.getHexString(), opacidade: matNuvem.opacity } : null,
       luaVisivel: luaMesh ? luaMesh.visible : null,
       haloVisivel: luaHalo ? luaHalo.visible : null,
       estrelasA: estrelasMatA ? estrelasMatA.opacity : null,
@@ -2268,6 +2320,25 @@
     voltarDia,
     iniciarDia,
     encerrarDia,
+    // 🐦 pássaros do dia (Fase 5, fatia 2): o estado do bando para o
+    // teste — quantos são visíveis, onde está o líder, a velocidade da
+    // travessia, quantas batidas de asa já houve, a opacidade do líder
+    // (o fade das bordas) e a posição de cada ave
+    estadoPassarosDia: () => ({
+      visiveis: passarosDia.filter(p => p.sprite.visible).length,
+      quantidade: passarosDia.length,
+      liderX: passarosLiderX,
+      liderY: passarosLiderY,
+      liderZ: passarosLiderZ,
+      vel: passarosLiderVel,
+      trocasAsa: passarosDiaTrocas,
+      opacidade: passarosDia.length ? passarosDia[0].sprite.material.opacity : null,
+      asaCima: passarosDia.length ? passarosDia[0].asaCima : null,
+      pos: passarosDia.map(p => ({ x: p.sprite.position.x, y: p.sprite.position.y, z: p.sprite.position.z, visivel: p.sprite.visible })),
+    }),
+    // 🐦 põe o líder do bando num x para o teste (só para o teste) — o
+    // fade e o teleporte das bordas se provam sem esperar a travessia
+    moverPassarosDia: (x) => { passarosLiderX = x; return passarosLiderX; },
     // O censo de 2026-12-07 mostrou o problema: Noite 1 tem 721 no
     // total, mas a Noite 4 chega a 910–914 e a Infinita a 902 — os
     // sistemas da noite (correntes, anéis, névoas, fragmentos,
@@ -10349,6 +10420,95 @@
   // os sistemas da noite (cronômetro, Comedores, entregas, eventos,
   // recompensas) são pulados com guardas !emDia — o dia não inventa
   // regra nova, só desliga a noite por um tempo.
+  // ☁️🐦 Céu do dia com vida (Fase 5, fatia 2, 2026-12-08): as duas
+  // metades do céu da manhã. aplicarNuvensDia pinta o material ÚNICO
+  // das 9 nuvens decorativas com a cor e a opacidade da fase (branco
+  // quente e opaco de dia, azul-pálido translúcido à noite — 0 meshes
+  // novas, 0 texturas novas: o mesmo material muda de roupa).
+  // criarPassarosDia constrói o bando (sprites, sem mesh): o líder
+  // guarda a travessia e cada ave o seu desvio da formação. mostrar/
+  // esconderPassarosDia são o interruptor do dia. atualizarPassarosDia
+  // é o voo: o líder avança, as aves seguem com o balanço, as asas
+  // batem trocando a textura e o fade das bordas apaga o bando antes
+  // do teleporte — o jogador nunca vê um pássaro sumir no meio do céu.
+  // Ao cruzar o limite, o bando recomeça do outro lado com altura,
+  // profundidade e velocidade novas sorteadas (a travessia seguinte
+  // nunca é igual à anterior). Congela na pausa e no modo foto (vive
+  // no ramo do jogo, ao lado do atualizarDia) e some no menu e no fim
+  // de noite (só existe com emDia).
+  function aplicarNuvensDia() {
+    if (!matNuvem) return;
+    const n = emDia ? DIA.nuvens.dia : DIA.nuvens.noite;
+    matNuvem.color.setHex(n.cor);
+    matNuvem.opacity = n.opacidade;
+  }
+  function criarPassarosDia() {
+    passarosDiaTexCima = criarTexturaPassaro(true);
+    passarosDiaTexBaixo = criarTexturaPassaro(false);
+    passarosDia = [];
+    for (let i = 0; i < DIA.passaros.quantidade; i++) {
+      const mat = new THREE.SpriteMaterial({
+        map: passarosDiaTexCima, color: parseInt(DIA.passaros.cor.slice(1), 16),
+        transparent: true, opacity: 0, depthWrite: false,
+      });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(DIA.passaros.escala, DIA.passaros.escala * 0.5, 1);
+      sprite.visible = false;
+      scene.add(sprite);
+      passarosDia.push({
+        sprite,
+        dx: -i * 3, // atrás do líder, em fila solta
+        dy: (i % 2 === 0 ? 1.2 : -0.9) * (i % 3),
+        dz: (i - (DIA.passaros.quantidade - 1) / 2) * 5,
+        fase: i * 1.7, // o balanço não é em coro: cada ave tem a sua fase
+        asaTempo: i * DIA.passaros.baterAsas / DIA.passaros.quantidade,
+        asaCima: true,
+      });
+    }
+  }
+  function mostrarPassarosDia() {
+    passarosLiderX = -DIA.passaros.limiteX; // a travessia começa na borda oeste
+    passarosLiderY = DIA.passaros.altura[0] + Math.random() * (DIA.passaros.altura[1] - DIA.passaros.altura[0]);
+    passarosLiderZ = -60 + Math.random() * 100;
+    passarosLiderVel = DIA.passaros.velocidade[0] + Math.random() * (DIA.passaros.velocidade[1] - DIA.passaros.velocidade[0]);
+    passarosDia.forEach(p => { p.sprite.visible = true; });
+  }
+  function esconderPassarosDia() {
+    passarosDia.forEach(p => { p.sprite.visible = false; });
+  }
+  function atualizarPassarosDia(dt, agora) {
+    if (!emDia || !passarosDia.length) return;
+    const t = agora / 1000;
+    passarosLiderX += passarosLiderVel * dt;
+    if (passarosLiderX > DIA.passaros.limiteX) {
+      // a travessia acabou: o bando recomeça do outro lado com altura,
+      // profundidade e velocidade novas — o fade já apagou todo mundo
+      // nas bordas, então o teleporte não se vê.
+      passarosLiderX = -DIA.passaros.limiteX;
+      passarosLiderY = DIA.passaros.altura[0] + Math.random() * (DIA.passaros.altura[1] - DIA.passaros.altura[0]);
+      passarosLiderZ = -60 + Math.random() * 100;
+      passarosLiderVel = DIA.passaros.velocidade[0] + Math.random() * (DIA.passaros.velocidade[1] - DIA.passaros.velocidade[0]);
+    }
+    for (const p of passarosDia) {
+      const x = passarosLiderX + p.dx;
+      const y = passarosLiderY + p.dy + Math.sin(t * 1.3 + p.fase) * 0.8;
+      p.sprite.position.set(x, y, passarosLiderZ + p.dz);
+      // fade nas bordas: some nos últimos margemSome u da travessia e
+      // aparece nos primeiros — a 100u do centro ninguém some de repente.
+      const fade = Math.min((x + DIA.passaros.limiteX) / DIA.passaros.margemSome, (DIA.passaros.limiteX - x) / DIA.passaros.margemSome);
+      p.sprite.material.opacity = Math.max(0, Math.min(1, fade));
+      // a asa bate: a cada baterAsas a textura troca (asa para cima /
+      // asa para baixo) — o relógio é por ave, com fase própria.
+      p.asaTempo += dt;
+      if (p.asaTempo >= DIA.passaros.baterAsas) {
+        p.asaTempo = 0;
+        p.asaCima = !p.asaCima;
+        p.sprite.material.map = p.asaCima ? passarosDiaTexCima : passarosDiaTexBaixo;
+        p.sprite.material.needsUpdate = true;
+        passarosDiaTrocas++;
+      }
+    }
+  }
   function iniciarDia() {
     // o dia só nasce do resumo de fim de noite (jogando=false): a
     // noite já acabou, o save já avançou (save.noite = noiteAtual + 1)
@@ -10400,6 +10560,8 @@
     Audio3.definirMusicaDia(); // ☀️ o dia tem tema próprio (Manhã no Bairro) — não o da Noite 1
     Audio3.zerarAmbiente(); // ☀️ a noite cala antes da manhã: grilos e coruja zeram, o relógio do pássaro começa do zero (1º trinado em ~6 s)
     aplicarCeuModo();
+    aplicarNuvensDia(); // ☁️ as nuvens ficam brancas ao sol (Fase 5, fatia 2)
+    mostrarPassarosDia(); // 🐦 o bando cruza o céu — o corpo do canto da manhã
     // a lua e as estrelas se escondem (o loop mantém as estrelas em 0
     // no dia) e o sol acende — alto e fixo, porque o dia não tem
     // relógio e o sol não atravessa o céu.
@@ -10457,6 +10619,8 @@
     if (luaHalo) luaHalo.visible = true;
     if (luzLua) { luzLua.color.setHex(0xbdd7ff); luzLua.position.set(40, 60, -30); }
     aplicarCeuModo(); // o céu volta a ser o da noite (emDia=false)
+    aplicarNuvensDia(); // ☁️ as nuvens voltam ao azul-pálido da noite
+    esconderPassarosDia(); // 🐦 os pássaros se escondem com o dia
     atualizarCeu(0); // noite começando: céu cheio, sem alvorada
     kCeuAtual = 0;
     // a barra do tempo, o botão de entregar e o anel da zona voltam
@@ -12041,6 +12205,11 @@
       // descoberta acontece voando perto (só no dia; congela na pausa e
       // no modo foto como o resto deste bloco, que só roda jogando)
       if (emDia) atualizarDia(dt, agora);
+
+      // --- 🐦 pássaros do dia: o bando cruza o céu (só no dia; congela
+      // na pausa e no modo foto como o resto deste bloco, que só roda
+      // jogando) — o corpo do canto que o jogador ouve desde a fatia 1
+      if (emDia) atualizarPassarosDia(dt, agora);
 
       // --- 🌅 essências da manhã: flutuam baixas e são coletadas
       // voando perto (só no dia; congela na pausa, no modo foto e com
