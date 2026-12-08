@@ -4337,11 +4337,33 @@ if (teste) {
   const t45 = teste.estadoTutorial();
   ok(!!t45 && t45.passo >= 3, `carregar na Agência avança para o passo 3 (passo=${t45 && t45.passo})`);
   ok(String(TUTORIAL_VOO[3].texto).includes('seta'), `dica 3 fala da seta (texto="${TUTORIAL_VOO[3].texto}")`);
-  // passo 3 -> 4: o tempo máximo do passo (10s) nunca trava a tela
-  rodarFrames(320);
+  // 🪟 passo 3 -> 4: a dica "Perto da janela" só aparece no raio real
+  // da entrega (7u) — antes o passo 3 avançava a 20u (e sozinho após
+  // 10s), e o ENTREGAR morria em silêncio longe da janela (achado do
+  // teste real no navegador, 2026-12-08: 12 toques sem nenhuma entrega
+  // com a dica acesa). A 10u da janela, nem 10s de espera nem a
+  // proximidade avançam o passo; o botão responde "chegue mais perto"
+  // sem entregar nada — e na janela o passo vira o 4 com a dica acesa.
+  const alvoTut = teste.forcarPedido('voar');
+  ok(!!alvoTut, 'pedido de Voar forçado para o teste do tutorial');
+  const entregasAntesTut = teste.estadoEstatisticas().entregas;
+  teste.moverJogador(alvoTut.janelaPos.x, alvoTut.janelaPos.y, alvoTut.janelaPos.z + alvoTut.frente * 10);
+  rodarFrames(340);
+  const t5a = teste.estadoTutorial();
+  ok(!!t5a && t5a.passo === 3, `a 10u da janela o passo 3 NÃO avança nem após 10s (passo=${t5a && t5a.passo})`);
+  ok(!!t5a && String(t5a.texto).includes('seta'), `a 10u a dica ainda é a da seta (texto="${t5a && t5a.texto}")`);
+  ok(elementos['dica-entregar'].style.display === 'none', 'a 10u a dica ENTREGAR não aparece (fora do raio de 7u)');
+  elementos['btn-entregar'].click();
+  rodarFrames(2);
+  ok(String(elementos['msg'].textContent).includes('mais perto'), `ENTREGAR a 10u avisa para chegar mais perto ("${elementos['msg'].textContent}")`);
+  ok(teste.estadoEstatisticas().entregas === entregasAntesTut, `ENTREGAR a 10u não entrega (entregas=${teste.estadoEstatisticas().entregas})`);
+  // na janela o passo vira o 4 e a dica ENTREGAR aparece
+  teste.moverJogador(alvoTut.janelaPos.x, alvoTut.janelaPos.y, alvoTut.janelaPos.z);
+  rodarFrames(3);
   const t5 = teste.estadoTutorial();
-  ok(!!t5 && t5.passo === 4, `passo 3 avança sozinho após 10s (passo=${t5 && t5.passo})`);
+  ok(!!t5 && t5.passo === 4, `na janela o passo vira o 4 (passo=${t5 && t5.passo})`);
   ok(!!t5 && String(t5.texto).includes('ENTREGAR'), `dica 4 fala de ENTREGAR (texto="${t5 && t5.texto}")`);
+  ok(elementos['dica-entregar'].style.display === 'block', 'na janela a dica ENTREGAR aparece');
   // passo 4 -> fim: a primeira entrega encerra o tutorial
   const ent = teste.entregarPrimeira();
   rodarFrames(3);
@@ -10018,6 +10040,10 @@ if (teste) {
   const stOffP = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
   ok(stP.includes('SAIR MESMO') && stP.includes('pausaConfirmar') && stP.includes('pausa-sub'), 'standalone.html com a confirmação de saída');
   ok(stOffP.includes('SAIR MESMO') && stOffP.includes('pausaConfirmar') && stOffP.includes('pausa-sub'), 'standalone-offline.html com a confirmação de saída');
+  // 🪟 a correção do tutorial viaja nos standalones: o raio do passo 3
+  // é o da entrega (7u) e o ENTREGAR avisa quando está perto demais
+  ok(stP.includes('Chegue mais perto da janela') && stP.includes('c.janelaPos.x, c.janelaPos.y, c.janelaPos.z, 7'), 'standalone.html com a correção do tutorial (raio 7u + aviso)');
+  ok(stOffP.includes('Chegue mais perto da janela') && stOffP.includes('c.janelaPos.x, c.janelaPos.y, c.janelaPos.z, 7'), 'standalone-offline.html com a correção do tutorial (raio 7u + aviso)');
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
