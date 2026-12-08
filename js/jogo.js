@@ -679,6 +679,22 @@
   // ================= CENA =================
   let renderer, scene, camera, relogio;
   let luzLua, luzAmb, ceuCorNoite, ceuCorAlvorada;
+  // 📊 Desempenho — medidor de FPS com qualidade automática (Missão 02,
+  // Fase F, 2026-12-07): o estado do medidor. nivel = nível de qualidade
+  // em vigor (0 = total) · fps = média da última janela de 1s · pior =
+  // pior média de janela da sessão (o número que o Isaac reporta) ·
+  // quadros/acumMs = contagem da janela atual · janelasBaixas/Altas =
+  // janelas seguidas abaixo/acima dos pisos (a histerese) · inicio =
+  // quando o medidor começou (o aquecimento ignora o começo) ·
+  // ultimoNivel = nível anterior à última mudança (-1 = nenhuma) ·
+  // tSintetico = relógio do alimentador de teste (só o teste usa).
+  // O medidor mede SEMPRE (mesmo com a qualidade automática desligada,
+  // para o "Mostrar FPS" continuar valendo); só a DECISÃO de mudar de
+  // nível depende da configuração.
+  let desempenho = {
+    nivel: 0, fps: 0, pior: 0, quadros: 0, acumMs: 0,
+    janelasBaixas: 0, janelasAltas: 0, inicio: 0, ultimoNivel: -1, tSintetico: 0,
+  };
   // lua e halo guardados: na lua cheia a lua cresce e brilha mais
   let luaMesh = null, luaHalo = null;
   // 🌕 Lua que atravessa o céu: o progresso do arco (0 = nascendo no
@@ -1656,9 +1672,9 @@
   // no modo foto, como o rastro e os Comedores.
   function atualizarVentoVisual(dt, rapidez) {
     if (!ventoPts || !player) return;
-    // baixo desempenho (sombras desligadas): o vento some — é o botão
-    // de qualidade que já existe, e o efeito é puro colírio, não regra
-    const ativo = save.config.sombras !== false && rapidez > VENTO.velMin;
+    // baixo desempenho (sombras desligadas — manual ou pela qualidade
+    // automática): o vento some — é o botão de desempenho que já existe
+    const ativo = sombrasEfetivas() && rapidez > VENTO.velMin;
     if (!ativo) { ventoPts.visible = false; ventoPts.material.opacity = 0; return; }
     ventoPts.visible = true;
     ventoPts.position.copy(player.position);
@@ -1703,6 +1719,48 @@
     // (porcentagem + rótulo) e avisa quando termina — o teste de fumaça
     // espera por ele antes de clicar em JOGAR.
     estadoCarregamento: () => ({ pronto: bootPronto, pct: carregPct, rotulo: carregRotulo, passos: carregPassos.slice(), menuAoFim }),
+    // 📊 Desempenho: o estado do medidor de FPS + qualidade automática
+    // (para o teste de fumaça provar os limiares sem depender do
+    // relógio falso) — pixelRatio lido do renderer de verdade e a
+    // sombra efetiva (o que a lua projeta de fato, não a configuração).
+    estadoDesempenho: () => ({
+      nivel: desempenho.nivel, fps: desempenho.fps, pior: desempenho.pior,
+      quadros: desempenho.quadros, janelasBaixas: desempenho.janelasBaixas,
+      janelasAltas: desempenho.janelasAltas, ultimoNivel: desempenho.ultimoNivel,
+      auto: save ? save.config.qualidadeAuto : null,
+      mostrarFps: save ? save.config.mostrarFps : null,
+      tetoPixelRatio: (DESEMPENHO.niveis[desempenho.nivel] || {}).tetoPixelRatio,
+      sombrasEfetivas: sombrasEfetivas(),
+      pixelRatio: renderer && renderer.getPixelRatio ? renderer.getPixelRatio() : null,
+      sombraLua: luzLua ? luzLua.castShadow : null,
+      chip: (() => { const el = $('hud-fps'); return el ? { texto: el.textContent, visivel: el.style.display !== 'none' } : null; })(),
+    }),
+    // alimenta o medidor com n quadros sintéticos de intervaloMs cada:
+    // o relógio sintético começa depois do aquecimento, para a decisão
+    // valer desde o primeiro quadro alimentado — o teste prova a queda
+    // (40ms = 25 FPS) e a recuperação (16ms ≈ 62 FPS) sem depender do
+    // relógio falso, que avança 16ms por chamada de performance.now().
+    alimentarDesempenho: (n, intervaloMs) => {
+      if (!desempenho.tSintetico) desempenho.tSintetico = desempenho.inicio + DESEMPENHO.aquecimentoMs + 1000;
+      for (let i = 0; i < n; i++) { desempenho.tSintetico += intervaloMs; registrarQuadro(desempenho.tSintetico, intervaloMs / 1000); }
+      return null;
+    },
+    // volta a um nível conhecido (o teste começa cada cenário do zero
+    // e restaura a qualidade total no fim — o nível é só da sessão).
+    // Zera também a janela em curso, para cada cenário medir só os
+    // quadros dele (sem a sobra da janela anterior misturar os FPS).
+    definirQualidade: nivel => { aplicarQualidade(nivel); desempenho.fps = 0; desempenho.pior = 0; desempenho.ultimoNivel = -1; desempenho.quadros = 0; desempenho.acumMs = 0; return null; },
+    // liga/desliga a qualidade automática (o teste de fumaça desliga
+    // logo após o boot: o relógio falso faz o jogo "rodar" a ~21-31 FPS
+    // nas seções pesadas e a automática degradaria sem motivo — o
+    // relógio falso não é um aparelho de verdade; a seção do medidor
+    // liga de novo para os cenários dela).
+    definirQualidadeAuto: on => {
+      save.config.qualidadeAuto = !!on; Save.save(save);
+      if (!on) aplicarQualidade(0);
+      else { desempenho.inicio = performance.now(); desempenho.fps = 0; desempenho.pior = 0; desempenho.quadros = 0; desempenho.acumMs = 0; }
+      return null;
+    },
     // estado da noite atual (para o teste verificar a Noite 4)
     estadoNoite: () => ({
       noite: noiteAtual,
@@ -9022,10 +9080,83 @@
 
   // ================= LOOP PRINCIPAL =================
   const camAlvo = new THREE.Vector3();
+  // ================= DESEMPENHO (FPS + QUALIDADE AUTOMÁTICA) ==============
+  // 📊 Medidor de FPS com qualidade automática (Missão 02, Fase F,
+  // 2026-12-07): o jogo não media nada — nenhuma decisão de desempenho
+  // tinha dado real. O medidor conta os quadros numa janela de 1s e a
+  // qualidade cai em níveis quando o FPS fica baixo por 2 janelas
+  // seguidas, e só volta a subir depois de 8 janelas boas seguidas.
+  function sombrasEfetivas() {
+    // a sombra efetiva é o E entre a escolha do jogador e o nível de
+    // qualidade em vigor: a automática nunca liga uma sombra que o
+    // jogador desligou, e nunca grava nada no save (o nível é só da
+    // sessão — na próxima abertura o jogo começa na qualidade total).
+    const nv = DESEMPENHO.niveis[desempenho.nivel] || DESEMPENHO.niveis[0];
+    return !!(save && save.config.sombras) && nv.sombras;
+  }
+  function aplicarQualidade(nivel) {
+    // troca o nível de qualidade entre quadros (nunca no meio de um
+    // render): o pixelRatio corta o custo de preenchimento — o maior
+    // multiplicador de GPU no celular — e o nível 2+ apaga as sombras
+    // em tempo real. O setPixelRatio do Three já reaplica o tamanho do
+    // buffer sozinho (r128 chama setSize por dentro). A escolha do
+    // jogador em save.config.sombras não muda: só a sombra efetiva.
+    desempenho.nivel = Math.max(0, Math.min(DESEMPENHO.niveis.length - 1, nivel));
+    const nv = DESEMPENHO.niveis[desempenho.nivel];
+    if (renderer) renderer.setPixelRatio(Math.min(devicePixelRatio, nv.tetoPixelRatio));
+    if (luzLua) luzLua.castShadow = sombrasEfetivas();
+    desempenho.janelasBaixas = 0; desempenho.janelasAltas = 0;
+    // o botão de sombras das Configurações mostra o estado EFETIVO
+    // (como na hospedada): se o nível mudou com as Configurações
+    // abertas, o rótulo acompanha na hora em vez de ficar velho até o
+    // próximo clique — a preferência do jogador não muda, só o texto.
+    const elSombras = $('cfg-sombras');
+    if (elSombras) elSombras.textContent = sombrasEfetivas() ? 'LIGADAS' : 'DESLIGADAS';
+  }
+  function registrarQuadro(agora, dt) {
+    // o medidor: acumula o dt (já limitado a 0,05s pelo loop — um
+    // engasgo isolado vale no máximo 50ms na média) e, a cada janela
+    // de 1s, tira a média dos quadros. A decisão só existe com a
+    // qualidade automática ligada e depois do aquecimento; sem ela, o
+    // medidor só alimenta o mostrador de FPS. No meio (entre os dois
+    // pisos) os contadores zeram — uma janela boa no meio de duas
+    // ruins não deixa a queda acumular aos poucos.
+    if (!desempenho.inicio) desempenho.inicio = agora;
+    desempenho.quadros++;
+    desempenho.acumMs += dt * 1000;
+    if (desempenho.acumMs < DESEMPENHO.janelaMs) return;
+    const fps = desempenho.quadros / (desempenho.acumMs / 1000);
+    desempenho.fps = fps;
+    if (!desempenho.pior || fps < desempenho.pior) desempenho.pior = fps;
+    desempenho.quadros = 0; desempenho.acumMs = 0;
+    if (save && save.config.mostrarFps) {
+      const el = $('hud-fps');
+      if (el) el.textContent = `${Math.round(fps)} FPS${desempenho.nivel > 0 ? ' · Q' + desempenho.nivel : ''}`;
+    }
+    if (!save || !save.config.qualidadeAuto) return;
+    if (agora - desempenho.inicio < DESEMPENHO.aquecimentoMs) return;
+    if (fps < DESEMPENHO.pisoBaixo) {
+      desempenho.janelasBaixas++; desempenho.janelasAltas = 0;
+      if (desempenho.janelasBaixas >= DESEMPENHO.janelasParaDescer && desempenho.nivel < DESEMPENHO.niveis.length - 1) {
+        desempenho.ultimoNivel = desempenho.nivel;
+        aplicarQualidade(desempenho.nivel + 1);
+      }
+    } else if (fps > DESEMPENHO.pisoAlto) {
+      desempenho.janelasAltas++; desempenho.janelasBaixas = 0;
+      if (desempenho.janelasAltas >= DESEMPENHO.janelasParaSubir && desempenho.nivel > 0) {
+        desempenho.ultimoNivel = desempenho.nivel;
+        aplicarQualidade(desempenho.nivel - 1);
+      }
+    } else {
+      desempenho.janelasBaixas = 0; desempenho.janelasAltas = 0;
+    }
+  }
+
   function loop() {
     requestAnimationFrame(loop);
     const dt = Math.min(0.05, relogio.getDelta());
     const agora = performance.now();
+    registrarQuadro(agora, dt);
     const t = agora / 1000;
 
     // nuvens sempre se movem (menu também vive); o vento da noite as empurra mais rápido
@@ -9604,17 +9735,38 @@
     const atualiza = () => {
       $('cfg-musica').textContent = save.config.musica ? 'LIGADA' : 'DESLIGADA';
       $('cfg-sons').textContent = save.config.sons ? 'LIGADOS' : 'DESLIGADOS';
-      $('cfg-sombras').textContent = save.config.sombras ? 'LIGADAS' : 'DESLIGADAS';
+      $('cfg-sombras').textContent = sombrasEfetivas() ? 'LIGADAS' : 'DESLIGADAS';
       $('cfg-minimapa').textContent = save.config.minimapa ? 'LIGADO' : 'DESLIGADO';
       $('cfg-vagalume').textContent = save.config.vagalume ? 'LIGADO' : 'DESLIGADO';
+      // 📊 Desempenho: a qualidade automática (ligada por padrão) e o
+      // mostrador de FPS (desligado por padrão — só quem quer medir)
+      $('cfg-qualidade-auto').textContent = save.config.qualidadeAuto ? 'LIGADA' : 'DESLIGADA';
+      $('cfg-mostrar-fps').textContent = save.config.mostrarFps ? 'LIGADO' : 'DESLIGADO';
     };
     $('btn-config').addEventListener('click', () => { atualiza(); mostrar('tela-config'); });
     $('btn-config-voltar').addEventListener('click', () => mostrar('tela-inicial'));
     $('cfg-musica').addEventListener('click', () => { save.config.musica = !save.config.musica; Save.save(save); Audio3.setConfig(save.config); atualiza(); });
     $('cfg-sons').addEventListener('click', () => { save.config.sons = !save.config.sons; Save.save(save); Audio3.setConfig(save.config); atualiza(); });
-    $('cfg-sombras').addEventListener('click', () => { save.config.sombras = !save.config.sombras; Save.save(save); if (luzLua) luzLua.castShadow = save.config.sombras; atualiza(); });
+    $('cfg-sombras').addEventListener('click', () => { save.config.sombras = !save.config.sombras; Save.save(save); if (luzLua) luzLua.castShadow = sombrasEfetivas(); atualiza(); });
     $('cfg-minimapa').addEventListener('click', () => { save.config.minimapa = !save.config.minimapa; Save.save(save); atualizarVisibilidadeMinimapa(); atualiza(); });
     $('cfg-vagalume').addEventListener('click', () => { save.config.vagalume = !save.config.vagalume; Save.save(save); if (vagalume) vagalume.grupo.visible = save.config.vagalume && jogando; atualiza(); });
+    // 📊 Desempenho: desligar a automática volta à qualidade total na
+    // hora (o nível é só da sessão — nada fica gravado); ligar de novo
+    // recomeça o aquecimento, para não decidir com janelas velhas.
+    $('cfg-qualidade-auto').addEventListener('click', () => {
+      save.config.qualidadeAuto = !save.config.qualidadeAuto; Save.save(save);
+      if (!save.config.qualidadeAuto) aplicarQualidade(0);
+      else { desempenho.inicio = performance.now(); desempenho.fps = 0; desempenho.pior = 0; desempenho.quadros = 0; desempenho.acumMs = 0; }
+      atualiza();
+    });
+    // 📊 Mostrar FPS: o chip aparece/some na hora (ele vive no HUD, que
+    // já some no menu e no modo foto sozinho); o texto é escrito a cada
+    // janela de 1s pelo medidor, nunca a cada quadro.
+    $('cfg-mostrar-fps').addEventListener('click', () => {
+      save.config.mostrarFps = !save.config.mostrarFps; Save.save(save);
+      const el = $('hud-fps'); if (el) el.style.display = save.config.mostrarFps ? 'inline-block' : 'none';
+      atualiza();
+    });
     return atualiza;
   }
 
