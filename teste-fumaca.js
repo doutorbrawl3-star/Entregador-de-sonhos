@@ -113,7 +113,23 @@ for (const nome of ['sonhos', 'save', 'desafio', 'album', 'titulos', 'oficina', 
 
 // ---------- boot: dispara DOMContentLoaded ----------
 (docOuvintes.DOMContentLoaded || []).forEach(fn => fn());
-rodarFrames(3);
+
+// ---------- o boot agora é assíncrono (Missão 02, Fase F, 2026-12-07):
+// ---------- a tela de carregamento fatia o boot em passos com
+// ---------- requestAnimationFrame — o resto do teste roda dentro desta
+// ---------- IIFE assíncrona, que drena a fila de rAF um quadro por vez
+// ---------- (deixando as continuações do boot rodarem) até o jogo
+// ---------- avisar que terminou. Antes o boot era síncrono e o teste
+// ---------- seguia direto daqui. ----------
+(async () => {
+  // 🌙 Tela de carregamento real: espera o boot terminar antes de clicar
+  // em JOGAR — sem o estadoCarregamento o jogo antigo nunca avisa, e o
+  // teste falha aqui em vez de quebrar 900 checks depois.
+  const estadoCarreg = () => (global.__jogoTeste && __jogoTeste.estadoCarregamento)
+    ? __jogoTeste.estadoCarregamento() : { pronto: false, pct: 0, rotulo: '', passos: [] };
+  let esperaBoot = 0;
+  while (!estadoCarreg().pronto && esperaBoot < 100) { rodarFrames(1); await Promise.resolve(); esperaBoot++; }
+  rodarFrames(3);
 
 // ---------- começa a Noite 1 (botão JOGAR) ----------
 elementos['btn-jogar'].click();
@@ -122,6 +138,33 @@ rodarFrames(8);
 // ---------- verificações ----------
 const falhas = [];
 function ok(cond, descricao) { console.log(`${cond ? 'PASS' : 'FAIL'}  ${descricao}`); if (!cond) falhas.push(descricao); }
+
+// ---------- 🌙 Tela de carregamento real (Missão 02, Fase F) ----------
+// O boot terminou antes do JOGAR (a espera acima): a barra chegou a 100%
+// com o rótulo "Pronto!", a tela de carga sumiu e o menu apareceu. O
+// getElementById (e não elementos[]) cria o stub se ele não existir, para
+// o check falhar limpo em vez de quebrar quando o recurso não existe.
+const carreg = estadoCarreg();
+ok(esperaBoot < 100, `boot terminou (${esperaBoot} passos de rAF)`);
+ok(carreg.pronto, 'boot avisou que terminou (estadoCarregamento.pronto)');
+ok(carreg.pct === 100, `barra chegou a 100% (pct=${carreg.pct})`);
+ok(carreg.rotulo === 'Pronto!', `rótulo final é "Pronto!" (rotulo="${carreg.rotulo}")`);
+ok(document.getElementById('tela-carregamento').style.display === 'none', 'tela de carregamento sumiu no fim do boot');
+ok(carreg.menuAoFim === 'flex', `menu apareceu no fim do boot (menuAoFim="${carreg.menuAoFim}")`);
+ok(document.getElementById('carreg-fill').style.width === '100%', `barra com 100% de largura (width="${document.getElementById('carreg-fill').style.width}")`);
+ok(document.getElementById('carreg-pct').textContent === '100%', `porcentagem escrita é 100% (pct="${document.getElementById('carreg-pct').textContent}")`);
+const passosCarreg = carreg.passos;
+ok(passosCarreg.length >= 8, `passos do carregamento: ${passosCarreg.length} (>= 8)`);
+ok(passosCarreg[0] && passosCarreg[0].pct === 5, `1º passo é o save, 5% (pct=${passosCarreg[0] && passosCarreg[0].pct})`);
+ok(passosCarreg.length > 0 && passosCarreg[passosCarreg.length - 1].pct === 100, 'último passo é 100%');
+ok(passosCarreg.every((p, i) => i === 0 || p.pct >= passosCarreg[i - 1].pct), 'porcentagem nunca volta (monotônica)');
+ok(new Set(passosCarreg.map(p => p.rotulo)).size === passosCarreg.length, 'cada passo tem seu rótulo (sem repetir)');
+ok(passosCarreg.every(p => typeof p.rotulo === 'string' && p.rotulo.length > 3), 'todos os rótulos são texto legível');
+// a mudança viaja nos standalones
+const stC = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+const stOffC = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+ok(stC.includes('tela-carregamento') && stC.includes('passoCarregamento'), 'standalone.html com a tela de carregamento');
+ok(stOffC.includes('tela-carregamento') && stOffC.includes('passoCarregamento'), 'standalone-offline.html com a tela de carregamento');
 
 ok(framesRenderizados >= 10, `frames renderizados (${framesRenderizados} >= 10)`);
 ok(!!ultimaCena, 'cena capturada no render()');
@@ -9036,10 +9079,13 @@ if (teste) {
 {
   const htmlTelas = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
   const cssTelas = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
-  // as 10 telas: inicial, intro, estatísticas, config, pausa, fim de
-  // noite, fim de jogo, loja, oficina, erro
+  // as 11 telas: carregamento, inicial, intro, estatísticas, config,
+  // pausa, fim de noite, fim de jogo, loja, oficina, erro — a de
+  // carregamento (Missão 02, Fase F, 2026-12-07) é transitória: ela some
+  // sozinha no fim do boot e não tem escolha do jogador, então não entra
+  // na regra da ação primária abaixo (um botão nela seria um botão falso)
   const idsTela = [...htmlTelas.matchAll(/<div id="(tela-[a-z-]+)" class="tela"/g)].map(m => m[1]);
-  ok(idsTela.length === 10, `10 telas no jogo (${idsTela.length}: ${idsTela.join(', ')})`);
+  ok(idsTela.length === 11, `11 telas no jogo (${idsTela.length}: ${idsTela.join(', ')})`);
   // fatia de cada tela: do seu <div id="tela-..."> até o próximo (ou o fim do #wrap)
   const fatia = id => {
     const ini = htmlTelas.indexOf(`<div id="${id}"`);
@@ -9068,9 +9114,11 @@ if (teste) {
   const erro = fatia('tela-erro');
   ok(erro.includes('<button id="btn-erro-recarregar" class="btn-grande">↻ RECARREGAR</button>'),
     'erro termina com o botão primário RECARREGAR (antes era a única tela sem ação)');
-  // cada tela tem pelo menos uma ação primária dourada
-  const semPrimaria = idsTela.filter(id => !fatia(id).includes('class="btn-grande"'));
-  ok(semPrimaria.length === 0, `toda tela tem ação primária (${semPrimaria.length ? 'faltando em ' + semPrimaria.join(', ') : '10/10'})`);
+  // cada tela COM ESCOLHA tem pelo menos uma ação primária dourada — a
+  // de carregamento é transitória (some sozinha) e não tem botão, por
+  // desenho: um botão nela seria um botão sem função
+  const semPrimaria = idsTela.filter(id => id !== 'tela-carregamento' && !fatia(id).includes('class="btn-grande"'));
+  ok(semPrimaria.length === 0, `toda tela com escolha tem ação primária (${semPrimaria.length ? 'faltando em ' + semPrimaria.join(', ') : '10/10'})`);
   // CSS: o .painel morreu junto com o único uso dele (nada mais o usa)
   ok(!/\.painel\s*\{/.test(cssTelas), 'CSS sem a regra .painel (morta com o cartão da pausa)');
   ok(!htmlTelas.includes('class="painel"'), 'HTML sem nenhum uso de .painel');
@@ -9406,3 +9454,4 @@ if (teste) {
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
+})();
