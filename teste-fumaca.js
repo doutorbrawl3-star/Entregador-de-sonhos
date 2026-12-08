@@ -2627,12 +2627,14 @@ if (teste) {
   // o rasante não soma nenhuma malha (só chip, popup e som): o censo
   // da Noite 1 continua 754/682 — 745 do ciclo dos reflexos + 8 poças
   // do bairro que acorda (escondidas, por isso os visíveis não mudam)
-  // + 1 anel dourado da zona segura da Agência (2026-12-08)
+  // + 1 anel dourado da zona segura da Agência (2026-12-08) — e 4
+  // faixas da borda do bairro a partir do ciclo do limite do voo
+  // (2026-12-08): 758/686, as 4 a mais são as faixas, todas visíveis.
   teste.novaNoite(1);
   rodarFrames(5);
   const cenR = teste.estadoMeshes();
-  ok(!!cenR && cenR.total === 754 && cenR.visiveis === 682,
-    `censo Noite 1 intacto com o rasante (total=${cenR && cenR.total}, visíveis=${cenR && cenR.visiveis}, esperado 754/682)`);
+  ok(!!cenR && cenR.total === 758 && cenR.visiveis === 686,
+    `censo Noite 1 intacto com o rasante (total=${cenR && cenR.total}, visíveis=${cenR && cenR.visiveis}, esperado 758/686)`);
   // a noite começa fora do rasante, com o chip escondido e os
   // contadores zerados
   const r0 = teste.estadoRasante();
@@ -3589,6 +3591,132 @@ if (teste) {
   rodarFrames(3);
   const zNova = teste.estadoZona();
   ok(!!zNova && zNova.protegida, 'noite nova: nascimento protegido de novo');
+  teste.novaNoite(1);
+  rodarFrames(3);
+}
+
+// ---------- 🌆 Limite do voo: a borda do bairro se lê no mundo (Missão 02, Fase F, 2026-12-08) ----------
+// O jogador voava até o vazio lilás sem barreira, aviso ou retorno — o
+// clamp existe (x ±68, z ±46) mas é invisível, e o 4º teste real viu o
+// jogador parar no nada sem entender por quê. Agora o retângulo do clamp
+// tem uma borda luminosa no chão (4 faixas aditivas âmbar, no mesmo
+// idioma do anel da zona segura), que brilha mais perto da borda, e o
+// clamp avisa uma vez por aproximação quando segura o jogador.
+ok(!!LIMITE_VOO, 'config LIMITE_VOO existe em sonhos.js');
+ok(!!LIMITE_VOO && LIMITE_VOO.cor === '#ffb45c' && LIMITE_VOO.largura === 1.2 && LIMITE_VOO.opacidadeBase === 0.30 && LIMITE_VOO.opacidadePerto === 0.65 && LIMITE_VOO.raioProximidade === 10 && LIMITE_VOO.avisoRearme === 6,
+  `LIMITE_VOO: cor=${LIMITE_VOO && LIMITE_VOO.cor}, largura=${LIMITE_VOO && LIMITE_VOO.largura}, base=${LIMITE_VOO && LIMITE_VOO.opacidadeBase}, perto=${LIMITE_VOO && LIMITE_VOO.opacidadePerto}, raio=${LIMITE_VOO && LIMITE_VOO.raioProximidade}, rearme=${LIMITE_VOO && LIMITE_VOO.avisoRearme}`);
+ok(!!LIMITE_VOO && typeof LIMITE_VOO.msg === 'string' && LIMITE_VOO.msg.includes('bairro termina aqui'),
+  `LIMITE_VOO: o aviso diz que o bairro termina aqui (msg=${LIMITE_VOO && LIMITE_VOO.msg})`);
+if (teste) {
+  // a contagem do aviso usa o diário de mensagens (a linha única de #msg
+  // é reescrita por vários sistemas — o diário registra cada escrita).
+  // O diário E o contador de sons são globais na sessão (seções
+  // anteriores já podem ter encostado na borda), então tudo aqui mede o
+  // DELTA a partir do início desta seção, nunca o zero absoluto — o
+  // mesmo padrão da seção do farejo.
+  const diarioAntesLimite = diarioMsg.length;
+  const contarAvisosLimite = () => diarioMsg.slice(diarioAntesLimite).filter(m => m.texto.includes('bairro termina aqui')).length;
+  const avisosAntesLimite = teste.estadoLimite().avisos;
+  // a noite começa longe de todas as bordas: as 4 faixas nascem discretas
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const l0 = teste.estadoLimite();
+  ok(!!l0 && l0.x === 68 && l0.z === 46, `limites do voo: x=±${l0 && l0.x}, z=±${l0 && l0.z} (esperado 68/46)`);
+  ok(!!l0 && l0.bordas.length === 4, `4 faixas na borda (bordas=${l0 && l0.bordas.length})`);
+  ok(!!l0 && l0.bordas.map(b => b.lado).sort().join(',') === 'leste,norte,oeste,sul',
+    `as 4 faixas cobrem os 4 lados (lados=${l0 && l0.bordas.map(b => b.lado).sort().join(',')})`);
+  ok(!!l0 && l0.bordas.length === 4 && l0.bordas.every(b => b.cor === 'ffb45c' && b.aditivo === true),
+    'faixas âmbar e aditivas (o mesmo idioma do anel da zona segura)');
+  ok(!!l0 && l0.bordas.length === 4 && l0.bordas.every(b => Math.abs(b.opacidade - 0.30) < 0.01),
+    `faixas discretas longe da borda (opacidades=${l0 && l0.bordas.map(b => b.opacidade.toFixed(2)).join('/')}, esperado 0,30)`);
+  const norte0 = l0.bordas.find(b => b.lado === 'norte');
+  const sul0 = l0.bordas.find(b => b.lado === 'sul');
+  const leste0 = l0.bordas.find(b => b.lado === 'leste');
+  const oeste0 = l0.bordas.find(b => b.lado === 'oeste');
+  ok(!!norte0 && Math.abs(norte0.z - 46) < 0.01 && Math.abs(norte0.x) < 0.01, `faixa norte em z=+46 (x=${norte0 && norte0.x}, z=${norte0 && norte0.z})`);
+  ok(!!sul0 && Math.abs(sul0.z + 46) < 0.01 && Math.abs(sul0.x) < 0.01, `faixa sul em z=−46 (x=${sul0 && sul0.x}, z=${sul0 && sul0.z})`);
+  ok(!!leste0 && Math.abs(leste0.x - 68) < 0.01 && Math.abs(leste0.z) < 0.01, `faixa leste em x=+68 (x=${leste0 && leste0.x}, z=${leste0 && leste0.z})`);
+  ok(!!oeste0 && Math.abs(oeste0.x + 68) < 0.01 && Math.abs(oeste0.z) < 0.01, `faixa oeste em x=−68 (x=${oeste0 && oeste0.x}, z=${oeste0 && oeste0.z})`);
+  // perto da borda norte, SÓ a faixa norte brilha — a opacidade segue a
+  // proximidade medida (0,30 + 0,35 × (1 − dist/10)), como a Luz do Sonho
+  ok(teste.moverJogador(0, 5, 40), 'moverJogador leva o jogador para perto da borda norte');
+  rodarFrames(3);
+  const lPerto = teste.estadoLimite();
+  const nPerto = lPerto.bordas.find(b => b.lado === 'norte');
+  ok(!!nPerto && nPerto.distancia > 0 && nPerto.distancia < 10,
+    `jogador a ${nPerto && nPerto.distancia.toFixed(1)}u da borda norte (dentro do raio de proximidade 10u)`);
+  const espPerto = nPerto ? 0.30 + 0.35 * (1 - nPerto.distancia / 10) : null;
+  ok(!!nPerto && espPerto !== null && Math.abs(nPerto.opacidade - espPerto) < 0.02,
+    `faixa norte brilha perto (opacidade=${nPerto && nPerto.opacidade.toFixed(2)}, esperado ${espPerto !== null ? espPerto.toFixed(2) : '?' } a ${nPerto && nPerto.distancia.toFixed(1)}u)`);
+  ok(!!lPerto && lPerto.bordas.filter(b => b.lado !== 'norte').length === 3 && lPerto.bordas.filter(b => b.lado !== 'norte').every(b => Math.abs(b.opacidade - 0.30) < 0.01),
+    'as outras 3 faixas continuam discretas (só a borda perto brilha)');
+  // a pausa congela as faixas no brilho que tinham
+  elementos['btn-pausa'].onclick();
+  rodarFrames(5);
+  const lPausa = teste.estadoLimite();
+  const nPausa = lPausa && lPausa.bordas.find(b => b.lado === 'norte');
+  ok(!!nPausa && !!nPerto && Math.abs(nPausa.opacidade - nPerto.opacidade) < 0.01,
+    `pausa congela o brilho da borda (opacidade=${nPausa && nPausa.opacidade.toFixed(2)}, esperado ${nPerto && nPerto.opacidade.toFixed(2)})`);
+  // na pausa, nem o teletransporte além da borda avisa — o mundo está congelado
+  ok(teste.voarAteLimite('norte'), 'voarAteLimite teleporta além da borda norte mesmo pausado');
+  rodarFrames(3);
+  ok(contarAvisosLimite() === 0, 'nenhum aviso de borda na pausa (o mundo está congelado)');
+  elementos['btn-pausa-continuar'].onclick();
+  // ao retomar, o clamp segura na borda e o aviso toca uma vez
+  rodarFrames(2);
+  const lEncosta = teste.estadoLimite();
+  ok(!!lEncosta && lEncosta.noLimite, `clamp segura na borda ao retomar (noLimite=${lEncosta && lEncosta.noLimite}, dist=${lEncosta && lEncosta.distMaisPerto})`);
+  ok(!!lEncosta && Math.abs(lEncosta.distMaisPerto) < 0.01, `jogador parado exatamente na borda (dist=${lEncosta && lEncosta.distMaisPerto})`);
+  ok(contarAvisosLimite() === 1, `aviso "O bairro termina aqui" tocou 1 vez (diário=${contarAvisosLimite()})`);
+  ok(!!lEncosta && lEncosta.avisos - avisosAntesLimite === 1, `som do aviso contou 1 vez (avisos=${lEncosta && lEncosta.avisos}, delta=${lEncosta && lEncosta.avisos - avisosAntesLimite})`);
+  ok(!!lEncosta && lEncosta.avisado, 'avisado=true depois do aviso');
+  // parado na borda, o aviso NÃO se repete (uma vez por aproximação)
+  rodarFrames(10);
+  ok(contarAvisosLimite() === 1, `aviso não se repete parado na borda (diário=${contarAvisosLimite()})`);
+  ok(teste.estadoLimite().avisos - avisosAntesLimite === 1, `som não se repete parado na borda (avisos=${teste.estadoLimite().avisos}, delta=${teste.estadoLimite().avisos - avisosAntesLimite})`);
+  // afastar 6u+ rearma: a próxima aproximação avisa de novo
+  ok(teste.moverJogador(0, 5, 30), 'moverJogador afasta o jogador 16u da borda');
+  rodarFrames(3);
+  ok(!teste.estadoLimite().avisado, 'afastar 16u rearma o aviso (avisado=false)');
+  ok(teste.voarAteLimite('norte'), 'voarAteLimite de novo para o norte');
+  rodarFrames(2);
+  ok(contarAvisosLimite() === 2, `segunda aproximação avisa de novo (diário=${contarAvisosLimite()})`);
+  ok(teste.estadoLimite().avisos - avisosAntesLimite === 2, `segundo aviso contou no som (avisos=${teste.estadoLimite().avisos}, delta=${teste.estadoLimite().avisos - avisosAntesLimite})`);
+  // com sons desligados, o aviso continua visual, mas o som não conta
+  ok(teste.moverJogador(0, 5, 30), 'afasta para rearmar com sons desligados');
+  rodarFrames(3);
+  ok(teste.definirSons(false) === false, 'definirSons(false) desliga os sons');
+  ok(teste.voarAteLimite('sul'), 'voarAteLimite para o sul com sons desligados');
+  rodarFrames(2);
+  ok(contarAvisosLimite() === 3, `aviso visual continua com sons desligados (diário=${contarAvisosLimite()})`);
+  ok(teste.estadoLimite().avisos - avisosAntesLimite === 2, `som não conta com sons desligados (avisos=${teste.estadoLimite().avisos}, delta=${teste.estadoLimite().avisos - avisosAntesLimite})`);
+  ok(teste.definirSons(true) === true, 'definirSons(true) liga os sons de novo');
+  // o clamp segura nas outras duas bordas (o aviso não toca aqui: o
+  // teletransporte direto para além da borda não passa 6u por dentro,
+  // então não rearma — o check é só o clamp segurando)
+  ok(teste.voarAteLimite('leste'), 'voarAteLimite para o leste');
+  rodarFrames(2);
+  const lLeste = teste.estadoLimite();
+  ok(!!lLeste && lLeste.noLimite && Math.abs(lLeste.distMaisPerto) < 0.01, `clamp segura no leste (dist=${lLeste && lLeste.distMaisPerto})`);
+  ok(teste.voarAteLimite('oeste'), 'voarAteLimite para o oeste');
+  rodarFrames(2);
+  const lOeste = teste.estadoLimite();
+  ok(!!lOeste && lOeste.noLimite && Math.abs(lOeste.distMaisPerto) < 0.01, `clamp segura no oeste (dist=${lOeste && lOeste.distMaisPerto})`);
+  // censo: as 4 faixas somam 4 meshes e a Noite 4 continua abaixo do teto
+  teste.novaNoite(4);
+  rodarFrames(5);
+  const censoLim = teste.estadoMeshes();
+  ok(!!censoLim && censoLim.total < 900, `censo Noite 4 com as 4 faixas: total ${censoLim && censoLim.total} (< 900)`);
+  ok(!!censoLim && censoLim.visiveis < 900, `censo Noite 4 com as 4 faixas: visíveis ${censoLim && censoLim.visiveis} (< 900)`);
+  // a ajuda do menu explica a borda
+  ok(fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8').includes('borda dourada'),
+    'a ajuda do menu explica a borda dourada do bairro');
+  // a mudança viaja nos standalones
+  const stL = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffL = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stL.includes('LIMITE_VOO') && stL.includes('criarLimiteVoo'), 'standalone.html com a borda do limite do voo');
+  ok(stOffL.includes('LIMITE_VOO') && stOffL.includes('criarLimiteVoo'), 'standalone-offline.html com a borda do limite do voo');
+  // volta para a Noite 1: as seções seguintes esperam começar nela
   teste.novaNoite(1);
   rodarFrames(3);
 }
@@ -10646,11 +10774,13 @@ if (teste) {
   ok(teste.estadoJogador().visivel === false, 'voltar ao menu depois da corrida mantém o entregador escondido');
   // a noite continua intacta com o jogador escondido no menu: o censo
   // da Noite 1 não muda (o jogador volta a contar quando a noite começa)
+  // — 758/686 a partir do ciclo do limite do voo (2026-12-08): as 4
+  // faixas da borda somam 4 meshes visíveis ao 754/682 anterior.
   teste.novaNoite(1);
   rodarFrames(5);
   const cenJ = teste.estadoMeshes();
-  ok(!!cenJ && cenJ.total === 754 && cenJ.visiveis === 682,
-    `censo Noite 1 intacto (total=${cenJ && cenJ.total}, visíveis=${cenJ && cenJ.visiveis}, esperado 754/682)`);
+  ok(!!cenJ && cenJ.total === 758 && cenJ.visiveis === 686,
+    `censo Noite 1 intacto (total=${cenJ && cenJ.total}, visíveis=${cenJ && cenJ.visiveis}, esperado 758/686)`);
   // a mudança viaja nos standalones
   const stJ = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
   const stOffJ = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
