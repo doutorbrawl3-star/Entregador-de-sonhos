@@ -440,6 +440,17 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 .historia-cap.novo { border-left: 3px solid var(--dourado); padding-left: 8px; }
 .historia-novo-tag { font-size: 10.5px; font-weight: 800; color: var(--dourado); letter-spacing: .5px; }
 
+/* 🏠 Painel da Agência (Evolução Definitiva, Fase 4, fatia 3, 2026-12-08):
+   o cartão no topo do menu que resume tudo num olhar só — ⭐, nível e
+   XP, elementos colhidos, receitas, sonho criado pronto e sonho
+   preparado — com os atalhos para a Loja e a Oficina. Reusa a
+   linguagem dos outros cartões (titulo-titulo, desafio-barra). */
+.painel-card { border-radius: var(--raio-painel); padding: 12px 16px; width: min(420px, 92%); text-align: left; }
+.painel-linha { font-size: 14px; font-weight: 600; margin-top: 6px; line-height: 1.45; }
+.painel-botoes { display: flex; gap: 8px; margin-top: 10px; }
+.painel-botao { flex: 1; font: inherit; font-size: 13.5px; font-weight: 800; color: var(--dourado); background: var(--noite-indigo); border: 1px solid var(--borda-dourada); border-radius: 10px; padding: 8px 10px; cursor: pointer; }
+.painel-botao:active { transform: scale(.97); }
+
 /* 🏅 Títulos de Entregador: cartão no menu com o título atual e a barra
    até o próximo (reusa a barra do Desafio Diário, mesma linguagem) */
 .titulo-card { border-radius: var(--raio-painel); padding: 12px 16px; width: min(420px, 92%); text-align: left; }
@@ -469,6 +480,6 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
     align-content: safe center;
   }
   #tela-inicial .logo, #tela-inicial .sub, #tela-inicial .btn-grande { grid-column: 1; }
-  #tela-inicial #menu-status, #tela-inicial .desafio-card, #tela-inicial .album-card, #tela-inicial .titulo-card, #tela-inicial .btn-link { grid-column: 2; }
-  #tela-inicial .btn-grande, #tela-inicial .desafio-card, #tela-inicial .album-card, #tela-inicial .titulo-card { justify-self: center; }
+  #tela-inicial #menu-status, #tela-inicial .painel-card, #tela-inicial .desafio-card, #tela-inicial .album-card, #tela-inicial .titulo-card, #tela-inicial .btn-link { grid-column: 2; }
+  #tela-inicial .btn-grande, #tela-inicial .painel-card, #tela-inicial .desafio-card, #tela-inicial .album-card, #tela-inicial .titulo-card { justify-self: center; }
 }
