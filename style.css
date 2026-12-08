@@ -272,12 +272,12 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 .loja-tag-proxima { color: var(--escuro); background: var(--dourado); border-radius: 8px; padding: 1px 6px; font-size: 11px; font-weight: 800; margin-left: 6px; vertical-align: 1px; }
 
 /* 📏 Barra do turbo fora do minimapa (Missão 02, Fase F, 2026-12-08):
-   a barra é largura total e o minimapa é absoluto (top 118px, 132px,
+   a barra é largura total e o minimapa é absoluto (top 118px, 104px,
    right 12px) — quando um chip do contexto aparece, a pilha do HUD
    desce e a ponta direita da barra (com o ⚡) some atrás do círculo.
    A barra reserva a faixa do mapa: margem direita = largura do mapa
    + 12px da borda + 8px de folga, em cada breakpoint. */
-#turbo-wrap{position:relative;height:10px;background:rgba(255,255,255,.15);border-radius:6px;margin-top:5px;margin-right:152px;overflow:hidden}
+#turbo-wrap{position:relative;height:10px;background:rgba(255,255,255,.15);border-radius:6px;margin-top:5px;margin-right:124px;overflow:hidden}
 #turbo-fill{height:100%;width:100%;background:linear-gradient(90deg,var(--dourado-claro),var(--dourado-escuro));border-radius:6px;transition:width .1s linear}
 #turbo-wrap span{position:absolute;right:4px;top:-3px;font-size:9px}
 #btn-turbo{background:linear-gradient(180deg,var(--dourado-claro),var(--dourado-escuro));color:var(--escuro);border:none;border-radius:14px;padding:12px 10px;font-weight:800;font-size:13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 14px rgba(0,0,0,.35);transition:transform .08s ease}
@@ -299,8 +299,14 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 #hud-vidas { color: #ff5a78; }
 /* Minimapa: janela redonda no canto superior direito, abaixo da linha
    do HUD — o canvas vive dentro do #hud e some junto no modo foto e
-   nos menus; em telas estreitas ele encolhe para não cobrir a cena */
-#minimapa { position: absolute; top: 118px; right: 12px; width: 132px; height: 132px; border-radius: 50%; border: 2px solid var(--anel-mapa); box-shadow: 0 2px 12px rgba(0,0,0,.5); pointer-events: none; }
+   nos menus; em telas estreitas ele encolhe para não cobrir a cena.
+   🔤 Rótulos legíveis (2026-12-08): no desktop o mapa tinha 132px e
+   escondia o centro dos rótulos projetados no canto superior direito
+   (achado do 4º teste real) — agora tem 104px, o tamanho que o jogo
+   já usa no celular e na hospedada, e a área que esconde rótulos cai
+   38%. O tamanho do desenho (MINIMAPA.tamanho, 132) não muda: é o
+   canvas, que o CSS só escala. */
+#minimapa { position: absolute; top: 118px; right: 12px; width: 104px; height: 104px; border-radius: 50%; border: 2px solid var(--anel-mapa); box-shadow: 0 2px 12px rgba(0,0,0,.5); pointer-events: none; }
 @media (max-width: 480px) { #minimapa { width: 104px; height: 104px; top: 112px; } #turbo-wrap { margin-right: 124px; } }
 /* dica do modo foto: discreta, some sozinha, não atrapalha o print */
 #dica-foto { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); left: 50%; transform: translateX(-50%); background: rgba(5,10,25,.65); color: var(--texto); padding: 7px 14px; border-radius: 16px; font-size: 13px; font-weight: 700; pointer-events: none; text-align: center; max-width: 90%; z-index: 5; transition: opacity .6s; white-space: nowrap; }
