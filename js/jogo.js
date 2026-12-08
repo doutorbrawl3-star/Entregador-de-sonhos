@@ -3898,6 +3898,12 @@
     registrarAlbum: id => Album.registrar(save, id),
     zerarAlbum: () => { save.album = { tipos: [], recompensa: false }; Save.save(save); },
     mostrarAlbumMenu: () => { mostrarAlbumMenu(); return true; },
+    // 📖 Histórias dos Moradores: estado da coleção, revelar um
+    // capítulo, zerar (só para o teste) e redesenhar o cartão do menu
+    estadoHistorias: () => Historias.estado(save),
+    revelarHistoria: idx => Historias.revelar(save, idx),
+    zerarHistorias: () => { save.historias = { caps: {}, recompensa: {}, ultima: null }; Save.save(save); },
+    mostrarHistoriasMenu: () => { mostrarHistoriasMenu(); return true; },
     // 🏅 Títulos de Entregador: estado do título, ajuste do contador de
     // entregas (só para o teste — deixa o save no marco certo, com o
     // título correspondente) e render do cartão do menu (só para o teste)
@@ -8322,6 +8328,30 @@
       : `<div class="album-titulo">📖 ÁLBUM DE SONHOS</div><div class="album-linha">${chips}</div><div class="album-recompensa">${a.coletados}/${a.total} tipos entregues — complete os 7 e ganhe +${a.recompensa} ⭐</div>`;
   }
 
+  // 📖 Histórias dos Moradores: cartão no menu com os 8 moradores —
+  // cada um com os capítulos descobertos (o novo vem marcado com a tag
+  // NOVO e a borda dourada) e os que faltam trancados com "???". O
+  // cabeçalho conta o progresso (X/24 capítulos, Y/8 completas) e o
+  // bônus de completar uma história.
+  function mostrarHistoriasMenu() {
+    const h = Historias.estado(save);
+    const el = $('historias-menu');
+    if (!el) return;
+    el.style.display = 'block';
+    const blocos = h.porMorador.map(p => {
+      const caps = [0, 1, 2].map(n => {
+        if (n < p.descobertos) {
+          const novo = h.ultima && h.ultima.morador === p.indice && h.ultima.capitulo === n + 1;
+          return `<div class="historia-cap${novo ? ' novo' : ''}"><b>${n + 1}.</b> ${p.textos[n]}${novo ? ' <span class="historia-novo-tag">★ NOVO</span>' : ''}</div>`;
+        }
+        return `<div class="historia-cap falta">🔒 ${n + 1}. ???</div>`;
+      }).join('');
+      const falta = p.completo ? '' : ` <span class="historia-falta">— entregue um sonho para ${p.nome} (ou descubra o desejo dele de dia)</span>`;
+      return `<div class="historia-morador"><div class="historia-nome">📖 ${p.nome} — ${p.descobertos}/3${p.completo ? ' ✅' : ''}${falta}</div>${caps}</div>`;
+    }).join('');
+    el.innerHTML = `<div class="album-titulo">📖 HISTÓRIAS DOS MORADORES</div><div class="album-recompensa">${h.descobertos}/${h.total} capítulos — ${h.completos}/${h.moradores} histórias completas · completar uma história paga +${h.bonusCompleta} ⭐</div>${blocos}`;
+  }
+
   // 🏅 Títulos de Entregador: cartão no menu com o título atual, as
   // entregas totais e a barra até o próximo título (com o bônus que ele
   // paga). No título máximo, mostra que a carreira chegou ao topo.
@@ -9125,6 +9155,11 @@
     // Álbum de Sonhos: o tipo entregue entra no álbum; completar os 7
     // tipos paga +50 ⭐ uma única vez (a recompensa já vem somada)
     const rAlbum = Album.registrar(save, c.pedido.id);
+    // 📖 Histórias dos moradores: a entrega revela o próximo capítulo
+    // da história de quem mora nesta casa (em ordem, 1..3) — completar
+    // os 3 paga +10 ⭐ uma só vez (o bônus já vem somado no save, como
+    // o Álbum); o texto completo vive no cartão do menu.
+    const rHist = Historias.revelar(save, casas3d.indexOf(c));
     const textoCombo = comboAtual >= 2 ? ` 🔥 Combo x${comboAtual}!` : '';
     // número flutuante "+N ⭐" sobre a janela da casa: o ganho aparece na
     // hora, maior e dourado no dourado, laranja no relâmpago, azul-claro
@@ -9140,6 +9175,9 @@
     const textoAlbum = rAlbum.recompensa > 0
       ? ` 🎉 Álbum completo! +${rAlbum.recompensa} ⭐`
       : rAlbum.novo ? ` 📖 Álbum: ${c.pedido.nome} (${Album.estado(save).coletados}/7)!` : '';
+    const textoHistoria = rHist.novo
+      ? (rHist.completo ? ` 📖 História de ${morador.nome} completa! +${rHist.recompensa} ⭐` : ` 📖 História de ${morador.nome} (${rHist.capitulo}/3)`)
+      : '';
     const textoLua = luaCheia ? ' 🌕 Lua Cheia!' : '';
     const textoLapidado = eraLapidado ? ' 💎 Sonho Lapidado!' : '';
     const textoPreparado = eraPreparado ? ' ★ Sonho Preparado! (+25%)' : '';
@@ -9155,8 +9193,8 @@
     const textoTitulo = rTitulo.subiu ? ` 🏅 Novo título: ${rTitulo.titulo.icone} ${rTitulo.titulo.nome}! +${rTitulo.bonus} ⭐` : '';
     msg((eraDourado ? `★ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)`
       : eraRelampago ? `⚡ ENTREGA RELÂMPAGO! +${ganho} ⭐ (inclui +${RELAMPAGO.bonus} de bônus!)`
-      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoLua + textoLapidado + textoPreparado + textoEspecial + textoCadeia + textoCadeiaNova + textoNevoeiro + textoTitulo);
-    if (rAlbum.recompensa > 0 || rTitulo.subiu) Audio3.vitoria();
+      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoHistoria + textoLua + textoLapidado + textoPreparado + textoEspecial + textoCadeia + textoCadeiaNova + textoNevoeiro + textoTitulo);
+    if (rAlbum.recompensa > 0 || rTitulo.subiu || rHist.recompensa > 0) Audio3.vitoria();
     atualizarHUD();
     // Desafio Diário: a entrega conta para o desafio do dia (entregas,
     // sonho dourado e combo). A mensagem de conclusão só aparece depois
@@ -10044,7 +10082,14 @@
         if (dxz <= DIA.desejos.raioDescoberta) {
           m.desejo.descoberto = true;
           const morador = MORADORES[m.casa] || MORADORES[0];
-          msg(`💭 ${morador.nome} ${m.desejo.emocao.emoji} quer um sonho de ${m.desejo.tipo.nome} hoje à noite! (+8 ⭐ se entregar o certo)`, 4200);
+          // 📖 a investigação também revela a história: descobrir o
+          // desejo do morador conta o próximo capítulo dele — o dia
+          // investiga de manhã o que a noite entrega à noite
+          const rHistDia = Historias.revelar(save, m.casa);
+          const textoHistDia = rHistDia.novo
+            ? (rHistDia.completo ? ` 📖 História de ${morador.nome} completa! +${rHistDia.recompensa} ⭐` : ` 📖 História de ${morador.nome} (${rHistDia.capitulo}/3)`)
+            : '';
+          msg(`💭 ${morador.nome} ${m.desejo.emocao.emoji} quer um sonho de ${m.desejo.tipo.nome} hoje à noite! (+8 ⭐ se entregar o certo)` + textoHistDia, 4200);
           Audio3.especial(); // o sino quente do especial, que o desejo anuncia
           atualizarHUD(); // o chip do dia conta o desejo descoberto
           if (desejosDia.lista.every(d => d.descoberto) && !desejosDia.bonusPago) {
@@ -10052,7 +10097,7 @@
             save.moedas += DIA.desejos.bonusTodos;
             Save.save(save);
             mostrarPopupPontos(`+${DIA.desejos.bonusTodos} ⭐ 🕵️`, new THREE.Vector3(m.mundoX, 3.4, m.mundoZ), 'desejo');
-            msg(`🕵️ Todos os desejos descobertos! +${DIA.desejos.bonusTodos} ⭐ — a noite já tem os pedidos especiais marcados.`, 4200);
+            msg(`🕵️ Todos os desejos descobertos! +${DIA.desejos.bonusTodos} ⭐ — a noite já tem os pedidos especiais marcados.` + textoHistDia, 4200);
             atualizarHUD();
           }
         }
@@ -10204,8 +10249,14 @@
     save.moedas += DIA.dorminhoco.recompensa;
     save.estatisticas.dorminhocos = (save.estatisticas.dorminhocos || 0) + 1;
     Save.save(save);
+    // 📖 acordar o dorminhoco também revela a história dele — a
+    // entrega do dia conta como entrega para o morador
+    const rHistDorm = Historias.revelar(save, dorminhocoDia.casa);
+    const textoHistDorm = rHistDorm.novo
+      ? (rHistDorm.completo ? ` 📖 História de ${morador.nome} completa! +${rHistDorm.recompensa} ⭐` : ` 📖 História de ${morador.nome} (${rHistDorm.capitulo}/3)`)
+      : '';
     mostrarPopupPontos(`+${DIA.dorminhoco.recompensa} ⭐ 😴`, c.janelaPos.clone(), 'dorminhoco');
-    msg(`😴 ${morador.nome} acordou descansado! +${DIA.dorminhoco.recompensa} ⭐`, 4200);
+    msg(`😴 ${morador.nome} acordou descansado! +${DIA.dorminhoco.recompensa} ⭐` + textoHistDorm, 4200);
     atualizarHUD();
   }
 
@@ -11773,6 +11824,9 @@
     mostrarDesafioMenu();
     // Álbum de Sonhos: o cartão do menu mostra os 7 tipos coletados
     mostrarAlbumMenu();
+    // 📖 Histórias dos Moradores: o cartão do menu mostra os capítulos
+    // descobertos de cada morador (e os que faltam trancados)
+    mostrarHistoriasMenu();
     // 🏅 Títulos de Entregador: o cartão do menu mostra o título atual
     // e a barra até o próximo (o motivo de longo prazo para voltar)
     mostrarTituloMenu();
@@ -11878,6 +11932,11 @@
       $('estat-investidas').textContent = e.investidas || 0; // 👹 quantas investidas do Alfa você desviou
       $('estat-dorminhocos').textContent = e.dorminhocos || 0; // 😴 quantos dorminhocos você já acordou de dia
       $('estat-essencias').textContent = e.essencias || 0; // 🌅 quantas essências da manhã você já coletou
+      // 📖 Histórias dos Moradores: quantas histórias completas e
+      // quantos capítulos descobertos (de 8 e de 24)
+      const hEst = Historias.estado(save);
+      $('estat-historias').textContent = hEst.completos + ' / ' + hEst.moradores;
+      $('estat-capitulos').textContent = hEst.descobertos + ' / ' + hEst.total;
       $('estat-roubos').textContent = e.roubos;
       $('estat-infinito').textContent = e.melhorInfinito + ' ⭐';
       mostrar('tela-estatisticas');
