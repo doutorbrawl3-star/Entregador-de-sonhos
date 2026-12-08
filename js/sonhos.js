@@ -34,6 +34,23 @@ const ORBES = {
   aventura: { freq: 2.6, amp: 0.14, forma: 'crescer',  anel: 1.8, balanco: 0.50, tamanho: 1.08, inclinacao: Math.PI / 2.2 },
 };
 
+// PLACA — onde fica a placa com o nome do sonho no marcador de pedido.
+// Antes ela flutuava no alto do grupo (altura + 6,3u, sobre o telhado)
+// e, vista de lado, aparecia por cima da casa vizinha: o jogador voava
+// até a casa que o rótulo parecia marcar e a entrega não valia (achado
+// do 4º teste real, 2026-12-08). Agora a placa mora na fachada, acima
+// da janela de entrega — a placa marca a casa de verdade, no lugar onde
+// a entrega acontece. O orbe e o anel continuam no alto, marcando a casa
+// de longe e por trás (a placa some atrás da casa vista por trás — é o
+// certo: placa de fachada não se lê pelo fundo). acimaJanela = altura
+// da placa acima da janela (u) · afastamento = quanto a placa sai da
+// fachada, para não encostar no beiral (u). A placa NÃO balança com o
+// orbe: o loop compensa o balanço do grupo (ver criarMarcador).
+const PLACA = {
+  acimaJanela: 1.6,
+  afastamento: 0.6,
+};
+
 // Onda do pulso de um orbe: recebe a forma do tipo e a fase (rad) e
 // devolve um valor em [0, 1] — 0 é o orbe no menor, 1 no maior. Função
 // pura e determinística, para o teste comparar os 7 tipos sem rodar a
