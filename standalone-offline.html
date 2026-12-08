@@ -2127,7 +2127,7 @@ const TUTORIAL_VOO = [
   { texto: '▲ Segure ▲ para subir · ▼ para descer', maxSeg: 9 },
   { texto: '🏢 Voe até a AGÊNCIA roxa e pouse nela para carregar sonhos', maxSeg: 20, minSeg: 3 },
   { texto: '➡️ Siga a seta dourada até a casa do pedido', maxSeg: 999 }, // passo 3 NÃO tem prazo curto (999, como o passo 4): ele só avança quando o jogador chega de verdade à janela — antes, o prazo de 10s fazia a dica pular sozinha para "Perto da janela, toque em ENTREGAR" com o jogador a até 20u, e o ENTREGAR morria em silêncio (a entrega só vale a 7u). A dica não bloqueia nada, então ficar na tela até o jogador chegar é o comportamento certo.
-  { texto: '🟢 Perto da janela, toque em ENTREGAR', maxSeg: 999 },
+  { texto: '🟢 Perto da janela, toque em ENTREGAR', maxSeg: 999, recuoU: 9 }, // passo 4 SÓ vale colado na janela: se o jogador voar para longe sem entregar, o passo recua para o 3 ("siga a seta") em vez de mentir que ele está "perto da janela" do outro lado do mapa (sonda ao vivo do 4º teste real, 2026-12-08, confirmada 2×: a pílula ficou visível até no limite do mapa e de volta na Agência). recuoU 9 = raio da entrega (7u) + 2u de folga, para a dica não piscar 3↔4 na borda do raio.
 ];
 
 // Introdução e tutorial guiado: a abertura conta quem você é e o que
@@ -4127,6 +4127,18 @@ document.addEventListener('DOMContentLoaded', () => {
     if (tutorial.passo >= TUTORIAL_VOO.length) { esconderTutorial(); return; }
     $('dica-voo').textContent = TUTORIAL_VOO[tutorial.passo].texto;
   }
+  // 🟢 passo 4 com recuo (E/P4, 2026-12-08): o espelho do avancar — o
+  // passo volta um degrau quando o jogador sai da janela sem entregar.
+  // Sem ele a dica "Perto da janela" ficava na tela para sempre, mesmo
+  // com o jogador do outro lado do mapa (a pílula mentia). O texto volta
+  // a ser o do passo 3 ("siga a seta") e o tPasso zera, para o passo 3
+  // recomeçar do zero como se fosse a primeira vez.
+  function recuarTutorial() {
+    tutorial.passo--;
+    tutorial.tPasso = 0;
+    if (player) { tutorial.x0 = player.position.x; tutorial.y0 = player.position.y; tutorial.z0 = player.position.z; }
+    $('dica-voo').textContent = TUTORIAL_VOO[tutorial.passo].texto;
+  }
   function atualizarTutorial(dt) {
     if (!tutorial.ativo || !player) return;
     tutorial.tPasso += dt;
@@ -4146,6 +4158,17 @@ document.addEventListener('DOMContentLoaded', () => {
     // ENTREGAR sem nenhuma entrega, com a dica acesa).
     else if (passo === 3) cumpriu = casas3d.some(c => c.pedido && !c.entregue && perto(c.janelaPos.x, c.janelaPos.y, c.janelaPos.z, 7));
     else if (passo === 4) cumpriu = entregasFeitas > 0;
+    // 🟢 recuo do passo 4: a dica "Perto da janela" só vale colada na
+    // janela — se o jogador voar para longe sem entregar (além de
+    // recuoU, o raio da entrega + 2u de folga contra o pisca-pisca na
+    // borda), o passo volta para o 3 e a dica volta a ser "siga a seta".
+    // O recuo é checado ANTES do avanço: entregar encerra o tutorial
+    // (cumpriu) e voar para longe recua — os dois nunca competem, porque
+    // a entrega só acontece dentro do raio e o recuo só fora dele.
+    if (passo === 4 && !cumpriu) {
+      const pertoJanela = casas3d.some(c => c.pedido && !c.entregue && perto(c.janelaPos.x, c.janelaPos.y, c.janelaPos.z, TUTORIAL_VOO[4].recuoU || 9));
+      if (!pertoJanela) { recuarTutorial(); return; }
+    }
     // minSeg = tempo mínimo de leitura: o passo da Agência já nasce
     // cumprido (a mochila carrega sozinha ao nascer na Agência), então
     // sem ele a dica piscaria e o jogador não leria nada
