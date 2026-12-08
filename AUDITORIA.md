@@ -46,6 +46,84 @@ jogador novo precisa conseguir voar bem de primeira. O que foi feito:
   variantes — dia inerte: 26 falhas; relógio sem guarda: 1; ordem da luz
   errada: 1; Espaço sem guarda: quebra o teste com TypeError; X sem
   guarda: 1). Falta o veredito do Isaac jogando o dia no celular dele.
+- ✅ FATIA 2 IMPLEMENTADA em 2026-12-08 (ciclo dos Desejos da manhã,
+  categoria C/H): o dia ganhou o primeiro conteúdo — a primeira
+  causalidade dia → noite. Ao entrar no dia, o jogo sorteia os desejos
+  da próxima noite (1 na Noite 2, 2 nas Noites 3–4; tipos distintos,
+  emoção aleatória) e os moradores acordam em pé no jardim da frente
+  (lado oposto ao objeto da história do jardim) com balão de pensamento
+  em sprite (estado + emoji do sonho, renderOrder 10, 0 meshes; 5 meshes
+  por morador nos arquivos, 3 na hospedada). Voar a ≤ 10u na horizontal
+  revela o desejo (mensagem com o nome e o tipo + sino quente do
+  especial); descobrir todos paga +5 ⭐ na hora, uma só vez por dia. A
+  noite honra os desejos: cada casa desejada vira Pedido Especial do
+  tipo desejado (com troca de pedido quando a casa não tinha um —
+  preserva os tipos sorteados); dourado e relâmpago nunca caem em casa
+  desejada e o sorteio aleatório só completa a quantidade da noite.
+- ✅ FATIA 3 IMPLEMENTADA em 2026-12-08 (ciclo do Dorminhoco diurno,
+  categoria C/H): o dia ganhou a primeira entrega — depois de descobrir
+  os desejos, o jogador ainda tinha o que fazer de dia. Um morador dorme
+  de dia (trabalha à noite) e quer um sonho: ao entrar no dia, o jogo
+  sorteia o dorminhoco numa casa fora das casas de desejo, com tipo
+  aleatório; o marcador azul na casa dele (orbe + anel + placa
+  "💤 {curto} · {TIPO}" + luz azul, reutilizando o marcador da casa —
+  0 meshes novas) mostra qual. A recarga diurna na Agência carrega SÓ o
+  sonho dele; perto da janela (< 7u) o botão ENTREGAR fica azul e a dica
+  convida ("💤 ENTREGAR"), sem o sonho a dica manda voltar à Agência e
+  entre 7u e 20u o aviso é "chegue mais perto da janela". A entrega paga
+  +15 ⭐ fixos (sem combo, lua cheia, Oficina ou lapidado) e o morador
+  acorda descansado e acena na janela (a onda anima no dia quando há
+  morador ativo). O chip do dia conta "😴 dormindo/entregue", o minimapa
+  marca a casa em azul e a estatística "😴 Dorminhocos acordados" soma 1.
+  Sair do dia (noite ou menu) limpa marcador e sonho — a noite nunca
+  herda nada. Teste de fumaça 3205 verificações OK em 5/5 rodadas (42
+  novas, com prova de sensibilidade em /tmp: sortearDorminhoco
+  neutralizado → exatamente os 24 checks do dorminhoco falham); na
+  hospedada, harness novo 56/56 em 3/3 execuções. De quebra, o teste
+  pegou um flake real: o jogador termina a noite na última janela
+  entregue, que pode ser a casa do dorminhoco — o check antigo do botão
+  escondido no dia agora mede longe da janela. Falta o veredito do Isaac
+  jogando o dia no celular dele.
+- ✅ FATIA 4 IMPLEMENTADA em 2026-12-08 (ciclo da Preparação da Manhã,
+  categoria C/F): o dia ganhou o que colher e o que preparar — 3
+  essências douradas flutuam baixas (2,5–4u) sobre jardins e ruas, com
+  folgas de nascimento (longe do jogador, da Agência, das janelas, umas
+  das outras, dos moradores do dia e fora de colisões); voar até cada uma
+  paga +2 ⭐ na hora e coletar as 3 destrava a preparação na Oficina
+  aberta pelo dia (botão 🧪 OFICINA na barra do dia, entre COMEÇAR A
+  NOITE e MENU — o dia congela sem tela de pausa e volta com VOLTAR AO
+  DIA): 1 tipo de sonho, grátis, fica preparado para a noite seguinte e
+  toda entrega dele paga ×1,25 (15 → 19 no Nv.1), com popup marcado ★,
+  mensagem "★ Sonho Preparado! (+25%)" e linha no resumo; expira no fim
+  daquela noite, sem trocar (o segundo é recusado) e sem valer na
+  Infinita. O chip do dia conta "★ n/3 essências" e "★ {Nome} preparado";
+  a estatística "★ Essências da manhã" soma as coletadas. Com ela, a
+  Fase 1 está completa (estrutura, desejos, dorminhoco, preparação) e o
+  próximo passo é a Fase 2 (moradores com vida). Teste de fumaça 3257
+  verificações OK em 6/6 rodadas (52 novas, com prova de sensibilidade
+  em /tmp: mult=1 → exatamente os 5 checks da preparação falham); na
+  hospedada, harness novo 76/76 em 3/3 execuções. De quebra, a validação
+  pegou três defeitos reais: o glifo ✦ tinha voltado em 28 lugares
+  (trocado por ★, que é o glifo sancionado); o literal #ffe27a fora do
+  :root quebrava o teste da paleta (virou var(--dourado-claro)); e a
+  hospedada deixava trocar o preparado (guarda aplicada pelo builder e
+  verificada). O censo da hospedada subiu +6 (3 essências × 2 malhas,
+  criadas no boot): Noite 1 833 → 839, Noite 4 875 → 881 — 23 harnesses
+  tiveram o baseline atualizado e passam de novo. Falta o veredito do Isaac
+  jogando o dia no celular dele.
+  Sair do dia pelo MENU mantém os desejos (amarrados ao número da
+  noite); a Infinita os descarta. Teste de fumaça 3163 verificações OK
+  em 8/8 rodadas (3 cenários novos, com prova de sensibilidade em /tmp:
+  aplicarDesejosNaNoite neutralizado → exatamente os 3 checks de honra
+  falham e mais nada). Hospedada: harness novo teste-hospedada-dia-
+  desejos.js 60/60 em 2/2 execuções — na primeira rodada os 2 fails
+  eram o mesmo bug real, o chip do dia nascia como "☀️ Dia · voo livre"
+  e só virava "🕵️ X/Y desejos" na primeira descoberta; a correção de
+  uma linha (atualizarChipDesejos() ao entrar no dia) foi aplicada pelo
+  builder e verificada (chip 0/1 e 0/2 na entrada). O resto do dia
+  (coletar materiais, preparar sonhos na Oficina) continua sendo o
+  resto da Fase 1. Falta o veredito do Isaac jogando o dia no celular
+  dele.
 - ✅ INVESTIGADO E CORRIGIDO em 2026-12-07 (ciclo da Direção firme,
   categoria B): a causa era o caminho da entrada, não a sensibilidade —
   o rumo perseguia o rumo-alvo com taxa linear (5 × erro) e o desejo era
