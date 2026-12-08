@@ -10886,13 +10886,15 @@ if (teste) {
 {
   const htmlTelas = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
   const cssTelas = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
-  // as 12 telas: carregamento, inicial, intro, como-jogar, estatísticas,
-  // config, pausa, fim de noite, fim de jogo, loja, oficina, erro — a de
-  // carregamento (Missão 02, Fase F, 2026-12-07) é transitória: ela some
-  // sozinha no fim do boot e não tem escolha do jogador, então não entra
-  // na regra da ação primária abaixo (um botão nela seria um botão falso)
+  // as 13 telas: carregamento, inicial, histórias, intro, como-jogar,
+  // estatísticas, config, pausa, fim de noite, fim de jogo, loja,
+  // oficina, erro — a de carregamento (Missão 02, Fase F, 2026-12-07) é
+  // transitória: ela some sozinha no fim do boot e não tem escolha do
+  // jogador, então não entra na regra da ação primária abaixo (um botão
+  // nela seria um botão falso). A 13ª é a tela das histórias (2026-12-08):
+  // o cartão de capítulos saiu do menu para a tela própria.
   const idsTela = [...htmlTelas.matchAll(/<div id="(tela-[a-z-]+)" class="tela"/g)].map(m => m[1]);
-  ok(idsTela.length === 12, `12 telas no jogo (${idsTela.length}: ${idsTela.join(', ')})`);
+  ok(idsTela.length === 13, `13 telas no jogo (${idsTela.length}: ${idsTela.join(', ')})`);
   // fatia de cada tela: do seu <div id="tela-..."> até o próximo (ou o fim do #wrap)
   const fatia = id => {
     const ini = htmlTelas.indexOf(`<div id="${id}"`);
@@ -11085,20 +11087,44 @@ if (teste) {
     '.tela com justify-content: safe center (centra quando cabe, começa no topo quando passa)');
   ok(!/\.tela\s*\{[^}]*justify-content:\s*center;/.test(cssMenu2),
     'nenhum justify-content:center puro restando na regra .tela');
-  // (1) a grade de duas colunas existe, só no desktop largo, e vence o
-  // display:flex inline que o mostrar() escreve ao trocar de tela
-  ok(/@media\s*\(min-width:\s*1000px\)\s*\{[\s\S]*?#tela-inicial\s*\{[^}]*display:\s*grid\s*!important/.test(cssMenu2),
-    'menu em grade no desktop largo (min-width: 1000px, display: grid !important)');
-  ok(cssMenu2.includes('grid-template-columns: minmax(300px, 480px) minmax(280px, 420px)'),
-    'grade com duas colunas 480px + 420px (988px com gaps e padding, cabe em 1000px de largura)');
-  ok(cssMenu2.includes('#tela-inicial .logo, #tela-inicial .sub, #tela-inicial .btn-grande { grid-column: 1; }'),
-    '1ª coluna: logotipo, introdução e botões');
-  ok(cssMenu2.includes('#tela-inicial #menu-status, #tela-inicial .painel-card, #tela-inicial .desafio-card, #tela-inicial .album-card, #tela-inicial .titulo-card, #tela-inicial .btn-link { grid-column: 2; }'),
-    '2ª coluna: status, painel, desafio, álbum, título e links');
-  ok(cssMenu2.includes('#tela-inicial .btn-grande, #tela-inicial .painel-card, #tela-inicial .desafio-card, #tela-inicial .album-card, #tela-inicial .titulo-card { justify-self: center; }'),
-    'botões e cartões centralizados na coluna (a mesma cara do menu de hoje)');
-  ok(/@media\s*\(min-width:\s*1000px\)[\s\S]*?align-content:\s*safe center/.test(cssMenu2),
-    'grade com align-content: safe center (o mesmo seguro na vertical)');
+  // (1) as duas colunas independentes, só no desktop largo, e a grade
+  // antiga não existe mais: a grade emparelhava as alturas linha a linha
+  // e, com 8 cartões, o menu media ~3000px em 1920×1000 sem o modelo
+  // perceber — cada coluna flex tem a sua altura e o menu é a mais alta
+  ok(cssMenu2.includes('.menu-col { display: contents; }'),
+    'fora do desktop largo os .menu-col são display:contents (coluna única de sempre)');
+  ok(/@media\s*\(min-width:\s*1000px\)\s*\{[\s\S]*?#tela-inicial\s*\{[^}]*display:\s*flex\s*!important/.test(cssMenu2),
+    'menu em duas colunas flex no desktop largo (min-width: 1000px, display: flex !important)');
+  ok(/@media\s*\(min-width:\s*1000px\)[\s\S]*?#tela-inicial\s*\{[^}]*flex-direction:\s*row/.test(cssMenu2),
+    'colunas lado a lado no desktop largo (flex-direction: row)');
+  ok(/@media\s*\(min-width:\s*1000px\)[\s\S]*?#tela-inicial\s*\{[^}]*align-items:\s*safe center/.test(cssMenu2),
+    'colunas com align-items: safe center (centra quando cabe, começa no topo quando passa)');
+  ok(cssMenu2.includes('#tela-inicial .menu-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }'),
+    'colunas em flex vertical com gap 10px');
+  ok(cssMenu2.includes('#tela-inicial .menu-col-acao { flex: 0 1 480px; }'),
+    'coluna da ação com 480px');
+  ok(cssMenu2.includes('#tela-inicial .menu-col-prog { flex: 0 1 420px; }'),
+    'coluna do progresso com 420px');
+  ok(cssMenu2.includes('#tela-inicial .menu-col > * { margin-top: 0; margin-bottom: 0; }'),
+    'margens verticais dos itens zeradas nas colunas (quem espaça é o gap)');
+  ok(!/display:\s*grid\s*!important/.test(cssMenu2),
+    'nenhuma grade display:grid !important restando no CSS do menu');
+  ok(cssMenu2.includes('#tela-historias .album-card { width: min(560px, 94%); }'),
+    'o cartão de histórias é mais largo na tela própria (560px, para ler)');
+  // (2) a estrutura: as colunas existem nessa ordem, com os itens certos
+  const menuColAcao = htmlMenu2.slice(htmlMenu2.indexOf('menu-col-acao'), htmlMenu2.indexOf('menu-col-prog'));
+  const menuColProg = htmlMenu2.slice(htmlMenu2.indexOf('menu-col-prog'), htmlMenu2.indexOf('id="tela-historias"'));
+  ok(menuColAcao.includes('<div class="logo">') && menuColAcao.includes('id="btn-jogar"') && menuColAcao.includes('id="painel-menu"'),
+    'coluna da ação: logotipo, botões e o Painel da Agência');
+  ok(menuColAcao.indexOf('id="painel-menu"') > menuColAcao.indexOf('id="btn-como-jogar"'),
+    'o painel vem DEPOIS dos botões na coluna da ação (o JOGAR continua logo depois da introdução)');
+  ok(!menuColProg.includes('id="painel-menu"') && !menuColProg.includes('id="historias-menu"'),
+    'o painel e o cartão de histórias saíram da coluna do progresso');
+  const ordemProg2 = ['id="menu-status"', 'id="desafio-dia"', 'id="album-menu"', 'id="titulo-menu"', 'id="nivel-menu"', 'id="missoes-menu"', 'id="btn-historias-menu"', 'id="btn-historia"', 'id="btn-apagar"'];
+  ok(ordemProg2.every((s, i, a) => i === 0 || menuColProg.indexOf(s) > menuColProg.indexOf(a[i - 1])),
+    'coluna do progresso na ordem status → desafio → álbum → título → nível → missões → HISTÓRIAS → A história → apagar save');
+  ok(htmlMenu2.includes('id="tela-historias"') && htmlMenu2.includes('id="btn-historias-voltar"'),
+    'a tela própria das histórias existe, com o botão de voltar');
   // o h1 do logotipo cabe numa linha na coluna de 480px (senão o logo
   // cresceria uma linha e a conta abaixo mentiria): 22 caracteres × ~20px
   const logoIdx = htmlMenu2.indexOf('<div class="logo">');
@@ -11109,8 +11135,14 @@ if (teste) {
   // logotipo 153 (emblema 96 + gap 10 + h1 34 + filete 13), introdução
   // 16px × 1,45 por linha (4 linhas na coluna de 480px, ~60 caracteres por
   // linha), botão grande 46 (13 + 13 + 20), desafio cheio 220 (com as 3
-  // opções) e travado 103 (sem elas), álbum 123, título 107, status 19,
-  // link 15, gap 12, padding 20 + 20
+  // opções) e travado 103 (sem elas), álbum 123, título 107, nível 107
+  // (o mesmo desenho do título), missões 241 (título 16 + 3 × (texto
+  // 4+22 + barra 8+8 + recompensa 6+19)), status 19, link 15, gap 10,
+  // padding 20 + 20. A conta AGORA MODELA TODOS OS CARTÕES — a versão
+  // não modelava histórias, nível e missões e afirmava < 1000px com o
+  // menu real a ~3000px; e a altura é a coluna mais alta (as colunas são
+  // flex independentes — a grade antiga emparelhava linha a linha e o
+  // max(colunas) mentia para ela também).
   const menu2 = htmlMenu2.slice(htmlMenu2.indexOf('id="tela-inicial"'), htmlMenu2.indexOf('id="tela-intro"'));
   const intro2 = menu2.slice(menu2.indexOf('<p class="sub">'), menu2.indexOf('</p>')).replace(/<[^>]+>/g, '');
   const linhasIntroColuna = Math.max(1, Math.ceil(intro2.length / 60));
@@ -11121,54 +11153,71 @@ if (teste) {
   const desafioTravadoH = 24 + Math.ceil(13 * 1.2) + 4 + Math.ceil(15 * 1.45) + 8 + 8 + 6 + Math.ceil(12.5 * 1.45);
   const albumH = 24 + Math.ceil(13 * 1.2) + 8 + (2 * (3 + 3 + Math.ceil(12.5 * 1.2)) + 6) + 8 + Math.ceil(12.5 * 1.45);
   const tituloH = 24 + Math.ceil(13 * 1.2) + 4 + Math.ceil(15 * 1.45) + 8 + 8 + 6 + Math.ceil(12.5 * 1.45);
+  const nivelH = tituloH; // o cartão de nível tem o mesmo desenho do título
+  const missoesH = 24 + Math.ceil(13 * 1.2) + 3 * (4 + Math.ceil(15 * 1.45) + 8 + 8 + 6 + Math.ceil(12.5 * 1.45));
   // 🏠 Painel da Agência (Fase 4, fatia 3, 2026-12-08): padding 24 +
   // título 16 + resumo 27 + barra 16 + próxima noite 27 + elementos
   // 48 (2 linhas: 7 pares emoji+número não cabem numa só) + receitas
   // 27 + botões 43; com sonho criado pronto e preparado, mais 2 linhas.
-  // (A conta não modela histórias, nível e missões — cartões que
-  // chegaram depois dela — e por isso subestima a coluna do progresso;
-  // a altura real é guardada pelo harness menu-dobra da hospedada, que
-  // mede o painel ao vivo.)
   const painelH = 24 + Math.ceil(13 * 1.2) + (6 + Math.ceil(14 * 1.45)) + (8 + 8) + (6 + Math.ceil(14 * 1.45)) + (6 + 2 * Math.ceil(14 * 1.45)) + (6 + Math.ceil(14 * 1.45)) + (10 + 8 + 8 + Math.ceil(13.5 * 1.2));
   const painelCheioH = painelH + 2 * (6 + Math.ceil(14 * 1.45));
   const statusH = Math.ceil(13 * 1.45);
   const linkH = Math.ceil(12.5 * 1.2);
-  // a altura que o CSS produz: com a grade, é a coluna mais alta; sem ela,
-  // é a soma da coluna única (o que a medição ao vivo viu: 1051px)
-  const temGrade = /@media\s*\(min-width:\s*1000px\)[\s\S]*?#tela-inicial\s*\{[^}]*display:\s*grid/.test(cssMenu2);
-  const colunaUnicaMedido = logoH + introColunaH + 6 * btnH + statusH + painelH + desafioTravadoH + albumH + tituloH + 2 * linkH + 14 * 12 + 40;
-  const col1Cheio = logoH + introColunaH + 7 * btnH + 8 * 12;
-  const col2Cheio = statusH + painelCheioH + desafioCheioH + albumH + tituloH + 2 * linkH + 6 * 12;
-  const alturaGradeCheio = Math.max(col1Cheio, col2Cheio) + 40;
-  ok(colunaUnicaMedido > 1000 && colunaUnicaMedido < 1400,
-    `coluna única no estado medido: ~${colunaUnicaMedido}px — reproduz o defeito ao vivo (1051px medidos, antes do painel)`);
-  ok(temGrade, 'a grade está no CSS (a conta abaixo é a altura que ela produz)');
-  const colunaUnicaCheio = logoH + introColunaH + 7 * btnH + statusH + painelCheioH + desafioCheioH + albumH + tituloH + 2 * linkH + 15 * 12 + 40;
-  const alturaMenu = temGrade ? alturaGradeCheio : colunaUnicaCheio;
-  ok(alturaMenu < 1000,
-    `menu em duas colunas no estado cheio: ~${alturaMenu}px em 1920×1000 (alvo < 1000px; coluna da ação ${col1Cheio}px, do progresso ${col2Cheio}px)`);
-  const col1Medido = logoH + introColunaH + 6 * btnH + 7 * 12;
-  const col2Medido = statusH + painelH + desafioTravadoH + albumH + tituloH + 2 * linkH + 6 * 12;
-  const alturaGradeMedido = temGrade ? Math.max(col1Medido, col2Medido) + 40 : colunaUnicaMedido;
-  ok(alturaGradeMedido < 1000,
-    `menu em duas colunas no estado medido ao vivo: ~${alturaGradeMedido}px (alvo < 1000px; era 1051px em coluna única)`);
+  const GAP_COL = 10; // o gap dentro de cada coluna (o da .tela é 12, o das colunas é 10)
+  // coluna da AÇÃO: logotipo + introdução + botões + painel (o painel
+  // mora aqui desde 2026-12-08: é o único cartão grande o bastante para
+  // equilibrar as colunas — sem ele a ação teria ~700px e o progresso ~1250px)
+  const col1Cheio = logoH + introColunaH + 7 * btnH + painelCheioH + 9 * GAP_COL;
+  const col1Medido = logoH + introColunaH + 6 * btnH + painelH + 8 * GAP_COL;
+  // coluna do PROGRESSO: status + desafio + álbum + título + nível +
+  // missões + botão HISTÓRIAS + 2 links (as histórias saíram daqui para
+  // a tela própria — o cartão tinha ~950px no estado fresco e ~1600px no cheio)
+  const col2Cheio = statusH + desafioCheioH + albumH + tituloH + nivelH + missoesH + 3 * linkH + 8 * GAP_COL;
+  const col2Medido = statusH + desafioTravadoH + albumH + tituloH + nivelH + missoesH + 3 * linkH + 8 * GAP_COL;
+  const alturaMenuCheio = Math.max(col1Cheio, col2Cheio) + 40;
+  const alturaMenuMedido = Math.max(col1Medido, col2Medido) + 40;
+  ok(alturaMenuCheio < 1000,
+    `menu em duas colunas no estado cheio: ~${alturaMenuCheio}px em 1920×1000 (alvo < 1000px; ação ${col1Cheio}px, progresso ${col2Cheio}px)`);
+  ok(alturaMenuMedido < 1000,
+    `menu em duas colunas no estado medido: ~${alturaMenuMedido}px (alvo < 1000px; ação ${col1Medido}px, progresso ${col2Medido}px)`);
+  // a coluna única (telas estreitas) continua rolando por desenho — o
+  // que o safe center garante é o topo alcançável, não o encaixe; a conta
+  // é a soma de tudo (o menu inteiro, sem as colunas)
+  const colunaUnica = logoH + introColunaH + 7 * btnH + painelCheioH + statusH + desafioCheioH + albumH + tituloH + nivelH + missoesH + 3 * linkH + 15 * 12 + 40;
+  ok(colunaUnica > 1000,
+    `coluna única no estado cheio: ~${colunaUnica}px — rola por desenho em telas estreitas (o topo continua alcançável pelo safe center)`);
   // comportamento: o menu continua abrindo e o COMO JOGAR continua indo e voltando
   teste.voltarMenu();
   rodarFrames(3);
-  ok(elementos['tela-inicial'].style.display === 'flex', 'menu continua abrindo (o inline flex fica; a grade vence no CSS do desktop largo)');
+  ok(elementos['tela-inicial'].style.display === 'flex', 'menu continua abrindo (o inline flex fica; as colunas vencem no CSS do desktop largo)');
   elementos['btn-como-jogar'].click();
   rodarFrames(2);
-  ok(elementos['tela-como-jogar'].style.display === 'flex', 'COMO JOGAR continua abrindo com o menu em grade');
+  ok(elementos['tela-como-jogar'].style.display === 'flex', 'COMO JOGAR continua abrindo com o menu em colunas');
   elementos['btn-como-jogar-voltar'].click();
   rodarFrames(2);
   ok(elementos['tela-inicial'].style.display === 'flex', 'VOLTAR continua devolvendo ao menu');
+  // 📖 HISTÓRIAS na tela própria (2026-12-08): o botão no menu abre a
+  // tela com o cartão completo e o voltar devolve ao menu — a leitura
+  // continua a mesma, só mudou de lugar (o cartão saiu do menu)
+  teste.mostrarHistoriasMenu();
+  ok(elementos['btn-historias-menu'].textContent.includes('/24'),
+    `o botão no menu mostra o progresso ("${elementos['btn-historias-menu'].textContent}")`);
+  elementos['btn-historias-menu'].click();
+  rodarFrames(2);
+  ok(elementos['tela-historias'].style.display === 'flex', 'HISTÓRIAS abre a tela própria');
+  ok(elementos['historias-menu'].style.display === 'block', 'o cartão de histórias aparece na tela própria');
+  ok(document.getElementById('historias-menu').innerHTML.includes('HISTÓRIAS DOS MORADORES'),
+    'o cartão na tela própria tem o título e os capítulos');
+  elementos['btn-historias-voltar'].click();
+  rodarFrames(2);
+  ok(elementos['tela-inicial'].style.display === 'flex', 'VOLTAR das histórias devolve ao menu');
   // a mudança viaja nos standalones
   const stM2 = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
   const stOffM2 = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
-  ok(stM2.includes('justify-content: safe center') && stM2.includes('grid-template-columns: minmax(300px, 480px)'),
-    'standalone.html com o safe center e a grade do menu');
-  ok(stOffM2.includes('justify-content: safe center') && stOffM2.includes('grid-template-columns: minmax(300px, 480px)'),
-    'standalone-offline.html com o safe center e a grade do menu');
+  ok(stM2.includes('justify-content: safe center') && stM2.includes('.menu-col { display: contents; }') && stM2.includes('id="tela-historias"'),
+    'standalone.html com o safe center, as colunas do menu e a tela de histórias');
+  ok(stOffM2.includes('justify-content: safe center') && stOffM2.includes('.menu-col { display: contents; }') && stOffM2.includes('id="tela-historias"'),
+    'standalone-offline.html com o safe center, as colunas do menu e a tela de histórias');
 }
 
 // ---------- 📦 ENTREGAR legível: o botão diz o que falta antes do toque (Missão 02, Fase C, 2026-12-07) ----------
