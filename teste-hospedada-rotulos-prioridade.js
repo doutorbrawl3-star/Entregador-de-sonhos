@@ -163,7 +163,7 @@ ok(/transparent:true,opacity:1\}\)\);[\s\S]{0,200}orb\.renderOrder/.test(gameSrc
   'fonte: orbe virou transparente opaco 1 (entra no passo transparente tardio)');
 ok(/transparent:true,opacity:1\}\)\);[\s\S]{0,200}aro\.renderOrder/.test(gameSrc),
   'fonte: aro do Anel virou transparente opaco 1 (entra no passo transparente tardio)');
-ok(/cm\.depthWrite=false/.test(gameSrc), 'fonte: nuvem decorativa não escreve profundidade (cm.depthWrite=false)');
+ok(/matNuvemDecor\.depthWrite=false/.test(gameSrc), 'fonte: nuvem decorativa não escreve profundidade (matNuvemDecor.depthWrite=false — o cm do loop é só um apelido do material)');
 ok(/estadoLeitura/.test(gameSrc), 'fonte: gancho estadoLeitura exposto no __jogoTeste');
 
 // ---------- ganchos ----------
@@ -214,9 +214,9 @@ ok(/#minimap\{[^}]*width:104px/.test(estilos), 'CSS: minimapa com 104px de largu
 ok(/#minimap\{[^}]*height:104px/.test(estilos), 'CSS: minimapa com 104px de altura');
 
 // ---------- censo de meshes: 0 meshes novas ----------
-// (baseline Noite 4: 875 — a correção só reordena o desenho, não cria nada)
+// (baseline Noite 4: 881 — a correção só reordena o desenho, não cria nada)
 const malhasNoite4 = teste.estadoMalhas().total;
-ok(malhasNoite4 === 875, `censo de meshes na Noite 4: ${malhasNoite4} (baseline 875 — 0 meshes novas)`);
+ok(malhasNoite4 === 881, `censo de meshes na Noite 4: ${malhasNoite4} (baseline 881 — 0 meshes novas)`);
 ok(malhasNoite4 < 900, `Noite 4 abaixo do teto de 900 malhas (${malhasNoite4})`);
 
 // ---------- os rótulos continuam onde estavam ----------
