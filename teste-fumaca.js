@@ -10200,6 +10200,76 @@ if (teste) {
     'standalone-offline.html tem a barra fora do minimapa (152px + 124px)');
 }
 
+// ---------- 🙈 Entregador fora do menu e do resumo (Missão 02, Fase F, 2026-12-08) ----------
+// Achado do terceiro teste real no navegador (GitHub Pages, desktop
+// 1920×1000, 2026-12-08): ao voltar ao menu, o modelo 3D do entregador
+// ficava parado no centro da tela (~x 905–1030, y 545–740) por trás do
+// texto — sobrepondo a linha "Progresso: Noite 1 · 15 ⭐ · 0 ★" e o topo
+// do cartão "DESAFIO DO DIA". A causa é a câmera: ela fica onde a noite
+// terminou, atrás do jogador, e o menu (e o resumo) herdam esse quadro.
+// A correção esconde o grupo do jogador nas telas de UI (menu no boot e
+// ao voltar, resumo de fim de noite e de corrida infinita) e mostra de
+// novo só quando a noite começa — o fundo continua o bairro, a lua e as
+// estrelas. Nenhuma regra muda; a pausa e o modo foto não mudam (o
+// personagem congelado no mundo é o jogo pausado, não texto por cima).
+{
+  const fonteJogo = fs.readFileSync(path.join(BASE, 'js', 'jogo.js'), 'utf-8');
+  // contrato na fonte: os dois ajudantes existem e cada tela de UI
+  // esconde, cada começo de noite mostra
+  ok(typeof teste.estadoJogador === 'function', 'gancho estadoJogador exposto');
+  ok(/function esconderJogador\(\) \{ if \(player\) player\.visible = false; \}/.test(fonteJogo), 'esconderJogador existe (grupo do jogador some)');
+  ok(/function mostrarJogador\(\) \{ if \(player\) player\.visible = true; \}/.test(fonteJogo), 'mostrarJogador existe (grupo do jogador volta)');
+  ok(/esconderJogador\(\); \/\/ 🙈 o entregador não fica no menu/.test(fonteJogo), 'voltarMenu esconde o jogador');
+  ok((fonteJogo.match(/esconderJogador\(\); \/\/ 🙈 o entregador não fica por trás do texto do resumo/g) || []).length === 2,
+    'fimDaNoite e fimDaNoiteInfinito escondem o jogador no resumo (2 ocorrências)');
+  ok(/mostrarJogador\(\); \/\/ 🙈 a noite começa com o entregador visível/.test(fonteJogo), 'comecarNoite mostra o jogador');
+  ok(/esconderJogador\(\); \/\/ 🙈 o menu nasce sem o entregador no quadro/.test(fonteJogo), 'o boot nasce com o jogador escondido no menu');
+  // comportamento: noite → menu → noite — a visibilidade acompanha a tela
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const jNoite = teste.estadoJogador();
+  ok(!!jNoite && jNoite.visivel === true, `na noite o entregador está visível (visivel=${jNoite && jNoite.visivel})`);
+  teste.voltarMenu();
+  rodarFrames(3);
+  const jMenu = teste.estadoJogador();
+  ok(!!jMenu && jMenu.visivel === false, `no menu o entregador some (visivel=${jMenu && jMenu.visivel})`);
+  ok(document.getElementById('tela-inicial').style.display === 'flex', 'o menu aparece ao voltar (tela-inicial em flex)');
+  ok(document.getElementById('hud').style.display === 'none', 'o HUD some no menu');
+  // o resumo também não mostra o modelo: a noite termina no relógio e
+  // o resumo abre com o jogador escondido — e a noite seguinte o traz de volta
+  teste.novaNoite(1);
+  rodarFrames(5);
+  ok(teste.estadoJogador().visivel === true, 'a noite seguinte traz o entregador de volta');
+  teste.forcarTempo(0.05);
+  rodarFrames(10);
+  const jResumo = teste.estadoJogador();
+  ok(!!jResumo && jResumo.visivel === false, `no resumo o entregador some (visivel=${jResumo && jResumo.visivel})`);
+  ok(document.getElementById('tela-fim-noite').style.display === 'flex', 'o resumo abre no fim da noite (tela-fim-noite em flex)');
+  // a corrida infinita usa o mesmo desenho nos dois lados
+  teste.iniciarInfinito();
+  rodarFrames(5);
+  ok(teste.estadoJogador().visivel === true, 'na corrida infinita o entregador está visível');
+  teste.forcarTempo(0.05);
+  rodarFrames(10);
+  const jResumoInf = teste.estadoJogador();
+  ok(!!jResumoInf && jResumoInf.visivel === false, `no resumo da corrida o entregador some (visivel=${jResumoInf && jResumoInf.visivel})`);
+  teste.voltarMenu();
+  rodarFrames(3);
+  ok(teste.estadoJogador().visivel === false, 'voltar ao menu depois da corrida mantém o entregador escondido');
+  // a noite continua intacta com o jogador escondido no menu: o censo
+  // da Noite 1 não muda (o jogador volta a contar quando a noite começa)
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const cenJ = teste.estadoMeshes();
+  ok(!!cenJ && cenJ.total === 753 && cenJ.visiveis === 681,
+    `censo Noite 1 intacto (total=${cenJ && cenJ.total}, visíveis=${cenJ && cenJ.visiveis}, esperado 753/681)`);
+  // a mudança viaja nos standalones
+  const stJ = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffJ = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stJ.includes('esconderJogador') && stJ.includes('mostrarJogador'), 'standalone.html com o entregador fora do menu');
+  ok(stOffJ.includes('esconderJogador') && stOffJ.includes('mostrarJogador'), 'standalone-offline.html com o entregador fora do menu');
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
 })();
