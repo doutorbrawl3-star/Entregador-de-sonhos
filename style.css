@@ -117,6 +117,14 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 @keyframes sobe-pontos { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 12% { opacity: 1; transform: translate(-50%, -70%) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1); } }
 
 #controles { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+/* ☀️ Barra do dia (Fase 1, fatia 1, 2026-12-08): as duas saídas do dia
+   — COMEÇAR A NOITE e MENU — centradas acima dos controles (o joystick
+   fica à esquerda e a coluna de ações à direita; o centro embaixo é
+   livre). z-index 4, como os controles: a pausa (z-index 10) a cobre
+   quando abre, e o modo foto a esconde pelo JS. Em paisagem baixa a
+   barra desce para a beirada, onde o centro também é livre. */
+#dia-barra { position: absolute; left: 50%; transform: translateX(-50%); bottom: 170px; display: none; gap: 10px; z-index: 4; }
+#btn-dia-noite, #btn-dia-menu { min-width: 0; padding: 11px 18px; font-size: 14.5px; white-space: nowrap; }
 /* 🎯 Joystick flutuante (Missão 02, Fase D, 2026-12-07): a zona onde o
    polegar pousa para pilotar — metade esquerda, abaixo do HUD (topo
    120px), sem visual nenhum; a base aparece no ponto do toque. Fica
@@ -369,6 +377,9 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
   #dica-entregar { bottom: 150px; }
   #dica-voo { font-size: 13px; }
   #dica-guia { font-size: 13px; top: 136px; }
+  /* ☀️ a barra do dia desce para a beirada em paisagem baixa — o centro
+     embaixo é livre (joystick à esquerda, coluna à direita) */
+  #dia-barra { bottom: 12px; }
 }
 
 /* Paisagem muito baixa (≤380px de altura — a grade aperta mais um
