@@ -731,6 +731,10 @@
   // um Pedido Especial na casa dele); moradoresDia = as figuras dos
   // moradores acordados no jardim (só existem no dia).
   let desejosDia = null, moradoresDia = [];
+  // 😴 Dorminhoco diurno (Fase 1, fatia 3, 2026-12-08): dorminhocoDia
+  // = o morador que dorme de dia ({ casa, tipo, entregue, marcador })
+  // — a entrega do dia, sorteada no iniciarDia junto com os desejos.
+  let dorminhocoDia = null;
   // 🌕 Lua que atravessa o céu: o progresso do arco (0 = nascendo no
   // leste, 1 = se pondo no oeste) — o mesmo do relógio da noite.
   let luaProgresso = 0;
@@ -1994,7 +1998,29 @@
       } : null,
       moradoresDia: moradoresDia.length,
       moradoresDiaPos: moradoresDia.map(m => ({ casa: m.casa, x: m.mundoX, z: m.mundoZ })),
+      // 😴 Dorminhoco diurno: a casa, o tipo, se já entregou, o
+      // marcador (placa) e a posição da janela — e a dica do ENTREGAR
+      dorminhoco: dorminhocoDia ? {
+        casa: dorminhocoDia.casa,
+        tipo: dorminhocoDia.tipo.id,
+        tipoNome: dorminhocoDia.tipo.nome,
+        morador: (MORADORES[dorminhocoDia.casa] || MORADORES[0]).nome,
+        entregue: !!dorminhocoDia.entregue,
+        marcador: !!dorminhocoDia.marcador,
+        placa: dorminhocoDia.marcador ? dorminhocoDia.marcador.userData.placa : null,
+        janela: (() => { const c = casas3d[dorminhocoDia.casa]; return c ? { x: c.janelaPos.x, y: c.janelaPos.y, z: c.janelaPos.z, frente: c.frente } : null; })(),
+      } : null,
+      dicaEntregar: (() => { const el = $('dica-entregar'); return el ? { texto: el.textContent, visivel: el.style.display !== 'none' } : null; })(),
     }),
+    // 😴 voa até a janela do dorminhoco (2u à frente dela, dentro do
+    // raio de entrega — só para o teste)
+    voarAteDorminhoco: () => {
+      if (!dorminhocoDia) return false;
+      const c = casas3d[dorminhocoDia.casa];
+      if (!c) return false;
+      player.position.set(c.janelaPos.x, c.janelaPos.y, c.janelaPos.z + c.frente * 2);
+      return true;
+    },
     iniciarDia,
     encerrarDia,
     // O censo de 2026-12-07 mostrou o problema: Noite 1 tem 721 no
@@ -2452,6 +2478,7 @@
       relampago: minimapaUltimo ? minimapaUltimo.relampago : false,
       especiais: minimapaUltimo ? minimapaUltimo.especiais : 0,
       cadeias: minimapaUltimo ? minimapaUltimo.cadeias : 0,
+      dorminhoco: minimapaUltimo ? minimapaUltimo.dorminhoco : false,
       anelAgencia: minimapaUltimo ? minimapaUltimo.anelAgencia : false,
       rumo,
     }),
@@ -7669,9 +7696,10 @@
       // 🕵️ o chip do dia conta os desejos descobertos — é o objetivo do
       // dia, legível sem abrir nada (sem desejos, o dia é só voo livre)
       const hd = $('hud-dia');
-      if (hd) hd.textContent = desejosDia
+      if (hd) hd.textContent = (desejosDia
         ? `☀️ Dia · 🕵️ ${desejosDia.lista.filter(d => d.descoberto).length}/${desejosDia.lista.length} desejos`
-        : '☀️ Dia · voo livre';
+        : '☀️ Dia · voo livre')
+        + (dorminhocoDia ? (dorminhocoDia.entregue ? ' · 😴 entregue' : ' · 😴 dormindo') : '');
       $('hud-entregas').style.display = 'none';
       const hv = $('hud-vidas');
       if (hv) hv.style.display = 'none';
@@ -7820,13 +7848,19 @@
       g.beginPath(); g.arc(px(agenciaPos.x), py(agenciaPos.z), 8.5 + Math.sin(t * 4) * 1.5, 0, Math.PI * 2); g.stroke();
     }
     // casas: cinza sem pedido; com pedido, a cor do tipo de sonho
-    let pedidos = 0, dourado = false, relampago = false;
+    let pedidos = 0, dourado = false, relampago = false, dorminhocoMapa = false;
     for (const casa of casas3d) {
       const temPedido = casa.pedido && !casa.entregue;
       if (temPedido) pedidos++;
       if (casa.dourado) dourado = true;
       if (casa.relampago) relampago = true;
-      const cor = !temPedido ? '#5a6a85'
+      // 😴 de dia o dorminhoco é o único ponto do mapa: o ponto azul
+      // na cor do sono — a casa dele se acha sem voar o bairro inteiro
+      // (a noite não tem dorminhoco: o emDia guarda o desenho).
+      const temDorminhoco = emDia && dorminhocoDia && !dorminhocoDia.entregue
+        && casas3d.indexOf(casa) === dorminhocoDia.casa;
+      if (temDorminhoco) dorminhocoMapa = true;
+      const cor = temDorminhoco ? DIA.dorminhoco.cor : !temPedido ? '#5a6a85'
         : casa.dourado ? DOURADO.cor
         : casa.relampago ? RELAMPAGO.cor
         : casa.cadeia ? CADEIA.cor
@@ -7843,7 +7877,11 @@
         g.strokeStyle = CADEIA.cor; g.lineWidth = 2;
         g.beginPath(); g.arc(px(casa.x), py(casa.z), 7.5, 0, Math.PI * 2); g.stroke();
       }
-      const raio = casa.relampago ? 4.5 + Math.sin(t * 6) * 1.5 : temPedido ? 4.5 : 3.5;
+      if (temDorminhoco) { // anel azul ao redor da casa do dorminhoco
+        g.strokeStyle = DIA.dorminhoco.cor; g.lineWidth = 2;
+        g.beginPath(); g.arc(px(casa.x), py(casa.z), 7.5, 0, Math.PI * 2); g.stroke();
+      }
+      const raio = casa.relampago ? 4.5 + Math.sin(t * 6) * 1.5 : (temPedido || temDorminhoco) ? 4.5 : 3.5;
       g.fillStyle = cor;
       g.beginPath(); g.arc(px(casa.x), py(casa.z), raio, 0, Math.PI * 2); g.fill();
     }
@@ -7922,6 +7960,7 @@
     g.fillText('N', c, 11);
     minimapaUltimo = { jogador: { x: Math.round(jx), y: Math.round(jy) }, casas: casas3d.length, pedidos, comedores, estrela, dourado, relampago, especiais: casas3d.filter(c => c.especial && !c.entregue).length, cadeias: casas3d.filter(c => c.cadeia && !c.entregue).length, fragmentos, correntes, nuvens, aneis, meteoros,
       anelAgencia: mochila.length === 0, // 🧳 o anel dourado da Agência quando a mochila está vazia
+      dorminhoco: dorminhocoMapa, // 😴 o ponto azul do dorminhoco está no mapa
       // 🌬️ deriva: as posições vivas das correntes, para o pontinho
       // dourado do mapa acompanhar o tubo quando ele vaga.
       correntesPos: correntes3d.map(c => ({ x: Math.round(c.grupo.position.x * 10) / 10, z: Math.round(c.grupo.position.z * 10) / 10 })) };
@@ -8398,6 +8437,18 @@
 
   function tentarRecarregar() {
     if (player.position.distanceTo(agenciaPos) > 7.5) return;
+    // 😴 de dia a mochila carrega SÓ o sonho do dorminhoco (a noite não
+    // tem pedidos, então o ramo da noite carregaria nada): sem
+    // dorminhoco, ou já entregue, a recarga do dia não carrega nada.
+    if (emDia) {
+      if (dorminhocoDia && !dorminhocoDia.entregue && !mochila.includes(dorminhocoDia.tipo.id)) {
+        mochila.push(dorminhocoDia.tipo.id);
+        explosaoMagica(player.position.clone().add(new THREE.Vector3(0, 1, 0)), 0xffe27a, 14, 3);
+        msg('Mochila carregada na Agência!');
+        atualizarHUD();
+      }
+      return;
+    }
     const cap = LOJA.mochila.valor(save.niveis.mochila);
     const faltam = casas3d.filter(c => c.pedido && !c.entregue).map(c => c.pedido.id);
     let mudou = false;
@@ -8510,6 +8561,10 @@
   }
 
   function tentarEntregar() {
+    // 😴 a entrega do dia é um ramo separado: o dorminhoco dorme de
+    // dia e quer um sonho — sem pedido, sem combo, sem relógio (ver
+    // tentarEntregarDorminhoco, na seção do dia).
+    if (emDia) { tentarEntregarDorminhoco(); return; }
     // 🌅 durante a festa da vitória não há entrega: a casa já
     // entregou e casaPerto ainda aponta para ela (o ramo do jogando
     // está desligado na celebração) — sem esta guarda, o Espaço
@@ -9376,6 +9431,10 @@
     // aplicarDesejosNaNoite, no comecarNoite)
     desejosDia = sortearDesejos(save.noite);
     mostrarMoradoresDia();
+    // 😴 o dorminhoco diurno: sorteado junto com os desejos (fora das
+    // casas de desejo) — a entrega do dia, com marcador próprio.
+    dorminhocoDia = sortearDorminhoco();
+    mostrarDorminhocoDia();
     // o céu amanhece: aplicarCeuModo já escolhe as cores do dia
     // (emDia) e o kCeuAtual desce de ~1 (a alvorada da festa) para 0
     // em ~2s no loop — o sol nasce por cima da alvorada, sem pulo.
@@ -9420,7 +9479,9 @@
     $('btn-entregar').style.display = 'none';
     $('dia-barra').style.display = 'flex';
     atualizarHUD(); // o ramo do dia esconde os chips da noite
-    msg('☀️ Bom dia! Os moradores estão acordados no jardim — voe perto deles para descobrir o que querem sonhar hoje à noite. Quando quiser, toque em 🌙 COMEÇAR A NOITE.', 5000);
+    msg(dorminhocoDia
+      ? `☀️ Bom dia! Os moradores estão acordados no jardim — voe perto deles para descobrir o que querem sonhar hoje à noite. 😴 ${(MORADORES[dorminhocoDia.casa] || MORADORES[0]).nome} dorme de dia e quer um sonho de ${dorminhocoDia.tipo.nome} — carregue na Agência e leve até a janela dele (+${DIA.dorminhoco.recompensa} ⭐). Quando quiser, toque em 🌙 COMEÇAR A NOITE.`
+      : '☀️ Bom dia! Os moradores estão acordados no jardim — voe perto deles para descobrir o que querem sonhar hoje à noite. Quando quiser, toque em 🌙 COMEÇAR A NOITE.', 5000);
   }
   // Restaura tudo que o dia mudou no visual e no HUD — o caminho
   // comum de volta, usado tanto para começar a próxima noite quanto
@@ -9434,6 +9495,7 @@
     // não dos moradores acordados) — os desejos ficam, para o JOGAR do
     // menu honrar a investigação mesmo sem passar pelo dia de novo
     esconderMoradoresDia();
+    esconderDorminhocoDia(); // 😴 o dorminhoco volta a dormir (a noite não o vê)
     // o sol se põe e a lua volta: a noite que vem já pinta o céu dela
     if (solMesh) solMesh.visible = false;
     if (luaMesh) luaMesh.visible = true;
@@ -9583,6 +9645,20 @@
         }
       }
     });
+    // 😴 o marcador do dorminhoco balança com o ritmo do tipo dele —
+    // o mesmo idioma do marcador da noite (o loop da noite só anima
+    // c.marcador, então o do dia balança aqui); a placa fica parada no
+    // mundo, como a da noite.
+    if (dorminhocoDia && dorminhocoDia.marcador && !dorminhocoDia.entregue) {
+      const cd = casas3d[dorminhocoDia.casa];
+      const u = dorminhocoDia.marcador.userData;
+      const pd = u.perfil || ORBES.voar;
+      dorminhocoDia.marcador.position.y = u.baseY + Math.sin(t * 2 + cd.x) * pd.balanco;
+      if (u.placaObj) u.placaObj.position.y = u.placaLocalY - (dorminhocoDia.marcador.position.y - u.baseY);
+      u.anel.rotation.z += dt * pd.anel;
+      const sd = 1 + pd.amp * (2 * ondaOrbe(pd.forma, t * pd.freq * Math.PI * 2 + cd.x) - 1);
+      u.orbe.scale.set(sd, sd, sd);
+    }
   }
   // A noite honra o dia: cada desejo vira um Pedido Especial na casa
   // dele, com o tipo desejado (o tipo pode se repetir com outra casa —
@@ -9603,6 +9679,116 @@
     }
     desejosDia = null; // o dia já entregou os desejos — a noite é deles agora
     return aplicados;
+  }
+
+  // ================= 😴 DORMINHOCO DIURNO (Fase 1, fatia 3) =================
+  // O dia ganha uma entrega: um morador dorme de dia (trabalha à
+  // noite) e quer um sonho. O jogador carrega o sonho dele na Agência
+  // e entrega na janela, como à noite — e o morador acorda descansado
+  // e acena. O sorteio exclui as casas de desejo (o dia não mistura os
+  // dois conteúdos na mesma casa); se um dia todas as casas fossem de
+  // desejo, não há dorminhoco (null) e o dia segue só com os desejos.
+  function sortearDorminhoco() {
+    const casasDesejo = new Set((desejosDia ? desejosDia.lista : []).map(d => d.casa));
+    const livres = [];
+    for (let i = 0; i < casas3d.length; i++) if (!casasDesejo.has(i)) livres.push(i);
+    if (!livres.length) return null;
+    const casa = livres[Math.floor(Math.random() * livres.length)];
+    const tipo = SONHOS[Math.floor(Math.random() * SONHOS.length)];
+    return { casa, tipo, entregue: false, marcador: null };
+  }
+  // O marcador do dorminhoco: o mesmo idioma do marcador da noite
+  // (orbe + anel + placa na fachada + luz), em azul de sono — mas num
+  // campo separado (dorminhocoDia.marcador, nunca c.marcador): a noite
+  // não vê o dorminhoco e o dia não vê os pedidos. O balanço vive no
+  // atualizarDia, porque o loop da noite só anima c.marcador.
+  function criarMarcadorDorminhoco(casa, tipo) {
+    const morador = MORADORES[casas3d.indexOf(casa)] || MORADORES[0];
+    const cor = parseInt(DIA.dorminhoco.cor.slice(1), 16);
+    const perfil = ORBES[tipo.id] || ORBES.voar;
+    const g = new THREE.Group();
+    const orbe = new THREE.Mesh(new THREE.SphereGeometry(0.62 * perfil.tamanho, 16, 16),
+      new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: 1.5, transparent: true, opacity: 0.95 }));
+    orbe.renderOrder = LEITURA.ordem;
+    g.add(orbe);
+    const anel = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.09, 8, 24),
+      new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: 1, transparent: true, opacity: 1 }));
+    anel.renderOrder = LEITURA.ordem;
+    anel.rotation.x = perfil.inclinacao; g.add(anel);
+    const textoPlaca = `💤 ${morador.curto} · ${tipo.nome.toUpperCase()}`;
+    const placa = textoSprite(textoPlaca, '#10162e', 48);
+    placa.position.set(0, (casa.janelaPos.y + PLACA.acimaJanela) - (casa.altura + 4.6),
+      (casa.janelaPos.z - casa.z) + casa.frente * PLACA.afastamento);
+    placa.scale.set(6.4, 1.6, 1); g.add(placa);
+    const luz = new THREE.PointLight(cor, 0.8, 11); g.add(luz);
+    g.position.set(casa.x, casa.altura + 4.6, casa.z);
+    g.userData = { orbe, anel, baseY: casa.altura + 4.6, placa: textoPlaca, placaObj: placa, placaLocalY: placa.position.y, dorminhoco: true, tipo: tipo.id, perfil };
+    scene.add(g);
+    return g;
+  }
+  function mostrarDorminhocoDia() {
+    if (!dorminhocoDia) return;
+    if (dorminhocoDia.marcador) scene.remove(dorminhocoDia.marcador);
+    const casa = casas3d[dorminhocoDia.casa];
+    if (!casa) return;
+    dorminhocoDia.marcador = criarMarcadorDorminhoco(casa, dorminhocoDia.tipo);
+  }
+  // Esconde o dorminhoco do dia: tira o marcador da cena e, se o sonho
+  // dele ficou na mochila sem entregar, tira ele de lá também — a
+  // noite (ou o menu) começa com a mochila limpa, como sempre. Se a
+  // entrega aconteceu, a mochila já está vazia e não há nada a tirar.
+  function esconderDorminhocoDia() {
+    if (dorminhocoDia) {
+      if (dorminhocoDia.marcador) { scene.remove(dorminhocoDia.marcador); dorminhocoDia.marcador = null; }
+      if (!dorminhocoDia.entregue) {
+        const idx = mochila.indexOf(dorminhocoDia.tipo.id);
+        if (idx !== -1) mochila.splice(idx, 1);
+      }
+    }
+    dorminhocoDia = null;
+  }
+  // 😴 Entregar ao dorminhoco: a entrega do dia. Perto da janela dele
+  // (< raioEntrega) com o sonho na mochila, o sonho some, o morador
+  // acorda e acena na janela e o jogador ganha a recompensa fixa —
+  // sem combo, lua cheia, Oficina ou lapidado (é um momento do dia,
+  // não da noite) e sem tocar em entregasFeitas, pedidosRestantes,
+  // Desafio Diário, Álbum ou Títulos. Sem o sonho, a mensagem manda
+  // voltar à Agência; longe da janela (até raioAviso), o aviso é o
+  // mesmo da noite ("chegue mais perto").
+  function tentarEntregarDorminhoco() {
+    if (!jogando || pausado || !dorminhocoDia || dorminhocoDia.entregue) return;
+    const c = casas3d[dorminhocoDia.casa];
+    if (!c || !player) return;
+    const d = player.position.distanceTo(c.janelaPos);
+    if (d >= DIA.dorminhoco.raioEntrega) {
+      if (d < DIA.dorminhoco.raioAviso) msg('🪟 Chegue mais perto da janela para entregar!');
+      return;
+    }
+    const idx = mochila.indexOf(dorminhocoDia.tipo.id);
+    if (idx === -1) {
+      msg(`Você não tem o sonho "${dorminhocoDia.tipo.nome}" na mochila. Volte à Agência!`);
+      return;
+    }
+    mochila.splice(idx, 1);
+    dorminhocoDia.entregue = true;
+    if (dorminhocoDia.marcador) { scene.remove(dorminhocoDia.marcador); dorminhocoDia.marcador = null; }
+    const morador = MORADORES[dorminhocoDia.casa] || MORADORES[0];
+    // o morador acorda descansado e acena na janela (o mesmo gesto de
+    // agradecimento da noite — o atualizarMorador roda no dia quando
+    // há morador ativo, para a onda animar e sumir sozinha)
+    mostrarMorador(c, false);
+    iniciarGesto(1); // a festa pequena da entrega, como na noite
+    vooMagico(player.position.clone(), c.janelaPos.clone(), 0x7ab8ff);
+    explosaoMagica(c.janelaPos.clone(), 0x7ab8ff, 30, 5);
+    Audio3.entrega(0);
+    Audio3.especial(); // o sino quente do agradecimento
+    if (navigator.vibrate) navigator.vibrate(30);
+    save.moedas += DIA.dorminhoco.recompensa;
+    save.estatisticas.dorminhocos = (save.estatisticas.dorminhocos || 0) + 1;
+    Save.save(save);
+    mostrarPopupPontos(`+${DIA.dorminhoco.recompensa} ⭐ 😴`, c.janelaPos.clone(), 'dorminhoco');
+    msg(`😴 ${morador.nome} acordou descansado! +${DIA.dorminhoco.recompensa} ⭐`, 4200);
+    atualizarHUD();
   }
 
   // ================= IA DOS COMEDORES =================
@@ -10648,6 +10834,34 @@
         atualizarZonaSegura(dt, agora);
       } // ☀️ fim dos sistemas da noite (o dia pula este bloco inteiro)
 
+      // 😴 de dia o botão ENTREGAR só existe para o dorminhoco: perto
+      // da janela dele (< raioEntrega) com o sonho na mochila, o botão
+      // convida em azul; sem o sonho, a dica manda voltar à Agência
+      // (o mesmo idioma da noite — sem isso, o jogador voava até a
+      // casa e só então descobria que faltava o sonho).
+      if (emDia) {
+        tentarRecarregar(); // ramo diurno: carrega o sonho do dorminhoco
+        casaPerto = null;
+        if (dorminhocoDia && !dorminhocoDia.entregue && player) {
+          const c = casas3d[dorminhocoDia.casa];
+          if (c && player.position.distanceTo(c.janelaPos) < DIA.dorminhoco.raioEntrega) casaPerto = c;
+        }
+        const temSonhoDia = !!(casaPerto && dorminhocoDia && mochila.includes(dorminhocoDia.tipo.id));
+        const faltaSonhoDia = !!(casaPerto && !temSonhoDia);
+        $('dica-entregar').style.display = casaPerto ? 'block' : 'none';
+        if (casaPerto) $('dica-entregar').textContent = temSonhoDia
+          ? '💤 ENTREGAR'
+          : '🧳 Falta o sonho de ' + dorminhocoDia.tipo.nome + ' — volte à Agência';
+        $('dica-entregar').style.background = faltaSonhoDia ? 'linear-gradient(180deg,#5a6a8c,#3c4a66)' : '';
+        $('dica-entregar').style.color = faltaSonhoDia ? '#dbe4f5' : '';
+        $('dica-entregar').style.animation = faltaSonhoDia ? 'none' : '';
+        $('btn-entregar').style.display = casaPerto ? '' : 'none';
+        $('btn-entregar').style.background = !casaPerto ? 'linear-gradient(180deg,#5effa2,#28c76f)'
+          : faltaSonhoDia ? 'linear-gradient(180deg,#7b8aa8,#4a5878)'
+          : 'linear-gradient(180deg,#a8c8ff,#5b8cff)';
+        $('btn-entregar').style.opacity = faltaSonhoDia ? '0.7' : '';
+      }
+
       // --- 🌆 limite do voo: a borda do bairro brilha perto e o aviso rearma longe dela ---
       atualizarLimiteVoo(dt, agora);
 
@@ -10681,10 +10895,14 @@
 
       // ☀️ morador, relâmpago e evento são da noite: ninguém aparece na
       // janela sem entrega, não há pedido com pressa nem evento no dia.
-      if (!emDia) {
+      // O morador ATIVO é a exceção: a onda do dorminhoco (a entrega do
+      // dia) precisa animar e sumir sozinha no dia também — sem isto,
+      // ele ficaria acenando para sempre na janela.
+      if (!emDia || moradorAtivo) {
         // --- morador na janela: aparece na entrega, acena e some sozinho ---
         atualizarMorador(dt, agora);
-
+      }
+      if (!emDia) {
         // --- entrega relâmpago: o cronômetro do pedido com pressa ---
         atualizarRelampago(dt);
 
@@ -10759,11 +10977,12 @@
       // ao resumo (antes do tentarEntregar, que está guardado contra a
       // festa) — a celebração nunca prende o jogador.
       if (celebrando && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); encerrarCelebracao(); return; }
-      // ☀️ no dia não há entrega nem Pó: o Espaço não entrega (não há
-      // casa perto nem sonho na mochila) e o X não gasta o Pó (não há
-      // Comedor para congelar) — o voo (WASD/setas, R/F, turbo, P, C)
-      // continua valendo no dia.
-      if (e.code === 'Space') { e.preventDefault(); if (!emDia) tentarEntregar(); }
+      // ☀️ o Espaço entrega no dia também — só ao dorminhoco (o ramo
+      // diurno do tentarEntregar): sem dorminhoco por perto, o toque é
+      // silencioso, como era. O X continua não gastando o Pó no dia
+      // (não há Comedor para congelar) — o voo (WASD/setas, R/F,
+      // turbo, P, C) continua valendo no dia.
+      if (e.code === 'Space') { e.preventDefault(); tentarEntregar(); }
       if (e.code === 'KeyX' && !emDia) usarPo();
       // ⌨️ Tecla P pausa e retoma (o botão de pausa promete "(P)" no título —
       // sem este ramo a tecla não fazia nada: o atalho era uma promessa
@@ -11080,6 +11299,7 @@
       $('estat-postes').textContent = e.postes || 0;
       $('estat-corujas').textContent = e.corujas || 0; // 🦉 quantas vezes você assustou a coruja
       $('estat-investidas').textContent = e.investidas || 0; // 👹 quantas investidas do Alfa você desviou
+      $('estat-dorminhocos').textContent = e.dorminhocos || 0; // 😴 quantos dorminhocos você já acordou de dia
       $('estat-roubos').textContent = e.roubos;
       $('estat-infinito').textContent = e.melhorInfinito + ' ⭐';
       mostrar('tela-estatisticas');
