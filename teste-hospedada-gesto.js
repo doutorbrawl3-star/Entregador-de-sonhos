@@ -121,9 +121,12 @@ global.THREE.WebGLRenderer = RendererFalso;
 vm.runInThisContext(gameSrc, { filename: 'game.js' });
 
 // ---------- boot ----------
-let tentativas = 0;
-while (!global.__gameBooted && tentativas++ < 100) bombearRAF(1);
-if (!global.__gameBooted) { console.log('FAIL  jogo não iniciou (boot)'); process.exit(1); }
+// boot async: o boot é fatiado com await ceder(), então o laço síncrono
+// antigo nunca chegava ao fim — padrão dos harnesses novos (2026-12-08)
+(async () => {
+let quadros = 0;
+while (!global.__gameBooted && quadros++ < 300) { bombearRAF(1); await Promise.resolve(); }
+if (!global.__gameBooted) { console.log(`FAIL  jogo não iniciou (boot) após ${quadros} quadros`); process.exit(1); }
 bombearRAF(3);
 
 // ---------- verificações ----------
@@ -264,3 +267,5 @@ ok(malhasDepoisGesto === malhasAntesGesto,
 console.log(`\n${total} verificações · ${falhas.length} falha(s)`);
 console.log(falhas.length ? 'HOUVE FALHAS' : 'TUDO PASSOU');
 process.exit(falhas.length ? 1 : 0);
+
+})();
