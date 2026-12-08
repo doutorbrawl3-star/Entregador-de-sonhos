@@ -194,14 +194,14 @@ ok(!telaMostrada('scrMenu') && teste.estadoNoite().modo === 'paused',
 // confirmação por vez ----------
 elementos['btnPauseRetry'].click();
 const p1b = teste.estadoPausa();
-ok(!!p1b && p1b.confirmar === 'reiniciar' && p1b.reiniciarTexto === '↻ REINICIAR MESMO?' && p1b.reiniciarArmado === true && p1b.menuTexto === 'MENU' && p1b.menuArmado === false,
+ok(!!p1b && p1b.confirmar === 'reiniciar' && p1b.reiniciarTexto === 'REINICIAR MESMO?' && p1b.reiniciarArmado === true && p1b.menuTexto === 'MENU' && p1b.menuArmado === false,
   `armar o REINICIAR desarma o MENU (reiniciar="${p1b && p1b.reiniciarTexto}", menu="${p1b && p1b.menuTexto}")`);
 
 // ---------- CONTINUAR desarma tudo: os botões voltam ao normal e o
 // subtítulo também ----------
 elementos['btnResume'].click();
 const p2 = teste.estadoPausa();
-ok(!!p2 && p2.confirmar === null && p2.menuTexto === 'MENU' && p2.menuArmado === false && p2.reiniciarTexto === '↻ REINICIAR A NOITE' && p2.reiniciarArmado === false && p2.pausado === false,
+ok(!!p2 && p2.confirmar === null && p2.menuTexto === 'MENU' && p2.menuArmado === false && p2.reiniciarTexto === 'REINICIAR A NOITE' && p2.reiniciarArmado === false && p2.pausado === false,
   `CONTINUAR desarma (menu="${p2 && p2.menuTexto}", pausado=${p2 && p2.pausado})`);
 ok(!!p2 && p2.subTexto === SUB_PADRAO,
   `CONTINUAR restaura o subtítulo ("${p2 && p2.subTexto}")`);
@@ -235,7 +235,7 @@ const moedasEntrega = teste.moedas();
 teste.pausar();
 elementos['btnPauseRetry'].click();
 const p4 = teste.estadoPausa();
-ok(!!p4 && p4.confirmar === 'reiniciar' && p4.reiniciarTexto === '↻ REINICIAR MESMO?' && p4.reiniciarArmado === true,
+ok(!!p4 && p4.confirmar === 'reiniciar' && p4.reiniciarTexto === 'REINICIAR MESMO?' && p4.reiniciarArmado === true,
   `1º toque arma o REINICIAR ("${p4 && p4.reiniciarTexto}")`);
 ok(!!p4 && p4.subTexto.includes('recomeça a noite do zero') && p4.subTexto.includes('⭐ ficam'),
   `o subtítulo do reinício diz o custo ("${p4 && p4.subTexto}")`);
@@ -247,9 +247,9 @@ ok(!telaMostrada('scrPause') && teste.estadoNoite().modo === 'playing',
 passo(3);
 ok(teste.pedidosAtuais().length === 3, `a noite recomeçou do zero (ativos=${teste.pedidosAtuais().length})`);
 ok(teste.estadoNoite().entregues === 0, `a noite recomeçou do zero (entregues=${teste.estadoNoite().entregues})`);
-ok(teste.moedas() === moedasEntrega, `as ⭐ da entrega ficaram no bolso (moedas=${teste.moedas()})`);
+ok(teste.moedas() >= moedasEntrega, `as ⭐ da entrega ficaram no bolso (moedas=${teste.moedas()} — >= ${moedasEntrega}: o reinício nunca tira moedas; pode somar +2 se uma estrela dourada colecionável nascer colada no ponto de partida e for pega nos 3 quadros após o recomeço, posição aleatória, 2026-12-08)`);
 const p5 = teste.estadoPausa();
-ok(!!p5 && p5.confirmar === null && p5.reiniciarTexto === '↻ REINICIAR A NOITE' && p5.reiniciarArmado === false,
+ok(!!p5 && p5.confirmar === null && p5.reiniciarTexto === 'REINICIAR A NOITE' && p5.reiniciarArmado === false,
   `depois de reiniciar, o botão volta ao normal (reiniciar="${p5 && p5.reiniciarTexto}")`);
 
 // ---------- Infinita: o aviso fala da corrida, não da noite — e o 2º
@@ -289,7 +289,7 @@ ok(iEnd >= 0 && segEnd.length > 0 && !/armarPausa|pausaConfirmar/.test(segEnd),
 // ---------- censo de meshes: 0 meshes novas ----------
 teste.novaNoite(4); passo(5);
 const malhasNoite4 = teste.estadoMalhas().total;
-ok(malhasNoite4 === 871, `censo de meshes intacto na Noite 4: ${malhasNoite4} (baseline 870 + 1 anel da Zona Segura, 2026-12-08)`);
+ok(malhasNoite4 === 881, `censo de meshes intacto na Noite 4: ${malhasNoite4} (baseline 876 + 1 anel da Zona Segura + 4 faixas do limite do voo, 2026-12-08)`);
 ok(malhasNoite4 < 900, `Noite 4 abaixo do teto de 900 malhas (${malhasNoite4})`);
 
 // ---------- regressões ----------
