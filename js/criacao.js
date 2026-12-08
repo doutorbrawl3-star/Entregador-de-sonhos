@@ -5,7 +5,9 @@
 // sonho criado por vez (ele some ao ser entregue, como o lapidado).
 // As receitas são dados (CRIACAO.receitas): id, nome, emoji, os 2
 // elementos, o multiplicador, o desbloqueio e o desbloqueioTipo
-// ('criados', 'entregas' ou 'historias' — o que o desbloqueio conta).
+// ('criados', 'entregas', 'historias', 'nivel' ou 'historia' — o que
+// o desbloqueio conta; 'historia' pede ainda desbloqueioMorador, o
+// índice do morador em MORADORES).
 // O craft é atômico: verifica tudo antes de consumir qualquer elemento
 // (sem ingredientes ou com um sonho pronto, nada muda no save).
 const Criacao = (() => {
@@ -59,9 +61,11 @@ const Criacao = (() => {
   // quando o campo falta), 'entregas' (entregas totais da carreira,
   // o mesmo contador dos Títulos), 'historias' (histórias de
   // moradores completas, os 3 capítulos — o mesmo contador do cartão
-  // 📖 HISTÓRIAS) ou 'nivel' (o Nível de Entregador — o mesmo contador
-  // do cartão 🌟 NÍVEL). Um save sem Historias/Nivel carregado (só por
-  // segurança) nunca desbloqueia uma receita de história/nível.
+  // 📖 HISTÓRIAS), 'historia' (a história de UM morador específico —
+  // os 3 capítulos dele, pelo desbloqueioMorador) ou 'nivel' (o Nível
+  // de Entregador — o mesmo contador do cartão 🌟 NÍVEL). Um save sem
+  // Historias/Nivel carregado (só por segurança) nunca desbloqueia uma
+  // receita de história/nível.
   function desbloqueada(save, rec) {
     const tipo = rec.desbloqueioTipo || 'criados';
     if (tipo === 'entregas') {
@@ -71,6 +75,12 @@ const Criacao = (() => {
       const completos = (typeof Historias !== 'undefined' && Historias.estado)
         ? Historias.estado(save).completos : 0;
       return completos >= rec.desbloqueio;
+    }
+    if (tipo === 'historia') {
+      const idx = rec.desbloqueioMorador;
+      const caps = (typeof idx === 'number' && typeof Historias !== 'undefined' && Historias.capsDe)
+        ? Historias.capsDe(save, idx) : 0;
+      return caps >= (rec.desbloqueio || HISTORIAS.capitulosPorMorador);
     }
     if (tipo === 'nivel') {
       const nivel = (typeof Nivel !== 'undefined' && Nivel.estado)
@@ -82,13 +92,18 @@ const Criacao = (() => {
 
   // O texto da tranca, no mesmo idioma do botão da Oficina ("CRIE 3
   // SONHOS PARA DESBLOQUEAR" — o plural segue o número, 1 fica no
-  // singular). O jogo usa este texto; o teste confere o desbloqueio
-  // por ele.
+  // singular; a receita por história diz DE QUEM é a história:
+  // "COMPLETE A HISTÓRIA DE LUNA PARA DESBLOQUEAR"). O jogo usa este
+  // texto; o teste confere o desbloqueio por ele.
   function requisito(rec) {
     const tipo = rec.desbloqueioTipo || 'criados';
     const n = rec.desbloqueio;
     if (tipo === 'entregas') return `FAÇA ${n} ENTREGA${n > 1 ? 'S' : ''} PARA DESBLOQUEAR`;
     if (tipo === 'historias') return `COMPLETE ${n} HISTÓRIA${n > 1 ? 'S' : ''} PARA DESBLOQUEAR`;
+    if (tipo === 'historia') {
+      const m = MORADORES[rec.desbloqueioMorador];
+      return `COMPLETE A HISTÓRIA DE ${m ? m.curto : 'UM MORADOR'} PARA DESBLOQUEAR`;
+    }
     if (tipo === 'nivel') return `ALCANCE O NÍVEL ${n} PARA DESBLOQUEAR`;
     return `CRIE ${n} SONHO${n > 1 ? 'S' : ''} PARA DESBLOQUEAR`;
   }
@@ -164,6 +179,7 @@ const Criacao = (() => {
         elementos: r.elementos.slice(), mult: r.mult,
         desbloqueio: r.desbloqueio,
         desbloqueioTipo: r.desbloqueioTipo || 'criados',
+        desbloqueioMorador: r.desbloqueioMorador,
         requisito: requisito(r),
         desbloqueada: desbloqueada(save, r),
         falta: falta(save, r),
