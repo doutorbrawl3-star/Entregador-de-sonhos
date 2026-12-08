@@ -546,6 +546,10 @@
   // dela (para o resumo) — o bônus entra na base da entrega (ver COMBO
   // em sonhos.js) e o roubo zera o combo junto com ele.
   let comboBonusNoite = 0, melhorComboNoite = 0;
+  // 🌅 Preparação da manhã: quantos ⭐ o tipo preparado pagou a mais
+  // nesta noite (para o resumo do fim de noite) — zera na noite nova,
+  // como o bônus do combo.
+  let preparadoBonusNoite = 0;
   // roubos desta noite: o Desafio Diário "noite sem roubos" precisa deles
   let roubosNaNoite = 0;
   // Oficina de Sonhos: entregas por tipo nesta noite — no fim da noite
@@ -735,6 +739,13 @@
   // = o morador que dorme de dia ({ casa, tipo, entregue, marcador })
   // — a entrega do dia, sorteada no iniciarDia junto com os desejos.
   let dorminhocoDia = null;
+  // 🌅 Essências da manhã (Fase 1, fatia 4, 2026-12-08): essenciasDia
+  // = o que coletar no dia ({ lista: [{ grupo, halo, baseY, fase }],
+  // coletadas, avisoTodas }) — 3 essências douradas por dia, sem
+  // respawn; coletar as 3 destrava a preparação na Oficina. Os passos
+  // do sino (passosEssencia) são próprios, para o tom ascendente não
+  // se misturar com a sequência dos fragmentos da noite.
+  let essenciasDia = null, passosEssencia = 0, ultimoEssenciaEm = 0;
   // 🌕 Lua que atravessa o céu: o progresso do arco (0 = nascendo no
   // leste, 1 = se pondo no oeste) — o mesmo do relógio da noite.
   let luaProgresso = 0;
@@ -2011,6 +2022,18 @@
         janela: (() => { const c = casas3d[dorminhocoDia.casa]; return c ? { x: c.janelaPos.x, y: c.janelaPos.y, z: c.janelaPos.z, frente: c.frente } : null; })(),
       } : null,
       dicaEntregar: (() => { const el = $('dica-entregar'); return el ? { texto: el.textContent, visivel: el.style.display !== 'none' } : null; })(),
+      // 🌅 Essências da manhã: o total do dia, quantas foram coletadas,
+      // quantas ainda flutuam e onde estão — e o sonho preparado (se há)
+      essencias: essenciasDia ? {
+        total: DIA.essencias.quantidade,
+        coletadas: essenciasDia.coletadas,
+        ativas: essenciasDia.lista.length,
+        pos: essenciasDia.lista.map(e => ({ x: e.grupo.position.x, y: e.grupo.position.y, z: e.grupo.position.z, baseY: e.nascY })),
+      } : null,
+      preparado: save.preparadoDia ? { tipo: save.preparadoDia.tipo, noite: save.preparadoDia.noite } : null,
+      preparadoBonusNoite,
+      oficinaDia: (() => { const el = $('tela-oficina'); return el ? { visivel: el.style.display !== 'none', preparacao: (document.getElementById('oficina-preparacao') || {}).innerHTML || '' } : null; })(),
+      pausado,
     }),
     // 😴 voa até a janela do dorminhoco (2u à frente dela, dentro do
     // raio de entrega — só para o teste)
@@ -2021,6 +2044,19 @@
       player.position.set(c.janelaPos.x, c.janelaPos.y, c.janelaPos.z + c.frente * 2);
       return true;
     },
+    // 🌅 voa até a primeira essência do dia (em cima dela, dentro do
+    // raio de coleta — só para o teste)
+    voarAteEssenciaDia: () => {
+      if (!essenciasDia || !essenciasDia.lista.length) return false;
+      const e = essenciasDia.lista[0];
+      player.position.set(e.grupo.position.x, e.grupo.position.y, e.grupo.position.z);
+      return true;
+    },
+    prepararSonhoDia,
+    // 🌅 força um preparado (tipo e noite) para o teste — sem passar
+    // pelo dia (só para o teste)
+    definirPreparadoDia: (tipo, noite) => { save.preparadoDia = tipo ? { tipo, noite } : null; Save.save(save); return save.preparadoDia; },
+    voltarDia,
     iniciarDia,
     encerrarDia,
     // O censo de 2026-12-07 mostrou o problema: Noite 1 tem 721 no
@@ -2046,6 +2082,8 @@
         correntes: contarLista(correntes3d),
         aneis: contarLista(aneis3d),
         fragmentos: contarLista(fragmentos3d),
+        // 🌅 essências da manhã: 2 meshes cada (núcleo + halo), só no dia
+        essencias: essenciasDia ? essenciasDia.lista.reduce((n, e) => n + contarGrupo(e.grupo), 0) : 0,
         segredos: contarLista(segredos3d),
         nevoas: contarLista(nevoas3d),
         nuvens: nuvens.reduce((n, g) => n + contarGrupo(g), 0),
@@ -2107,6 +2145,8 @@
       filhos: c.grupo.children.length,
       morador: !!moradores3d[i],
       x: c.x, z: c.z,
+      // 🌅 a janela de entrega (para o teste conferir as folgas de nascimento)
+      janela: c.janelaPos ? { x: c.janelaPos.x, y: c.janelaPos.y, z: c.janelaPos.z } : null,
     })),
     // Lanterna Lunar: muda o nível comprado e aplica (só para o teste)
     definirLanterna: nv => { save.niveis.lanterna = nv; aplicarLanterna(); },
@@ -3353,6 +3393,8 @@
       // 🔥 Combo paga ⭐: bônus de combo da noite/onda e o melhor combo dela
       comboBonus: comboBonusNoite,
       melhorCombo: melhorComboNoite,
+      // 🌅 Preparação da manhã: ⭐ a mais que o tipo preparado pagou na noite
+      preparadoBonus: preparadoBonusNoite,
     }),
     // 🌅 pula a festa agora (só para o teste medir o pulo sem tocar na tela)
     pularCelebracao: () => { encerrarCelebracao(); return !celebrando; },
@@ -7699,7 +7741,12 @@
       if (hd) hd.textContent = (desejosDia
         ? `☀️ Dia · 🕵️ ${desejosDia.lista.filter(d => d.descoberto).length}/${desejosDia.lista.length} desejos`
         : '☀️ Dia · voo livre')
-        + (dorminhocoDia ? (dorminhocoDia.entregue ? ' · 😴 entregue' : ' · 😴 dormindo') : '');
+        + (dorminhocoDia ? (dorminhocoDia.entregue ? ' · 😴 entregue' : ' · 😴 dormindo') : '')
+        // 🌅 o chip do dia conta as essências (o objetivo de coleta do
+        // dia) e o sonho preparado (a decisão da manhã) — sem abrir nada
+        + (essenciasDia ? ` · ★ ${essenciasDia.coletadas}/${DIA.essencias.quantidade} essências` : '')
+        + (save.preparadoDia && save.preparadoDia.noite === save.noite
+          ? ` · ★ ${(SONHOS.find(s => s.id === save.preparadoDia.tipo) || {}).nome || ''} preparado` : '');
       $('hud-entregas').style.display = 'none';
       const hv = $('hud-vidas');
       if (hv) hv.style.display = 'none';
@@ -8041,6 +8088,12 @@
   let oficinaOrigem = 'menu';
   function mostrarOficina(origem) {
     oficinaOrigem = origem || 'menu';
+    // 🌅 Preparação da manhã: a Oficina abre de dia (origem 'dia') e
+    // o voo congela com o pausado — o loop já congela tudo com
+    // !pausado, e a tela de pausa NÃO aparece (só a flag, sem chamar
+    // pausar()). O voltar (voltarDia) despausa. A tecla P não despausa
+    // com a Oficina aberta (guarda no keydown).
+    if (oficinaOrigem === 'dia') pausado = true;
     const est = Oficina.estado(save);
     $('oficina-moedas').textContent = save.moedas;
     // Melhorar sonhos: um cartão por tipo, com o nível, o multiplicador
@@ -8111,8 +8164,73 @@
         const r = Oficina.lapidar(save, b.getAttribute('data-lapidar'));
         if (r.ok) { tocarSom('clique'); mostrarOficina(oficinaOrigem); }
       }));
-    $('btn-oficina-voltar').textContent = oficinaOrigem === 'loja' ? 'VOLTAR À LOJA' : 'VOLTAR AO MENU';
+    // 🌅 Preparação da manhã: a seção só existe de dia (origem 'dia')
+    // — no menu e na loja ela nasce vazia. Com as 3 essências, cada
+    // tipo ganha um botão PREPARAR (de graça, um só por dia); sem as
+    // 3, a seção conta quantas faltam; com um sonho já preparado, ela
+    // mostra o preparado e trava os botões.
+    const listaPrep = $('oficina-preparacao');
+    let htmlPrep = '';
+    if (oficinaOrigem === 'dia') {
+      // a seção de preparação tem o próprio cabeçalho (ela só existe
+      // de dia — no menu e na loja nem o título aparece)
+      htmlPrep += `
+        <h2 class="loja-secao">🌅 Preparação da manhã</h2>
+        <p class="sub menor">Colete as 3 essências douradas da manhã e prepare um sonho para a noite: as entregas dele valem +25%!</p>`;
+      const preparado = save.preparadoDia && save.preparadoDia.noite === save.noite ? save.preparadoDia : null;
+      const coletadas = essenciasDia ? essenciasDia.coletadas : 0;
+      if (preparado) {
+        const s = SONHOS.find(x => x.id === preparado.tipo);
+        htmlPrep += `
+        <div class="loja-card">
+          <div class="loja-nome">★ ${s.nome} preparado!</div>
+          <div class="loja-desc">As entregas de ${s.nome} hoje à noite valem +25%.</div>
+          <div class="loja-prox">Um sonho preparado por dia — a preparação expira no fim da noite.</div>
+          <button class="btn-loja equipado" disabled>PREPARADO ✓</button>
+        </div>`;
+      } else if (coletadas < DIA.essencias.quantidade) {
+        htmlPrep += `
+        <div class="loja-card">
+          <div class="loja-nome">★ Preparação da manhã</div>
+          <div class="loja-desc">Colete as 3 essências douradas da manhã voando baixo pelo bairro (${coletadas}/3) para preparar um sonho para a noite.</div>
+          <div class="loja-prox">O sonho preparado vale +25% nas entregas dele hoje à noite.</div>
+        </div>`;
+      } else {
+        est.tipos.forEach(t => {
+          htmlPrep += `
+        <div class="loja-card">
+          <div class="loja-nome">★ ${t.nome}</div>
+          <div class="loja-desc">As entregas de ${t.nome} hoje à noite valem +25%.</div>
+          <div class="loja-prox">Um sonho preparado por dia — escolha com calma.</div>
+          <button class="btn-loja" data-preparar="${t.id}">PREPARAR</button>
+        </div>`;
+        });
+      }
+    }
+    listaPrep.innerHTML = htmlPrep;
+    listaPrep.querySelectorAll('[data-preparar]').forEach(b =>
+      b.addEventListener('click', () => {
+        const r = prepararSonhoDia(b.getAttribute('data-preparar'));
+        if (r.ok) { tocarSom('clique'); mostrarOficina(oficinaOrigem); }
+      }));
+    $('btn-oficina-voltar').textContent = oficinaOrigem === 'loja' ? 'VOLTAR À LOJA' : oficinaOrigem === 'dia' ? 'VOLTAR AO DIA' : 'VOLTAR AO MENU';
     mostrar('tela-oficina');
+  }
+
+  // 🌅 Voltar ao dia (da Oficina aberta de dia): despausa o voo e
+  // restaura o HUD do dia — a tela some e o bairro volta. O jogador
+  // não se moveu enquanto a Oficina estava aberta (o pausado congelou
+  // o loop), então o dia continua de onde parou.
+  function voltarDia() {
+    pausado = false;
+    mostrar(null);
+    $('hud').style.display = 'flex';
+    $('controles').style.display = 'block';
+    $('tempo-bar').style.display = 'none';
+    $('btn-entregar').style.display = 'none';
+    const hd = $('hud-dia'); if (hd) hd.style.display = 'inline';
+    $('dia-barra').style.display = 'flex';
+    atualizarHUD();
   }
 
   // ================= NOITE =================
@@ -8230,6 +8348,7 @@
     tituloSubiuNoite = null; // o título novo desta noite ainda não existe
     comboAtual = 0; // o combo recomeça a cada noite (e a cada onda infinita)
     comboBonusNoite = 0; melhorComboNoite = 0; // o bônus e o melhor combo são da noite/onda
+    preparadoBonusNoite = 0; // 🌅 o bônus do preparado também é da noite/onda
     roubosNaNoite = 0; // o desafio "noite sem roubos" conta os roubos desta noite
     entregasTipoNoite = {}; // a contagem por tipo é por noite (para a Oficina)
     Desafio.garantirHoje(save); // o desafio do dia existe a partir da primeira noite
@@ -8654,7 +8773,15 @@
     // lapidado vale o dobro na próxima entrega daquele tipo — depois da
     // entrega o lapidado some (é um sonho só, não um upgrade permanente)
     const eraLapidado = !!(save.oficina && save.oficina.lapidado === c.pedido.id);
-    ganho = Math.round(ganho * Oficina.multNivel(Oficina.nivel(save, c.pedido.id)) * (eraLapidado ? OFICINA.multLapidado : 1));
+    // 🌅 Preparação da manhã: o tipo preparado de dia vale +25% nesta
+    // noite — só ele, só nesta noite (o preparado é do save.preparadoDia
+    // e a noite é a de agora; na Infinita nunca vale, porque o dia só
+    // prepara noites da campanha). O bônus soma no contador da noite
+    // para o resumo; o lapidado some junto, como sempre.
+    const eraPreparado = !!(save.preparadoDia && save.preparadoDia.tipo === c.pedido.id && save.preparadoDia.noite === noiteAtual && !modoInfinito);
+    const ganhoSemPrep = Math.round(ganho * Oficina.multNivel(Oficina.nivel(save, c.pedido.id)) * (eraLapidado ? OFICINA.multLapidado : 1));
+    ganho = eraPreparado ? Math.round(ganhoSemPrep * DIA.preparacao.mult) : ganhoSemPrep;
+    if (eraPreparado) preparadoBonusNoite += ganho - ganhoSemPrep;
     if (eraLapidado) save.oficina.lapidado = null;
     // 🌕 Lua Vermelha: entregar durante o evento vale +50% — o risco
     // tem preço (os Comedores voam 30% mais rápido). O bônus é sobre o
@@ -8679,7 +8806,10 @@
     const bonusComboReal = bonusCombo === 0 ? 0 : (() => {
       let g0 = (10 + (decorrido < cfg.tempo * 0.5 ? 5 : 0)) * (eraDourado ? DOURADO.multiplicador : 1);
       if (luaCheia) g0 = Math.round(g0 * LUA_CHEIA.bonus);
-      g0 = Math.round(g0 * Oficina.multNivel(Oficina.nivel(save, c.pedido.id)) * (eraLapidado ? OFICINA.multLapidado : 1));
+      // 🌅 o preparado entra na medida sem combo também — é um
+      // multiplicador da base como a Oficina e o lapidado, então
+      // cancela na diferença e o valor real do combo não o carrega.
+      g0 = Math.round(g0 * Oficina.multNivel(Oficina.nivel(save, c.pedido.id)) * (eraLapidado ? OFICINA.multLapidado : 1) * (eraPreparado ? DIA.preparacao.mult : 1));
       if (eventoAtivo === 'luaVermelha') g0 += Math.round(g0 * (EVENTOS.luaVermelha.multGanho - 1));
       return ganho - g0;
     })();
@@ -8747,13 +8877,14 @@
     // o teste do combo espera) e a classe rosa marca o especial.
     // 🔗 Entrega em cadeia: o elo vai junto no número flutuante, com a
     // classe verde-menta marcando a cadeia.
-    mostrarPopupPontos(`+${ganho} ⭐` + (eraEspecial ? ' 💗' : '') + (eraCadeia ? ' 🔗' : '') + (comboAtual >= 2 ? ` 🔥 x${comboAtual}${bonusComboReal > 0 ? ` (+${bonusComboReal} ⭐)` : ''}` : ''),
-      c.janelaPos, eraDourado ? 'dourado' : eraRelampago ? 'relampago' : eraLapidado ? 'lapidado' : eraEspecial ? 'especial' : eraCadeia ? 'cadeia' : (comboAtual >= 2 ? 'combo' : ''));
+    mostrarPopupPontos(`+${ganho} ⭐` + (eraEspecial ? ' 💗' : '') + (eraCadeia ? ' 🔗' : '') + (eraPreparado ? ' ★' : '') + (comboAtual >= 2 ? ` 🔥 x${comboAtual}${bonusComboReal > 0 ? ` (+${bonusComboReal} ⭐)` : ''}` : ''),
+      c.janelaPos, eraDourado ? 'dourado' : eraRelampago ? 'relampago' : eraLapidado ? 'lapidado' : eraPreparado ? 'preparado' : eraEspecial ? 'especial' : eraCadeia ? 'cadeia' : (comboAtual >= 2 ? 'combo' : ''));
     const textoAlbum = rAlbum.recompensa > 0
       ? ` 🎉 Álbum completo! +${rAlbum.recompensa} ⭐`
       : rAlbum.novo ? ` 📖 Álbum: ${c.pedido.nome} (${Album.estado(save).coletados}/7)!` : '';
     const textoLua = luaCheia ? ' 🌕 Lua Cheia!' : '';
     const textoLapidado = eraLapidado ? ' 💎 Sonho Lapidado!' : '';
+    const textoPreparado = eraPreparado ? ' ★ Sonho Preparado! (+25%)' : '';
     const textoEspecial = eraEspecial ? ` 💗 ${morador.nome} agradece! (inclui +${ESPECIAIS.bonus} ⭐ de bônus!)` : '';
     // 🔗 Entrega em cadeia: o texto conta o bônus da cadeia; quando a
     // entrega do especial criou uma cadeia, o texto anuncia o vizinho
@@ -8766,7 +8897,7 @@
     const textoTitulo = rTitulo.subiu ? ` 🏅 Novo título: ${rTitulo.titulo.icone} ${rTitulo.titulo.nome}! +${rTitulo.bonus} ⭐` : '';
     msg((eraDourado ? `★ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)`
       : eraRelampago ? `⚡ ENTREGA RELÂMPAGO! +${ganho} ⭐ (inclui +${RELAMPAGO.bonus} de bônus!)`
-      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoLua + textoLapidado + textoEspecial + textoCadeia + textoCadeiaNova + textoNevoeiro + textoTitulo);
+      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoLua + textoLapidado + textoPreparado + textoEspecial + textoCadeia + textoCadeiaNova + textoNevoeiro + textoTitulo);
     if (rAlbum.recompensa > 0 || rTitulo.subiu) Audio3.vitoria();
     atualizarHUD();
     // Desafio Diário: a entrega conta para o desafio do dia (entregas,
@@ -9149,6 +9280,9 @@
     // Oficina de Sonhos: as entregas por tipo desta noite viram a base
     // para lapidar — só dá para lapidar um tipo entregue 2+ vezes
     Oficina.garantir(save).ultimaNoite = Object.assign({}, entregasTipoNoite);
+    // 🌅 Preparação da manhã: o preparado era desta noite — expira
+    // com ela (a próxima noite precisa de um dia novo para preparar).
+    save.preparadoDia = null;
     esconderTutorial(); // a noite acabou: a dica de voo some junto
     esconderGuia(); // a noite acabou: a guia de sistema some junto
     esconderEstrelaCadente(); // a noite acabou: a estrela sai do céu
@@ -9252,6 +9386,8 @@
       const textoInvestida = investidasNoite > 0 ? ` · 👹 ${investidasNoite} investida${investidasNoite > 1 ? 's' : ''} desviada${investidasNoite > 1 ? 's' : ''}` : '';
       // 🔥 o combo da noite entra no resumo (melhor sequência e ⭐ pagos por ela)
       const textoCombo = comboBonusNoite > 0 ? ` · 🔥 combo x${melhorComboNoite} (+${comboBonusNoite} ⭐)` : '';
+      // 🌅 o sonho preparado entra no resumo (quantos ⭐ o +25% pagou a mais)
+      const textoPreparado = preparadoBonusNoite > 0 ? ` · ★ Sonho preparado (+${preparadoBonusNoite} ⭐)` : '';
       Save.save(save);
       // 🌅 a fanfarra já tocou no início da festa (iniciarCelebracao) —
       // aqui só aparece o resumo animado: as estrelas estalam uma a
@@ -9260,7 +9396,7 @@
       // linha do detalhe); as estrelas saíram do texto e ganharam a
       // linha própria (#fim-estrelas).
       $('fim-titulo').textContent = noiteAtual >= 4 ? '🌟 Campanha completa!' : `Noite ${noiteAtual} completa!`;
-      mostrarResumoAnimado(est, moedasNoite, `${entregasFeitas} entregas · +20 ⭐ de bônus por completar a noite${textoCombo}${textoEstrela}${textoFragmento}${textoCorrente}${textoRasante}${textoNuvem}${textoAnel}${textoEspecial}${textoCadeia}${textoSegredo}${textoAceno}${textoPoste}${textoLua}${textoEvento}${textoInvestida}${textoTitulo}${textoDesbloqueio}${textoDesafio}`);
+      mostrarResumoAnimado(est, moedasNoite, `${entregasFeitas} entregas · +20 ⭐ de bônus por completar a noite${textoCombo}${textoPreparado}${textoEstrela}${textoFragmento}${textoCorrente}${textoRasante}${textoNuvem}${textoAnel}${textoEspecial}${textoCadeia}${textoSegredo}${textoAceno}${textoPoste}${textoLua}${textoEvento}${textoInvestida}${textoTitulo}${textoDesbloqueio}${textoDesafio}`);
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
       // ☀️ O dia nasce aqui: só na vitória da campanha e só antes da
       // última noite — depois da Noite 4 o fluxo é o fim do jogo (o
@@ -9435,6 +9571,9 @@
     // casas de desejo) — a entrega do dia, com marcador próprio.
     dorminhocoDia = sortearDorminhoco();
     mostrarDorminhocoDia();
+    // 🌅 as essências da manhã: 3 essências douradas baixas pelo
+    // bairro — o que coletar no dia (a preparação nasce com elas).
+    nascerEssenciasDia();
     // o céu amanhece: aplicarCeuModo já escolhe as cores do dia
     // (emDia) e o kCeuAtual desce de ~1 (a alvorada da festa) para 0
     // em ~2s no loop — o sol nasce por cima da alvorada, sem pulo.
@@ -9480,8 +9619,8 @@
     $('dia-barra').style.display = 'flex';
     atualizarHUD(); // o ramo do dia esconde os chips da noite
     msg(dorminhocoDia
-      ? `☀️ Bom dia! Os moradores estão acordados no jardim — voe perto deles para descobrir o que querem sonhar hoje à noite. 😴 ${(MORADORES[dorminhocoDia.casa] || MORADORES[0]).nome} dorme de dia e quer um sonho de ${dorminhocoDia.tipo.nome} — carregue na Agência e leve até a janela dele (+${DIA.dorminhoco.recompensa} ⭐). Quando quiser, toque em 🌙 COMEÇAR A NOITE.`
-      : '☀️ Bom dia! Os moradores estão acordados no jardim — voe perto deles para descobrir o que querem sonhar hoje à noite. Quando quiser, toque em 🌙 COMEÇAR A NOITE.', 5000);
+      ? `☀️ Bom dia! Os moradores estão acordados no jardim — voe perto deles para descobrir o que querem sonhar hoje à noite. 😴 ${(MORADORES[dorminhocoDia.casa] || MORADORES[0]).nome} dorme de dia e quer um sonho de ${dorminhocoDia.tipo.nome} — carregue na Agência e leve até a janela dele (+${DIA.dorminhoco.recompensa} ⭐). ★ 3 essências douradas flutuam baixas pelo bairro — colete as 3 para preparar um sonho na Oficina! Quando quiser, toque em 🌙 COMEÇAR A NOITE.`
+      : '☀️ Bom dia! Os moradores estão acordados no jardim — voe perto deles para descobrir o que querem sonhar hoje à noite. ★ 3 essências douradas flutuam baixas pelo bairro — colete as 3 para preparar um sonho na Oficina! Quando quiser, toque em 🌙 COMEÇAR A NOITE.', 5000);
   }
   // Restaura tudo que o dia mudou no visual e no HUD — o caminho
   // comum de volta, usado tanto para começar a próxima noite quanto
@@ -9496,6 +9635,7 @@
     // menu honrar a investigação mesmo sem passar pelo dia de novo
     esconderMoradoresDia();
     esconderDorminhocoDia(); // 😴 o dorminhoco volta a dormir (a noite não o vê)
+    esconderEssenciasDia(); // 🌅 as essências somem com o dia (o preparado, no save, fica)
     // o sol se põe e a lua volta: a noite que vem já pinta o céu dela
     if (solMesh) solMesh.visible = false;
     if (luaMesh) luaMesh.visible = true;
@@ -9789,6 +9929,151 @@
     mostrarPopupPontos(`+${DIA.dorminhoco.recompensa} ⭐ 😴`, c.janelaPos.clone(), 'dorminhoco');
     msg(`😴 ${morador.nome} acordou descansado! +${DIA.dorminhoco.recompensa} ⭐`, 4200);
     atualizarHUD();
+  }
+
+  // ================= 🌅 ESSÊNCIAS DA MANHÃ + PREPARAÇÃO (Fase 1, fatia 4) =================
+  // O dia ganha o que coletar e o que preparar: 3 essências douradas
+  // flutuam BAIXAS pelo bairro (o dia é para voar baixo, perto dos
+  // jardins — o oposto dos fragmentos da noite, que vivem no alto do
+  // céu). Cada uma paga +2 ⭐ na hora; coletar as 3 destrava a
+  // preparação na Oficina: o jogador escolhe UM tipo de sonho e as
+  // entregas dele na noite seguinte valem +25%. É a terceira
+  // causalidade dia → noite (depois de desejos → especiais e do
+  // dorminhoco): de manhã o jogador decide onde a noite vai pagar
+  // mais — preparar o tipo do desejo investigado é o lance certo.
+  // Cria o visual de uma essência: núcleo dourado + halo, no mesmo
+  // idioma do fragmento (esfera + halo que pulsa) mas na cor quente
+  // da manhã — o jogador lê "dia" sem ler texto. 2 meshes por essência.
+  function criarEssenciaDia() {
+    const g = new THREE.Group();
+    const nucleo = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 10),
+      new THREE.MeshBasicMaterial({ color: DIA.essencias.cor }));
+    g.add(nucleo);
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 10),
+      new THREE.MeshBasicMaterial({ color: DIA.essencias.corHalo, transparent: true, opacity: 0.3 }));
+    g.add(halo);
+    scene.add(g);
+    return { grupo: g, halo };
+  }
+
+  // Faz uma essência nascer baixa (y 2,5–4u), dentro dos limites do
+  // voo e sempre ao alcance — com as mesmas folgas dos fragmentos
+  // (longe do jogador, da Agência, das janelas, das outras essências
+  // e fora de colisões), mais uma própria: longe dos moradores do dia
+  // (8u XZ), para a coleta nunca vir de brinde junto com a descoberta
+  // de um desejo — cada alvo do dia é uma decisão de rota separada.
+  function nascerEssenciaDia() {
+    if (!essenciasDia || essenciasDia.lista.length >= DIA.essencias.quantidade) return null;
+    let x = 0, y = 0, z = 0;
+    for (let t = 0; t < 40; t++) {
+      x = (Math.random() * 2 - 1) * 60;
+      z = (Math.random() * 2 - 1) * 40;
+      y = DIA.essencias.altura[0] + Math.random() * (DIA.essencias.altura[1] - DIA.essencias.altura[0]);
+      const pos = new THREE.Vector3(x, y, z);
+      const longeDoJogador = !player || player.position.distanceTo(pos) > 8;
+      const longeDosOutros = essenciasDia.lista.every(e => e.grupo.position.distanceTo(pos) > 6);
+      const longeDaAgencia = !agenciaPos || Math.hypot(agenciaPos.x - x, agenciaPos.z - z) > 10;
+      const longeDasJanelas = casas3d.every(c =>
+        !c.janelaPos || Math.hypot(c.janelaPos.x - x, c.janelaPos.z - z) > 9);
+      const longeDosMoradores = moradoresDia.every(m => Math.hypot(m.mundoX - x, m.mundoZ - z) > 8);
+      const foraDasColisoes = pontoLivreDeColisao(x, y, z, 2.0);
+      if (longeDoJogador && longeDosOutros && longeDaAgencia && longeDasJanelas && longeDosMoradores && foraDasColisoes) break;
+    }
+    const visual = criarEssenciaDia();
+    visual.grupo.position.set(x, y, z);
+    // nascY = a altura do nascimento (o balanço e o ímã movem a
+    // essência depois — o teste confere a regra do nascimento nela)
+    const e = { grupo: visual.grupo, halo: visual.halo, baseY: y, nascY: y, fase: Math.random() * Math.PI * 2 };
+    essenciasDia.lista.push(e);
+    return e;
+  }
+
+  // As 3 essências do dia nascem juntas no iniciarDia (o dia tem um
+  // total fixo, sem respawn: 3 é o dia inteiro). Reentrar no dia
+  // limpa antes de nascer, para nunca duplicar.
+  function nascerEssenciasDia() {
+    esconderEssenciasDia();
+    essenciasDia = { lista: [], coletadas: 0, avisoTodas: false };
+    for (let i = 0; i < DIA.essencias.quantidade; i++) nascerEssenciaDia();
+  }
+
+  // Esconde todas as essências (sair do dia — noite ou menu — e fim
+  // de noite): sem essências ativas, não faz nada. A contagem
+  // coletada morre junto (o dia acabou); o preparado, que vive no
+  // save, não morre aqui — só no fimDaNoite da noite dele.
+  function esconderEssenciasDia() {
+    if (!essenciasDia) return;
+    essenciasDia.lista.forEach(e => scene.remove(e.grupo));
+    essenciasDia = null;
+  }
+
+  // Coleta uma essência: +2 ⭐ na hora (como um fragmento de dia),
+  // brilho dourado, popup e sino — o tom sobe um semitom por coleta
+  // rápida seguida (a mesma janela de 0,8s dos fragmentos, com o
+  // contador próprio do dia). Com as 3, o jogo avisa uma só vez que
+  // dá para preparar um sonho na Oficina.
+  function coletarEssenciaDia(e, agora) {
+    const ganho = DIA.essencias.recompensa;
+    save.moedas += ganho;
+    save.estatisticas.essencias = (save.estatisticas.essencias || 0) + 1;
+    passosEssencia = (agora - ultimoEssenciaEm < 800) ? passosEssencia + 1 : 0;
+    ultimoEssenciaEm = agora;
+    explosaoMagica(e.grupo.position.clone(), DIA.essencias.cor, 10, 3);
+    mostrarPopupPontos(`+${ganho} ⭐ ★`, e.grupo.position, 'essencia');
+    Audio3.fragmento(passosEssencia);
+    if (navigator.vibrate) navigator.vibrate(15);
+    scene.remove(e.grupo);
+    essenciasDia.lista.splice(essenciasDia.lista.indexOf(e), 1);
+    essenciasDia.coletadas++;
+    Save.save(save);
+    atualizarHUD();
+    if (essenciasDia.coletadas >= DIA.essencias.quantidade && !essenciasDia.avisoTodas) {
+      essenciasDia.avisoTodas = true;
+      msg('★ Todas as essências coletadas! Prepare um sonho na Oficina — toque em 🧪 OFICINA na barra do dia.', 5000);
+    }
+  }
+
+  // Move as essências: balanço suave no lugar, atração do Ímã de
+  // Sonhos (o mesmo raio da noite — quem comprou o ímã, usa de dia
+  // também) e coleta ao voar perto. Só roda no dia, com o jogo em
+  // andamento — na pausa e no modo foto as essências congelam junto
+  // com o resto, e na Oficina aberta de dia o pausado já congela o
+  // loop inteiro antes de chegar aqui.
+  function atualizarEssenciasDia(dt, agora) {
+    if (!emDia || !essenciasDia || !jogando) return;
+    const raioIma = LOJA.ima.valor(save.niveis.ima);
+    for (let i = essenciasDia.lista.length - 1; i >= 0; i--) {
+      const e = essenciasDia.lista[i];
+      const g = e.grupo;
+      const d = player.position.distanceTo(g.position);
+      if (d <= DIA.essencias.raioColeta) { coletarEssenciaDia(e, agora); continue; }
+      if (d <= raioIma) {
+        const dir = player.position.clone().sub(g.position).normalize();
+        const vel = 6 + (1 - d / raioIma) * 18;
+        g.position.addScaledVector(dir, vel * dt);
+        e.baseY = g.position.y;
+      } else {
+        g.position.y = e.baseY + Math.sin(agora / 1000 * 2 + e.fase) * 0.5;
+      }
+      const pulso = 1 + Math.sin(agora / 1000 * 3 + e.fase) * 0.15;
+      e.halo.scale.set(pulso, pulso, pulso);
+    }
+  }
+
+  // Prepara um tipo de sonho para a noite seguinte: de graça, uma só
+  // vez por dia, só com as 3 essências coletadas e só durante o dia.
+  // Devolve { ok, tipo, noite } ou { ok: false, motivo } — sem
+  // essências, sem dia ou com um sonho já preparado, não prepara nada.
+  // O preparado vive no save ({ tipo, noite }) para sobreviver à
+  // saída do dia para o menu, e expira no fimDaNoite da noite dele.
+  function prepararSonhoDia(tipoId) {
+    if (!emDia) return { ok: false, motivo: 'só de dia' };
+    if (!SONHOS.some(s => s.id === tipoId)) return { ok: false, motivo: 'tipo inválido' };
+    if (save.preparadoDia && save.preparadoDia.noite === save.noite) return { ok: false, motivo: 'um sonho já está preparado para esta noite' };
+    if (!essenciasDia || essenciasDia.coletadas < DIA.essencias.quantidade) return { ok: false, motivo: 'colete as 3 essências da manhã primeiro' };
+    save.preparadoDia = { tipo: tipoId, noite: save.noite };
+    Save.save(save);
+    return { ok: true, tipo: tipoId, noite: save.noite };
   }
 
   // ================= IA DOS COMEDORES =================
@@ -10893,6 +11178,11 @@
       // no modo foto como o resto deste bloco, que só roda jogando)
       if (emDia) atualizarDia(dt, agora);
 
+      // --- 🌅 essências da manhã: flutuam baixas e são coletadas
+      // voando perto (só no dia; congela na pausa, no modo foto e com
+      // a Oficina aberta — o pausado congela o loop antes de chegar aqui)
+      if (emDia) atualizarEssenciasDia(dt, agora);
+
       // ☀️ morador, relâmpago e evento são da noite: ninguém aparece na
       // janela sem entrega, não há pedido com pressa nem evento no dia.
       // O morador ATIVO é a exceção: a onda do dorminhoco (a entrega do
@@ -10993,7 +11283,11 @@
       // tecla não entra, para não desfazer o congelamento da foto — lá
       // só C, Esc e o toque saem. Segurar a tecla não alterna sem parar
       // (o repeat do keydown é ignorado).
-      if (e.code === 'KeyP' && !e.repeat && !modoFoto) { if (pausado) retomar(); else pausar(); }
+      // 🌅 a tecla P não despausa com a Oficina aberta de dia: o
+      // pausado ali é o congelamento da Oficina, não a pausa — só o
+      // VOLTAR AO DIA despausa (sem esta guarda, um toque em P
+      // descongelaria o voo atrás da tela da Oficina).
+      if (e.code === 'KeyP' && !e.repeat && !modoFoto && $('tela-oficina').style.display === 'none') { if (pausado) retomar(); else pausar(); }
       // modo foto: C entra/sai, Esc sai
       if (e.code === 'KeyC') { modoFoto ? sairModoFoto() : entrarModoFoto(); }
       if (e.code === 'Escape' && modoFoto) sairModoFoto();
@@ -11255,6 +11549,7 @@
     $('btn-oficina-voltar').addEventListener('click', () => {
       tocarSom('clique');
       if (oficinaOrigem === 'loja') mostrar('tela-loja');
+      else if (oficinaOrigem === 'dia') voltarDia();
       else { mostrar('tela-inicial'); atualizarMenu(); }
     });
     // Começar a primeira noite marca a intro como vista (não repete)
@@ -11300,6 +11595,7 @@
       $('estat-corujas').textContent = e.corujas || 0; // 🦉 quantas vezes você assustou a coruja
       $('estat-investidas').textContent = e.investidas || 0; // 👹 quantas investidas do Alfa você desviou
       $('estat-dorminhocos').textContent = e.dorminhocos || 0; // 😴 quantos dorminhocos você já acordou de dia
+      $('estat-essencias').textContent = e.essencias || 0; // 🌅 quantas essências da manhã você já coletou
       $('estat-roubos').textContent = e.roubos;
       $('estat-infinito').textContent = e.melhorInfinito + ' ⭐';
       mostrar('tela-estatisticas');
@@ -11310,6 +11606,8 @@
     // e a barra do dia oferece COMEÇAR A NOITE (próxima noite) e MENU.
     $('btn-fim-dia').addEventListener('click', () => { tocarSom('clique'); iniciarDia(); });
     $('btn-dia-noite').addEventListener('click', () => { tocarSom('clique'); encerrarDia(); });
+    // 🌅 a Oficina abre de dia: o voo congela e a preparação vive lá
+    $('btn-dia-oficina').addEventListener('click', () => { tocarSom('clique'); mostrarOficina('dia'); });
     $('btn-dia-menu').addEventListener('click', () => { tocarSom('clique'); voltarMenu(); });
     $('btn-de-novo').addEventListener('click', () => { save.noite = 1; Save.save(save); comecar(1); });
     atualizarMenu();
