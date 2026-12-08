@@ -6244,7 +6244,9 @@ if (teste) {
 // fragmentos caem nas ruas, +3 ⭐ cada, para coletar voando baixo) ou
 // Lua Vermelha (a lua sangra por 30s, os Comedores voam 30% mais
 // rápido e cada entrega vale +50% — o primeiro evento com custo, e o
-// jogador escolhe entre entregar valendo mais ou se esconder).
+// jogador escolhe entre entregar valendo mais ou se esconder) ou Noite
+// sem Lua (a lua some por 30s, o céu escurece, as estrelas brilham mais
+// forte e os segredos do bairro valem o dobro — a noite do explorador).
 // Regra de ouro: os eventos recompensam, nunca punem — o Alfa rouba
 // pelas regras normais e a Bolha/Pó/névoa valem contra ele. A Lua
 // Vermelha é a exceção anunciada: ela sobe o risco E a recompensa, e o
@@ -6252,8 +6254,8 @@ if (teste) {
 // determinísticos, a seção começa apagando o save (oficina no Nv.1,
 // nada lapidado) — é a última seção.
 ok(!!EVENTOS, 'config EVENTOS existe em sonhos.js');
-ok(!!EVENTOS && JSON.stringify(EVENTOS.tipos) === '["chuva","alfa","nevoeiro","meteoros","luaVermelha"]',
-  `EVENTOS: tipos=${EVENTOS && JSON.stringify(EVENTOS.tipos)} (esperado chuva, alfa, nevoeiro, meteoros, luaVermelha)`);
+ok(!!EVENTOS && JSON.stringify(EVENTOS.tipos) === '["chuva","alfa","nevoeiro","meteoros","luaVermelha","semLua"]',
+  `EVENTOS: tipos=${EVENTOS && JSON.stringify(EVENTOS.tipos)} (esperado chuva, alfa, nevoeiro, meteoros, luaVermelha, semLua)`);
 ok(!!EVENTOS && EVENTOS.aPartirDeNoite === 2 && EVENTOS.aPartirDeOnda === 2,
   `EVENTOS: a partir da Noite ${EVENTOS && EVENTOS.aPartirDeNoite} e da onda ${EVENTOS && EVENTOS.aPartirDeOnda}`);
 ok(!!EVENTOS && EVENTOS.inicioFrac === 0.55, `EVENTOS: inicioFrac=${EVENTOS && EVENTOS.inicioFrac} (esperado 0.55, no meio da noite)`);
@@ -6304,7 +6306,7 @@ if (teste) {
   const evComeco = teste.estadoEventos();
   ok(!!evComeco && evComeco.ativo === evComeco.sorteado,
     `evento começa no meio da noite (ativo=${evComeco && evComeco.ativo})`);
-  ok(!!evComeco && ['🌠', '👹', '🌫️', '☄️', '🌕'].some(e => String(evComeco.msg).includes(e)),
+  ok(!!evComeco && ['🌠', '👹', '🌫️', '☄️', '🌕', '🌑'].some(e => String(evComeco.msg).includes(e)),
     `o evento é anunciado com mensagem ("${evComeco && evComeco.msg}")`);
   rodarFrames(2);
   const evComeco2 = teste.estadoEventos();
@@ -6805,7 +6807,7 @@ if (teste) {
   // o primeiro com custo: o risco é o preço da recompensa, e o jogador
   // escolhe — entregar valendo mais ou se esconder até os 30s passarem.
   // config do 5º evento (30s · Comedores ×1,3 · entregas ×1,5)
-  ok(!!EVENTOS && EVENTOS.tipos.length === 5 && EVENTOS.tipos.includes('luaVermelha')
+  ok(!!EVENTOS && EVENTOS.tipos.length === 6 && EVENTOS.tipos.includes('luaVermelha')
     && EVENTOS.luaVermelha.duracao === 30 && EVENTOS.luaVermelha.velComedor === 1.3 && EVENTOS.luaVermelha.multGanho === 1.5,
     `EVENTOS.luaVermelha: tipos=${EVENTOS.tipos.join(',')}, duracao=${EVENTOS.luaVermelha.duracao}s, vel=${EVENTOS.luaVermelha.velComedor}x, ganho=${EVENTOS.luaVermelha.multGanho}x`);
   // os Comedores voam mais rápido de verdade: a mesma cena, sem e com
@@ -6934,9 +6936,184 @@ if (teste) {
   ok(String(elementos['fim-detalhe'].textContent).includes('🌕') && String(elementos['fim-detalhe'].textContent).includes('Lua Vermelha: 5 entregas (+49 ⭐)'),
     `resumo do fim de noite cita a lua vermelha ("${elementos['fim-detalhe'].textContent}")`);
   ok(teste.estadoEventos().ativo === null, 'evento termina junto com a noite');
-}
 
-// ---------- 🎵 Música reativa à perseguição: a batida da tensão segue o perigo ----------
+  // --- 🌑 Noite sem Lua: a lua some por 30s — o céu escurece, as
+  // estrelas brilham mais forte e os segredos do bairro valem o dobro.
+  // É o 6º evento e a noite do explorador: nenhum dos outros 5 paga
+  // por explorar (a chuva paga no alto, os meteoros no chão, o
+  // nevoeiro e a lua vermelha por entregar, o alfa por escapar).
+  // config do 6º evento (30s · segredo +5 ⭐ · brilho ×2 · farejo ×1,5
+  // · luz da lua ×0,35 · estrelas ×1,5)
+  ok(!!EVENTOS && EVENTOS.tipos.length === 6 && EVENTOS.tipos.includes('semLua')
+    && EVENTOS.semLua.duracao === 30 && EVENTOS.semLua.bonusSegredo === 5
+    && EVENTOS.semLua.brilhoPertoMult === 2 && EVENTOS.semLua.farejoMult === 1.5
+    && EVENTOS.semLua.luzLuaMult === 0.35 && EVENTOS.semLua.estrelaMult === 1.5,
+    `EVENTOS.semLua: tipos=${EVENTOS.tipos.join(',')}, duracao=${EVENTOS.semLua.duracao}s, bonusSegredo=${EVENTOS.semLua.bonusSegredo} ⭐, brilho x${EVENTOS.semLua.brilhoPertoMult}, farejo x${EVENTOS.semLua.farejoMult}, luzLua x${EVENTOS.semLua.luzLuaMult}, estrelas x${EVENTOS.semLua.estrelaMult}`);
+  // a noite escurece de verdade: céu, lua escondida e luz da lua fraca
+  // O Comedor da noite fica estacionado longe e congelado pelo Pó, para
+  // a patrulha não atravessar o jogador no meio das leituras do farejo
+  // (o alerta de perigo passa por cima do farejo — mesmo padrão dos
+  // reflexos na chuva).
+  teste.novaNoite(2);
+  teste.moverComedorPara(0, 60, 10, -40);
+  teste.definirAlvoPatrulha(60, 10, -40);
+  teste.definirPo(9);
+  elementos['btn-po'].click();
+  rodarFrames(3);
+  const luzAntesSL = teste.estadoEventos().luzLuaInt;
+  const somAntesSL = teste.estadoEventos().semLuaSom;
+  const meshesAntesSL = teste.estadoMeshes();
+  ok(teste.forcarEvento('semLua'), 'forcarEvento(semLua) começa a Noite sem Lua');
+  const evSL = teste.estadoEventos();
+  ok(!!evSL && evSL.ativo === 'semLua' && evSL.restante > 20 && evSL.restante <= 30,
+    `noite sem lua ativa com ~30s (restante=${evSL && evSL.restante})`);
+  ok(!!evSL && String(evSL.hudTexto).includes('Sem Lua'), `chip da noite sem lua no HUD ("${evSL && evSL.hudTexto}")`);
+  ok(!!evSL && String(evSL.msg).includes('Noite sem Lua') && String(evSL.msg).includes('dobro'),
+    `anúncio diz o escuro e a recompensa ("${evSL && evSL.msg}")`);
+  // o céu só é copiado para os uniforms no loop (atualizarCeu roda a
+  // cada frame) — 2 frames depois de forçar, o escuro já está lá
+  rodarFrames(2);
+  const ceuSL = teste.estadoCeu();
+  ok(!!ceuSL && ceuSL.ceuHorizonte === '#2c2340' && ceuSL.ceuMeio === '#101a38' && ceuSL.ceuTopo === '#080b22',
+    `céu escurecido (topo=${ceuSL && ceuSL.ceuTopo}, meio=${ceuSL && ceuSL.ceuMeio}, horizonte=${ceuSL && ceuSL.ceuHorizonte})`);
+  ok(!!ceuSL && ceuSL.ceuBaseHorizonte === '#2c2340' && ceuSL.ceuBaseMeio === '#101a38' && ceuSL.ceuBaseTopo === '#080b22',
+    `modo semLua nas cores base (topo=${ceuSL && ceuSL.ceuBaseTopo}, meio=${ceuSL && ceuSL.ceuBaseMeio}, horizonte=${ceuSL && ceuSL.ceuBaseHorizonte})`);
+  ok(!!ceuSL && ceuSL.nevoaCor === '#2c2340', `névoa segue o horizonte escuro (nevoa=${ceuSL && ceuSL.nevoaCor})`);
+  ok(!!evSL && evSL.luaVisivel === false, `lua escondida (visivel=${evSL && evSL.luaVisivel})`);
+  ok(!!evSL && Math.abs(evSL.luzLuaInt - luzAntesSL * 0.35) < 0.01,
+    `luz da lua a 35% (luz ${luzAntesSL} -> ${evSL && evSL.luzLuaInt})`);
+  ok(!!evSL && evSL.semLuaSom === somAntesSL + 1, `som da noite sem lua tocou (sons=${evSL && evSL.semLuaSom})`);
+  // 0 meshes novas: a noite sem lua é só céu, lua escondida e luz — o
+  // censo total não muda e os visíveis caem exatamente 1: a mesh da lua
+  // (o halo é sprite e o censo só conta meshes) some do quadro junto
+  // com ela. O segredo extra (se nascer) é 1 mesh a mais só quando não
+  // há nenhum — aqui os 3 ainda estão no céu, então nada nasce. O censo
+  // fica aqui, 2 frames depois de forçar: atravessar os 300 frames da
+  // prova das estrelas misturava a lua com o bairro vivo (reflexos de
+  // poste e modelos de morador escondem/mostram malhas por direito
+  // próprio ao longo de 15s de jogo).
+  const meshesSL = teste.estadoMeshes();
+  ok(!!meshesSL && !!meshesAntesSL && meshesSL.total === meshesAntesSL.total && meshesSL.visiveis === meshesAntesSL.visiveis - 1,
+    `só a lua some do censo (total ${meshesAntesSL && meshesAntesSL.total} -> ${meshesSL && meshesSL.total}, visíveis ${meshesAntesSL && meshesAntesSL.visiveis} -> ${meshesSL && meshesSL.visiveis})`);
+  // as estrelas brilham mais forte: o pico da onda passa de 0,85 para
+  // 1,0 — o máximo em 300 frames (~15s, mais que o período de 9s da
+  // camada A) tem que encostar no teto, o que sem o evento é impossível
+  let maxEstrelaSL = 0;
+  for (let k = 0; k < 300; k++) { rodarFrames(1); maxEstrelaSL = Math.max(maxEstrelaSL, teste.estadoCeu().opacidadeA); }
+  ok(maxEstrelaSL > 0.95, `estrelas mais brilhantes sem lua (pico da camada A=${maxEstrelaSL.toFixed(2)}, sem evento o teto é 0,85)`);
+  // o brilho de perto do segredo alcança o dobro: a 20u o halo já está
+  // aceso (sem o evento, só a 15u) — e o Pirilampo fareja de mais longe
+  teste.forcarSegredo(20, 0, 0);
+  rodarFrames(3);
+  ok(teste.estadoSegredos().brilho === 0.45, `segredo brilha a 20u sem lua (brilho=${teste.estadoSegredos().brilho}, esperado 0.45)`);
+  const fSL = teste.estadoVagalume();
+  ok(!!fSL && fSL.farejoRaio === 45, `Pirilampo fareja a 45u sem lua (raio=${fSL && fSL.farejoRaio})`);
+  // segredo a 40u: fora do farejo normal (30u), dentro do farejo sem lua
+  teste.forcarSegredo(40, 0, 0);
+  rodarFrames(3);
+  const fSL40 = teste.estadoVagalume();
+  ok(!!fSL40 && fSL40.farejo && Math.abs(fSL40.farejoDist - 40) < 1,
+    `segredo a 40u: farejo ligado sem lua (farejo=${fSL40 && fSL40.farejo}, dist=${fSL40 && fSL40.farejoDist && fSL40.farejoDist.toFixed(1)}u)`);
+  ok(!!fSL40 && fSL40.farejoProx > 0.05 && fSL40.farejoProx < 0.2,
+    `proximidade 1 - d/45 (prox=${fSL40 && fSL40.farejoProx && fSL40.farejoProx.toFixed(2)}, esperado ~0,11)`);
+  // coleta na noite sem lua: o segredo vale o dobro — +10 ⭐ exatos
+  const moedasAntesSL = teste.estadoSegredos().moedas;
+  const popAntesSL = teste.estadoPopup().lista.length;
+  teste.voarAteSegredo();
+  rodarFrames(1); // a mensagem da descoberta é lida no frame da coleta
+  ok(String(elementos['msg'].textContent).includes('Vale o dobro sem a lua'),
+    `mensagem diz que vale o dobro (msg="${elementos['msg'].textContent}")`);
+  rodarFrames(2);
+  const sSL = teste.estadoSegredos();
+  ok(!!sSL && sSL.coletados === 1, `coletar 1 segredo sem lua (coletados=${sSL && sSL.coletados})`);
+  // o ganho exato se prova no popup e no contador do evento (abaixo) —
+  // o saldo pode somar +1 de outro sistema correto no mesmo teleporte
+  // (um fragmento no caminho, como a família "coleta extra" da Chuva
+  // de Estrelas), então aqui só se exige que os +10 tenham entrado
+  ok(!!sSL && sSL.moedas >= moedasAntesSL + SEGREDOS.recompensa + EVENTOS.semLua.bonusSegredo,
+    `coleta paga os +${SEGREDOS.recompensa + EVENTOS.semLua.bonusSegredo} ⭐ do segredo (moedas ${moedasAntesSL} -> ${sSL && sSL.moedas})`);
+  const evSL2 = teste.estadoEventos();
+  ok(!!evSL2 && evSL2.semLuaSegredos === 1 && evSL2.semLuaBonus === EVENTOS.semLua.bonusSegredo,
+    `noite sem lua conta o segredo e o bônus (segredos=${evSL2 && evSL2.semLuaSegredos}, bonus=${evSL2 && evSL2.semLuaBonus})`);
+  ok(teste.estadoPopup().lista.slice(popAntesSL).some(p => p.texto === `+${SEGREDOS.recompensa + EVENTOS.semLua.bonusSegredo} ⭐ 🔍`),
+    `popup "+${SEGREDOS.recompensa + EVENTOS.semLua.bonusSegredo} ⭐ 🔍" da coleta sem lua`);
+  // sem segredo no céu, o evento faz nascer 1 estrela escondida a mais:
+  // a noite sem lua nunca começa vazia — e o total da noite vira 4
+  teste.limparSegredos();
+  rodarFrames(2);
+  ok(teste.estadoSegredos().ativos === 0, 'sem segredos antes do evento extra');
+  ok(teste.forcarEvento('semLua'), 'forcarEvento(semLua) com o céu vazio');
+  const evSLExtra = teste.estadoEventos();
+  ok(!!evSLExtra && evSLExtra.semLuaExtra === 1, `segredo extra nasceu (extra=${evSLExtra && evSLExtra.semLuaExtra})`);
+  ok(teste.estadoSegredos().ativos === 1, `1 segredo extra no céu (ativos=${teste.estadoSegredos().ativos})`);
+  ok(String(elementos['msg'].textContent).includes('estrela escondida a mais'),
+    `anúncio cita a estrela extra (msg="${elementos['msg'].textContent}")`);
+  // o som respeita "sons desligados": com sons off, forçar não conta
+  const somOffSL = teste.estadoEventos().semLuaSom;
+  teste.encerrarEventoTeste();
+  teste.definirSons(false);
+  teste.forcarEvento('semLua');
+  rodarFrames(2);
+  ok(teste.estadoEventos().semLuaSom === somOffSL,
+    `som calado com sons off (sons ${somOffSL} -> ${teste.estadoEventos().semLuaSom})`);
+  teste.definirSons(true);
+  teste.forcarEvento('semLua');
+  rodarFrames(2);
+  ok(teste.estadoEventos().semLuaSom === somOffSL + 1,
+    `som toca com sons ligados (sons ${somOffSL} -> ${teste.estadoEventos().semLuaSom})`);
+  // a pausa congela o evento (o cronômetro não anda parado)
+  const restSLPausa = teste.estadoEventos().restante;
+  elementos['btn-pausa'].onclick();
+  rodarFrames(10);
+  ok(Math.abs(teste.estadoEventos().restante - restSLPausa) < 0.001,
+    `evento congelado na pausa (restante ${restSLPausa} -> ${teste.estadoEventos().restante})`);
+  elementos['btn-pausa-continuar'].onclick();
+  // fim natural: com 0,5s restantes, o evento acaba sozinho e a noite
+  // volta ao normal — lua de volta, céu claro e luz cheia
+  teste.definirEventoRestante(0.5);
+  rodarFrames(40);
+  const evSLFim = teste.estadoEventos();
+  ok(!!evSLFim && evSLFim.ativo === null, 'noite sem lua acaba sozinha no fim do tempo');
+  const ceuSLFim = teste.estadoCeu();
+  // a volta ao normal se prova nas cores BASE: os uniforms já carregam
+  // a alvorada, que avançou com a noite enquanto o evento durava (o
+  // céu clareia com (1-frac)² — medir o uniform exato aqui seria medir
+  // o relógio da noite, não o evento)
+  ok(!!ceuSLFim && ceuSLFim.ceuBaseHorizonte === '#3a2a4a' && ceuSLFim.ceuBaseMeio === '#14264a' && ceuSLFim.ceuBaseTopo === '#0b1030',
+    `céu volta ao normal nas cores base (topo=${ceuSLFim && ceuSLFim.ceuBaseTopo}, meio=${ceuSLFim && ceuSLFim.ceuBaseMeio}, horizonte=${ceuSLFim && ceuSLFim.ceuBaseHorizonte})`);
+  ok(!!ceuSLFim && ceuSLFim.ceuHorizonte !== '#2c2340' && ceuSLFim.ceuTopo !== '#080b22',
+    `o céu visível também saiu do escuro (horizonte=${ceuSLFim && ceuSLFim.ceuHorizonte}, topo=${ceuSLFim && ceuSLFim.ceuTopo})`);
+  ok(!!evSLFim && evSLFim.luaVisivel === true, `lua volta ao céu (visivel=${evSLFim && evSLFim.luaVisivel})`);
+  ok(!!evSLFim && Math.abs(evSLFim.luzLuaInt - luzAntesSL) < 0.01,
+    `luz da lua volta à força da noite (luz ${evSLFim && evSLFim.luzLuaInt}, antes ${luzAntesSL})`);
+  ok(!!evSLFim && evSLFim.hud === 'none', 'chip do evento some no fim');
+  // Noite Infinita: o segredo na noite sem lua soma +10 nos pontos
+  teste.iniciarInfinito();
+  rodarFrames(5);
+  const pAntesSL = teste.estadoInfinito().pontos;
+  ok(teste.forcarEvento('semLua'), 'forcarEvento(semLua) na Infinita');
+  rodarFrames(2);
+  teste.voarAteSegredo();
+  rodarFrames(3);
+  // os +10 entram nos pontos; o exato já foi provado no popup e no
+  // contador do evento — aqui um fragmento no teleporte somaria +1
+  // junto (mesma família "coleta extra"), então exige-se pelo menos +10
+  ok(teste.estadoInfinito().pontos >= pAntesSL + SEGREDOS.recompensa + EVENTOS.semLua.bonusSegredo,
+    `noite sem lua na Infinita soma +${SEGREDOS.recompensa + EVENTOS.semLua.bonusSegredo} nos pontos (pontos ${pAntesSL} -> ${teste.estadoInfinito().pontos})`);
+  teste.forcarTempo(0.05);
+  rodarFrames(5);
+  // resumo do fim de noite conta os segredos da noite sem lua
+  teste.novaNoite(2);
+  rodarFrames(3);
+  ok(teste.forcarEvento('semLua'), 'forcarEvento(semLua) para o resumo');
+  teste.voarAteSegredo();
+  rodarFrames(3);
+  for (let k = 0; k < 5; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  esperarFimNoite(); // 🌅 a festa da vitória atrasa o fim da noite
+  ok(String(elementos['fim-detalhe'].textContent).includes('🌑') && String(elementos['fim-detalhe'].textContent).includes('Noite sem Lua: 1 segredo (+5 ⭐)'),
+    `resumo do fim de noite cita a noite sem lua ("${elementos['fim-detalhe'].textContent}")`);
+  ok(teste.estadoEventos().ativo === null, 'evento termina junto com a noite');
+}
 // Pesquisa de música adaptativa (gamedeveloper.com: em Ocarina of Time
 // o volume de uma trilha extra sobe conforme o inimigo se aproxima — a
 // música vira consciência espacial; mowjera.com "Stealth Game Music":
