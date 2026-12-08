@@ -12040,10 +12040,12 @@ if (teste) {
   const r0 = teste.estadoRotinaJanelas();
   ok(!!r0 && r0.casas.length === 8, `rotina: ${r0 && r0.casas.length} casas (esperado 8)`);
   const comPedido0 = r0.casas.filter(c => c.pedido);
-  const esperando0 = r0.casas.filter(c => c.estado === 'esperando');
+  // 🕰️ o noturno com pedido pendente está 'trabalhando', não
+  // 'esperando' — os dois contam como casa acordada na janela
+  const esperando0 = r0.casas.filter(c => c.estado === 'esperando' || c.estado === 'trabalhando');
   const nenhum0 = r0.casas.filter(c => c.estado === 'nenhum');
   ok(comPedido0.length > 0 && esperando0.length === comPedido0.length,
-    `casas com pedido esperam: ${esperando0.length}/${comPedido0.length} com pedido em 'esperando'`);
+    `casas com pedido esperam ou trabalham: ${esperando0.length}/${comPedido0.length} com pedido em 'esperando' ou 'trabalhando'`);
   ok(nenhum0.length === 8 - comPedido0.length && nenhum0.every(c => !c.acordado.visivel && !c.dormindo.visivel && !c.z.visivel),
     `casas sem pedido sem silhueta: ${nenhum0.length} em 'nenhum', todas escondidas (esperado ${8 - comPedido0.length})`);
   // geometria da silhueta acordada: janela de cima da esquerda, fora do
@@ -12139,10 +12141,12 @@ if (teste) {
   rodarFrames(5);
   const r2 = teste.estadoRotinaJanelas();
   const comPedido2 = r2.casas.filter(c => c.pedido);
-  ok(comPedido2.length > 0 && r2.casas.filter(c => c.estado === 'esperando').length === comPedido2.length
+  ok(comPedido2.length > 0 && r2.casas.filter(c => c.estado === 'esperando' || c.estado === 'trabalhando').length === comPedido2.length
     && r2.casas.filter(c => c.estado === 'dormindo').length === 0,
-    `Noite 2 nasce limpa: ${r2.casas.filter(c => c.estado === 'esperando').length} esperando, 0 dormindo`);
-  // --- cenário 4: o dia não tem rotina na janela (os moradores estão no jardim) ---
+    `Noite 2 nasce limpa: ${r2.casas.filter(c => c.estado === 'esperando' || c.estado === 'trabalhando').length} esperando/trabalhando, 0 dormindo`);
+  // --- cenário 4: o dia tem rotina na janela — do outro lado: o
+  // noturno dorme nela (com o "Z") e o morador do dia não mostra
+  // ninguém (está no jardim, não na janela) ---
   teste.novaNoite(1);
   rodarFrames(5);
   teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
@@ -12150,11 +12154,56 @@ if (teste) {
   esperarFimNoite();
   const dRot = teste.estadoDia();
   ok(!!dRot && dRot.botaoDia === 'block', 'vitória da Noite 1 oferece VER O DIA');
+  const msgsRot = diarioMsg.length;
   document.getElementById('btn-fim-dia').click();
   rodarFrames(3);
+  // a mensagem da manhã conta por que o dorminhoco dorme de dia
+  ok(diarioMsg.slice(msgsRot).some(m => m.texto.includes('trabalha à noite')),
+    `a manhã explica o turno (\"${(diarioMsg.slice(msgsRot).find(m => m.texto.includes('trabalha à noite')) || {}).texto || 'nenhuma'}\")`);
   const rDia = teste.estadoRotinaJanelas();
-  ok(!!teste.estadoDia().emDia && !!rDia && rDia.casas.every(c => !c.acordado.visivel && !c.dormindo.visivel && !c.z.visivel),
-    'no dia nenhuma silhueta fica na janela');
+  const dDia = teste.estadoDia();
+  const noturnosDia = rDia.casas.filter(c => (MORADORES[c.casa] || {}).turno === 'noite');
+  const diurnosDia = rDia.casas.filter(c => (MORADORES[c.casa] || {}).turno !== 'noite');
+  ok(!!teste.estadoDia().emDia && !!rDia && noturnosDia.length === 3
+    && noturnosDia.every(c => c.estado === 'dormindo' && c.dormindo.visivel && !c.acordado.visivel),
+    `de dia os 3 noturnos dormem na janela (${noturnosDia.filter(c => c.estado === 'dormindo').length}/3 em 'dormindo', dormindo visível)`);
+  ok(!!rDia && diurnosDia.every(c => c.estado === 'nenhum' && !c.acordado.visivel && !c.dormindo.visivel && !c.z.visivel),
+    'de dia nenhum morador do dia mostra silhueta na janela');
+  // o dorminhoco é um noturno — e os desejos são só de moradores do dia
+  ok(!!dDia && !!dDia.dorminhoco && (MORADORES[dDia.dorminhoco.casa] || {}).turno === 'noite',
+    `o dorminhoco é um noturno (casa=${dDia && dDia.dorminhoco ? dDia.dorminhoco.casa : '?'}, ${(MORADORES[dDia && dDia.dorminhoco ? dDia.dorminhoco.casa : 0] || {}).nome})`);
+  ok(!!dDia && !!dDia.desejos && dDia.desejos.lista.every(d => (MORADORES[d.casa] || {}).turno !== 'noite'),
+    'os desejos são só de moradores do dia (o noturno não está no jardim)');
+  // o "Z" do dia: sobe da janela do noturno como à noite (5s de
+  // amostras cobrem um ciclo inteiro de 4s)
+  let zDiaVisto = false;
+  for (let k = 0; k < 30; k++) {
+    rodarFrames(10);
+    if (teste.estadoRotinaJanelas().casas[noturnosDia[0].casa].z.visivel) { zDiaVisto = true; break; }
+  }
+  ok(zDiaVisto, 'o Z sobe da janela do noturno de dia também');
+  // entregar ao dorminhoco acorda ele de verdade: a janela dele fica
+  // vazia (ele agradeceu e está acordado) e os outros noturnos seguem
+  // dormindo — a entrega do dia agora se lê no mundo
+  teste.voarAteAgencia();
+  rodarFrames(3);
+  ok(teste.carregarMochila() === 1, 'a recarga do dia carrega o sonho do dorminhoco');
+  teste.voarAteDorminhoco();
+  rodarFrames(3);
+  ok(!!teste.estadoDia().dicaEntregar && teste.estadoDia().dicaEntregar.texto === '💤 ENTREGAR',
+    'com o sonho, a dica convida a entregar ao dorminhoco');
+  document.getElementById('btn-entregar').click();
+  rodarFrames(3);
+  const dDiaEnt = teste.estadoDia();
+  ok(!!dDiaEnt && !!dDiaEnt.dorminhoco && dDiaEnt.dorminhoco.entregue, 'o dorminhoco acordou com a entrega');
+  for (let i = 0; i < 40 && teste.estadoMorador().ativo; i++) rodarFrames(10);
+  ok(!teste.estadoMorador().ativo, 'o aceno do dorminhoco terminou');
+  const rDiaAcordado = teste.estadoRotinaJanelas();
+  const casaDor = dDiaEnt.dorminhoco.casa;
+  ok(!!rDiaAcordado && rDiaAcordado.casas[casaDor].estado === 'nenhum' && !rDiaAcordado.casas[casaDor].dormindo.visivel && !rDiaAcordado.casas[casaDor].z.visivel,
+    'depois da entrega a janela do dorminhoco fica vazia (ele acordou)');
+  ok(!!rDiaAcordado && rDiaAcordado.casas.filter(c => (MORADORES[c.casa] || {}).turno === 'noite' && c.casa !== casaDor).every(c => c.estado === 'dormindo'),
+    'os outros noturnos seguem dormindo na janela');
   // a ajuda explica a rotina; os standalones carregam a rotina
   const htmlRot = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
   ok(htmlRot.includes('Janelas com vida'), 'a ajuda explica as janelas com vida');
@@ -12164,6 +12213,90 @@ if (teste) {
     'standalone.html com as silhuetas e a rotina');
   ok(stRotOff.includes('criarTexturaSilhuetaAcordado') && stRotOff.includes('atualizarRotinaJanelas') && stRotOff.includes('JANELA_ROTINA'),
     'standalone-offline.html com as silhuetas e a rotina');
+  // estado limpo no fim da seção: o menu, sem temporizador pendente
+  teste.voltarMenu();
+  rodarFrames(3);
+}
+
+// ---------- 🕰️ Rotinas com horários — Fase 2, fatia 2 (2026-12-08) ----------
+// Cada morador tem um turno: 5 trabalham de dia e dormem à noite; 3
+// (Luna, Seu Zé e Beto) trabalham à noite e dormem de dia. À noite, o
+// noturno com pedido pendente trabalha na janela (sentado, com a
+// lamparina) em vez de esperar em pé; de dia, ele dorme na janela (com
+// o "Z"); o dorminhoco é sempre um noturno e os desejos são sempre de
+// moradores do dia. 0 meshes e 0 sprites novas — a textura trabalhando
+// só troca a do acordado nas 3 casas noturnas, então o censo não muda.
+{
+  ok(MORADORES.length === 8 && MORADORES.filter(m => m.turno === 'noite').length === 3
+    && MORADORES.filter(m => m.turno === 'dia').length === 5,
+    `3 noturnos e 5 do dia (${MORADORES.map(m => m.curto + ':' + m.turno).join(' ')})`);
+  ok(['Beto', 'Seu Zé', 'Luna'].every(n => { const m = MORADORES.find(x => x.nome === n); return m && m.turno === 'noite' && !!m.trabalho; })
+    && MORADORES.filter(m => m.turno === 'dia').every(m => !m.trabalho),
+    `os noturnos são Beto, Seu Zé e Luna, cada um com o trabalho dele (${MORADORES.filter(m => m.turno === 'noite').map(m => m.nome + ': ' + m.trabalho).join(' · ')})`);
+  if (teste) {
+    // --- cenário 1: Noite 2 (5 pedidos, casas 0–4) — o Beto trabalha na janela ---
+    teste.novaNoite(2);
+    rodarFrames(5);
+    const rT = teste.estadoRotinaJanelas();
+    const beto = rT.casas[3];
+    const dia = rT.casas.find(c => c.pedido && (MORADORES[c.casa] || {}).turno === 'dia');
+    ok(!!beto && beto.pedido && beto.estado === 'trabalhando' && beto.acordado.visivel && beto.trabalhando === true && !beto.dormindo.visivel,
+      `o Beto trabalha na janela (estado=${beto && beto.estado}, acordado visível, trabalhando=${beto && beto.trabalhando})`);
+    ok(!!dia && dia.estado === 'esperando' && dia.acordado.visivel && dia.trabalhando === false,
+      `o morador do dia espera em pé (casa=${dia && dia.casa}, estado=${dia && dia.estado}, trabalhando=${dia && dia.trabalhando})`);
+    ok(rT.casas.filter(c => c.pedido).every(c => c.estado === 'esperando' || c.estado === 'trabalhando')
+      && rT.casas.filter(c => c.estado === 'trabalhando').length === rT.casas.filter(c => c.pedido && (MORADORES[c.casa] || {}).turno === 'noite').length,
+      'toda casa com pedido mostra o estado do turno dela (esperando de dia, trabalhando de noite)');
+    // a textura trabalhando não soma nada ao censo: o sprite é o mesmo,
+    // só o mapa dele muda — e a Noite 2 segue abaixo do teto
+    const cenT = teste.estadoMeshes();
+    ok(!!cenT && cenT.total < 900, `censo Noite 2 com o noturno trabalhando: total ${cenT && cenT.total} (< 900)`);
+    // --- cenário 2: entregar ao Beto — depois do aceno ele dorme como todo mundo ---
+    // (a mochila nível 1 carrega 3 sonhos e o Beto é a 4ª casa com
+    // pedido — o tipo dele só entra na mochila depois de entregar as 3
+    // primeiras, o mesmo padrão das outras seções da Noite 2)
+    teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+    for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+    const entB = teste.entregarTipo(beto.pedido);
+    ok(!!entB && entB.ganho !== null, `entrega ao Beto valeu +${entB && entB.ganho} ⭐`);
+    rodarFrames(2);
+    ok(teste.estadoMorador().ativo && teste.estadoMorador().casa === 3, 'o Beto acena na janela dele');
+    for (let i = 0; i < 40 && teste.estadoMorador().ativo; i++) rodarFrames(10);
+    ok(!teste.estadoMorador().ativo, 'o aceno do Beto terminou');
+    const rBeto = teste.estadoRotinaJanelas().casas[3];
+    ok(!!rBeto && rBeto.estado === 'dormindo' && rBeto.dormindo.visivel && !rBeto.acordado.visivel,
+      'depois da entrega o noturno dorme como todo mundo (o sonho funciona nele também)');
+    // --- cenário 3: o sorteio do dia nunca erra o turno (30 sorteios) ---
+    // (o sorteio usa Math.random — 30 rodadas cobrem as combinações sem
+    // depender de sorte: o dorminhoco tem 3 casas possíveis e os desejos
+    // 4–5, então um filtro errado apareceria em poucas rodadas)
+    let dormErr = 0, desErr = 0;
+    for (let k = 0; k < 30; k++) {
+      teste.novaNoite(1);
+      rodarFrames(2);
+      teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+      for (let j = 0; j < 3; j++) { teste.entregarPrimeira(); rodarFrames(2); }
+      esperarFimNoite();
+      teste.moverJogador(0, 12, 0);
+      document.getElementById('btn-fim-dia').click();
+      rodarFrames(3);
+      const dd = teste.estadoDia();
+      if (!dd || !dd.dorminhoco || (MORADORES[dd.dorminhoco.casa] || {}).turno !== 'noite') dormErr++;
+      if (!dd || !dd.desejos || !dd.desejos.lista.every(d => (MORADORES[d.casa] || {}).turno !== 'noite')) desErr++;
+      document.getElementById('btn-dia-menu').click();
+      rodarFrames(3);
+    }
+    ok(dormErr === 0, `o dorminhoco foi noturno em 30/30 dias (${dormErr} erros)`);
+    ok(desErr === 0, `os desejos foram só do dia em 30/30 dias (${desErr} erros)`);
+  }
+  // a ajuda explica os turnos; os standalones carregam a textura nova
+  const htmlTurno = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(htmlTurno.includes('Quem trabalha à noite dorme de dia'), 'a ajuda explica os turnos');
+  ok(htmlTurno.includes('Dorminhoco diurno: de dia, um dos moradores que trabalham à noite'), 'a ajuda diz que o dorminhoco é um noturno');
+  const stTurno = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stTurnoOff = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stTurno.includes('criarTexturaSilhuetaTrabalhando') && stTurno.includes("'trabalhando'"), 'standalone.html com a silhueta trabalhando');
+  ok(stTurnoOff.includes('criarTexturaSilhuetaTrabalhando') && stTurnoOff.includes("'trabalhando'"), 'standalone-offline.html com a silhueta trabalhando');
   // estado limpo no fim da seção: o menu, sem temporizador pendente
   teste.voltarMenu();
   rodarFrames(3);
