@@ -61,6 +61,11 @@
     // o teste verificar sem AudioContext; só as notas precisam dele.
     let grilosGain = null, grilosLfo = null, grilosLfoGain = null;
     let grilosAlvo = 0, corujaAcum = 0, proximaCoruja = 25, corujasTocadas = 0, trovoesTocados = 0;
+    // ☀️ Pássaros da manhã: o relógio do trinado do dia — mesma ideia
+    // do pio da coruja, mas diurno: a primeira espera é curta (6 s, o
+    // jogador ouve o primeiro pássaro logo que o dia começa) e depois o
+    // intervalo sorteia entre SONS_DIA.passaroMin e passaroMax.
+    let passaroAcum = 0, proximaPassaro = 6, passarosTocados = 0;
     // 💡 Postes apagados: quantos sons de apagar e de reacender já
     // tocaram (mesmo padrão do raspão — contagem em JS puro, para o
     // teste verificar sem AudioContext).
@@ -189,6 +194,22 @@
         musicaTimer = setInterval(tocarAcorde, musicaCfg.intervalo);
       }
     }
+    // ☀️ Tema da manhã: o dia tem tema próprio — a mesma progressão de
+    // 4 acordes, na raiz do dia (Dó, mais clara que o Lá da noite), com
+    // o 1º acorde recomeçando e o timer no andamento dele, como a troca
+    // de noite. Não passa por definirMusicaNoite (ela trava noite|0 em
+    // 1..4, então 'dia' não cabe lá): quem chama é iniciarDia, e a volta
+    // à noite (comecarNoite) e ao menu (voltarMenu) repõem o tema delas.
+    function definirMusicaDia() {
+      musicaInfinito = false;
+      musicaNoite = 'dia';
+      musicaCfg = MUSICA_NOITES.dia;
+      acordeIdx = 0;
+      if (musicaTimer) {
+        clearInterval(musicaTimer);
+        musicaTimer = setInterval(tocarAcorde, musicaCfg.intervalo);
+      }
+    }
     // tema atual da música (só para o teste) — notasTensao = o pulso
     // da tensão transposto pela raiz da noite (na Noite 1, [55, 82.41])
     function estadoMusicaNoite() {
@@ -228,12 +249,36 @@
       nota(SONS_NOITE.corujaFreq, t, 0.22, 'sine', SONS_NOITE.corujaVolume, dest);
       nota(SONS_NOITE.corujaFreq * 0.89, t + 0.3, 0.34, 'sine', SONS_NOITE.corujaVolume, dest);
     }
+    // sorteia o próximo trinado (intervalo irregular, nunca igual — o
+    // pássaro não pode virar metrônomo, como a coruja)
+    function sortearProximoPassaro() {
+      return SONS_DIA.passaroMin + Math.random() * (SONS_DIA.passaroMax - SONS_DIA.passaroMin);
+    }
+    // ☀️ pássaro da manhã: 2–4 trinados curtos e agudos, cada um um fio
+    // mais alto que o anterior, com o lado sorteado (o pássaro nunca
+    // canta do mesmo lugar) — o espelho diurno do "hu-hu" da coruja.
+    function tocarPassaro() {
+      passarosTocados++; // conta mesmo sem AudioContext, como a coruja
+      if (!ctx || !cfg.sons) return;
+      const t = ctx.currentTime;
+      let dest = ctx.destination;
+      if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = (Math.random() * 2 - 1) * 0.6; p.connect(ctx.destination); dest = p; }
+      const n = 2 + Math.floor(Math.random() * 3);
+      let f = SONS_DIA.passaroFreqMin + Math.random() * (SONS_DIA.passaroFreqMax - SONS_DIA.passaroFreqMin);
+      for (let i = 0; i < n; i++) {
+        nota(f, t + i * 0.14, 0.09, 'sine', SONS_DIA.passaroVolume, dest);
+        f *= 1.06 + Math.random() * 0.06;
+      }
+    }
     return {
       iniciar(c) { cfg = c; if (!garantir()) return; if (cfg.musica && !musicaTimer) { tocarAcorde(); musicaTimer = setInterval(tocarAcorde, musicaCfg.intervalo); } },
       setConfig(c) { cfg = c; if (!c.musica && musicaTimer) { clearInterval(musicaTimer); musicaTimer = null; } if (c.musica && ctx && !musicaTimer) { tocarAcorde(); musicaTimer = setInterval(tocarAcorde, musicaCfg.intervalo); } },
       // 🎵 troca o tema da música (só para o teste — o jogo troca sozinho
       // no início de cada noite e na volta ao menu)
       definirMusicaNoite,
+      // ☀️ põe o tema da manhã (só para o teste — o jogo põe sozinho
+      // ao entrar no dia, em iniciarDia)
+      definirMusicaDia,
       // tema atual da música (só para o teste)
       estadoMusicaNoite,
       // toca um acorde agora e devolve quantos já tocaram (só para o teste)
@@ -263,8 +308,23 @@
       // multiplica) — a chuva cobre o som da noite. O relógio da coruja
       // roda em JS puro, como a tensão: o teste verifica o ritmo sem
       // AudioContext e só as notas precisam dele.
-      ambiente(dt, chovendo) {
+      // ☀️ De dia (emDia) a paisagem muda: os grilos calam e a coruja
+      // dorme — o relógio dela fica parado e volta na próxima noite de
+      // onde parou (a próxima noite começa com zerarAmbiente() de
+      // qualquer jeito) — e quem canta é o pássaro, no mesmo relógio
+      // irregular do pio, sem metrônomo.
+      ambiente(dt, chovendo, emDia) {
         if (!cfg.sons) { definirGrilos(0); return; }
+        if (emDia) {
+          definirGrilos(0); // ☀️ de dia os grilos calam
+          passaroAcum += dt;
+          if (passaroAcum >= proximaPassaro) {
+            passaroAcum = 0;
+            proximaPassaro = sortearProximoPassaro();
+            tocarPassaro();
+          }
+          return;
+        }
         definirGrilos(SONS_NOITE.grilosVolume * (chovendo ? SONS_NOITE.grilosChuva : 1));
         corujaAcum += dt;
         if (corujaAcum >= proximaCoruja) {
@@ -275,10 +335,15 @@
       },
       // zera a ambiência (pausa, modo foto, menu, fim de noite/corrida):
       // a cama cala na hora e o relógio da coruja recomeça do zero, para
-      // a próxima noite não começar com um pio imediato
-      zerarAmbiente() { definirGrilos(0); corujaAcum = 0; proximaCoruja = sortearProximaCoruja(false); },
+      // a próxima noite não começar com um pio imediato; o relógio do
+      // pássaro também recomeça (6 s — o primeiro trinado do dia chega
+      // logo, sem esperar o intervalo sorteado)
+      zerarAmbiente() { definirGrilos(0); corujaAcum = 0; proximaCoruja = sortearProximaCoruja(false); passaroAcum = 0; proximaPassaro = 6; },
       // força um pio agora (só para o teste) — respeita sons desligados
       corujaAgora(chovendo) { if (!cfg.sons) return corujasTocadas; corujaAcum = 0; proximaCoruja = sortearProximaCoruja(!!chovendo); tocarCoruja(); return corujasTocadas; },
+      // ☀️ força um trinado agora (só para o teste) — mesmo padrão do
+      // pio: com os sons off, não conta (o trinado não rolou)
+      passaroAgora() { if (!cfg.sons) return passarosTocados; passaroAcum = 0; proximaPassaro = sortearProximoPassaro(); tocarPassaro(); return passarosTocados; },
       // ⚡ trovão distante: um estrondo grave e longo — o mesmo ruído
       // branco da chuva e do vento, com passa-baixa em 120 Hz e
       // decaimento exponencial de 2,5s (a cauda longa é o que faz soar
@@ -301,8 +366,9 @@
       // quantos trovões já rolaram (só para o teste)
       trovoesTocados() { return trovoesTocados; },
       // estado da ambiência (só para o teste) — proximaCoruja é o tempo
-      // que falta para o próximo pio (o alvo menos o relógio acumulado)
-      estadoAmbiente() { return { ativo: grilosAlvo > 0, grilos: grilosAlvo, corujas: corujasTocadas, proximaCoruja: Math.max(0, proximaCoruja - corujaAcum), sonsLigados: cfg.sons }; },
+      // que falta para o próximo pio (o alvo menos o relógio acumulado);
+      // passaros/proximaPassaro são o espelho diurno dele
+      estadoAmbiente() { return { ativo: grilosAlvo > 0, grilos: grilosAlvo, corujas: corujasTocadas, proximaCoruja: Math.max(0, proximaCoruja - corujaAcum), passaros: passarosTocados, proximaPassaro: Math.max(0, proximaPassaro - passaroAcum), sonsLigados: cfg.sons }; },
       // 🎵 Música reativa: a batida da tensão — nivel 0 = calmo (só os
       // acordes, o pulso some), 1 = alerta (um Comedor perto, sem
       // perseguir — pulso lento e baixo), 2 = perseguição (pulso rápido
@@ -3576,6 +3642,7 @@
     // 🎵 troca o tema da música direto (só para o teste — o jogo troca
     // sozinho no início de cada noite e na volta ao menu)
     definirMusicaNoite: (n, inf) => { Audio3.definirMusicaNoite(n, inf); return Audio3.estadoMusicaNoite(); },
+    definirMusicaDia: () => { Audio3.definirMusicaDia(); return Audio3.estadoMusicaNoite(); },
     // 🎵 Música reativa: liga/desliga a música no save e aplica (só
     // para o teste — o mesmo que o botão das configurações faz)
     definirMusica: ligada => { save.config.musica = !!ligada; Audio3.setConfig(save.config); return save.config.musica; },
@@ -3584,6 +3651,7 @@
     // agora e ligar/desligar os sons no save — só para o teste
     estadoAmbiente: () => Audio3.estadoAmbiente(),
     corujaAgora: (chovendo) => Audio3.corujaAgora(chovendo),
+    passaroAgora: () => Audio3.passaroAgora(),
     definirSons: ligada => { save.config.sons = !!ligada; Audio3.setConfig(save.config); return save.config.sons; },
     // ⚡ Trovão distante (só para o teste): chovendo = a noite tem
     // chuva (sem chuva não há trovão) · proximoEm = segundos até o
@@ -8175,6 +8243,13 @@
       if (modoInfinito) hv.textContent = '❤'.repeat(Math.max(0, vidasInfinito)) + '🖤'.repeat(Math.max(0, vidasMaxInfinito() - vidasInfinito));
     }
     $('hud-moedas').textContent = save.moedas + ' ⭐';
+    // 🎁 o dia esconde o contador de entregas (não há entregas de dia)
+    // e a noite tem que trazê-lo de volta: sem esta linha, depois de
+    // um dia o contador sumia para o resto da campanha (o ramo do dia
+    // põe display none e o da noite só trocava o texto — o teste do som
+    // do dia pegou, porque ele é o primeiro a visitar o dia antes da
+    // seção do HUD enxugado)
+    $('hud-entregas').style.display = '';
     $('hud-entregas').textContent = `🎁 ${entregasFeitas}/${cfg.entregas}`;
     // o combo só aparece no HUD a partir de 2 entregas seguidas
     const hc = $('hud-combo');
@@ -10322,7 +10397,8 @@
     // fumaça pegou a ordem errada: a luz media 0,85 no dia).
     configurarChuva(0); Audio3.chuva(0);
     ventoAtual = { x: 0, z: 0 };
-    Audio3.definirMusicaNoite(1, false); // 🎵 o dia volta ao tema de casa (Noite 1, calmo)
+    Audio3.definirMusicaDia(); // ☀️ o dia tem tema próprio (Manhã no Bairro) — não o da Noite 1
+    Audio3.zerarAmbiente(); // ☀️ a noite cala antes da manhã: grilos e coruja zeram, o relógio do pássaro começa do zero (1º trinado em ~6 s)
     aplicarCeuModo();
     // a lua e as estrelas se escondem (o loop mantém as estrelas em 0
     // no dia) e o sol acende — alto e fixo, porque o dia não tem
@@ -11331,8 +11407,11 @@
   // loop, então congela na pausa e no modo foto junto com o resto, e
   // some no menu e no fim da noite com zerarAmbiente(). Na chuva (noites
   // 2–4), os grilos cantam mais baixo e a coruja pia menos.
+  // ☀️ De dia a função continua rodando (o dia também voa), mas passa
+  // emDia para a ambiência: os grilos calam, a coruja dorme e quem
+  // canta é o pássaro — a manhã tem som próprio, não o da noite.
   function atualizarAmbiente(dt) {
-    Audio3.ambiente(dt, (cfg && cfg.chuva) > 0);
+    Audio3.ambiente(dt, (cfg && cfg.chuva) > 0, emDia);
   }
 
   // ⚡ Trovão distante: só nas noites de chuva, em intervalos
@@ -11810,11 +11889,15 @@
 
       // ☀️ os sistemas da noite não rodam no dia: tutorial, guia da
       // mochila, recarga/entregas, Comedores, postes, janelas de perigo,
-      // música reativa, ambiente, trovão, estrela cadente, fragmentos,
-      // correntes, rasante, anéis, segredos, névoas e zona segura são da
-      // noite — no dia o jogador só voa (o voo, a câmera, o limite, os
-      // rastros, os reflexos, os jardins e os vaga-lumes escondidos
-      // continuam fora deste bloco, como antes).
+      // música reativa, trovão, estrela cadente, fragmentos, correntes,
+      // rasante, anéis, segredos, névoas e zona segura são da noite — no
+      // dia o jogador só voa (o voo, a câmera, o limite, os rastros, os
+      // reflexos, os jardins e os vaga-lumes escondidos continuam fora
+      // deste bloco, como antes).
+      // ☀️ A ambiência roda aqui, fora do bloco, porque tem ramo de dia:
+      // de dia os grilos calam, a coruja dorme e quem canta é o pássaro
+      // (atualizarAmbiente recebe emDia e escolhe o ramo).
+      atualizarAmbiente(dt);
       if (!emDia) {
         // --- tutorial de voo: dicas vivas na Noite 1 (só para estreantes) ---
         atualizarTutorial(dt);
@@ -11873,7 +11956,6 @@
 
         // --- música reativa: a batida da tensão segue o perigo ---
         atualizarMusicaReativa(dt, agora);
-        atualizarAmbiente(dt);
         atualizarTrovao(dt); // ⚡ o trovão distante só existe no voo, com chuva
 
         // --- estrela cadente: nasce, cruza o céu e some (ou é coletada) ---
