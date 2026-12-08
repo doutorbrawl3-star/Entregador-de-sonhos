@@ -11,7 +11,7 @@ const Save = (() => {
     // de Sonhos); sobe com as entregas totais e paga o bônus uma só vez
     titulo: 0,
     // estatísticas da tela de estatísticas do menu (zeram com "apagar save")
-    estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, rasantes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, cadeias: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0, corujas: 0, investidas: 0 },
+    estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, rasantes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, cadeias: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0, corujas: 0, investidas: 0, dorminhocos: 0 },
     // desafio diário: null até o primeiro acesso sortear o de hoje
     desafio: null,
     // Asas de Sonho: asas compradas na loja e a equipada no voo
@@ -35,7 +35,7 @@ const Save = (() => {
     const out = Object.assign(base, salvo || {});
     out.niveis = Object.assign({ mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1, ima: 1 }, (salvo && salvo.niveis) || {});
     // saves antigos não têm estatísticas: completam com zeros
-    out.estatisticas = Object.assign({ entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, rasantes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, cadeias: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0, corujas: 0, investidas: 0 }, (salvo && salvo.estatisticas) || {});
+    out.estatisticas = Object.assign({ entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, rasantes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, cadeias: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0, corujas: 0, investidas: 0, dorminhocos: 0 }, (salvo && salvo.estatisticas) || {});
     // saves antigos não têm o desbloqueio da Noite Infinita: começa bloqueada
     if (typeof out.infinitoDesbloqueado !== 'boolean') out.infinitoDesbloqueado = false;
     // saves antigos não têm o título de entregador: começam como Aprendiz
