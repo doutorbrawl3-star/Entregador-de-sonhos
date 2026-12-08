@@ -7854,13 +7854,26 @@
     // 🎯 direção firme: a noite nova não herda o lateral filtrado da
     // noite anterior (o primeiro toque já leria um rumo torto)
     giroAtual = 0; joyLateralSuave = 0;
-    // 🎥 o nascimento já nasce com a câmera respeitada: o mesmo fator
-    // do loop, para o letreiro não preencher a tela cortado no 1º quadro
+    // 🎥 o nascimento já nasce com a câmera do loop: a posição diagonal
+    // de antes (x-10, z+12) deixava a ponta oeste do letreiro a 46,2° do
+    // olhar — na borda do quadro em 1920×1000 (meio-H 46,8°) e cortada em
+    // 1280×720 — porque o letreiro é um sprite e a ponta dele é centro +
+    // raio angular, não o canto fixo da fachada (a medida diagonal do
+    // ciclo da câmera, 46° < 50°, não via o corte horizontal). Nascer no
+    // camAlvo do loop (atrás do jogador, no eixo do rumo) + recuo 10 põe
+    // a ponta a 32,9° no 1º quadro e 37,7° assentado, e a câmera não
+    // desliza no 1º segundo — ela já está onde o loop a levaria.
     const proxAg0 = THREE.MathUtils.clamp(1 - Math.hypot(player.position.x - agenciaPos.x, player.position.z - agenciaPos.z) / CAMERA.agenciaRaio, 0, 1);
-    camera.position.set(player.position.x - 10, player.position.y + 6 + CAMERA.agenciaAltura * proxAg0, player.position.z + 12);
-    // a câmera olha para onde o jogador vai — o ponto de olhar começa
-    // à frente dele, para não haver um pulo no primeiro frame da noite
-    olharSuave.set(player.position.x + Math.sin(rumo) * 5, player.position.y + 1, player.position.z + Math.cos(rumo) * 5);
+    const tras0 = new THREE.Vector3(-Math.sin(rumo), 0, -Math.cos(rumo));
+    camera.position.copy(player.position).addScaledVector(tras0, 11.5 + CAMERA.agenciaRecuo * proxAg0).add(new THREE.Vector3(0, 5.5 + CAMERA.agenciaAltura * proxAg0, 0));
+    // o olhar nasce no meio entre para onde o jogador vai e a Agência,
+    // para o letreiro caber inteiro no 1º quadro — o loop puxa o olhar
+    // para o jogador sozinho em ~0,5s, sem pulo (o jogador fica a ~6° do
+    // centro e o letreiro, a 33° da borda esquerda)
+    olharSuave.set(
+      (player.position.x + Math.sin(rumo) * 5 + agenciaPos.x) / 2,
+      player.position.y + 1,
+      (player.position.z + Math.cos(rumo) * 5 + agenciaPos.z) / 2);
     camera.fov = fovBase();
     camera.updateProjectionMatrix();
     // Tutorial de voo: só na Noite 1 e só para quem ainda não completou
