@@ -4,7 +4,8 @@
 // qualquer pedido pendente e paga o multiplicador da receita. Só há 1
 // sonho criado por vez (ele some ao ser entregue, como o lapidado).
 // As receitas são dados (CRIACAO.receitas): id, nome, emoji, os 2
-// elementos, o multiplicador e o desbloqueio (nº de sonhos criados).
+// elementos, o multiplicador, o desbloqueio e o desbloqueioTipo
+// ('criados', 'entregas' ou 'historias' — o que o desbloqueio conta).
 // O craft é atômico: verifica tudo antes de consumir qualquer elemento
 // (sem ingredientes ou com um sonho pronto, nada muda no save).
 const Criacao = (() => {
@@ -53,10 +54,36 @@ const Criacao = (() => {
     return CRIACAO.receitas.some(r => r.id === id);
   }
 
-  // A receita já apareceu para o jogador? O desbloqueio é por sonhos
-  // criados: as 2 primeiras nascem abertas, as outras chegam jogando.
+  // A receita já apareceu para o jogador? O desbloqueio conta o que
+  // o desbloqueioTipo dela pede: 'criados' (sonhos criados — o padrão,
+  // quando o campo falta), 'entregas' (entregas totais da carreira,
+  // o mesmo contador dos Títulos) ou 'historias' (histórias de
+  // moradores completas, os 3 capítulos — o mesmo contador do cartão
+  // 📖 HISTÓRIAS). Um save sem Historias carregado (só por segurança)
+  // nunca desbloqueia uma receita de história.
   function desbloqueada(save, rec) {
+    const tipo = rec.desbloqueioTipo || 'criados';
+    if (tipo === 'entregas') {
+      return ((save.estatisticas && save.estatisticas.entregas) || 0) >= rec.desbloqueio;
+    }
+    if (tipo === 'historias') {
+      const completos = (typeof Historias !== 'undefined' && Historias.estado)
+        ? Historias.estado(save).completos : 0;
+      return completos >= rec.desbloqueio;
+    }
     return garantir(save).criados >= rec.desbloqueio;
+  }
+
+  // O texto da tranca, no mesmo idioma do botão da Oficina ("CRIE 3
+  // SONHOS PARA DESBLOQUEAR" — o plural segue o número, 1 fica no
+  // singular). O jogo usa este texto; o teste confere o desbloqueio
+  // por ele.
+  function requisito(rec) {
+    const tipo = rec.desbloqueioTipo || 'criados';
+    const n = rec.desbloqueio;
+    if (tipo === 'entregas') return `FAÇA ${n} ENTREGA${n > 1 ? 'S' : ''} PARA DESBLOQUEAR`;
+    if (tipo === 'historias') return `COMPLETE ${n} HISTÓRIA${n > 1 ? 'S' : ''} PARA DESBLOQUEAR`;
+    return `CRIE ${n} SONHO${n > 1 ? 'S' : ''} PARA DESBLOQUEAR`;
   }
 
   // Quantos elementos faltam para a receita (0 = dá para criar).
@@ -129,6 +156,8 @@ const Criacao = (() => {
         id: r.id, nome: r.nome, emoji: r.emoji, desc: r.desc,
         elementos: r.elementos.slice(), mult: r.mult,
         desbloqueio: r.desbloqueio,
+        desbloqueioTipo: r.desbloqueioTipo || 'criados',
+        requisito: requisito(r),
         desbloqueada: desbloqueada(save, r),
         falta: falta(save, r),
         podeCriar: podeCriar(save, r.id),
@@ -136,5 +165,5 @@ const Criacao = (() => {
     };
   }
 
-  return { garantir, receita, ehCriado, desbloqueada, falta, podeCriar, criar, coletarElemento, consumirPronto, estado };
+  return { garantir, receita, ehCriado, desbloqueada, requisito, falta, podeCriar, criar, coletarElemento, consumirPronto, estado };
 })();
