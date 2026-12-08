@@ -5246,14 +5246,21 @@ ok(OFICINA.custoLapidar === 10 && OFICINA.multLapidado === 2, `oficina: lapidar 
 // cada entrega rende 1 elemento do tipo entregue (teto 9); 2 elementos
 // viram 1 sonho criado — um curinga que serve em qualquer pedido e
 // paga o multiplicador da receita (×1,5 a ×2). Só 1 por vez; as
-// receitas 3 e 4 desbloqueiam com 1 e 3 sonhos criados.
+// receitas 3 e 4 desbloqueiam com 1 e 3 sonhos criados. A fatia 2
+// (2026-12-08) dobrou o livro para 8 receitas, com três jeitos de
+// desbloquear: por sonhos criados (5 e 8), por entregas totais da
+// carreira (25) e por histórias de moradores completas (1).
 ok(!!Criacao, 'módulo Criacao existe (criacao.js)');
 ok(CRIACAO.tetoElemento === 9, `criação: teto de ${CRIACAO.tetoElemento} elementos por tipo (esperado 9)`);
-ok(CRIACAO.receitas.length === 4, `criação: ${CRIACAO.receitas.length} receitas (esperado 4)`);
+ok(CRIACAO.receitas.length === 8, `criação: ${CRIACAO.receitas.length} receitas (esperado 8)`);
 const recFerias = CRIACAO.receitas.find(r => r.id === 'ferias');
 const recExp = CRIACAO.receitas.find(r => r.id === 'expedicao');
 const recBaile = CRIACAO.receitas.find(r => r.id === 'baile');
 const recCaca = CRIACAO.receitas.find(r => r.id === 'caca');
+const recMergulho = CRIACAO.receitas.find(r => r.id === 'mergulho');
+const recAcamp = CRIACAO.receitas.find(r => r.id === 'acampamento');
+const recTeatro = CRIACAO.receitas.find(r => r.id === 'teatro');
+const recJardim = CRIACAO.receitas.find(r => r.id === 'jardim');
 ok(!!recFerias && recFerias.elementos.join('+') === 'praia+mar' && recFerias.mult === 1.5 && recFerias.desbloqueio === 0,
   `receita Férias Encantadas: Praia+Mar, ×1,5, aberta (${JSON.stringify(recFerias && recFerias.elementos)} ×${recFerias && recFerias.mult})`);
 ok(!!recExp && recExp.elementos.join('+') === 'voar+aventura' && recExp.mult === 1.75 && recExp.desbloqueio === 0,
@@ -5262,6 +5269,91 @@ ok(!!recBaile && recBaile.elementos.join('+') === 'festa+jovem' && recBaile.mult
   `receita Baile da Juventude: Festa+Jovem, ×1,75, com 1 criado (${JSON.stringify(recBaile && recBaile.elementos)} ×${recBaile && recBaile.mult})`);
 ok(!!recCaca && recCaca.elementos.join('+') === 'tesouro+aventura' && recCaca.mult === 2 && recCaca.desbloqueio === 3,
   `receita Caça ao Tesouro: Tesouro+Aventura, ×2, com 3 criados (${JSON.stringify(recCaca && recCaca.elementos)} ×${recCaca && recCaca.mult})`);
+ok(!!recMergulho && recMergulho.elementos.join('+') === 'mar+voar' && recMergulho.mult === 1.75 && recMergulho.desbloqueio === 5 && recMergulho.desbloqueioTipo === 'criados',
+  `receita Mergulho nas Estrelas: Mar+Voar, ×1,75, com 5 criados (${JSON.stringify(recMergulho && recMergulho.elementos)} ×${recMergulho && recMergulho.mult})`);
+ok(!!recAcamp && recAcamp.elementos.join('+') === 'praia+aventura' && recAcamp.mult === 2 && recAcamp.desbloqueio === 1 && recAcamp.desbloqueioTipo === 'historias',
+  `receita Acampamento sob as Estrelas: Praia+Aventura, ×2, com 1 história completa (${JSON.stringify(recAcamp && recAcamp.elementos)} ×${recAcamp && recAcamp.mult})`);
+ok(!!recTeatro && recTeatro.elementos.join('+') === 'festa+tesouro' && recTeatro.mult === 2 && recTeatro.desbloqueio === 25 && recTeatro.desbloqueioTipo === 'entregas',
+  `receita Teatro dos Sonhos: Festa+Tesouro, ×2, com 25 entregas (${JSON.stringify(recTeatro && recTeatro.elementos)} ×${recTeatro && recTeatro.mult})`);
+ok(!!recJardim && recJardim.elementos.join('+') === 'jovem+mar' && recJardim.mult === 1.5 && recJardim.desbloqueio === 8 && recJardim.desbloqueioTipo === 'criados',
+  `receita Jardim das Borboletas: Jovem+Mar, ×1,5, com 8 criados (${JSON.stringify(recJardim && recJardim.elementos)} ×${recJardim && recJardim.mult})`);
+{
+  // os 8 pares são todos diferentes (de 21 pares possíveis, nenhum repetido)
+  const pares = CRIACAO.receitas.map(r => r.elementos.slice().sort().join('+'));
+  ok(new Set(pares).size === 8, `receitas usam 8 pares distintos (${pares.join(', ')})`);
+  // o requisito diz o que falta, no idioma do desbloqueio
+  ok(Criacao.requisito(recCaca) === 'CRIE 3 SONHOS PARA DESBLOQUEAR', `requisito da Caça: "${Criacao.requisito(recCaca)}"`);
+  ok(Criacao.requisito(recMergulho) === 'CRIE 5 SONHOS PARA DESBLOQUEAR', `requisito do Mergulho: "${Criacao.requisito(recMergulho)}"`);
+  ok(Criacao.requisito(recTeatro) === 'FAÇA 25 ENTREGAS PARA DESBLOQUEAR', `requisito do Teatro: "${Criacao.requisito(recTeatro)}"`);
+  ok(Criacao.requisito(recAcamp) === 'COMPLETE 1 HISTÓRIA PARA DESBLOQUEAR', `requisito do Acampamento: "${Criacao.requisito(recAcamp)}"`);
+  ok(Criacao.requisito(recJardim) === 'CRIE 8 SONHOS PARA DESBLOQUEAR', `requisito do Jardim: "${Criacao.requisito(recJardim)}"`);
+  // desbloqueio cruzado num save avulso: cada tipo conta o seu contador
+  const sd = Save.padrao();
+  ok(Criacao.desbloqueada(sd, recMergulho) === false && Criacao.desbloqueada(sd, recTeatro) === false
+    && Criacao.desbloqueada(sd, recAcamp) === false && Criacao.desbloqueada(sd, recJardim) === false,
+    'save novo: as 4 receitas novas trancadas');
+  sd.criacao.criados = 5;
+  ok(Criacao.desbloqueada(sd, recMergulho) === true && Criacao.desbloqueada(sd, recJardim) === false,
+    'com 5 criados, Mergulho abre e Jardim continua trancado');
+  sd.criacao.criados = 8;
+  ok(Criacao.desbloqueada(sd, recJardim) === true, 'com 8 criados, Jardim abre');
+  sd.estatisticas.entregas = 24;
+  ok(Criacao.desbloqueada(sd, recTeatro) === false, 'com 24 entregas, Teatro continua trancado');
+  sd.estatisticas.entregas = 25;
+  ok(Criacao.desbloqueada(sd, recTeatro) === true, 'com 25 entregas, Teatro abre');
+  ok(Criacao.desbloqueada(sd, recAcamp) === false, 'sem história completa, Acampamento continua trancado');
+  Historias.garantir(sd).caps[0] = 3;
+  ok(Criacao.desbloqueada(sd, recAcamp) === true && Historias.estado(sd).completos === 1,
+    'com 1 história completa, Acampamento abre');
+  // criar cada receita nova num save avulso (com o desbloqueio
+  // satisfeito): consome 1 de cada elemento e marca o pronto
+  const sc = Save.padrao();
+  sc.criacao.elementos = { voar: 1, mar: 1, praia: 1, festa: 1, tesouro: 1, jovem: 1, aventura: 1 };
+  sc.criacao.criados = 5; sc.estatisticas.entregas = 25;
+  Historias.garantir(sc).caps[1] = 3;
+  const ct = Criacao.criar(sc, 'teatro');
+  ok(ct.ok === true && sc.criacao.pronto === 'teatro' && sc.criacao.elementos.festa === 0
+    && sc.criacao.elementos.tesouro === 0 && sc.criacao.criados === 6,
+    `criar Teatro dos Sonhos: consome 1 Festa + 1 Tesouro, pronto='teatro', criados=${sc.criacao.criados}`);
+  ok(Criacao.criar(sc, 'acampamento').ok === false && sc.criacao.pronto === 'teatro',
+    'com um sonho pronto, não cria o Acampamento');
+  const sc2 = Save.padrao();
+  sc2.criacao.elementos = { voar: 1, mar: 1, praia: 1, festa: 1, tesouro: 1, jovem: 1, aventura: 1 };
+  Historias.garantir(sc2).caps[1] = 3;
+  const ca = Criacao.criar(sc2, 'acampamento');
+  ok(ca.ok === true && sc2.criacao.pronto === 'acampamento' && sc2.criacao.elementos.praia === 0
+    && sc2.criacao.elementos.aventura === 0,
+    'criar Acampamento sob as Estrelas: consome 1 Praia + 1 Aventura, pronto=\'acampamento\'');
+  const sc3 = Save.padrao();
+  sc3.criacao.elementos = { voar: 1, mar: 1, praia: 1, festa: 1, tesouro: 1, jovem: 1, aventura: 1 };
+  sc3.criacao.criados = 5;
+  const cm = Criacao.criar(sc3, 'mergulho');
+  ok(cm.ok === true && sc3.criacao.pronto === 'mergulho' && sc3.criacao.elementos.mar === 0
+    && sc3.criacao.elementos.voar === 0,
+    'criar Mergulho nas Estrelas: consome 1 Mar + 1 Voar, pronto=\'mergulho\'');
+  const sc4 = Save.padrao();
+  sc4.criacao.elementos = { voar: 1, mar: 1, praia: 1, festa: 1, tesouro: 1, jovem: 1, aventura: 1 };
+  sc4.criacao.criados = 8;
+  const cj = Criacao.criar(sc4, 'jardim');
+  ok(cj.ok === true && sc4.criacao.pronto === 'jardim' && sc4.criacao.elementos.jovem === 0
+    && sc4.criacao.elementos.mar === 0,
+    'criar Jardim das Borboletas: consome 1 Jovem + 1 Mar, pronto=\'jardim\'');
+  // trancada por entregas não cria nem consome (atomicidade por tipo)
+  const sc5 = Save.padrao();
+  sc5.criacao.elementos = { voar: 1, mar: 1, praia: 1, festa: 1, tesouro: 1, jovem: 1, aventura: 1 };
+  sc5.estatisticas.entregas = 24;
+  ok(Criacao.criar(sc5, 'teatro').ok === false && sc5.criacao.pronto === null
+    && sc5.criacao.elementos.festa === 1 && sc5.criacao.elementos.tesouro === 1,
+    'Teatro trancado com 24 entregas: não cria nem consome elementos');
+  // o estado devolve o tipo e o requisito de cada receita
+  const estNov = Criacao.estado(sc5);
+  ok(estNov.receitas.find(r => r.id === 'teatro').desbloqueioTipo === 'entregas'
+    && estNov.receitas.find(r => r.id === 'teatro').requisito === 'FAÇA 25 ENTREGAS PARA DESBLOQUEAR'
+    && estNov.receitas.find(r => r.id === 'acampamento').desbloqueioTipo === 'historias'
+    && estNov.receitas.find(r => r.id === 'acampamento').requisito === 'COMPLETE 1 HISTÓRIA PARA DESBLOQUEAR'
+    && estNov.receitas.find(r => r.id === 'mergulho').desbloqueioTipo === 'criados',
+    'estado: cada receita nova traz o tipo e o requisito certos');
+}
 {
   // save padrão nasce com a criação zerada (7 elementos em 0)
   const pad = Save.padrao();
@@ -5308,15 +5400,26 @@ ok(!!recCaca && recCaca.elementos.join('+') === 'tesouro+aventura' && recCaca.mu
   ok(Criacao.ehCriado('ferias') === true && Criacao.ehCriado('voar') === false,
     'ehCriado: receita é criado, tipo de sonho não é');
   if (teste) {
-    // tela da Oficina: mostra os elementos, as 4 receitas e a tranca da Caça
+    // estado travado e determinístico antes de abrir a Oficina: as
+    // seções anteriores já entregaram dezenas de sonhos no save vivo
+    // (o Teatro abriria sozinho com 25 entregas) — zerar os três
+    // contadores garante as 4 trancas na tela
+    teste.definirEntregas(0);
+    teste.zerarHistorias();
+    teste.definirCriados(0);
+    // tela da Oficina: mostra os elementos, as 8 receitas e as trancas
     teste.definirElementos({ voar: 0, mar: 0, praia: 0, festa: 0, tesouro: 0, jovem: 0, aventura: 0 });
     teste.definirPronto(null);
     teste.mostrarOficina('menu');
     const htmlCri = String(elementos['oficina-criacao'].innerHTML);
     ok(htmlCri.includes('Seus elementos') && htmlCri.includes('Férias Encantadas')
-      && htmlCri.includes('Caça ao Tesouro') && htmlCri.includes('CRIAR'),
-      'tela mostra os elementos e as receitas com o botão CRIAR');
+      && htmlCri.includes('Caça ao Tesouro') && htmlCri.includes('Teatro dos Sonhos')
+      && htmlCri.includes('Jardim das Borboletas') && htmlCri.includes('CRIAR'),
+      'tela mostra os elementos e as 8 receitas com o botão CRIAR');
     ok(htmlCri.includes('CRIE 3 SONHOS'), 'Caça ao Tesouro trancada mostra o desbloqueio (CRIE 3 SONHOS)');
+    ok(htmlCri.includes('CRIE 5 SONHOS') && htmlCri.includes('CRIE 8 SONHOS')
+      && htmlCri.includes('FAÇA 25 ENTREGAS') && htmlCri.includes('COMPLETE 1 HISTÓRIA'),
+      'as 4 receitas novas mostram a tranca no idioma do desbloqueio');
     // no jogo: criar Férias com elementos forçados — o arpejo toca e o
     // cartão do pronto aparece
     teste.novaNoite(1);
@@ -5373,6 +5476,74 @@ ok(!!recCaca && recCaca.elementos.join('+') === 'tesouro+aventura' && recCaca.mu
     ok(teste.estadoCriacao().elementos.mar === 1, 'a entrega normal rendeu 1 elemento de Mar');
     ok(String(elementos['msg'].textContent).includes('✨ +1 🌊'),
       `mensagem da entrega conta o elemento coletado ("${elementos['msg'].textContent}")`);
+    // no jogo: o Teatro desbloqueia com 25 entregas — criar paga o
+    // arpejo e o cartão do pronto aparece; e completar 1 história
+    // destranca o Acampamento na tela
+    teste.definirEntregas(25);
+    teste.definirElementos({ festa: 1, tesouro: 1 });
+    const somTeatro = teste.sonsCriacao();
+    const crT = teste.criarSonho('teatro');
+    ok(!!crT && crT.ok === true && teste.estadoCriacao().pronto === 'teatro',
+      `criar Teatro no jogo: pronto='teatro' (ok=${crT && crT.ok})`);
+    ok(teste.sonsCriacao() === somTeatro + 1, 'o arpejo de criação tocou 1 vez para o Teatro');
+    teste.mostrarOficina('menu');
+    ok(String(elementos['oficina-criacao'].innerHTML).includes('Teatro dos Sonhos pronto!'),
+      'tela mostra o Teatro dos Sonhos esperando entrega');
+    ok(teste.estadoCriacao().receitas.find(r => r.id === 'acampamento').desbloqueada === false,
+      'Acampamento trancado sem história completa');
+    ok(teste.completarHistoria(0) === 1, 'completar a história do morador 0 (1/8 completas)');
+    ok(teste.estadoCriacao().receitas.find(r => r.id === 'acampamento').desbloqueada === true,
+      'com 1 história completa, Acampamento desbloqueia no jogo');
+    teste.mostrarOficina('menu');
+    ok(!String(elementos['oficina-criacao'].innerHTML).includes('COMPLETE 1 HISTÓRIA'),
+      'a tranca do Acampamento some da tela depois de completar a história');
+    // P1 encontrado por este ciclo: entregar um especial com o criado
+    // na mochila podia sortear o criado como tipo da cadeia — o pedido
+    // da cadeia nascia sem tipo e o marcador quebrava (TypeError em
+    // sonho.id, na seção seguinte). A cadeia agora só sorteia tipos de
+    // verdade; o criado continua servindo nela como curinga. Prova
+    // numa noite nova, com o Teatro carregado:
+    teste.novaNoite(1);
+    rodarFrames(3);
+    teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+    const moch2 = teste.recarregar();
+    ok(moch2[0] === 'teatro' && moch2.length === 3,
+      `a mochila carrega o Teatro primeiro (${JSON.stringify(moch2)})`);
+    const casaEsp2 = teste.forcarEspecial();
+    ok(!!casaEsp2, 'especial forçado para a prova da cadeia');
+    const entEsp2 = teste.entregarEspecial();
+    ok(!!entEsp2 && entEsp2.ganho !== null && entEsp2.especialEntregue,
+      `o especial entrega com o criado na mochila (ganho=${entEsp2 && entEsp2.ganho})`);
+    const cad2 = teste.estadoCadeias();
+    ok(!!cad2 && cad2.quantidade === 1 && SONHOS.some(s => s.id === (cad2.lista[0] || {}).tipo)
+      && (cad2.lista[0] || {}).tipo !== 'teatro',
+      `a cadeia pede um tipo de verdade (${(cad2.lista[0] || {}).tipo}), nunca o criado`);
+    // e o Teatro entrega como curinga valendo ×2 — numa noite nova,
+    // sem entrega no meio (a recarga reenche a mochila com os pedidos
+    // pendentes, então o tipo fora dela só existe antes de entregar)
+    teste.novaNoite(1);
+    rodarFrames(3);
+    teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+    const moch3 = teste.recarregar();
+    ok(moch3[0] === 'teatro' && moch3.length === 3,
+      `na noite nova, a mochila carrega o Teatro primeiro (${JSON.stringify(moch3)})`);
+    const pedidos2 = teste.estadoNoite().pedidos;
+    const tTeatro = pedidos2.find(id => !moch3.includes(id));
+    ok(!!tTeatro, `há um pedido fora da mochila para o Teatro (${JSON.stringify(pedidos2)} vs ${JSON.stringify(moch3)})`);
+    const nvTeatro = teste.estadoOficina().niveis[tTeatro];
+    const espTeatro = Math.round(15 * Oficina.multNivel(nvTeatro) * 2);
+    const popTeatro = teste.estadoPopup().ativos;
+    const entTeatro = teste.entregarTipo(tTeatro);
+    ok(!!entTeatro && entTeatro.ganho === espTeatro,
+      `entrega com o Teatro dos Sonhos: +${entTeatro && entTeatro.ganho} ⭐ (esperado ${espTeatro} = 15 × ${Oficina.multNivel(nvTeatro)} × 2)`);
+    rodarFrames(2);
+    const pqTeatro = teste.estadoPopup();
+    ok(!!pqTeatro && pqTeatro.lista.slice(popTeatro).some(p => p.texto === `+${espTeatro} ⭐ ✨` && p.classe === 'criado'),
+      `popup do Teatro é "+${espTeatro} ⭐ ✨" da classe criado (novos=${JSON.stringify(pqTeatro && pqTeatro.lista.slice(popTeatro))})`);
+    ok(String(elementos['msg'].textContent).includes('Teatro dos Sonhos')
+      && String(elementos['msg'].textContent).includes('×2'),
+      `mensagem da entrega cita o Teatro dos Sonhos ("${elementos['msg'].textContent}")`);
+    ok(teste.estadoCriacao().pronto === null, 'o Teatro some depois de entregue');
     // estado limpo no fim da seção: o menu, sem temporizador pendente
     teste.voltarMenu();
     rodarFrames(3);
