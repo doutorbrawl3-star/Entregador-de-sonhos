@@ -382,6 +382,12 @@ const VISUAL = {
     // quente contra o azul profundo continua valendo: o vermelho é
     // calor, não escuridão.
     luaVermelha: { topo: 0x140a24, meio: 0x3a1626, horizonte: 0x7a2a30 },
+    // 🌑 Noite sem Lua (2026-12-08): o 6º evento — a lua some e a noite
+    // fica mais escura que a comum, mas a escuridão continua azul,
+    // nunca preta: o zênite desce um tom, o meio escurece e o horizonte
+    // apaga o calor da alvorada. As estrelas compensam: sem lua, elas
+    // brilham mais forte (o brilho vive no loop, não aqui).
+    semLua: { topo: 0x080b22, meio: 0x101a38, horizonte: 0x2c2340 },
     alvorada: { topo: 0x7a4a5e, meio: 0xa86a58, horizonte: 0xcf7a52 },
     // ☀️ O Dia (Evolução Definitiva, Fase 1 — fatia 1, 2026-12-08): a
     // manhã depois da noite — céu azul claro de manhã com o horizonte
@@ -866,7 +872,7 @@ const SEGREDOS = {
 
 // 🌠 Eventos Noturnos Imprevisíveis: a partir da Noite 2, cada noite
 // sorteia um evento no meio — Chuva de Estrelas, Comedor Alfa,
-// Nevoeiro Espesso, Chuva de Meteoros ou Lua Vermelha — para nenhuma
+// Nevoeiro Espesso, Chuva de Meteoros, Lua Vermelha ou Noite sem Lua — para nenhuma
 // noite se repetir. Ideia 3 da análise de game design (2026-12-06): o
 // segundo ponto fraco do jogo era as noites se parecerem; o evento muda
 // o meio da noite e obriga o jogador a adaptar o plano. Regra de ouro:
@@ -918,7 +924,7 @@ const SEGREDOS = {
 // VISUAL.ceu.luaVermelha, junto com os outros modos de céu).
 const EVENTOS = {
   aPartirDeNoite: 2, aPartirDeOnda: 2, inicioFrac: 0.55,
-  tipos: ['chuva', 'alfa', 'nevoeiro', 'meteoros', 'luaVermelha'],
+  tipos: ['chuva', 'alfa', 'nevoeiro', 'meteoros', 'luaVermelha', 'semLua'],
   chuva: { duracao: 25, intervalo: 3, recompensa: 2, raioColeta: 4, velocidade: 6, cor: '#ffe27a', altura: [20, 24] },
   alfa: { duracao: 35, escala: 1.35, vel: 1.2, bonus: 6,
     // 👹 Investida do Alfa (2026-12-07): o Alfa é o único Comedor que
@@ -962,6 +968,22 @@ const EVENTOS = {
   // mais ou se esconder até passar. Dura 30s e expira sozinho.
   luaVermelha: { duracao: 30, velComedor: 1.3, multGanho: 1.5,
     luaCor: 0xff6a4a, haloCor: 0xff5a3c, luzCor: 0xff9a80 },
+  // 🌑 Noite sem Lua (2026-12-08): o 6º evento — a noite do explorador.
+  // Nenhum dos 5 eventos paga por explorar: a chuva paga no alto, os
+  // meteoros no chão, o nevoeiro e a lua vermelha por entregar, o alfa
+  // por escapar. Sem lua, o céu escurece, as estrelas brilham mais
+  // forte e os segredos do bairro valem o dobro — o jogador decide
+  // caçar segredos em vez de entregar por 30s. duracao = segundos de
+  // noite sem lua · bonusSegredo = ⭐ extras por segredo coletado
+  // durante o evento (5 + 5 = 10) · brilhoPertoMult = quanto o brilho
+  // de perto do segredo alcança mais longe (15u → 30u) · farejoMult =
+  // quanto o Pirilampo fareja mais longe (30u → 45u) · luzLuaMult =
+  // quanto a luz da lua enfraquece (a lua some do céu, mas a luz não
+  // pode zerar — o bairro precisa continuar legível) · estrelaMult =
+  // quanto as estrelas cintilam mais forte (a opacidade é travada em
+  // 1,0 — o teto achata o pico da onda, não o brilho).
+  semLua: { duracao: 30, bonusSegredo: 5, brilhoPertoMult: 2,
+    farejoMult: 1.5, luzLuaMult: 0.35, estrelaMult: 1.5 },
 };
 
 // Nuvens de Névoa: nuvens fofas no céu da noite onde o jogador pode se
