@@ -721,6 +721,10 @@
   };
   // lua e halo guardados: na lua cheia a lua cresce e brilha mais
   let luaMesh = null, luaHalo = null;
+  // ☀️ O Dia (Fase 1, fatia 1, 2026-12-08): emDia = o jogador está no
+  // dia (voo livre depois de uma noite completa); solMesh = o sprite
+  // do sol, escondido à noite e aceso no dia (0 meshes novas).
+  let emDia = false, solMesh = null;
   // 🌕 Lua que atravessa o céu: o progresso do arco (0 = nascendo no
   // leste, 1 = se pondo no oeste) — o mesmo do relógio da noite.
   let luaProgresso = 0;
@@ -1241,7 +1245,9 @@
     // 🌕 a Lua Vermelha pinta o céu por cima da lua cheia: a lua de
     // sangue manda mais que a lua cheia (as duas podem coincidir na
     // Noite 4) — o vermelho é o modo da noite enquanto o evento dura.
-    const modo = eventoAtivo === 'luaVermelha' ? VISUAL.ceu.luaVermelha : luaCheia ? VISUAL.ceu.luaCheia : VISUAL.ceu.normal;
+    // ☀️ no dia o modo é o dia: o céu diurno manda mais que a lua
+    // cheia e a vermelha (as duas são da noite — no dia não há evento).
+    const modo = emDia ? VISUAL.ceu.dia : eventoAtivo === 'luaVermelha' ? VISUAL.ceu.luaVermelha : luaCheia ? VISUAL.ceu.luaCheia : VISUAL.ceu.normal;
     ceuCores.topo.setHex(modo.topo);
     ceuCores.meio.setHex(modo.meio);
     ceuCores.horizonte.setHex(modo.horizonte);
@@ -1418,6 +1424,19 @@
     }));
     luaHalo.scale.set(VISUAL.lua.halo, VISUAL.lua.halo, 1);
     luaHalo.position.copy(luaMesh.position); scene.add(luaHalo);
+    // ☀️ O sol do dia (Fase 1, fatia 1, 2026-12-08): um sprite aditivo
+    // com o mesmo gradiente radial do halo da lua — 0 meshes novas (o
+    // sprite não é malha) — escondido à noite, aceso no dia. A posição
+    // é alta e fixa: o dia não tem relógio, então o sol não atravessa
+    // o céu — ele só está lá, iluminando a manhã.
+    solMesh = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: criarTexturaHalo(), color: DIA.solCor, transparent: true,
+      opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    solMesh.scale.set(DIA.solTamanho, DIA.solTamanho, 1);
+    solMesh.position.set(DIA.solPos.x, DIA.solPos.y, DIA.solPos.z);
+    solMesh.visible = false;
+    scene.add(solMesh);
 
     // nuvens decorativas: as esferas de cada nuvem são fundidas numa só
     // malha (mesmo material, mesmo lugar, mesmo achatamento) — o grupo
@@ -1892,13 +1911,42 @@
       // Noite de Lua Cheia: a noite atual é de lua cheia (Noite 4, ou onda múltipla de 4)
       luaCheia,
     }),
-    // 🔍 Orçamento de meshes: censo padronizado da cena (só para o
-    // teste) — total (tudo que existe, incluindo reservatórios
-    // escondidos) e visíveis (só o que o renderizador desenha de
-    // verdade: uma malha com visible=false, ou dentro de um grupo
-    // escondido, não vira draw call), mais a divisão por sistema. O
-    // teto de 900 vale para os dois: o total não pode crescer sem
-    // controle e os visíveis decidem o custo no celular do Isaac.
+    // ☀️ O Dia (Fase 1, fatia 1, 2026-12-08): o estado do dia para o
+    // teste — céu de dia (cores do domo), sol aceso, lua e estrelas
+    // escondidas, sem Comedores nem marcadores, cronômetro parado, voo
+    // livre funcionando, chip e barra do dia visíveis, save intacto.
+    estadoDia: () => ({
+      emDia,
+      kCeu: kCeuAtual,
+      ceu: ceuUniformes ? {
+        topo: '#' + ceuUniformes.corTopo.value.getHexString(),
+        meio: '#' + ceuUniformes.corMeio.value.getHexString(),
+        horizonte: '#' + ceuUniformes.corHorizonte.value.getHexString(),
+      } : null,
+      solVisivel: solMesh ? solMesh.visible : null,
+      luaVisivel: luaMesh ? luaMesh.visible : null,
+      haloVisivel: luaHalo ? luaHalo.visible : null,
+      estrelasA: estrelasMatA ? estrelasMatA.opacity : null,
+      estrelasB: estrelasMatB ? estrelasMatB.opacity : null,
+      luzAmb: luzAmb ? luzAmb.intensity : null,
+      luzLua: luzLua ? { intensidade: luzLua.intensity, cor: '#' + luzLua.color.getHexString(), x: luzLua.position.x, y: luzLua.position.y, z: luzLua.position.z } : null,
+      comedores: comedores3d.length,
+      marcadores: casas3d.filter(c => c.marcador).length,
+      pedidos: casas3d.filter(c => c.pedido).length,
+      tempoRestante,
+      anelVisivel: anelZonaMesh ? anelZonaMesh.visible : null,
+      setaVisivel: setaGuia ? setaGuia.visible : null,
+      chipDia: (() => { const el = $('hud-dia'); return el ? { texto: el.textContent, visivel: el.style.display !== 'none' } : null; })(),
+      barraDia: (() => { const el = $('dia-barra'); return el ? el.style.display : null; })(),
+      botaoDia: (() => { const el = $('btn-fim-dia'); return el ? el.style.display : null; })(),
+      tempoBar: (() => { const el = $('tempo-bar'); return el ? el.style.display : null; })(),
+      btnEntregar: (() => { const el = $('btn-entregar'); return el ? el.style.display : null; })(),
+      hudNoite: (() => { const el = $('hud-noite'); return el ? el.textContent : null; })(),
+      jogando,
+      saveNoite: save ? save.noite : null,
+    }),
+    iniciarDia,
+    encerrarDia,
     // O censo de 2026-12-07 mostrou o problema: Noite 1 tem 721 no
     // total, mas a Noite 4 chega a 910–914 e a Infinita a 902 — os
     // sistemas da noite (correntes, anéis, névoas, fragmentos,
@@ -7559,6 +7607,23 @@
     return popup;
   }
   function atualizarHUD() {
+    // ☀️ O dia tem o HUD dele: os chips da noite (entregas, combo,
+    // bolha, correntes, rasante, anéis, segredos, névoa, zona, lua,
+    // relâmpago, especiais, evento, vento, vidas) não valem sem noite —
+    // mostrar "🎁 3/3" e "PÓ (1)" de dia mentiria sobre o que existe.
+    // O chip do dia (☀️ Dia · voo livre) vive na linha de contexto e a
+    // mochila mostra o que sobrou da noite (vazia, no fim da festa).
+    if (emDia) {
+      $('hud-noite').textContent = '☀️ Dia';
+      $('hud-moedas').textContent = save.moedas + ' ⭐';
+      $('hud-entregas').style.display = 'none';
+      const hv = $('hud-vidas');
+      if (hv) hv.style.display = 'none';
+      ['hud-combo', 'hud-bolha', 'hud-corrente', 'hud-rasante', 'hud-anel', 'hud-segredo', 'hud-nuvem', 'hud-zona', 'hud-lua', 'hud-relampago', 'hud-especial', 'hud-evento', 'hud-vento'].forEach(id => { const el = $(id); if (el) el.style.display = 'none'; });
+      $('hud-mochila').textContent = 'Mochila: ' + (mochila.length ? mochila.map(id => (SONHOS.find(x => x.id === id) || {}).nome || id).join(' · ') : 'vazia');
+      $('btn-po').style.display = 'none';
+      return;
+    }
     // na Noite Infinita o HUD mostra a onda em vez da noite, e os ❤ de vida
     $('hud-noite').textContent = modoInfinito ? `∞ Onda ${ondaInfinita}` : 'Noite ' + noiteAtual;
     const hv = $('hud-vidas');
@@ -8675,8 +8740,14 @@
     registrarDesafio('po', 1);
   }
 
-  function pausar() { if (!jogando || pausado) return; pausado = true; $('tela-pausa').style.display = 'flex'; esconderVentoVisual(); Audio3.vento(0); Audio3.zerarAmbiente(); tocarSom('clique'); }
-  function retomar() { pausado = false; desarmarPausa(); $('tela-pausa').style.display = 'none'; }
+  function pausar() {
+    if (!jogando || pausado) return; pausado = true; $('tela-pausa').style.display = 'flex'; esconderVentoVisual(); Audio3.vento(0); Audio3.zerarAmbiente(); tocarSom('clique');
+    // ☀️ no dia a pausa não tem noite para reiniciar: o botão some e
+    // o subtítulo fala do dia, não da noite congelada (retomar restaura
+    // o botão e desarmarPausa restaura o subtítulo).
+    if (emDia) { $('btn-reiniciar-noite').style.display = 'none'; $('pausa-sub').textContent = 'O dia está te esperando — o sol não tem pressa.'; }
+  }
+  function retomar() { pausado = false; desarmarPausa(); $('btn-reiniciar-noite').style.display = ''; $('tela-pausa').style.display = 'none'; }
 
   // 🔔 Confirmar antes de sair da noite (Missão 02, Fase F, 2026-12-07):
   // MENU e REINICIAR na pausa abandonam a noite — o progresso da noite,
@@ -8727,6 +8798,7 @@
     esconderVentoVisual(); Audio3.vento(0); Audio3.zerarAmbiente(); // o vento some do print e cala
     $('hud').style.display = 'none';
     $('controles').style.display = 'none';
+    $('dia-barra').style.display = 'none'; // ☀️ a barra do dia não aparece no print
     $('msg').style.display = 'none';
     $('dica-entregar').style.display = 'none';
     $('dica-voo').style.display = 'none'; // a dica de voo não aparece no print
@@ -8746,6 +8818,8 @@
     $('msg').style.display = '';
     $('hud').style.display = 'flex';
     $('controles').style.display = 'block';
+    // ☀️ a barra do dia volta com o jogo, se ainda for dia
+    if (emDia) $('dia-barra').style.display = 'flex';
     // a dica de voo volta com o jogo, se o tutorial ainda estiver ativo
     if (tutorial.ativo) $('dica-voo').style.display = 'block';
     // a guia de sistema volta também, se ainda estiver no tempo dela
@@ -8765,6 +8839,7 @@
   function mostrarJogador() { if (player) player.visible = true; }
   function voltarMenu() {
     retomar(); jogando = false;
+    encerrarDiaVisual(); // ☀️ sair do dia para o menu restaura o céu da noite
     celebrando = false; // 🌅 sair para o menu no meio da festa cancela a festa
     resumoAnimando = false; // 🌅 e o resumo animado para junto
     modoInfinito = false; fimInfinito = false; // sair limpa o modo infinito
@@ -8991,6 +9066,7 @@
     $('dica-entregar').style.display = 'none';
     esconderGuiaMochila(); // 🧳 a noite acabou: a guia da mochila não fica no resumo
     $('btn-fim-menu').style.display = 'none'; // o botão MENU só aparece no fim da corrida infinita
+    $('btn-fim-dia').style.display = 'none'; // ☀️ o botão do dia só aparece na vitória da campanha (Noites 1–3)
     if (venceu) {
       save.moedas += 20; moedasNoite += 20;
       const frac = tempoRestante / cfg.tempo;
@@ -9070,6 +9146,11 @@
       $('fim-titulo').textContent = noiteAtual >= 4 ? '🌟 Campanha completa!' : `Noite ${noiteAtual} completa!`;
       mostrarResumoAnimado(est, moedasNoite, `${entregasFeitas} entregas · +20 ⭐ de bônus por completar a noite${textoCombo}${textoEstrela}${textoFragmento}${textoCorrente}${textoRasante}${textoNuvem}${textoAnel}${textoEspecial}${textoCadeia}${textoSegredo}${textoAceno}${textoPoste}${textoLua}${textoEvento}${textoInvestida}${textoTitulo}${textoDesbloqueio}${textoDesafio}`);
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
+      // ☀️ O dia nasce aqui: só na vitória da campanha e só antes da
+      // última noite — depois da Noite 4 o fluxo é o fim do jogo (o
+      // dia é o respiro entre as noites, não depois do fim). Na derrota
+      // não há dia: a noite não foi completa.
+      $('btn-fim-dia').style.display = noiteAtual < 4 ? 'block' : 'none';
     } else {
       Save.save(save);
       Audio3.derrota();
@@ -9172,6 +9253,7 @@
     $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoRasanteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoCadeiaInf}${textoComboInf}${textoSegredoInf}${textoAcenoInf}${textoPosteInf}${textoLuaInf}${textoEventoInf}${textoInvestidaInf}${textoTituloInf}`
       + (recorde ? ' — NOVO RECORDE! 🌙' : ` · recorde: ${save.estatisticas.melhorInfinito} ⭐`);
     $('btn-fim-acao').textContent = '🌙 DE NOVO';
+    $('btn-fim-dia').style.display = 'none'; // ☀️ o fim da corrida não tem dia (a Infinita não é campanha)
     $('btn-fim-menu').style.display = 'block';
     mostrar('tela-fim-noite');
   }
@@ -9190,6 +9272,120 @@
       mostrar('tela-loja');
       Loja.abrir(save, () => novaNoite(save.noite));
     }
+  }
+
+  // ================= ☀️ O DIA (Evolução Definitiva, Fase 1 — fatia 1) =================
+  // Depois de completar uma noite da campanha (Noites 1–3), o resumo
+  // oferece "☀️ VER O DIA": o bairro amanhece e o jogador voa livre,
+  // sem Comedores, sem pedidos, sem relógio e sem eventos — até tocar
+  // em "🌙 COMEÇAR A NOITE" (que começa a próxima noite) ou "🏠 MENU".
+  // O dia é curto e opcional por desenho (a regra de segurança da Fase
+  // 1): pular é só não tocar no botão, e o fluxo da noite não muda —
+  // o resumo, a loja, o menu e o JOGAR funcionam exatamente como
+  // antes. O conteúdo do dia (investigar moradores, coletar materiais,
+  // preparar sonhos) é das Fases 2–3 e não entra nesta fatia: aqui o dia
+  // existe, se vê e se voa. O estado do dia vive na flag emDia: o loop
+  // continua rodando o voo e a câmera (o jogador voa de verdade), mas
+  // os sistemas da noite (cronômetro, Comedores, entregas, eventos,
+  // recompensas) são pulados com guardas !emDia — o dia não inventa
+  // regra nova, só desliga a noite por um tempo.
+  function iniciarDia() {
+    // o dia só nasce do resumo de fim de noite (jogando=false): a
+    // noite já acabou, o save já avançou (save.noite = noiteAtual + 1)
+    // e a mochila já está vazia (a vitória entregou tudo).
+    if (emDia) return;
+    emDia = true;
+    mostrar(null); // o resumo sai e o bairro aparece
+    jogando = true;
+    mostrarJogador(); // 🙈 o entregador volta a aparecer (o resumo o escondia)
+    vel.set(0, 0, 0); // o dia começa parado, onde a noite terminou
+    // os Comedores vão embora com a noite (o dia não tem perigo)
+    comedores3d.forEach(c => scene.remove(c.grupo));
+    comedores3d = [];
+    // os pedidos acabaram com a noite: os marcadores saem do céu e as
+    // casas ficam sem pedido — o minimapa não mostra ponto nenhum no
+    // dia (comecarNoite sorteia os pedidos da próxima noite do zero)
+    casas3d.forEach(c => {
+      if (c.marcador) { scene.remove(c.marcador); c.marcador = null; }
+      c.pedido = null;
+    });
+    // o céu amanhece: aplicarCeuModo já escolhe as cores do dia
+    // (emDia) e o kCeuAtual desce de ~1 (a alvorada da festa) para 0
+    // em ~2s no loop — o sol nasce por cima da alvorada, sem pulo.
+    // A chuva zera ANTES do sol acender: configurarChuva chama
+    // aplicarLuaCheia, que repinta a luz da lua (0,85) — se viesse
+    // depois, apagaria o sol (1,1) que acabou de acender (o teste de
+    // fumaça pegou a ordem errada: a luz media 0,85 no dia).
+    configurarChuva(0); Audio3.chuva(0);
+    ventoAtual = { x: 0, z: 0 };
+    Audio3.definirMusicaNoite(1, false); // 🎵 o dia volta ao tema de casa (Noite 1, calmo)
+    aplicarCeuModo();
+    // a lua e as estrelas se escondem (o loop mantém as estrelas em 0
+    // no dia) e o sol acende — alto e fixo, porque o dia não tem
+    // relógio e o sol não atravessa o céu.
+    if (luaMesh) luaMesh.visible = false;
+    if (luaHalo) luaHalo.visible = false;
+    if (estrelasMatA) estrelasMatA.opacity = 0;
+    if (estrelasMatB) estrelasMatB.opacity = 0;
+    if (solMesh) solMesh.visible = true;
+    // a luz do dia: ambiente cheia (o nível da alvorada da festa) e a
+    // luz direcional da lua vira sol — quente, forte e alto.
+    luzAmb.intensity = VISUAL.luzAmbiente + DIA.luzAmbExtra;
+    if (luzLua) {
+      luzLua.color.setHex(DIA.corSol);
+      luzLua.intensity = DIA.luzSol;
+      luzLua.position.set(DIA.posSol.x, DIA.posSol.y, DIA.posSol.z);
+    }
+    // o anel da zona segura some (sem perigo não há refúgio) e a
+    // seta-guia some (sem entrega não há destino) — os dois voltam na
+    // próxima noite, pelo loop e pelo encerrarDiaVisual.
+    if (anelZonaMesh) anelZonaMesh.visible = false;
+    if (setaGuia) setaGuia.visible = false;
+    // o HUD do dia: sem barra de tempo, sem botão de entregar, com o
+    // chip do dia e a barra de saída (COMEÇAR A NOITE / MENU)
+    $('hud').style.display = 'flex';
+    $('controles').style.display = 'block';
+    $('tempo-bar').style.display = 'none';
+    // o chip do dia marca o modo de voo livre — o texto é escrito aqui
+    // (o HUD escreve os textos dele no JS, como o hud-noite) e não só
+    // no HTML, para o estado do chip ser legível em qualquer lugar.
+    const hd = $('hud-dia'); if (hd) { hd.textContent = '☀️ Dia · voo livre'; hd.style.display = 'inline'; }
+    $('btn-entregar').style.display = 'none';
+    $('dia-barra').style.display = 'flex';
+    atualizarHUD(); // o ramo do dia esconde os chips da noite
+    msg('☀️ Bom dia! O bairro acordou — voe livre, sem pressa. Quando quiser, toque em 🌙 COMEÇAR A NOITE.', 5000);
+  }
+  // Restaura tudo que o dia mudou no visual e no HUD — o caminho
+  // comum de volta, usado tanto para começar a próxima noite quanto
+  // para ir ao menu. A intensidade da luz da lua não volta aqui:
+  // comecarNoite (aplicarLuaCheia) e voltarMenu (aplicarLuaCheia)
+  // acertam ela no caminho deles.
+  function encerrarDiaVisual() {
+    if (!emDia) return;
+    emDia = false;
+    // o sol se põe e a lua volta: a noite que vem já pinta o céu dela
+    if (solMesh) solMesh.visible = false;
+    if (luaMesh) luaMesh.visible = true;
+    if (luaHalo) luaHalo.visible = true;
+    if (luzLua) { luzLua.color.setHex(0xbdd7ff); luzLua.position.set(40, 60, -30); }
+    aplicarCeuModo(); // o céu volta a ser o da noite (emDia=false)
+    atualizarCeu(0); // noite começando: céu cheio, sem alvorada
+    kCeuAtual = 0;
+    // a barra do tempo, o botão de entregar e o anel da zona voltam
+    $('tempo-bar').style.display = '';
+    $('btn-entregar').style.display = '';
+    if (anelZonaMesh) anelZonaMesh.visible = true;
+    // o chip do dia sai e a barra do dia some
+    const hd = $('hud-dia'); if (hd) hd.style.display = 'none';
+    $('dia-barra').style.display = 'none';
+  }
+  // "🌙 COMEÇAR A NOITE": o dia termina e a próxima noite começa pelo
+  // mesmo caminho do JOGAR (novaNoite → comecarNoite) — o save.noite já
+  // avançou no fimDaNoite, então a noite que começa é a próxima.
+  function encerrarDia() {
+    if (!emDia) return;
+    encerrarDiaVisual();
+    novaNoite(save.noite);
   }
 
   // ================= IA DOS COMEDORES =================
@@ -9832,9 +10028,16 @@
     // nuvens sempre se movem (menu também vive); o vento da noite as empurra mais rápido
     const ventoNuvem = 1 + Math.hypot(ventoAtual.x, ventoAtual.z) * 0.15;
     for (const n of nuvens) { n.position.x += n.userData.vel * ventoNuvem * dt; if (n.position.x > 95) n.position.x = -95; }
-    // 🌌 estrelas cintilando: as duas camadas respiram fora de fase
-    if (estrelasMatA) estrelasMatA.opacity = 0.55 + 0.3 * Math.sin(t * 0.7);
-    if (estrelasMatB) estrelasMatB.opacity = 0.65 + 0.3 * Math.sin(t * 1.1 + 2);
+    // 🌌 estrelas cintilando: as duas camadas respiram fora de fase —
+    // de dia elas apagam (o sol está no céu; iniciarDia já zerou as
+    // duas e o ramo do dia mantém o zero).
+    if (emDia) {
+      if (estrelasMatA) estrelasMatA.opacity = 0;
+      if (estrelasMatB) estrelasMatB.opacity = 0;
+    } else {
+      if (estrelasMatA) estrelasMatA.opacity = 0.55 + 0.3 * Math.sin(t * 0.7);
+      if (estrelasMatB) estrelasMatB.opacity = 0.65 + 0.3 * Math.sin(t * 1.1 + 2);
+    }
     // marcadores pulsando: cada tipo de sonho brilha do seu jeito — o
     // pulso, o balanço e o anel contam o tipo de longe, sem ler a placa.
     // O dourado e o relâmpago mantêm o pulso próprio deles (o estado
@@ -9908,9 +10111,13 @@
     // 🌅 durante a festa da vitória o ramo do jogando fica desligado
     // (o voo, os Comedores e o cronômetro param) e só a celebração anda
     if (jogando && player && !pausado && !celebrando) {
-      tempoRestante -= dt;
-      // o sol nasceu: na noite normal, a noite falha; na Infinita, a corrida acaba
-      if (tempoRestante <= 0) { tempoRestante = 0; if (modoInfinito) fimDaNoiteInfinito('tempo'); else fimDaNoite(false); }
+      // ☀️ no dia o relógio não anda: não há noite para acabar (o
+      // cronômetro e o fim por tempo são da noite — o dia não tem prazo).
+      if (!emDia) {
+        tempoRestante -= dt;
+        // o sol nasceu: na noite normal, a noite falha; na Infinita, a corrida acaba
+        if (tempoRestante <= 0) { tempoRestante = 0; if (modoInfinito) fimDaNoiteInfinito('tempo'); else fimDaNoite(false); }
+      }
 
       // --- entrada ---
       let ix = (teclas.ArrowRight || teclas.KeyD ? 1 : 0) - (teclas.ArrowLeft || teclas.KeyA ? 1 : 0) + joy.dx;
@@ -10135,85 +10342,94 @@
         camera.updateProjectionMatrix();
       }
 
-      // --- tutorial de voo: dicas vivas na Noite 1 (só para estreantes) ---
-      atualizarTutorial(dt);
+      // ☀️ os sistemas da noite não rodam no dia: tutorial, guia da
+      // mochila, recarga/entregas, Comedores, postes, janelas de perigo,
+      // música reativa, ambiente, trovão, estrela cadente, fragmentos,
+      // correntes, rasante, anéis, segredos, névoas e zona segura são da
+      // noite — no dia o jogador só voa (o voo, a câmera, o limite, os
+      // rastros, os reflexos, os jardins e os vaga-lumes escondidos
+      // continuam fora deste bloco, como antes).
+      if (!emDia) {
+        // --- tutorial de voo: dicas vivas na Noite 1 (só para estreantes) ---
+        atualizarTutorial(dt);
 
-      // --- 🧳 guia da mochila vazia: com a mochila vazia, o caminho de volta à Agência ---
-      atualizarGuiaMochila();
+        // --- 🧳 guia da mochila vazia: com a mochila vazia, o caminho de volta à Agência ---
+        atualizarGuiaMochila();
 
-      // --- agência e entregas ---
-      tentarRecarregar();
-      casaPerto = null;
-      let menor = 7;
-      for (const c of casas3d) {
-        if (!c.pedido || c.entregue) continue;
-        const d = player.position.distanceTo(c.janelaPos);
-        if (d < menor) { menor = d; casaPerto = c; }
-      }
-      // 📦 o botão ENTREGAR só convida quando o sonho está na mochila:
-      // perto de uma casa cujo sonho o jogador NÃO carrega, a dica diz
-      // qual sonho falta e onde buscar (a Agência) e o botão fica
-      // apagado — sem isso, o jogador voava até a casa, apertava
-      // ENTREGAR e só então descobria que faltava o sonho (o botão
-      // verde e pulsante prometia uma entrega que não podia acontecer:
-      // falsa affordance). O toque continua valendo: tentarEntregar()
-      // mostra a mesma mensagem, para quem apertar mesmo assim.
-      const temSonhoPerto = !!(casaPerto && mochila.includes(casaPerto.pedido.id));
-      const faltaSonho = !!(casaPerto && !temSonhoPerto);
-      $('dica-entregar').style.display = casaPerto ? 'block' : 'none';
-      if (casaPerto) $('dica-entregar').textContent = temSonhoPerto
-        ? (casaPerto.dourado ? 'ENTREGAR ★ DOURADO' : casaPerto.relampago ? 'ENTREGAR ⚡ RELÂMPAGO' : casaPerto.cadeia ? 'ENTREGAR 🔗 CADEIA' : 'ENTREGAR')
-        : '🧳 Falta o sonho de ' + casaPerto.pedido.nome + ' — volte à Agência';
-      // a dica apagada quando falta o sonho: sem o verde que convida e
-      // sem o pulo (o estado "falta o sonho" se lê antes do toque)
-      $('dica-entregar').style.background = faltaSonho ? 'linear-gradient(180deg,#5a6a8c,#3c4a66)' : '';
-      $('dica-entregar').style.color = faltaSonho ? '#dbe4f5' : '';
-      $('dica-entregar').style.animation = faltaSonho ? 'none' : '';
-      // botão dourado quando a casa perto é a do sonho dourado, vermelho quando é relâmpago, verde-menta quando é cadeia; apagado quando falta o sonho
-      $('btn-entregar').style.background = !casaPerto ? 'linear-gradient(180deg,#5effa2,#28c76f)'
-        : faltaSonho ? 'linear-gradient(180deg,#7b8aa8,#4a5878)'
-        : casaPerto.dourado ? 'linear-gradient(180deg,#fff3a0,#ffd700)'
-        : casaPerto.relampago ? 'linear-gradient(180deg,#ffb08a,#ff5e3a)'
-        : casaPerto.cadeia ? 'linear-gradient(180deg,#b8ffd9,#3ddc97)'
-        : 'linear-gradient(180deg,#ffe27a,#ffb02e)';
-      $('btn-entregar').style.opacity = faltaSonho ? '0.7' : '';
+        // --- agência e entregas ---
+        tentarRecarregar();
+        casaPerto = null;
+        let menor = 7;
+        for (const c of casas3d) {
+          if (!c.pedido || c.entregue) continue;
+          const d = player.position.distanceTo(c.janelaPos);
+          if (d < menor) { menor = d; casaPerto = c; }
+        }
+        // 📦 o botão ENTREGAR só convida quando o sonho está na mochila:
+        // perto de uma casa cujo sonho o jogador NÃO carrega, a dica diz
+        // qual sonho falta e onde buscar (a Agência) e o botão fica
+        // apagado — sem isso, o jogador voava até a casa, apertava
+        // ENTREGAR e só então descobria que faltava o sonho (o botão
+        // verde e pulsante prometia uma entrega que não podia acontecer:
+        // falsa affordance). O toque continua valendo: tentarEntregar()
+        // mostra a mesma mensagem, para quem apertar mesmo assim.
+        const temSonhoPerto = !!(casaPerto && mochila.includes(casaPerto.pedido.id));
+        const faltaSonho = !!(casaPerto && !temSonhoPerto);
+        $('dica-entregar').style.display = casaPerto ? 'block' : 'none';
+        if (casaPerto) $('dica-entregar').textContent = temSonhoPerto
+          ? (casaPerto.dourado ? 'ENTREGAR ★ DOURADO' : casaPerto.relampago ? 'ENTREGAR ⚡ RELÂMPAGO' : casaPerto.cadeia ? 'ENTREGAR 🔗 CADEIA' : 'ENTREGAR')
+          : '🧳 Falta o sonho de ' + casaPerto.pedido.nome + ' — volte à Agência';
+        // a dica apagada quando falta o sonho: sem o verde que convida e
+        // sem o pulo (o estado "falta o sonho" se lê antes do toque)
+        $('dica-entregar').style.background = faltaSonho ? 'linear-gradient(180deg,#5a6a8c,#3c4a66)' : '';
+        $('dica-entregar').style.color = faltaSonho ? '#dbe4f5' : '';
+        $('dica-entregar').style.animation = faltaSonho ? 'none' : '';
+        // botão dourado quando a casa perto é a do sonho dourado, vermelho quando é relâmpago, verde-menta quando é cadeia; apagado quando falta o sonho
+        $('btn-entregar').style.background = !casaPerto ? 'linear-gradient(180deg,#5effa2,#28c76f)'
+          : faltaSonho ? 'linear-gradient(180deg,#7b8aa8,#4a5878)'
+          : casaPerto.dourado ? 'linear-gradient(180deg,#fff3a0,#ffd700)'
+          : casaPerto.relampago ? 'linear-gradient(180deg,#ffb08a,#ff5e3a)'
+          : casaPerto.cadeia ? 'linear-gradient(180deg,#b8ffd9,#3ddc97)'
+          : 'linear-gradient(180deg,#ffe27a,#ffb02e)';
+        $('btn-entregar').style.opacity = faltaSonho ? '0.7' : '';
 
-      atualizarComedores(dt, agora);
+        atualizarComedores(dt, agora);
 
-      // --- postes apagados: o Comedor apaga, o jogador reacende ---
-      atualizarPostes(dt, agora);
+        // --- postes apagados: o Comedor apaga, o jogador reacende ---
+        atualizarPostes(dt, agora);
 
-      // --- janelas que escurecem com o perigo: a luz do bairro lê a caçada ---
-      atualizarJanelasPerigo(dt, agora);
+        // --- janelas que escurecem com o perigo: a luz do bairro lê a caçada ---
+        atualizarJanelasPerigo(dt, agora);
 
-      // --- música reativa: a batida da tensão segue o perigo ---
-      atualizarMusicaReativa(dt, agora);
-      atualizarAmbiente(dt);
-      atualizarTrovao(dt); // ⚡ o trovão distante só existe no voo, com chuva
+        // --- música reativa: a batida da tensão segue o perigo ---
+        atualizarMusicaReativa(dt, agora);
+        atualizarAmbiente(dt);
+        atualizarTrovao(dt); // ⚡ o trovão distante só existe no voo, com chuva
 
-      // --- estrela cadente: nasce, cruza o céu e some (ou é coletada) ---
-      atualizarEstrelaCadente(dt, agora);
+        // --- estrela cadente: nasce, cruza o céu e some (ou é coletada) ---
+        atualizarEstrelaCadente(dt, agora);
 
-      // --- fragmentos de sonho: flutuam, são atraídos pelo ímã e coletados ---
-      atualizarFragmentos(dt, agora);
+        // --- fragmentos de sonho: flutuam, são atraídos pelo ímã e coletados ---
+        atualizarFragmentos(dt, agora);
 
-      // --- correntes de sonho: empurram para cima, recarregam o turbo e pagam +2 ⭐ ---
-      atualizarCorrentes(dt, agora);
+        // --- correntes de sonho: empurram para cima, recarregam o turbo e pagam +2 ⭐ ---
+        atualizarCorrentes(dt, agora);
 
-      // --- voo rasante: voar baixo e rápido paga ⭐ (com teto por noite) ---
-      atualizarRasante(dt);
+        // --- voo rasante: voar baixo e rápido paga ⭐ (com teto por noite) ---
+        atualizarRasante(dt);
 
-      // --- anéis de sonho: atravessar paga ⭐, enche o turbo e emenda cadeia ---
-      atualizarAneis(dt, agora);
+        // --- anéis de sonho: atravessar paga ⭐, enche o turbo e emenda cadeia ---
+        atualizarAneis(dt, agora);
 
-      // --- segredos do bairro: estrelas escondidas que brilham de perto ---
-      atualizarSegredos(dt, agora);
+        // --- segredos do bairro: estrelas escondidas que brilham de perto ---
+        atualizarSegredos(dt, agora);
 
-      // --- nuvens de névoa: escondem o jogador dos Comedores ---
-      atualizarNevoas(dt, agora);
+        // --- nuvens de névoa: escondem o jogador dos Comedores ---
+        atualizarNevoas(dt, agora);
 
-      // --- 🛡️ zona segura da Agência: protege quem recarrega de mochila vazia ---
-      atualizarZonaSegura(dt, agora);
+        // --- 🛡️ zona segura da Agência: protege quem recarrega de mochila vazia ---
+        atualizarZonaSegura(dt, agora);
+      } // ☀️ fim dos sistemas da noite (o dia pula este bloco inteiro)
 
       // --- 🌆 limite do voo: a borda do bairro brilha perto e o aviso rearma longe dela ---
       atualizarLimiteVoo(dt, agora);
@@ -10228,7 +10444,9 @@
       atualizarCoruja(dt, agora);
 
       // --- 🔦 Luz do sonho: o sonho na mochila brilha e fica mais forte perto da casa certa ---
-      atualizarLuzSonho(dt, agora);
+      // ☀️ a luz do sonho é da noite: de dia a mochila está vazia e não
+      // há casa certa — o halo não reacende no dia.
+      if (!emDia) atualizarLuzSonho(dt, agora);
 
       // --- 💧 Reflexos na rua molhada: a luz dos postes no asfalto molhado ---
       atualizarReflexos(dt, agora);
@@ -10239,51 +10457,70 @@
       // --- histórias do jardim: a pipa voa, a cadeira balança, o telescópio varre o céu ---
       atualizarHistoriasJardim(dt, agora);
 
-      // --- morador na janela: aparece na entrega, acena e some sozinho ---
-      atualizarMorador(dt, agora);
+      // ☀️ morador, relâmpago e evento são da noite: ninguém aparece na
+      // janela sem entrega, não há pedido com pressa nem evento no dia.
+      if (!emDia) {
+        // --- morador na janela: aparece na entrega, acena e some sozinho ---
+        atualizarMorador(dt, agora);
 
-      // --- entrega relâmpago: o cronômetro do pedido com pressa ---
-      atualizarRelampago(dt);
+        // --- entrega relâmpago: o cronômetro do pedido com pressa ---
+        atualizarRelampago(dt);
 
-      // --- evento noturno: começa no meio da noite e dura o tempo dele ---
-      atualizarEvento(dt, agora);
-
-      // seta-guia: aponta para a casa da próxima entrega (ou para a Agência)
-      if (setaGuia) {
-        let alvo = agenciaPos, melhorD = 1e9;
-        for (const c of casas3d) {
-          if (c.pedido && !c.entregue && mochila.includes(c.pedido.id)) {
-            const d = player.position.distanceTo(c.janelaPos);
-            if (d < melhorD) { melhorD = d; alvo = c.janelaPos; }
-          }
-        }
-        const dirA = alvo.clone().sub(player.position); dirA.y = 0;
-        if (dirA.length() > 3.5) {
-          dirA.normalize();
-          setaGuia.visible = true;
-          setaGuia.position.copy(player.position).add(new THREE.Vector3(0, 3.4, 0));
-          setaGuia.setDirection(dirA);
-        } else setaGuia.visible = false;
-        // 🧳 com a mochila vazia não há casa entregável: a seta aponta
-        // a Agência — ela pulsa para o jogador seguir a direção sem
-        // precisar ler o texto (fora do nevoeiro, que já tem o pulso
-        // dele; quando a seta some, a escala volta a 1 junto)
-        setaAlvoAgencia = (alvo === agenciaPos);
-        if (eventoAtivo !== 'nevoeiro') {
-          setaGuia.scale.setScalar(setaAlvoAgencia
-            ? 1 + Math.sin(agora / 1000 * 4) * GUIA_MOCHILA.pulsoSeta : 1);
-        }
+        // --- evento noturno: começa no meio da noite e dura o tempo dele ---
+        atualizarEvento(dt, agora);
       }
 
+      // ☀️ a seta-guia é da noite: sem entrega não há destino — no dia
+      // ela fica escondida (iniciarDia já a escondeu) e não aponta nada.
+      if (!emDia) {
+        // seta-guia: aponta para a casa da próxima entrega (ou para a Agência)
+        if (setaGuia) {
+          let alvo = agenciaPos, melhorD = 1e9;
+          for (const c of casas3d) {
+            if (c.pedido && !c.entregue && mochila.includes(c.pedido.id)) {
+              const d = player.position.distanceTo(c.janelaPos);
+              if (d < melhorD) { melhorD = d; alvo = c.janelaPos; }
+            }
+          }
+          const dirA = alvo.clone().sub(player.position); dirA.y = 0;
+          if (dirA.length() > 3.5) {
+            dirA.normalize();
+            setaGuia.visible = true;
+            setaGuia.position.copy(player.position).add(new THREE.Vector3(0, 3.4, 0));
+            setaGuia.setDirection(dirA);
+          } else setaGuia.visible = false;
+          // 🧳 com a mochila vazia não há casa entregável: a seta aponta
+          // a Agência — ela pulsa para o jogador seguir a direção sem
+          // precisar ler o texto (fora do nevoeiro, que já tem o pulso
+          // dele; quando a seta some, a escala volta a 1 junto)
+          setaAlvoAgencia = (alvo === agenciaPos);
+          if (eventoAtivo !== 'nevoeiro') {
+            setaGuia.scale.setScalar(setaAlvoAgencia
+              ? 1 + Math.sin(agora / 1000 * 4) * GUIA_MOCHILA.pulsoSeta : 1);
+          }
+        }
+      } // ☀️ fim da seta-guia (o dia não tem destino)
+
       // --- céu clareando (alvorada): o domo e a névoa esquentam juntos ---
-      const frac = tempoRestante / cfg.tempo;
-      kCeuAtual = Math.pow(1 - frac, 2) * 0.85; // 🌅 a festa sobe o sol daqui
-      atualizarCeu(kCeuAtual);
-      atualizarLua(1 - frac); // 🌕 a lua atravessa o céu junto com a noite
-      luzAmb.intensity = VISUAL.luzAmbiente + (1 - frac) * 0.45 + trovaoNivel * TROVAO.luzExtra; // ⚡ o clarão levanta a luz ambiente junto com o céu
-      $('tempo-fill').style.width = (frac * 100) + '%';
-      const seg = Math.max(0, Math.ceil(tempoRestante));
-      $('hud-tempo').textContent = `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`;
+      if (emDia) {
+        // ☀️ o amanhecer da festa vira o céu de dia: kCeuAtual desce de
+        // ~1 para 0 em ~2s e o céu de dia (aplicarCeuModo já escolheu as
+        // cores dele) aparece por baixo da alvorada — a lua já foi
+        // escondida no iniciarDia e não atravessa o céu de dia, e a luz
+        // ambiente fica cheia o dia inteiro.
+        kCeuAtual = Math.max(0, kCeuAtual - dt / DIA.transicaoSeg);
+        atualizarCeu(kCeuAtual);
+        luzAmb.intensity = VISUAL.luzAmbiente + DIA.luzAmbExtra;
+      } else {
+        const frac = tempoRestante / cfg.tempo;
+        kCeuAtual = Math.pow(1 - frac, 2) * 0.85; // 🌅 a festa sobe o sol daqui
+        atualizarCeu(kCeuAtual);
+        atualizarLua(1 - frac); // 🌕 a lua atravessa o céu junto com a noite
+        luzAmb.intensity = VISUAL.luzAmbiente + (1 - frac) * 0.45 + trovaoNivel * TROVAO.luzExtra; // ⚡ o clarão levanta a luz ambiente junto com o céu
+        $('tempo-fill').style.width = (frac * 100) + '%';
+        const seg = Math.max(0, Math.ceil(tempoRestante));
+        $('hud-tempo').textContent = `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`;
+      }
     }
     // 🌅 festa da vitória: só a celebração anda (o resto do jogo parou)
     if (celebrando && player && !pausado) atualizarCelebracao(dt, agora);
@@ -10300,8 +10537,12 @@
       // ao resumo (antes do tentarEntregar, que está guardado contra a
       // festa) — a celebração nunca prende o jogador.
       if (celebrando && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); encerrarCelebracao(); return; }
-      if (e.code === 'Space') { e.preventDefault(); tentarEntregar(); }
-      if (e.code === 'KeyX') usarPo();
+      // ☀️ no dia não há entrega nem Pó: o Espaço não entrega (não há
+      // casa perto nem sonho na mochila) e o X não gasta o Pó (não há
+      // Comedor para congelar) — o voo (WASD/setas, R/F, turbo, P, C)
+      // continua valendo no dia.
+      if (e.code === 'Space') { e.preventDefault(); if (!emDia) tentarEntregar(); }
+      if (e.code === 'KeyX' && !emDia) usarPo();
       // ⌨️ Tecla P pausa e retoma (o botão de pausa promete "(P)" no título —
       // sem este ramo a tecla não fazia nada: o atalho era uma promessa
       // vazia, achado da sonda ao vivo do 4º teste real, 2026-12-08 —
@@ -10623,6 +10864,11 @@
     }
     $('btn-apagar').addEventListener('click', () => { save = Save.apagar(); atualizarMenu(); msg('Save apagado. Começando do zero!'); });
     $('btn-fim-acao').addEventListener('click', acaoFimNoite);
+    // ☀️ O dia: o resumo oferece VER O DIA (só na vitória, Noites 1–3)
+    // e a barra do dia oferece COMEÇAR A NOITE (próxima noite) e MENU.
+    $('btn-fim-dia').addEventListener('click', () => { tocarSom('clique'); iniciarDia(); });
+    $('btn-dia-noite').addEventListener('click', () => { tocarSom('clique'); encerrarDia(); });
+    $('btn-dia-menu').addEventListener('click', () => { tocarSom('clique'); voltarMenu(); });
     $('btn-de-novo').addEventListener('click', () => { save.noite = 1; Save.save(save); comecar(1); });
     atualizarMenu();
     passoCarregamento(100, 'Pronto!');
