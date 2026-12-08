@@ -17,6 +17,19 @@
 </head>
 <body>
 <div id="wrap">
+  <!-- 🌙 Tela de carregamento real (Missão 02, Fase F, 2026-12-07): antes
+       dela o boot era síncrono e a página congelava na abertura — sem
+       tela, sem barra, sem feedback — enquanto o motor e o bairro eram
+       construídos (~700 malhas). Agora a tela aparece no primeiro paint
+       (é HTML puro, antes dos scripts) e a barra avança de verdade a
+       cada etapa do boot, que cede o quadro entre as fases para o
+       navegador pintar. Quando o boot termina, ela some e o menu aparece. -->
+  <div id="tela-carregamento" class="tela">
+    <div class="carreg-orbe" aria-hidden="true"></div>
+    <h1>Entregador de Sonhos <span class="tresd">3D</span></h1>
+    <div id="carreg-barra"><div id="carreg-fill"></div></div>
+    <p class="sub"><span id="carreg-rotulo">Acendendo as estrelas…</span> · <span id="carreg-pct">0%</span></p>
+  </div>
   <div id="gl"></div>
 
   <!-- HUD enxugado (Missão 02, Fase B, 2026-12-07): duas fileiras com
@@ -88,7 +101,10 @@
     </div>
   </div>
 
-  <div id="tela-inicial" class="tela">
+  <!-- A tela inicial nasce escondida (Missão 02, Fase F, 2026-12-07): ela
+       só aparece quando o boot termina e a tela de carregamento some —
+       antes o menu era o primeiro paint e o boot congelava por cima dele. -->
+  <div id="tela-inicial" class="tela" style="display:none">
     <!-- 🎨 Logotipo da tela inicial (Missão 02, Fase B, 2026-12-07):
          marca combinada — emblema em SVG inline (vetor, desenhado por
          código na mesma linguagem dos ícones do PWA: céu índigo, lua
@@ -294,7 +310,7 @@
        jogo): quando o motor 3D não carrega, o jogo nem roda. -->
   <div id="tela-erro" class="tela" style="display:none">
     <h1>⚠ Não consegui carregar o 3D</h1>
-    <p class="sub">O motor 3D não carregou. Recarregue a página — se o problema continuar, limpe o cache do navegador e tente de novo.</p>
+    <p class="sub" id="erro-sub">O motor 3D não carregou. Recarregue a página — se o problema continuar, limpe o cache do navegador e tente de novo.</p>
     <button id="btn-erro-recarregar" class="btn-grande">↻ RECARREGAR</button>
   </div>
 </div>
