@@ -266,7 +266,8 @@ ok(malhasDiaFim === malhasDia,
   `censo de meshes intacto dentro do dia (total ${malhasDia} -> ${malhasDiaFim}; o +5 da entrada são moradores/dorminhoco do dia, o bando soma 0)`);
 // --- sair do dia: COMEÇAR A NOITE começa a Noite 2 — o céu da noite volta ---
 elementos['btnDiaNoite'].click();
-passo(10);
+// o pôr-do-sol leva 3,5s: espera-se ele terminar (não é mais um corte)
+for (let i = 0; i < 400 && teste.estadoDia().emDia; i++) passo(10);
 ok(teste.estadoDia().emDia === false, 'COMEÇAR A NOITE encerra o dia (emDia=false)');
 const bN2 = teste.estadoPassarosDia();
 ok(!!bN2 && bN2.visiveis === false,
