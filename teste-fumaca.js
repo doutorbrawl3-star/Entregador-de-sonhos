@@ -11350,6 +11350,185 @@ if (teste) {
   rodarFrames(3);
 }
 
+// ---------- ☀️ O Dia nasce — Evolução Definitiva, Fase 1 (fatia 1) ----------
+// (depois de completar uma noite da campanha (Noites 1–3), o resumo
+// oferece "☀️ VER O DIA" e o bairro amanhece: céu diurno, sol, lua e
+// estrelas escondidas, luz ambiente cheia, sem Comedores, sem pedidos,
+// sem relógio e sem eventos — o jogador voa livre até tocar em
+// "🌙 COMEÇAR A NOITE" (começa a próxima noite) ou "🏠 MENU". O dia é
+// curto e opcional: pular é só não tocar no botão, e o fluxo da noite
+// não muda. O conteúdo do dia (investigar, coletar, preparar) é das
+// Fases 2–3 — esta fatia é só a estrutura: o dia existe, se vê e se voa.)
+ok(!!DIA && DIA.transicaoSeg === 2 && DIA.luzAmbExtra === 0.45 && DIA.luzSol === 1.1,
+  `DIA: transição ${DIA && DIA.transicaoSeg}s, luz ambiente +${DIA && DIA.luzAmbExtra}, sol ${DIA && DIA.luzSol} (esperado 2, 0.45 e 1.1)`);
+ok(!!VISUAL.ceu.dia && VISUAL.ceu.dia.topo === 0x4f9fe0 && VISUAL.ceu.dia.meio === 0x8ec8f0 && VISUAL.ceu.dia.horizonte === 0xffd9a0,
+  'céu de dia na tabela VISUAL (azul de manhã, horizonte quente)');
+if (teste) {
+  const teclaDia = codigo => (docOuvintes.keydown || []).forEach(fn => fn({ code: codigo, repeat: false, preventDefault() {} }));
+  // --- cenário 1: Noite 1 → dia → Noite 2 ---
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const censoN1 = teste.estadoMeshes();
+  // o Pó Nv.2 dá 1 uso (o Nv.1 dá 0 por desenho — é o nível inicial,
+  // não comprado; veredito do ciclo dos Orbes na AUDITORIA.md): o X no
+  // dia não pode gastar esse uso, porque não há Comedor
+  const usosPoAntes = teste.definirPo(2);
+  ok(usosPoAntes === 1, `Pó Nv.2 dá 1 uso para o teste do dia (usos=${usosPoAntes})`);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  esperarFimNoite();
+  const d0 = teste.estadoDia();
+  ok(!!d0 && d0.botaoDia === 'block', `botão VER O DIA aparece na vitória da Noite 1 (botaoDia=${d0 && d0.botaoDia})`);
+  ok(!!d0 && document.getElementById('btn-fim-acao').textContent === 'IR PARA A LOJA',
+    'o botão normal (IR PARA A LOJA) continua lá — o dia não o substitui');
+  ok(!!d0 && d0.saveNoite === 2, `o save já avançou para a Noite 2 (saveNoite=${d0 && d0.saveNoite})`);
+  // entra no dia pelo botão real (o caminho do jogador, não o gancho)
+  document.getElementById('btn-fim-dia').click();
+  rodarFrames(3);
+  const d1 = teste.estadoDia();
+  ok(!!d1 && d1.emDia, 'o dia começou (emDia=true)');
+  ok(!!d1 && d1.jogando, 'o dia é jogável (jogando=true)');
+  ok(!!d1 && d1.solVisivel, 'o sol acendeu no dia');
+  ok(!!d1 && !d1.luaVisivel && !d1.haloVisivel, 'a lua e o halo se esconderam no dia');
+  ok(!!d1 && d1.estrelasA === 0 && d1.estrelasB === 0, 'as estrelas apagaram no dia');
+  ok(!!d1 && d1.comedores === 0, 'sem Comedores no dia');
+  ok(!!d1 && d1.marcadores === 0 && d1.pedidos === 0, 'sem marcadores nem pedidos no dia');
+  ok(!!d1 && d1.chipDia && d1.chipDia.visivel && d1.chipDia.texto.includes('Dia'), `chip do dia visível ("${d1 && d1.chipDia && d1.chipDia.texto}")`);
+  ok(!!d1 && d1.barraDia === 'flex', 'barra do dia visível (COMEÇAR A NOITE / MENU)');
+  ok(!!d1 && d1.tempoBar === 'none', 'barra de tempo escondida no dia');
+  ok(!!d1 && d1.btnEntregar === 'none', 'botão ENTREGAR escondido no dia');
+  ok(!!d1 && d1.hudNoite === '☀️ Dia', `HUD mostra ☀️ Dia (hudNoite="${d1 && d1.hudNoite}")`);
+  ok(!!d1 && d1.anelVisivel === false, 'anel da zona segura escondido no dia');
+  ok(!!d1 && d1.setaVisivel === false, 'seta-guia escondida no dia');
+  // o dia não soma meshes: o sol é um sprite (0 meshes) e os Comedores
+  // e os marcadores saíram — o censo do dia fica dentro do teto
+  const censoDia = teste.estadoMeshes();
+  ok(!!censoDia && censoDia.total < 900, `censo do dia: total ${censoDia && censoDia.total} (< 900)`);
+  // o céu de dia: kCeu desce de ~1 (alvorada da festa) para 0 em ~2s
+  rodarFrames(150);
+  const d2 = teste.estadoDia();
+  ok(!!d2 && d2.kCeu === 0, `o céu terminou de amanhecer (kCeu=${d2 && d2.kCeu})`);
+  ok(!!d2 && d2.ceu && d2.ceu.topo === '#4f9fe0' && d2.ceu.meio === '#8ec8f0' && d2.ceu.horizonte === '#ffd9a0',
+    `céu de dia: topo ${d2 && d2.ceu && d2.ceu.topo}, meio ${d2 && d2.ceu && d2.ceu.meio}, horizonte ${d2 && d2.ceu && d2.ceu.horizonte} (esperado #4f9fe0/#8ec8f0/#ffd9a0)`);
+  ok(!!d2 && d2.luzAmb === 1.1, `luz ambiente cheia no dia (luzAmb=${d2 && d2.luzAmb})`);
+  ok(!!d2 && d2.luzLua && d2.luzLua.cor === '#fff2cc' && d2.luzLua.intensidade === 1.1,
+    `a luz da lua virou sol no dia (cor=${d2 && d2.luzLua && d2.luzLua.cor}, intensidade=${d2 && d2.luzLua && d2.luzLua.intensidade})`);
+  // o dia não soma meshes nem depois da transição (as partículas da
+  // festa já se foram e o sol é sprite): o censo do dia fica abaixo do
+  // da noite que o gerou
+  const censoDia2 = teste.estadoMeshes();
+  ok(!!censoDia2 && !!censoN1 && censoDia2.total <= censoN1.total,
+    `o dia não soma meshes (${censoDia2 && censoDia2.total} <= Noite 1 ${censoN1 && censoN1.total})`);
+  // o cronômetro não anda no dia (o dia não tem prazo)
+  const tempoAntes = d2.tempoRestante;
+  rodarFrames(60);
+  const d3 = teste.estadoDia();
+  ok(!!d3 && d3.tempoRestante === tempoAntes, `cronômetro parado no dia (${tempoAntes} -> ${d3 && d3.tempoRestante})`);
+  // o voo livre funciona no dia: o jogador voa com o joystick, acima dos telhados
+  teste.moverJogador(0, 12, 0);
+  teste.definirRumo(Math.PI / 2);
+  teste.definirJoy(0, -1);
+  const jAntes = teste.estadoJogador();
+  rodarFrames(30);
+  const jDepois = teste.estadoJogador();
+  ok(!!jDepois && !!jAntes && jDepois.x > jAntes.x + 3, `o voo livre funciona no dia (x ${jAntes && jAntes.x.toFixed(1)} -> ${jDepois && jDepois.x.toFixed(1)})`);
+  teste.definirJoy(0, 0);
+  // o Espaço não entrega no dia (não há casa nem sonho) e o X não gasta
+  // o Pó (não há Comedor para congelar) — os dois são não-op no dia
+  const msgsAntes = diarioMsg.length;
+  teclaDia('Space');
+  rodarFrames(2);
+  ok(diarioMsg.length === msgsAntes, 'Espaço não entrega no dia (nenhuma mensagem nova)');
+  teclaDia('KeyX');
+  rodarFrames(2);
+  ok(!!teste.estadoPo() && teste.estadoPo().usos === usosPoAntes,
+    `X não gasta o Pó no dia (usos=${teste.estadoPo() && teste.estadoPo().usos}, esperado ${usosPoAntes})`);
+  // a pausa no dia não tem noite para reiniciar: o botão some e o
+  // subtítulo fala do dia (a tecla P é o mesmo par do botão)
+  teclaDia('KeyP');
+  rodarFrames(2);
+  ok(document.getElementById('tela-pausa').style.display === 'flex', 'a pausa abre no dia (tecla P)');
+  ok(document.getElementById('btn-reiniciar-noite').style.display === 'none', 'REINICIAR some na pausa do dia');
+  ok(document.getElementById('pausa-sub').textContent.includes('O dia está te esperando'),
+    `subtítulo da pausa fala do dia ("${document.getElementById('pausa-sub').textContent}")`);
+  teclaDia('KeyP');
+  rodarFrames(2);
+  ok(document.getElementById('tela-pausa').style.display === 'none', 'a pausa fecha no dia (tecla P de novo)');
+  ok(document.getElementById('btn-reiniciar-noite').style.display === '', 'REINICIAR volta ao retomar do dia');
+  // sair do dia para a noite: COMEÇAR A NOITE começa a Noite 2
+  document.getElementById('btn-dia-noite').click();
+  rodarFrames(5);
+  const n2 = teste.estadoNoite();
+  ok(!!n2 && n2.noite === 2, `COMEÇAR A NOITE começa a Noite 2 (noite=${n2 && n2.noite})`);
+  const d4 = teste.estadoDia();
+  ok(!!d4 && !d4.emDia, 'o dia terminou (emDia=false)');
+  ok(!!d4 && d4.solVisivel === false, 'o sol se pôs na Noite 2');
+  ok(!!d4 && d4.luaVisivel && d4.haloVisivel, 'a lua e o halo voltaram na Noite 2');
+  ok(!!d4 && d4.tempoBar === '', 'barra de tempo de volta na noite');
+  ok(!!d4 && d4.btnEntregar === '', 'botão ENTREGAR de volta na noite');
+  ok(!!d4 && d4.chipDia && !d4.chipDia.visivel, 'chip do dia sumiu na noite');
+  ok(!!d4 && d4.barraDia === 'none', 'barra do dia sumiu na noite');
+  ok(!!d4 && d4.anelVisivel === true, 'anel da zona segura de volta na noite');
+  ok(!!d4 && d4.luzLua && d4.luzLua.cor === '#bdd7ff', `a luz da lua voltou azul (cor=${d4 && d4.luzLua && d4.luzLua.cor})`);
+  // --- cenário 2: Noite 2 → dia → MENU → CONTINUAR na Noite 3 ---
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  for (let k = 0; k < 5; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  esperarFimNoite();
+  const d5 = teste.estadoDia();
+  ok(!!d5 && d5.botaoDia === 'block', `botão VER O DIA aparece na vitória da Noite 2 (botaoDia=${d5 && d5.botaoDia})`);
+  document.getElementById('btn-fim-dia').click();
+  rodarFrames(3);
+  ok(!!teste.estadoDia() && teste.estadoDia().emDia, 'o dia começou depois da Noite 2');
+  // a Noite 2 tem 1 Comedor (a Noite 1 não tem nenhum — o check de lá
+  // é vácuo): aqui o dia prova que remove os Comedores da noite
+  ok(!!teste.estadoDia() && teste.estadoDia().comedores === 0, 'sem Comedores no dia depois da Noite 2 (o dia remove o Comedor da noite)');
+  document.getElementById('btn-dia-menu').click();
+  rodarFrames(3);
+  const dM = teste.estadoDia();
+  ok(!!dM && !dM.emDia, 'sair do dia para o menu termina o dia');
+  ok(!!dM && dM.solVisivel === false, 'o sol se pôs ao sair para o menu');
+  ok(!!dM && dM.luaVisivel, 'a lua voltou no menu');
+  ok(!!dM && dM.ceu && dM.ceu.topo === '#0b1030', `o céu do menu é o da noite (topo=${dM && dM.ceu && dM.ceu.topo})`);
+  ok(!!dM && dM.saveNoite === 3, `o save guardou a Noite 3 (saveNoite=${dM && dM.saveNoite})`);
+  ok(document.getElementById('tela-inicial').style.display === 'flex', 'o menu apareceu ao sair do dia');
+  // o CONTINUAR continua a campanha na Noite 3 (o dia não tocou no save)
+  elementos['btn-continuar'].click();
+  rodarFrames(5);
+  ok(!!teste.estadoNoite() && teste.estadoNoite().noite === 3, `CONTINUAR começa a Noite 3 (noite=${teste.estadoNoite() && teste.estadoNoite().noite})`);
+  // --- cenário 3: na derrota não há dia; depois da Noite 4 também não ---
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.forcarTempo(0.05);
+  rodarFrames(10);
+  const dD = teste.estadoDia();
+  ok(!!dD && dD.botaoDia === 'none', `na derrota o botão do dia não aparece (botaoDia=${dD && dD.botaoDia})`);
+  ok(document.getElementById('btn-fim-acao').textContent === 'TENTAR DE NOVO', 'na derrota o botão é TENTAR DE NOVO');
+  teste.novaNoite(4);
+  rodarFrames(5);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  for (let k = 0; k < 8; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  esperarFimNoite();
+  const dF = teste.estadoDia();
+  ok(!!dF && dF.botaoDia === 'none', `depois da Noite 4 o botão do dia não aparece (botaoDia=${dF && dF.botaoDia})`);
+  ok(document.getElementById('btn-fim-acao').textContent === 'VER FIM DO JOGO', 'depois da Noite 4 o botão é VER FIM DO JOGO');
+  // a ajuda do menu explica o dia; os standalones carregam a regra
+  const htmlDia = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(htmlDia.includes('☀️ O dia:') && htmlDia.includes('COMEÇAR A NOITE'), 'a ajuda do menu explica o dia');
+  ok(htmlDia.includes('id="btn-fim-dia"') && htmlDia.includes('id="dia-barra"') && htmlDia.includes('id="hud-dia"'),
+    'index.html com o botão do dia, a barra do dia e o chip do dia');
+  const cssDia = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  ok(cssDia.includes('#dia-barra'), 'style.css com a barra do dia');
+  const stDia = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffDia = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stDia.includes('iniciarDia') && stDia.includes('transicaoSeg: 2') && stDia.includes('btn-fim-dia'),
+    'standalone.html com o dia');
+  ok(stOffDia.includes('iniciarDia') && stOffDia.includes('transicaoSeg: 2') && stOffDia.includes('btn-fim-dia'),
+    'standalone-offline.html com o dia');
+  // estado limpo no fim da seção: o menu, sem temporizador pendente
+  teste.voltarMenu();
+  rodarFrames(3);
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
 })();
