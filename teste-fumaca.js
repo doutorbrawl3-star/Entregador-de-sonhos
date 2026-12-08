@@ -123,7 +123,7 @@ function rodarFrames(n) {
 }
 
 // ---------- carrega os arquivos do jogo na ordem ----------
-for (const nome of ['sonhos', 'save', 'desafio', 'album', 'historias', 'titulos', 'oficina', 'criacao', 'loja', 'jogo']) {
+for (const nome of ['sonhos', 'save', 'desafio', 'album', 'historias', 'titulos', 'nivel', 'oficina', 'criacao', 'loja', 'jogo']) {
   vm.runInThisContext(fs.readFileSync(path.join(BASE, 'js', `${nome}.js`), 'utf-8'), { filename: `${nome}.js` });
 }
 
@@ -2632,6 +2632,9 @@ ok(Save.padrao().estatisticas.rasantes === 0, `save padrão: rasantes zerados (r
   else localStorage.setItem(chaveSave, brutoAtual);
 }
 if (teste) {
+  // o censo conta os segredos da noite (Nv.5 esconde 4, não 3): fixar
+  // Nv.1 para o censo valer 758/686 como no desenho original
+  teste.definirNivel(1);
   // o rasante não soma nenhuma malha (só chip, popup e som): o censo
   // da Noite 1 continua 754/682 — 745 do ciclo dos reflexos + 8 poças
   // do bairro que acorda (escondidas, por isso os visíveis não mudam)
@@ -5252,7 +5255,7 @@ ok(OFICINA.custoLapidar === 10 && OFICINA.multLapidado === 2, `oficina: lapidar 
 // carreira (25) e por histórias de moradores completas (1).
 ok(!!Criacao, 'módulo Criacao existe (criacao.js)');
 ok(CRIACAO.tetoElemento === 9, `criação: teto de ${CRIACAO.tetoElemento} elementos por tipo (esperado 9)`);
-ok(CRIACAO.receitas.length === 8, `criação: ${CRIACAO.receitas.length} receitas (esperado 8)`);
+ok(CRIACAO.receitas.length === 9, `criação: ${CRIACAO.receitas.length} receitas (esperado 9)`);
 const recFerias = CRIACAO.receitas.find(r => r.id === 'ferias');
 const recExp = CRIACAO.receitas.find(r => r.id === 'expedicao');
 const recBaile = CRIACAO.receitas.find(r => r.id === 'baile');
@@ -5261,6 +5264,7 @@ const recMergulho = CRIACAO.receitas.find(r => r.id === 'mergulho');
 const recAcamp = CRIACAO.receitas.find(r => r.id === 'acampamento');
 const recTeatro = CRIACAO.receitas.find(r => r.id === 'teatro');
 const recJardim = CRIACAO.receitas.find(r => r.id === 'jardim');
+const recAurora = CRIACAO.receitas.find(r => r.id === 'aurora');
 ok(!!recFerias && recFerias.elementos.join('+') === 'praia+mar' && recFerias.mult === 1.5 && recFerias.desbloqueio === 0,
   `receita Férias Encantadas: Praia+Mar, ×1,5, aberta (${JSON.stringify(recFerias && recFerias.elementos)} ×${recFerias && recFerias.mult})`);
 ok(!!recExp && recExp.elementos.join('+') === 'voar+aventura' && recExp.mult === 1.75 && recExp.desbloqueio === 0,
@@ -5277,16 +5281,21 @@ ok(!!recTeatro && recTeatro.elementos.join('+') === 'festa+tesouro' && recTeatro
   `receita Teatro dos Sonhos: Festa+Tesouro, ×2, com 25 entregas (${JSON.stringify(recTeatro && recTeatro.elementos)} ×${recTeatro && recTeatro.mult})`);
 ok(!!recJardim && recJardim.elementos.join('+') === 'jovem+mar' && recJardim.mult === 1.5 && recJardim.desbloqueio === 8 && recJardim.desbloqueioTipo === 'criados',
   `receita Jardim das Borboletas: Jovem+Mar, ×1,5, com 8 criados (${JSON.stringify(recJardim && recJardim.elementos)} ×${recJardim && recJardim.mult})`);
+// 📈 Nv.3 — Aurora Boreal: a 9ª receita, desbloqueada pelo Nível de
+// Entregador (o desbloqueioTipo 'nivel' é novo neste ciclo)
+ok(!!recAurora && recAurora.elementos.join('+') === 'voar+festa' && recAurora.mult === 1.75 && recAurora.desbloqueio === 3 && recAurora.desbloqueioTipo === 'nivel',
+  `receita Aurora Boreal: Voar+Festa, ×1,75, com Nível 3 (${JSON.stringify(recAurora && recAurora.elementos)} ×${recAurora && recAurora.mult})`);
 {
-  // os 8 pares são todos diferentes (de 21 pares possíveis, nenhum repetido)
+  // os 9 pares são todos diferentes (de 21 pares possíveis, nenhum repetido)
   const pares = CRIACAO.receitas.map(r => r.elementos.slice().sort().join('+'));
-  ok(new Set(pares).size === 8, `receitas usam 8 pares distintos (${pares.join(', ')})`);
+  ok(new Set(pares).size === 9, `receitas usam 9 pares distintos (${pares.join(', ')})`);
   // o requisito diz o que falta, no idioma do desbloqueio
   ok(Criacao.requisito(recCaca) === 'CRIE 3 SONHOS PARA DESBLOQUEAR', `requisito da Caça: "${Criacao.requisito(recCaca)}"`);
   ok(Criacao.requisito(recMergulho) === 'CRIE 5 SONHOS PARA DESBLOQUEAR', `requisito do Mergulho: "${Criacao.requisito(recMergulho)}"`);
   ok(Criacao.requisito(recTeatro) === 'FAÇA 25 ENTREGAS PARA DESBLOQUEAR', `requisito do Teatro: "${Criacao.requisito(recTeatro)}"`);
   ok(Criacao.requisito(recAcamp) === 'COMPLETE 1 HISTÓRIA PARA DESBLOQUEAR', `requisito do Acampamento: "${Criacao.requisito(recAcamp)}"`);
   ok(Criacao.requisito(recJardim) === 'CRIE 8 SONHOS PARA DESBLOQUEAR', `requisito do Jardim: "${Criacao.requisito(recJardim)}"`);
+  ok(Criacao.requisito(recAurora) === 'ALCANCE O NÍVEL 3 PARA DESBLOQUEAR', `requisito da Aurora: "${Criacao.requisito(recAurora)}"`);
   // desbloqueio cruzado num save avulso: cada tipo conta o seu contador
   const sd = Save.padrao();
   ok(Criacao.desbloqueada(sd, recMergulho) === false && Criacao.desbloqueada(sd, recTeatro) === false
@@ -5305,6 +5314,15 @@ ok(!!recJardim && recJardim.elementos.join('+') === 'jovem+mar' && recJardim.mul
   Historias.garantir(sd).caps[0] = 3;
   ok(Criacao.desbloqueada(sd, recAcamp) === true && Historias.estado(sd).completos === 1,
     'com 1 história completa, Acampamento abre');
+  // desbloqueio por nível num save avulso: trancada no Nv.1 e no Nv.2,
+  // aberta no Nv.3 — e só o nível conta (criados e entregas não abrem)
+  ok(Criacao.desbloqueada(sd, recAurora) === false, 'save novo (Nv.1): Aurora trancada');
+  sd.nivel = { xp: Nivel.xpAcumulado(2), nivel: 2 };
+  ok(Criacao.desbloqueada(sd, recAurora) === false, 'Nv.2: Aurora continua trancada');
+  sd.criacao.criados = 99; sd.estatisticas.entregas = 999;
+  ok(Criacao.desbloqueada(sd, recAurora) === false, 'Nv.2 com 99 criados e 999 entregas: Aurora continua trancada');
+  sd.nivel = { xp: Nivel.xpAcumulado(3), nivel: 3 };
+  ok(Criacao.desbloqueada(sd, recAurora) === true, 'Nv.3: Aurora abre');
   // criar cada receita nova num save avulso (com o desbloqueio
   // satisfeito): consome 1 de cada elemento e marca o pronto
   const sc = Save.padrao();
@@ -5415,7 +5433,7 @@ ok(!!recJardim && recJardim.elementos.join('+') === 'jovem+mar' && recJardim.mul
     ok(htmlCri.includes('Seus elementos') && htmlCri.includes('Férias Encantadas')
       && htmlCri.includes('Caça ao Tesouro') && htmlCri.includes('Teatro dos Sonhos')
       && htmlCri.includes('Jardim das Borboletas') && htmlCri.includes('CRIAR'),
-      'tela mostra os elementos e as 8 receitas com o botão CRIAR');
+      'tela mostra os elementos e as 9 receitas com o botão CRIAR');
     ok(htmlCri.includes('CRIE 3 SONHOS'), 'Caça ao Tesouro trancada mostra o desbloqueio (CRIE 3 SONHOS)');
     ok(htmlCri.includes('CRIE 5 SONHOS') && htmlCri.includes('CRIE 8 SONHOS')
       && htmlCri.includes('FAÇA 25 ENTREGAS') && htmlCri.includes('COMPLETE 1 HISTÓRIA'),
@@ -5896,6 +5914,10 @@ ok(Save.padrao().estatisticas.segredos === 0, 'save padrão: segredos zerado');
 }
 if (teste) {
   teste.zerarEstatisticas();
+  // a seção mede o desenho de Nv.1 (3 segredos): as seções anteriores
+  // já entregaram sonhos demais e o save pode estar em Nv.5 (4
+  // segredos) — fixar Nv.1 antes da noite
+  teste.definirNivel(1);
   // Noite 1: exatamente 3 segredos, todos escondidos de verdade, dentro
   // dos limites do voo e longe de tudo (jogador, Agência, janelas,
   // uns dos outros e dos outros alvos do céu). A abertura é lida antes
@@ -10058,7 +10080,9 @@ if (teste) {
     'CSS: o chip que aparece entra com fade (chip-entra, só opacidade)');
   // comportamento: a noite nova começa com os 3 contadores escondidos
   // e a linha principal visível; cada um aparece na primeira coleta e
-  // o do segredo some de novo quando não há mais nenhum no céu
+  // o do segredo some de novo quando não há mais nenhum no céu.
+  // Nv.5 esconde 4 segredos (o chip diria 1/4): fixar Nv.1
+  teste.definirNivel(1);
   teste.novaNoite(1);
   rodarFrames(5);
   const h0 = { c: teste.estadoCorrentes(), a: teste.estadoAneis(), s: teste.estadoSegredos() };
@@ -11543,6 +11567,8 @@ if (teste) {
   // da Noite 1 não muda (o jogador volta a contar quando a noite começa)
   // — 758/686 a partir do ciclo do limite do voo (2026-12-08): as 4
   // faixas da borda somam 4 meshes visíveis ao 754/682 anterior.
+  // Nv.5 esconde 4 segredos (6 meshes a mais): fixar Nv.1 para o censo
+  teste.definirNivel(1);
   teste.novaNoite(1);
   rodarFrames(5);
   const cenJ = teste.estadoMeshes();
@@ -12364,6 +12390,10 @@ if (teste) {
   ok(!!DIA.preparacao && DIA.preparacao.mult === 1.25,
     `DIA.preparacao: ×${DIA.preparacao ? DIA.preparacao.mult : '?'} (esperado ×1,25)`);
   if (teste) {
+    // a seção mede o desenho de Nv.1 (3 essências, 3/3 destrava a
+    // preparação): as seções anteriores já entregaram sonhos demais e
+    // o save pode estar em Nv.2 (4 essências) — fixar Nv.1 antes
+    teste.definirNivel(1);
     const teclaPrep = codigo => (docOuvintes.keydown || []).forEach(fn => fn({ code: codigo, repeat: false, preventDefault() {} }));
     // --- cenário 1: Noite 1 → dia: 3 essências baixas, com folga ---
     teste.novaNoite(1);
@@ -12966,6 +12996,349 @@ if (teste) {
     'standalone.html com as histórias');
   ok(stHistOff.includes('Historias.revelar') && stHistOff.includes('bonusCompleta: 10'),
     'standalone-offline.html com as histórias');
+  // estado limpo no fim da seção: o menu, sem temporizador pendente
+  teste.voltarMenu();
+  rodarFrames(3);
+}
+
+{
+  // --- 📈 Nível de Entregador (Evolução Definitiva, Fase 4, fatia 1,
+  // 2026-12-08): XP por tudo o que o jogador já faz, curva 50×L, teto
+  // no Nv.10 e 5 desbloqueios reais. O nível nunca paga ⭐ (os Títulos
+  // já fazem isso) — paga desbloqueios.
+  // config
+  ok(!!NIVEL && NIVEL.maximo === 10 && NIVEL.xpPorNivel === 50,
+    `NIVEL: maximo=${NIVEL && NIVEL.maximo}, xpPorNivel=${NIVEL && NIVEL.xpPorNivel} (esperado 10 e 50)`);
+  ok(!!NIVEL && NIVEL.xp.entrega === 10 && NIVEL.xp.especial === 5 && NIVEL.xp.cadeia === 2
+    && NIVEL.xp.dourado === 10 && NIVEL.xp.relampago === 5 && NIVEL.xp.dorminhoco === 10
+    && NIVEL.xp.segredo === 5 && NIVEL.xp.meteoro === 3 && NIVEL.xp.essencia === 2
+    && NIVEL.xp.investida === 5 && NIVEL.xp.historia === 10 && NIVEL.xp.desafio === 25,
+    `NIVEL.xp: entrega=${NIVEL && NIVEL.xp.entrega}, especial=${NIVEL && NIVEL.xp.especial}, cadeia=${NIVEL && NIVEL.xp.cadeia}, dourado=${NIVEL && NIVEL.xp.dourado}, relampago=${NIVEL && NIVEL.xp.relampago}, dorminhoco=${NIVEL && NIVEL.xp.dorminhoco}, segredo=${NIVEL && NIVEL.xp.segredo}, meteoro=${NIVEL && NIVEL.xp.meteoro}, essencia=${NIVEL && NIVEL.xp.essencia}, investida=${NIVEL && NIVEL.xp.investida}, historia=${NIVEL && NIVEL.xp.historia}, desafio=${NIVEL && NIVEL.xp.desafio}`);
+  ok(!!NIVEL && NIVEL.desbloqueios.length === 5
+    && NIVEL.desbloqueios.map(d => d.nivel).join(',') === '2,3,5,7,10'
+    && NIVEL.desbloqueios[0].nome === '4ª Essência da manhã'
+    && NIVEL.desbloqueios[1].nome === 'Receita: Aurora Boreal'
+    && NIVEL.desbloqueios[2].nome === '4º Segredo por noite'
+    && NIVEL.desbloqueios[3].nome === '+1 Pó do Sono por noite'
+    && NIVEL.desbloqueios[4].nome === '+1 ❤ na Noite Infinita',
+    `NIVEL.desbloqueios: ${NIVEL && NIVEL.desbloqueios.map(d => `Nv.${d.nivel} ${d.nome}`).join(' · ')}`);
+  ok(!!Nivel, 'módulo Nivel existe (nivel.js)');
+  // curva pura: 25×N×(N−1) acumulados (Nv.2 = 50, Nv.3 = 150, Nv.10 = 2250)
+  ok(Nivel.xpAcumulado(1) === 0 && Nivel.xpAcumulado(2) === 50 && Nivel.xpAcumulado(3) === 150
+    && Nivel.xpAcumulado(4) === 300 && Nivel.xpAcumulado(5) === 500 && Nivel.xpAcumulado(10) === 2250,
+    `xpAcumulado: Nv.1=${Nivel.xpAcumulado(1)}, Nv.2=${Nivel.xpAcumulado(2)}, Nv.3=${Nivel.xpAcumulado(3)}, Nv.5=${Nivel.xpAcumulado(5)}, Nv.10=${Nivel.xpAcumulado(10)}`);
+  ok(Nivel.nivelPara(0) === 1 && Nivel.nivelPara(49) === 1 && Nivel.nivelPara(50) === 2
+    && Nivel.nivelPara(149) === 2 && Nivel.nivelPara(150) === 3 && Nivel.nivelPara(499) === 4
+    && Nivel.nivelPara(500) === 5 && Nivel.nivelPara(2249) === 9 && Nivel.nivelPara(2250) === 10
+    && Nivel.nivelPara(99999) === 10,
+    'nivelPara: 0→1, 49→1, 50→2, 149→2, 150→3, 499→4, 500→5, 2249→9, 2250→10, 99999→10');
+  ok(Nivel.xpParaProximo(1) === 50 && Nivel.xpParaProximo(2) === 100 && Nivel.xpParaProximo(9) === 450
+    && Nivel.xpParaProximo(10) === null,
+    `xpParaProximo: Nv.1=${Nivel.xpParaProximo(1)}, Nv.2=${Nivel.xpParaProximo(2)}, Nv.9=${Nivel.xpParaProximo(9)}, Nv.10=${Nivel.xpParaProximo(10)}`);
+  ok(Nivel.desbloqueioEm(2).nome === '4ª Essência da manhã' && Nivel.desbloqueioEm(3).nome === 'Receita: Aurora Boreal'
+    && Nivel.desbloqueioEm(4) === null && Nivel.desbloqueioEm(10).nome === '+1 ❤ na Noite Infinita'
+    && Nivel.proximoDesbloqueio(1).nivel === 2 && Nivel.proximoDesbloqueio(3).nivel === 5
+    && Nivel.proximoDesbloqueio(10) === null,
+    'desbloqueioEm/proximoDesbloqueio: Nv.2 essência, Nv.3 aurora, Nv.4 nada, Nv.10 vida; próximo do 1 é o 2, do 3 é o 5, do 10 não há');
+  // estado num save avulso
+  const sn = Save.padrao();
+  const eNv0 = Nivel.estado(sn);
+  ok(eNv0.nivel === 1 && eNv0.xp === 0 && eNv0.xpNoNivel === 0 && eNv0.xpParaProximo === 50
+    && eNv0.pct === 0 && eNv0.maximo === false && eNv0.proximo.nivel === 2
+    && eNv0.proximo.nome === '4ª Essência da manhã' && eNv0.desbloqueios.every(d => d.desbloqueado === false),
+    `estado no save novo: Nv.${eNv0.nivel}, ${eNv0.xp} XP, ${eNv0.xpNoNivel}/${eNv0.xpParaProximo}, próximo Nv.${eNv0.proximo && eNv0.proximo.nivel} ${eNv0.proximo && eNv0.proximo.nome}`);
+  // ganhar sem subir — e sem pagar ⭐ (o nível nunca paga moeda)
+  const moedasNv0 = sn.moedas;
+  const gNv1 = Nivel.ganhar(sn, 10);
+  ok(gNv1.ganho === 10 && gNv1.subiu === false && gNv1.nivelNovo === 1 && gNv1.desbloqueios.length === 0
+    && sn.nivel.xp === 10 && sn.nivel.nivel === 1 && sn.moedas === moedasNv0,
+    `ganhar 10 XP: sem subir (Nv.${sn.nivel.nivel}), sem pagar ⭐ (moedas ${moedasNv0} -> ${sn.moedas})`);
+  ok(Nivel.ganhar(sn, 0).ganho === 0 && Nivel.ganhar(sn, -5).ganho === 0 && sn.nivel.xp === 10,
+    'ganhar 0 ou negativo não soma nada');
+  // cruzar o marco: Nv.2 com o desbloqueio da essência
+  const gNv2 = Nivel.ganhar(sn, 40);
+  ok(gNv2.subiu === true && gNv2.nivelNovo === 2 && gNv2.desbloqueios.length === 1
+    && gNv2.desbloqueios[0].nivel === 2 && gNv2.desbloqueios[0].nome === '4ª Essência da manhã'
+    && sn.nivel.nivel === 2,
+    `ganhar +40 XP (10 -> 50): subiu para o Nv.${gNv2.nivelNovo} com o desbloqueio "${gNv2.desbloqueios[0] && gNv2.desbloqueios[0].nome}"`);
+  const eNv2 = Nivel.estado(sn);
+  ok(eNv2.xpNoNivel === 0 && eNv2.pct === 0 && eNv2.proximo.nivel === 3
+    && eNv2.desbloqueios[0].desbloqueado === true && eNv2.desbloqueios[1].desbloqueado === false,
+    `estado no Nv.2: ${eNv2.xpNoNivel}/${eNv2.xpParaProximo} XP, próximo Nv.${eNv2.proximo && eNv2.proximo.nivel}, essência desbloqueada, aurora trancada`);
+  // pulo de vários níveis de uma vez: 50 -> 550 XP = Nv.5, com os 2
+  // desbloqueios do caminho (Nv.3 aurora e Nv.5 segredo)
+  const gNv5 = Nivel.ganhar(sn, 500);
+  ok(gNv5.subiu === true && gNv5.nivelNovo === 5 && gNv5.desbloqueios.length === 2
+    && gNv5.desbloqueios[0].nivel === 3 && gNv5.desbloqueios[1].nivel === 5,
+    `ganhar +500 XP (50 -> 550): pulou para o Nv.${gNv5.nivelNovo} com ${gNv5.desbloqueios.length} desbloqueios (Nv.${gNv5.desbloqueios.map(d => d.nivel).join(' e Nv.')})`);
+  // teto: Nv.10, barra cheia, sem próximo desbloqueio
+  const gNv10 = Nivel.ganhar(sn, 99999);
+  ok(gNv10.nivelNovo === 10 && Nivel.estado(sn).maximo === true && Nivel.estado(sn).proximo === null
+    && Nivel.estado(sn).pct === 100,
+    `ganhar +99999 XP: teto no Nv.${gNv10.nivelNovo}, máximo, sem próximo desbloqueio`);
+  // os desbloqueios leem o nível certo num save avulso
+  const sdNv = Save.padrao();
+  ok(Nivel.essenciasQuantidade(sdNv) === 3 && Nivel.segredosQuantidade(sdNv) === 3
+    && Nivel.usosPoExtra(sdNv) === 0 && Nivel.vidasInfinitoExtra(sdNv) === 0,
+    'Nv.1: 3 essências, 3 segredos, +0 Pó, +0 ❤');
+  sdNv.nivel = { xp: Nivel.xpAcumulado(2), nivel: 2 };
+  ok(Nivel.essenciasQuantidade(sdNv) === 4, 'Nv.2: 4 essências');
+  sdNv.nivel = { xp: Nivel.xpAcumulado(5), nivel: 5 };
+  ok(Nivel.segredosQuantidade(sdNv) === 4, 'Nv.5: 4 segredos');
+  sdNv.nivel = { xp: Nivel.xpAcumulado(7), nivel: 7 };
+  ok(Nivel.usosPoExtra(sdNv) === 1, 'Nv.7: +1 Pó');
+  sdNv.nivel = { xp: Nivel.xpAcumulado(10), nivel: 10 };
+  ok(Nivel.vidasInfinitoExtra(sdNv) === 1, 'Nv.10: +1 ❤');
+  // migração de save antigo sem nível + divergência XP/nível (o XP manda)
+  const salvoNvAntigo = Save.padrao(); delete salvoNvAntigo.nivel; salvoNvAntigo.moedas = 77;
+  localStorage.setItem('entregadorSonhosSaveV2', JSON.stringify(salvoNvAntigo));
+  const migradoNv = Save.load();
+  ok(migradoNv.nivel && migradoNv.nivel.xp === 0 && migradoNv.nivel.nivel === 1 && migradoNv.moedas === 77,
+    'save antigo sem nivel migra para Nv.1 com 0 XP (moedas 77 intactas)');
+  const salvoNvDiv = Save.padrao(); salvoNvDiv.nivel = { xp: 150, nivel: 1 };
+  localStorage.setItem('entregadorSonhosSaveV2', JSON.stringify(salvoNvDiv));
+  const migDivNv = Save.load();
+  ok(migDivNv.nivel.nivel === 3 && migDivNv.nivel.xp === 150,
+    'XP manda: 150 XP com nível 1 salvo migra para Nv.3');
+  if (teste) teste.darMoedas(0); // devolve o save de verdade do jogo para o localStorage
+  // standalones + sw + html com o módulo novo
+  const stNv = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stNvOff = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stNv.includes('const Nivel = (() =>') && stNv.includes('xpAcumulado') && stNv.includes('Aurora Boreal'),
+    'standalone.html com o nível e a Aurora');
+  ok(stNvOff.includes('const Nivel = (() =>') && stNvOff.includes('xpAcumulado'),
+    'standalone-offline.html com o nível');
+  const swNv = fs.readFileSync(path.join(BASE, 'sw.js'), 'utf-8');
+  ok(swNv.includes('"./js/nivel.js"'), 'sw.js com js/nivel.js no NUCLEO');
+  const htmlNv = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(htmlNv.includes('js/nivel.js') && htmlNv.includes('id="nivel-menu"') && htmlNv.includes('id="estat-nivel"')
+    && htmlNv.includes('id="estat-xp"') && htmlNv.includes('XP e nível:'),
+    'index.html com o script, o cartão, as estatísticas e a ajuda do nível');
+
+  // comportamento no jogo: o XP vem das entregas e das ações de bônus.
+  // As histórias são completadas antes (revelar 3× cada morador), para
+  // nenhuma entrega desta seção fechar uma história no meio (+10 XP) e
+  // sujar os deltas exatos — revelar é idempotente depois do 3º capítulo.
+  for (let mi = 0; mi < 8; mi++) { teste.revelarHistoria(mi); teste.revelarHistoria(mi); teste.revelarHistoria(mi); }
+  // o desafio não pode completar com as entregas desta seção (só 3 na
+  // Noite 1): 'entregas-15' é inalcançável aqui — o XP do desafio tem
+  // cenário próprio abaixo
+  teste.forcarDesafio('entregas-15');
+  teste.definirXp(0);
+  teste.novaNoite(2);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  const xpNvBase = teste.estadoNivel();
+  ok(xpNvBase.nivel === 1 && xpNvBase.xp === 0 && xpNvBase.xpNoite === 0,
+    'save zerado na Noite 2: Nv.1, 0 XP, 0 XP na noite');
+  // ☄️ fragmento de meteoro: +3 XP
+  ok(teste.forcarEvento('meteoros'), 'forcarEvento(meteoros) para o XP do meteoro');
+  rodarFrames(2);
+  const xpAntesMet = teste.estadoNivel().xp;
+  ok(teste.forcarMeteoro(), 'forcarMeteoro para o XP do meteoro');
+  ok(teste.voarAteMeteoro(), 'voarAteMeteoro para o XP do meteoro');
+  rodarFrames(2);
+  ok(teste.estadoNivel().xp === xpAntesMet + 3 && teste.estadoNivel().xpNoite === 3,
+    `meteoro paga +3 XP (xp ${xpAntesMet} -> ${teste.estadoNivel().xp})`);
+  // 🔍 segredo do bairro: +5 XP
+  const xpAntesSeg = teste.estadoNivel().xp;
+  ok(teste.forcarSegredo(), 'forcarSegredo para o XP do segredo');
+  ok(teste.voarAteSegredo(), 'voarAteSegredo para o XP do segredo');
+  rodarFrames(2);
+  ok(teste.estadoNivel().xp === xpAntesSeg + 5 && teste.estadoNivel().xpNoite === 8,
+    `segredo paga +5 XP (xp ${xpAntesSeg} -> ${teste.estadoNivel().xp})`);
+  // entrega normal: +10 XP
+  const xpAntesEnt = teste.estadoNivel().xp;
+  teste.entregarPrimeira(); rodarFrames(2);
+  ok(teste.estadoNivel().xp === xpAntesEnt + 10 && teste.estadoNivel().xpNoite === 18,
+    `entrega normal paga +10 XP (xp ${xpAntesEnt} -> ${teste.estadoNivel().xp})`);
+  // 💗 entrega especial: +15 XP (10 + 5) e cria a cadeia
+  teste.forcarEspecial();
+  const xpAntesEsp = teste.estadoNivel().xp;
+  const entEspNv = teste.entregarEspecial();
+  rodarFrames(2);
+  ok(!!entEspNv && teste.estadoNivel().xp === xpAntesEsp + 15 && teste.estadoNivel().xpNoite === 33,
+    `entrega especial paga +15 XP (xp ${xpAntesEsp} -> ${teste.estadoNivel().xp})`);
+  // 🔗 entrega em cadeia: +12 XP (10 + 2)
+  const xpAntesCad = teste.estadoNivel().xp;
+  const entCadNv = teste.entregarCadeia();
+  rodarFrames(2);
+  ok(!!entCadNv && teste.estadoNivel().xp === xpAntesCad + 12 && teste.estadoNivel().xpNoite === 45,
+    `entrega em cadeia paga +12 XP (xp ${xpAntesCad} -> ${teste.estadoNivel().xp})`);
+  // ★ entrega dourada: +20 XP (10 + 10) — e cruza os 50: Nv.2, com o
+  // desbloqueio da 4ª essência anunciado na mensagem da entrega
+  teste.forcarDourado();
+  const msgNvAntes = diarioMsg.length;
+  const xpAntesDou = teste.estadoNivel().xp;
+  const entDouNv = teste.entregarDourada();
+  rodarFrames(2);
+  const depDouNv = teste.estadoNivel();
+  ok(!!entDouNv && depDouNv.xp === xpAntesDou + 20 && depDouNv.xpNoite === 65,
+    `entrega dourada paga +20 XP (xp ${xpAntesDou} -> ${depDouNv.xp})`);
+  ok(depDouNv.nivel === 2 && depDouNv.niveisSubidos.length === 1 && depDouNv.niveisSubidos[0].nivel === 2
+    && depDouNv.niveisSubidos[0].desbloqueios.length === 1
+    && depDouNv.niveisSubidos[0].desbloqueios[0].nome === '4ª Essência da manhã',
+    `subiu para o Nv.2 na entrega dourada (desbloqueio: ${depDouNv.niveisSubidos[0] && depDouNv.niveisSubidos[0].desbloqueios[0] && depDouNv.niveisSubidos[0].desbloqueios[0].nome})`);
+  ok(diarioMsg.slice(msgNvAntes).some(m => m.texto.includes('Nível 2') && m.texto.includes('4ª Essência')),
+    'a mensagem da entrega anuncia o Nível 2 e a 4ª Essência');
+  // ⚡ entrega relâmpago: +15 XP (10 + 5)
+  teste.forcarRelampago();
+  const xpAntesRel = teste.estadoNivel().xp;
+  const entRelNv = teste.entregarRelampago();
+  rodarFrames(2);
+  ok(!!entRelNv && teste.estadoNivel().xp === xpAntesRel + 15 && teste.estadoNivel().xpNoite === 80,
+    `entrega relâmpago paga +15 XP (xp ${xpAntesRel} -> ${teste.estadoNivel().xp})`);
+
+  // 👹 desvio da investida do Alfa: +5 XP (mesmo cenário da seção da
+  // investida — noite nova, fora da zona, Alfa forçado, sem nuvens)
+  teste.novaNoite(2);
+  rodarFrames(3);
+  ok(teste.sairDaZona(), 'sairDaZona antes da investida do XP');
+  ok(teste.forcarEvento('alfa'), 'Alfa novo para o XP do desvio');
+  teste.limparNuvens();
+  teste.moverAlfaPerto(-15);
+  teste.definirInvestidaEspera(7);
+  rodarFrames(2);
+  const xpAntesInv = teste.estadoNivel().xp;
+  teste.segurarTecla('KeyW');
+  rodarFrames(20);
+  let faseInvNv = '';
+  for (let f = 0; f < 60; f++) { rodarFrames(1); faseInvNv = teste.estadoEventos().alfa.investida; if (faseInvNv === 'recuperar') break; }
+  teste.soltarTecla('KeyW');
+  ok(faseInvNv === 'recuperar', `Alfa recupera o fôlego no cenário do XP (investida=${faseInvNv})`);
+  ok(teste.estadoNivel().xp === xpAntesInv + 5,
+    `desvio da investida paga +5 XP (xp ${xpAntesInv} -> ${teste.estadoNivel().xp})`);
+
+  // 🎯 desafio diário: 5 entregas pagam +50 XP e a conclusão +25 XP
+  teste.novaNoite(2);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  teste.forcarDesafio('entregas-5');
+  const xpAntesDes = teste.estadoNivel().xp;
+  for (let k = 0; k < 5; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  const depDes = teste.estadoNivel();
+  ok(teste.estadoDesafio().feito === true, 'desafio entregas-5 concluído');
+  ok(depDes.xp === xpAntesDes + 75 && depDes.xpNoite === 75,
+    `5 entregas + desafio pago: +75 XP no total (xp ${xpAntesDes} -> ${depDes.xp}, noite ${depDes.xpNoite})`);
+  esperarFimNoite();
+
+  // 🌅 Nv.2 — o dia tem 4 essências (o desbloqueio do Nv.2, vivo): cada
+  // uma paga +2 XP, e o dorminhoco +10 XP
+  teste.definirNivel(2);
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  esperarFimNoite();
+  document.getElementById('btn-fim-dia').click();
+  rodarFrames(3);
+  const diaNv = teste.estadoDia();
+  ok(!!diaNv && !!diaNv.essencias && diaNv.essencias.total === 4,
+    `Nv.2: o dia nasce com 4 essências (total=${diaNv && diaNv.essencias && diaNv.essencias.total})`);
+  const xpAntesEss = teste.estadoNivel().xp;
+  for (let k = 0; k < 4; k++) { teste.voarAteEssenciaDia(); rodarFrames(2); }
+  const depEss = teste.estadoNivel();
+  ok(teste.estadoDia().essencias.coletadas === 4,
+    `4 essências coletadas no dia (coletadas=${teste.estadoDia().essencias.coletadas})`);
+  ok(depEss.xp === xpAntesEss + 8,
+    `4 essências pagam +8 XP (xp ${xpAntesEss} -> ${depEss.xp})`);
+  // 😴 dorminhoco diurno: +10 XP
+  const xpAntesDor = teste.estadoNivel().xp;
+  teste.voarAteDorminhoco();
+  rodarFrames(3);
+  teste.voarAteAgencia();
+  rodarFrames(3);
+  ok(teste.carregarMochila() === 1, 'a recarga do dia carrega 1 sonho (só o do dorminhoco)');
+  teste.voarAteDorminhoco();
+  rodarFrames(3);
+  document.getElementById('btn-entregar').click();
+  rodarFrames(2);
+  ok(!!teste.estadoDia().dorminhoco && teste.estadoDia().dorminhoco.entregue === true,
+    'dorminhoco entregue no dia do Nv.2');
+  ok(teste.estadoNivel().xp === xpAntesDor + 10,
+    `dorminhoco paga +10 XP (xp ${xpAntesDor} -> ${teste.estadoNivel().xp})`);
+  teste.voltarMenu();
+  rodarFrames(3);
+
+  // 🔍 Nv.5 — a noite esconde 4 segredos
+  teste.definirNivel(5);
+  teste.novaNoite(2);
+  rodarFrames(3);
+  ok(teste.estadoSegredos().ativos === 4,
+    `Nv.5: 4 segredos na noite (ativos=${teste.estadoSegredos().ativos})`);
+  teste.voltarMenu();
+  rodarFrames(3);
+  // 💤 Nv.7 — o Pó do Sono ganha 1 uso por noite (Nv.2 da loja = 1 uso)
+  teste.definirNivel(1);
+  teste.novaNoite(1);
+  rodarFrames(3);
+  ok(teste.definirPo(2) === 1, `Nv.1: Pó Nv.2 da loja dá 1 uso (usos=${teste.estadoPo().usos})`);
+  teste.definirNivel(7);
+  teste.novaNoite(1);
+  rodarFrames(3);
+  ok(teste.definirPo(2) === 2 && teste.estadoPo().usos === 2,
+    `Nv.7: Pó Nv.2 da loja dá 2 usos com o desbloqueio (usos=${teste.estadoPo().usos})`);
+  teste.voltarMenu();
+  rodarFrames(3);
+  // ❤️ Nv.10 — a Noite Infinita começa com 4 vidas
+  teste.definirNivel(1);
+  teste.iniciarInfinito();
+  rodarFrames(3);
+  ok(teste.estadoInfinito().vidas === 3, `Nv.1: Infinita começa com 3 vidas (vidas=${teste.estadoInfinito().vidas})`);
+  teste.definirNivel(10);
+  teste.iniciarInfinito();
+  rodarFrames(3);
+  ok(teste.estadoInfinito().vidas === 4, `Nv.10: Infinita começa com 4 vidas (vidas=${teste.estadoInfinito().vidas})`);
+  teste.voltarMenu();
+  rodarFrames(3);
+
+  // 🌌 Aurora Boreal na Oficina: trancada no Nv.1, aberta no Nv.3
+  teste.definirEntregas(0);
+  teste.zerarHistorias();
+  teste.definirCriados(0);
+  teste.definirElementos({ voar: 0, mar: 0, praia: 0, festa: 0, tesouro: 0, jovem: 0, aventura: 0 });
+  teste.definirPronto(null);
+  teste.definirNivel(1);
+  teste.mostrarOficina('menu');
+  const htmlAur1 = String(elementos['oficina-criacao'].innerHTML);
+  ok(htmlAur1.includes('Aurora Boreal') && htmlAur1.includes('ALCANCE O NÍVEL 3'),
+    'Nv.1: a Oficina mostra a Aurora Boreal trancada (ALCANCE O NÍVEL 3)');
+  teste.definirNivel(3);
+  teste.mostrarOficina('menu');
+  const htmlAur3 = String(elementos['oficina-criacao'].innerHTML);
+  ok(htmlAur3.includes('Aurora Boreal') && !htmlAur3.includes('ALCANCE O NÍVEL 3'),
+    'Nv.3: a Oficina mostra a Aurora Boreal destrancada (sem a tranca de nível)');
+  teste.voltarMenu();
+  rodarFrames(3);
+
+  // 🌟 cartão do menu e estatísticas do nível
+  teste.definirNivel(2);
+  const cardNv2 = teste.mostrarNivelMenu();
+  ok(String(cardNv2).includes('Nível 2') && String(cardNv2).includes('0/100 XP')
+    && String(cardNv2).includes('Nv.3: 🌌 Receita: Aurora Boreal'),
+    `cartão do menu no Nv.2: nível, barra 0/100 XP e o próximo desbloqueio`);
+  teste.definirNivel(10);
+  const cardNv10 = teste.mostrarNivelMenu();
+  ok(String(cardNv10).includes('o maior nível da Agência!') && String(cardNv10).includes('Nível 10'),
+    'cartão do menu no Nv.10: teto, sem barra');
+  teste.definirNivel(2);
+  document.getElementById('btn-estatisticas').click();
+  rodarFrames(2);
+  ok(String(elementos['estat-nivel'].textContent) === 'Nv. 2'
+    && String(elementos['estat-xp'].textContent) === '50 XP',
+    `estatísticas no Nv.2: nível="${elementos['estat-nivel'].textContent}", xp="${elementos['estat-xp'].textContent}"`);
+  teste.voltarMenu();
+  rodarFrames(3);
+
+  // 📈 resumo do fim de noite conta o XP da noite (3 entregas normais = +30 XP)
+  teste.definirXp(0);
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  esperarFimNoite();
+  ok(String(elementos['fim-detalhe'].textContent).includes('📈 +30 XP'),
+    `resumo do fim de noite conta o XP ("${elementos['fim-detalhe'].textContent}")`);
   // estado limpo no fim da seção: o menu, sem temporizador pendente
   teste.voltarMenu();
   rodarFrames(3);
