@@ -4,16 +4,17 @@ Atualizado pelo Diretor de Desenvolvimento. Verificado no código; comportamento
 em navegador real ainda não verificado jogando (testes são de código/Node).
 
 ## Arquitetura do código (arquivos)
-- `index.html` (~293 linhas): telas, HUD, controles, minimapa — com o
+- `index.html` (~389 linhas): telas, HUD, controles, minimapa — com o
   logotipo da tela inicial (emblema SVG inline + nome em texto real).
-- `style.css` (~271 linhas): linguagem visual "Noite Acolhedora" —
+- `style.css` (~473 linhas): linguagem visual "Noite Acolhedora" —
   paleta em 36 tokens em :root, botões com hierarquia ouro/vidro,
   títulos com gradiente dourado, painéis unificados, chips do HUD em
   pílula, telas com fade de entrada; só CSS, sem regra nova.
-- `js/sonhos.js` (~1.390 linhas): dados — 7 tipos de sonho, noites, loja, asas,
+- `js/sonhos.js` (~1.894 linhas): dados — 7 tipos de sonho, noites, loja, asas,
   rastros, relâmpago, dourado, lua cheia, estrela cadente, fragmentos,
   correntes, anéis, nuvens, vagalume, minimapa, infinito, oficina, visual,
-  segredos, eventos, casas com identidade (CASAS), vento e velocidade (VENTO),
+  segredos, eventos (6 tipos — chuva, alfa, nevoeiro, meteoros, luaVermelha,
+  semLua; VISUAL.ceu.semLua #080b22/#101a38/#2c2340), casas com identidade (CASAS), vento e velocidade (VENTO),
   orbes com identidade por tipo (ORBES + ondaOrbe), colisão suave (COLISAO),
   personagens com vida (PERSONAGENS: cachecol, piscar, vagalume, comedor),
   postes apagados (POSTES), chão e ruas com vida (RUAS: vaga-lumes do bairro),
@@ -34,19 +35,29 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   dos Comedores (PERSONALIDADES: Caçador direto, Emboscador no ponto
   previsto, Volúvel flanqueando a 20u, Tímido com medo a 10u/3s/
   recarga 4s — olhos e chifres na cor da personalidade, Alfa Caçador),
-  música por noite (MUSICA_NOITES: 5 temas — Noite 1 220 Hz/4000 ms,
+  música por noite (MUSICA_NOITES: 6 temas — Noite 1 220 Hz/4000 ms,
   Noite 2 196 Hz/4600 ms, Noite 3 246,94 Hz/3600 ms, Noite 4 220 Hz/
-  3400 ms com sino agudo, Infinita 174,61 Hz/3200 ms; o pulso da
-  tensão transpõe pela mesma razão raiz/220).
-- `js/jogo.js` (~9.391 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
-- `js/loja.js` (~173 linhas): compras e equipamentos.
-- `js/save.js` (~130 linhas): save com migração de versões antigas.
+  3400 ms com sino agudo, Infinita 174,61 Hz/3200 ms, dia 261,63 Hz/
+  3800 ms "Manhã no Bairro"; o pulso da tensão transpõe pela mesma
+  razão raiz/220).
+- `js/jogo.js` (~12.437 linhas): cena 3D, voo, entregas, IA, efeitos, áudio.
+- `js/nivel.js`: XP + Nível de Entregador (ganhar/estado/desbloqueios — XP por entrega e por cada ação de bônus, curva 50×L, teto Nv.10, 5 desbloqueios reais).
+- `js/missoes.js` (~165 linhas): 🎯 Missões (lista/porId/garantir/progresso/concluida/ativas/principal/registrar/estado/forcar/zerar — 12 missões fixas em ordem, progresso em segundo plano, modo max para combo e rasante, recompensa finita +300 ⭐ e +290 XP).
+- `js/loja.js` (~227 linhas): compras e equipamentos.
+- `js/save.js` (~201 linhas): save com migração de versões antigas.
 - `js/album.js` (~55 linhas): Álbum de Sonhos.
-- `js/desafio.js` (~145 linhas): Desafio Diário (sorteio por data).
+- `js/historias.js` (~97 linhas): Histórias dos Moradores (garantir/estado/
+  revelar/capsDe — 3 capítulos por morador, +10 ⭐ ao completar).
+- `js/criacao.js` (~160 linhas): Criação de Sonhos (garantir/receita/
+  ehCriado/desbloqueada/falta/podeCriar/criar/coletarElemento/consumirPronto/
+  estado/requisito — 8 receitas, desbloqueio por tipo: 'criados',
+  'entregas' (total da sessão, o contador dos Títulos) ou 'historias'
+  (completas); elementos por entrega com teto 9, 1 pronto por vez).
+- `js/desafio.js` (~260 linhas): Desafio Diário (sorteio por data).
 - `js/oficina.js` (~115 linhas): Oficina de Sonhos (níveis e lapidação).
 - `js/titulos.js` (~73 linhas): Títulos de Entregador (garantir/indicePara/
   estado/verificar — sobe de título e paga o bônus uma só vez).
-- `teste-fumaca.js` (~7.930 linhas): 2226 verificações de lógica em Node.
+- `teste-fumaca.js` (~13.637 linhas): 3617 verificações de lógica em Node.
 
 ## Sistemas e mecânicas
 - Céu e luz: tone mapping ACES (exposição 1.15), céu em gradiente com domo
@@ -216,6 +227,74 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   acena (pijama e cabelo na cor dele, brilho quente na janela — rosa e
   mais tempo no pedido especial), com sino suave e contagem de acenos
   nas estatísticas.
+- Janelas vivas (rotina na janela, Fase 2 fatia 1, 2026-12-08): a janela
+  de cima de cada casa mostra a silhueta do morador — acordado e
+  respirando de leve (±0,03u) enquanto o pedido está pendente, deitado
+  dormindo depois da entrega, com um "Z" azul-claro (#cfe6ff) que nasce
+  a cada 4s, sobe 1,1u em 2,5s e some em fade; o bairro adormece casa a
+  casa. 3 sprites por casa (acordado 0,95×1,5u, dormindo 1,35×0,62u, Z
+  0,5u) com 3 texturas de canvas partilhadas, ordem de leitura 10, sem
+  escrever profundidade — 0 meshes novas. O estado é derivado do
+  pedido/entrega da casa (sem estado novo); durante o aceno do morador
+  3D as silhuetas somem; congela na pausa/modo foto e some no menu, no
+  fim de noite/corrida, na noite nova e no dia. A cadeia pode reacordar
+  uma casa. Config JANELA_ROTINA em js/sonhos.js; ganchos
+  estadoRotinaJanelas()/passoRotinaJanelas() no __jogoTeste.
+- Rotinas com horários (Fase 2 fatia 2, 2026-12-08): cada morador tem um
+  turno em MORADORES (5 de dia, 3 de noite — Luna observa as estrelas,
+  Seu Zé pesca de madrugada, Beto entrega pão antes do sol). À noite o
+  noturno com pedido trabalha na janela — 4ª textura de canvas
+  partilhada (criarTexturaSilhuetaTrabalhando: silhueta sentada à mesa,
+  lamparina #ffcf8a), mesmo sprite do acordado, 0 meshes e 0 sprites
+  novas; de dia o noturno dorme na janela com o "Z" (mesmo ritmo da
+  noite), o morador do dia some da janela e o dorminhoco acorda após a
+  entrega; dorminhoco sempre noturno, desejos sempre de moradores do
+  dia (sorteios filtrados por turno). Mensagem da manhã com o trabalho;
+  parágrafo 🕰️ na ajuda. Gancho estadoRotinaJanelas() com o campo
+  trabalhando por casa; estado 'trabalhando' em atualizarRotinaJanelas.
+- Histórias dos moradores (Fase 2 fatia 3, 2026-12-08): cada morador tem
+  `historia: [c1, c2, c3]` em MORADORES (24 textos em pt-BR — quem é / o
+  que sonha / o que mudou desde que os sonhos chegam; o mistério fica
+  intacto, ninguém sabe quem é o entregador). Revelação em 3 momentos que
+  já existem: entregar à noite, descobrir o desejo de dia, entregar ao
+  dorminhoco — cada um revela o capítulo seguinte, com anúncio curto na
+  mensagem da entrega e o texto completo no cartão 📖 HISTÓRIAS DOS
+  MORADORES do menu (★ NOVO no recém-revelado, `🔒 n.???` nos trancados,
+  cabeçalho `X/24 capítulos — Y/8 histórias completas`). Completar os 3
+  capítulos paga +10 ⭐ uma só vez (80 ⭐ finitos). Módulo js/historias.js
+  (garantir/estado/revelar/capsDe); save.historias = {caps, recompensa,
+  ultima} com migração; ganchos em tentarEntregar, atualizarDia e
+  tentarEntregarDorminhoco; 2 linhas nas estatísticas e 1 na ajuda. 0
+  meshes novas.
+- ✨ Criação de Sonhos (Fase 3, fatia 1, 2026-12-08): cada entrega rende 1
+  elemento do tipo entregue (teto 9 por tipo; no teto não soma) e a Oficina
+  ganhou a seção "✨ Criar sonho" — 4 receitas de 2 elementos (Férias
+  Encantadas Praia+Mar ×1,5; Expedição nas Nuvens Voar+Aventura ×1,75;
+  Baile da Juventude Festa+Jovem ×1,75, desbloqueia com 1 criado; Caça ao
+  Tesouro Tesouro+Aventura ×2, com 3 criados). Craft atômico (sem
+  elementos, trancada ou com um pronto, não consome nada) e só 1 pronto
+  por vez. O criado é curinga: entra PRIMEIRO na mochila ao recarregar na
+  Agência (bolinha lilás ✨ com o nome da receita), serve em qualquer
+  pedido (o botão vira ✨ ENTREGAR), paga o multiplicador na mesma cadeia
+  dos outros bônus, some ao ser entregue; o tipo entregue continua
+  contando para álbum, Oficina, histórias e desafio; não vale para o
+  dorminhoco diurno. Popup lilás "+N ⭐ ✨", mensagem com receita, mult e
+  elemento colhido; arpejo de criação (523,3/659,3/1046,5 Hz, triangle,
+  respeita sons desligados); estatística vitalícia "✨ Sonhos criados" e
+  linha na ajuda. Módulo js/criacao.js; save.criacao = {elementos, pronto,
+  criados} com migração + estatisticas.criados. 0 meshes novas.
+- ✨ Novas receitas de sonhos criados (Fase 3, fatia 2, 2026-12-08): o
+  livro dobrou para 8 receitas com desbloqueio cruzado — Mergulho nas
+  Estrelas (Mar+Voar, ×1,75, com 5 criados), Acampamento sob as Estrelas
+  (Praia+Aventura, ×2, com 1 história completa), Teatro dos Sonhos
+  (Festa+Tesouro, ×2, com 25 entregas totais da sessão) e Jardim das
+  Borboletas (Jovem+Mar, ×1,5, com 8 criados); 8 pares distintos entre
+  os 21 possíveis; tranca na Oficina no idioma do desbloqueio (CRIE /
+  FAÇA / COMPLETE) e ajuda explicando os três jeitos. De quebra,
+  corrigido um P1 desde a fatia 1: a cadeia podia sortear o sonho criado
+  como tipo e quebrar (TypeError em sonho.id) — filtro em tentarCadeia.
+  0 meshes novas. O Nevoeiro Espesso reconstrói a mensagem com o anúncio
+  junto (verificado na hospedada: o bloco já incluía `+textoHistoria`).
 - Entregas em cadeia: ao entregar um pedido especial (com a noite em
   andamento), a casa vizinha mais próxima sem pedido pendente também
   quer um sonho — o tipo que o jogador ainda carrega na mochila (ou um
@@ -475,6 +554,14 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   pausa/modo foto, cala no menu e no fim de noite, respeita "sons
   desligados". A contagem dos pios roda em JS puro (testável sem
   AudioContext); o som real nunca foi ouvido.
+- Sons do dia (2026-12-08, Fase 5 fatia 1): o dia tem tema próprio
+  ("Manhã no Bairro", raiz Dó 261,63 Hz, 3800 ms, 0,04, sem brilho) e
+  os pássaros no lugar da coruja (2–4 trinados agudos 2400–3400 Hz
+  subindo de tom, lado sorteado, a cada 8–25s; o 1º chega em ~6 s); de
+  dia os grilos calam e a coruja dorme (o relógio dela fica parado). A
+  chamada da ambiência roda fora do `if (!emDia)` do loop e o ramo de
+  dia vive dentro de ambiente(); congela na pausa/modo foto e respeita
+  "sons desligados" como o pio. A contagem dos trinados roda em JS puro.
 - Trovão distante nas noites de chuva (2026-12-07): nas noites de chuva
   (2, 3, 4 e Infinita), a cada 25–60s um relâmpago distante ilumina o
   horizonte (dois pulsos lentos em 0,9s, mais no horizonte ×0,45 que no
