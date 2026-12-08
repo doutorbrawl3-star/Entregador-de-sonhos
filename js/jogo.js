@@ -6921,7 +6921,7 @@
   // ================= TELAS / HUD =================
   const $ = id => document.getElementById(id);
   function mostrar(id) {
-    ['tela-inicial', 'tela-intro', 'tela-config', 'tela-estatisticas', 'tela-fim-noite', 'tela-fim-jogo', 'tela-loja', 'tela-oficina', 'tela-pausa'].forEach(t =>
+    ['tela-inicial', 'tela-intro', 'tela-config', 'tela-estatisticas', 'tela-fim-noite', 'tela-fim-jogo', 'tela-loja', 'tela-oficina', 'tela-pausa', 'tela-como-jogar'].forEach(t =>
       $(t).style.display = t === id ? 'flex' : 'none');
   }
   function msg(texto, ms = 2400) {
@@ -9682,6 +9682,12 @@
     });
     // "📖 A história" no menu reabre a abertura só para ler
     $('btn-historia').addEventListener('click', () => { tocarSom('clique'); mostrarIntro('ler'); });
+    // "📖 COMO JOGAR" no menu abre o manual completo na tela própria
+    // (Missão 02, Fase F, 2026-12-07): antes o manual vivia dentro do
+    // menu e empurrava o JOGAR para baixo da dobra; agora o menu fica
+    // só com o logotipo, a introdução e os botões
+    $('btn-como-jogar').addEventListener('click', () => { tocarSom('clique'); mostrar('tela-como-jogar'); });
+    $('btn-como-jogar-voltar').addEventListener('click', () => { tocarSom('clique'); mostrar('tela-inicial'); });
     // Oficina de Sonhos: abre do menu ou da loja (depois de uma noite);
     // o voltar devolve para onde o jogador estava
     $('btn-oficina').addEventListener('click', () => { tocarSom('clique'); mostrarOficina('menu'); });
