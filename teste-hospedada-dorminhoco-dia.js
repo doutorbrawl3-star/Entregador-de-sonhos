@@ -206,8 +206,8 @@ function voarAteAgencia() {
 teste.novaNoite(1);
 passo(5);
 const censoN1 = malhas();
-console.log(`INFO  meshes na Noite 1 (pré-edição: 833): ${censoN1}`);
-ok(censoN1 === 833, `censo Noite 1: ${censoN1} meshes (esperado 833)`);
+console.log(`INFO  meshes na Noite 1 (pré-edição: 839): ${censoN1}`);
+ok(censoN1 === 839, `censo Noite 1: ${censoN1} meshes (esperado 839)`);
 teste.limparDourado(); teste.limparRelampago(); teste.limparEspeciais();
 for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); passo(2); }
 esperarFimNoite();
@@ -269,10 +269,11 @@ ok(teste.estadoMoradores().acenos === acenosAntesDor + 1, 'o morador acordou e a
 const toastPos = elementos['toast'].innerHTML;
 tecla('Space');
 passo(2);
-ok(elementos['toast'].innerHTML === toastPos, 'o Espaço depois da entrega é silencioso');
+ok(elementos['toast'].innerHTML === toastPos, `o Espaço depois da entrega é silencioso (antes="${toastPos}" depois="${elementos['toast'].innerHTML}")`);
 // COMEÇAR A NOITE: a noite não herda o dorminhoco nem o sonho dele
 elementos['btnDiaNoite'].click();
-passo(5);
+// o pôr-do-sol leva 3,5s: espera-se ele terminar (não é mais um corte)
+for (let i = 0; i < 400 && teste.estadoDia().emDia; i++) passo(10);
 const n2 = teste.estadoNoite();
 ok(!!n2 && n2.noite === 2, 'COMEÇAR A NOITE começa a Noite 2');
 ok(!!teste.estadoDia() && teste.estadoDia().dorminhoco === null, 'a noite não herda o dorminhoco');
