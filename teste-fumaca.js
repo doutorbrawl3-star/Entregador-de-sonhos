@@ -10044,6 +10044,87 @@ if (teste) {
   // é o da entrega (7u) e o ENTREGAR avisa quando está perto demais
   ok(stP.includes('Chegue mais perto da janela') && stP.includes('c.janelaPos.x, c.janelaPos.y, c.janelaPos.z, 7'), 'standalone.html com a correção do tutorial (raio 7u + aviso)');
   ok(stOffP.includes('Chegue mais perto da janela') && stOffP.includes('c.janelaPos.x, c.janelaPos.y, c.janelaPos.z, 7'), 'standalone-offline.html com a correção do tutorial (raio 7u + aviso)');
+  // 🎥 Câmera respeita a Agência (Missão 02, Fase F, 2026-12-08 — teste
+  // real no navegador, desktop 1920×1000): no nascimento e sempre que o
+  // entregador ficava perto da Agência, o letreiro "AGÊNCIA DOS SONHOS"
+  // (13u de largura, centro (-52, 10.6, -13.6)) preenchia a tela cortado
+  // nas bordas ("NCIA DOS SONHOS") — a câmera de perseguição sentava a
+  // ~9u do letreiro, na altura do telhado (11,6u), colada no prédio.
+  // Agora, perto da Agência, a câmera sobe e recua (fator 1 colado, 0 a
+  // 18u) e o letreiro vira uma placa legível no canto da tela.
+  ok(!!CAMERA && CAMERA.agenciaRaio === 18 && CAMERA.agenciaAltura === 6 && CAMERA.agenciaRecuo === 6,
+    `CAMERA.agencia: raio=${CAMERA && CAMERA.agenciaRaio}, altura=${CAMERA && CAMERA.agenciaAltura}, recuo=${CAMERA && CAMERA.agenciaRecuo} (esperado 18/6/6)`);
+  // o letreiro medido em ângulo: centro + raio angular (metade da largura
+  // a 6,5u do centro) tem que caber no quadro — antes da correção o centro
+  // já estava a ~32° do olhar e o raio a ~36°, somando ~68° (cortado)
+  const anguloLetreiro = () => {
+    const v = teste.estadoVoo();
+    if (!v || !v.jogador || v.camX === null) return null;
+    const cam = new THREE.Vector3(v.camX, v.camY, v.camZ);
+    const olhar = new THREE.Vector3(v.olhar.x - cam.x, v.olhar.y - cam.y, v.olhar.z - cam.z).normalize();
+    const centro = new THREE.Vector3(-52, 10.6, -13.6);
+    const d = centro.clone().sub(cam);
+    const dist = d.length();
+    const centroGraus = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(d.normalize().dot(olhar), -1, 1)));
+    const raioGraus = THREE.MathUtils.radToDeg(Math.atan(6.5 / dist));
+    return { centro: centroGraus, raio: raioGraus, soma: centroGraus + raioGraus, dist };
+  };
+  // o fator esperado, calculado da posição REAL do jogador (a colisão
+  // pode empurrar um teleporte para fora do alvo — o esperado acompanha)
+  const proxAgEsperado = () => {
+    const v = teste.estadoVoo(); const ag = teste.posAgencia();
+    if (!v || !v.jogador || !ag) return null;
+    const d = Math.hypot(v.jogador.x - ag.x, v.jogador.z - ag.z);
+    return Math.max(0, Math.min(1, 1 - d / CAMERA.agenciaRaio));
+  };
+  const camYEsperado = () => {
+    const v = teste.estadoVoo();
+    if (!v || !v.jogador) return null;
+    return v.jogador.y + 5.5 + CAMERA.agenciaAltura * v.proxAg;
+  };
+  // nascimento: o jogador nasce a 5,66u da Agência (fator 0,686) e a
+  // câmera já nasce levantada — depois de assentar, ela fica acima do
+  // topo do letreiro (12,2u) e o letreiro cabe no quadro
+  teste.novaNoite(1);
+  rodarFrames(120);
+  const vNasc = teste.estadoVoo();
+  ok(!!vNasc && Math.abs(vNasc.proxAg - proxAgEsperado()) < 0.05, `no nascimento proxAg segue a distância (proxAg=${vNasc && vNasc.proxAg && vNasc.proxAg.toFixed(3)}, esperado ${proxAgEsperado() && proxAgEsperado().toFixed(3)})`);
+  ok(!!vNasc && vNasc.camY > 14 && Math.abs(vNasc.camY - camYEsperado()) < 0.9, `câmera levantada no nascimento (camY=${vNasc && vNasc.camY.toFixed(2)}, esperado ~${camYEsperado() && camYEsperado().toFixed(1)})`);
+  const aNasc = anguloLetreiro();
+  ok(!!aNasc && aNasc.soma < 50, `letreiro cabe no quadro no nascimento (centro=${aNasc && aNasc.centro.toFixed(1)}° + raio=${aNasc && aNasc.raio.toFixed(1)}° = ${aNasc && aNasc.soma.toFixed(1)}° < 50°)`);
+  ok(!!aNasc && aNasc.centro < 40, `centro do letreiro dentro do quadro (centro=${aNasc && aNasc.centro.toFixed(1)}° < 40°)`);
+  // longe da Agência o voo não muda: fator 0 e a câmera na altura de sempre
+  teste.moverJogador(40, 6, 40);
+  rodarFrames(120);
+  const vLonge = teste.estadoVoo();
+  ok(!!vLonge && vLonge.proxAg === 0 && proxAgEsperado() === 0, `longe da Agência proxAg=0 (proxAg=${vLonge && vLonge.proxAg})`);
+  ok(!!vLonge && Math.abs(vLonge.camY - camYEsperado()) < 0.9, `longe da Agência a câmera fica na altura de sempre (camY=${vLonge && vLonge.camY.toFixed(2)}, esperado ~${camYEsperado() && camYEsperado().toFixed(1)})`);
+  // no meio do caminho o fator é proporcional à distância
+  teste.moverJogador(-40, 6, -13);
+  rodarFrames(120);
+  const vMeio = teste.estadoVoo();
+  ok(!!vMeio && Math.abs(vMeio.proxAg - proxAgEsperado()) < 0.05, `a 12u da Agência o fator segue a distância (proxAg=${vMeio && vMeio.proxAg && vMeio.proxAg.toFixed(3)}, esperado ${proxAgEsperado() && proxAgEsperado().toFixed(3)})`);
+  ok(!!vMeio && Math.abs(vMeio.camY - camYEsperado()) < 0.9, `a 12u a câmera sobe junto (camY=${vMeio && vMeio.camY.toFixed(2)}, esperado ~${camYEsperado() && camYEsperado().toFixed(1)})`);
+  // sem pulo: teleportar de longe para a porta da Agência move a câmera
+  // em passos pequenos — o fator é contínuo e o lerp já suaviza o alvo
+  teste.moverJogador(40, 6, 40);
+  rodarFrames(120);
+  let camYAntes = teste.estadoVoo().camY, maiorPasso = 0;
+  teste.moverJogador(-48, 6, -9);
+  for (let i = 0; i < 30; i++) {
+    rodarFrames(1);
+    const y = teste.estadoVoo().camY;
+    maiorPasso = Math.max(maiorPasso, Math.abs(y - camYAntes));
+    camYAntes = y;
+  }
+  ok(maiorPasso < 1.0, `a câmera chega sem pulo (maior passo por quadro=${maiorPasso.toFixed(2)}u < 1,0u)`);
+  const vPerto = teste.estadoVoo();
+  ok(!!vPerto && vPerto.camY > 14, `colado na Agência a câmera fica acima do telhado (camY=${vPerto && vPerto.camY.toFixed(2)} > 14)`);
+  // a mudança viaja nos standalones
+  const stA = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffA = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stA.includes('agenciaRaio') && stA.includes('proxAg'), 'standalone.html com a câmera respeitando a Agência');
+  ok(stOffA.includes('agenciaRaio') && stOffA.includes('proxAg'), 'standalone-offline.html com a câmera respeitando a Agência');
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
