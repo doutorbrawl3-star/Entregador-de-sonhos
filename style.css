@@ -103,6 +103,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 .popup-pontos.relampago { color: #ff8a5c; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(255,94,58,.7); }
 .popup-pontos.combo { font-size: 26px; color: var(--dourado-escuro); }
 .popup-pontos.lapidado { font-size: 26px; color: #b8f4ff; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(120,220,255,.8); }
+.popup-pontos.criado { font-size: 26px; color: #e3c8ff; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(180,120,255,.8); }
 .popup-pontos.estrela { color: #fff3b0; }
 .popup-pontos.fragmento { font-size: 18px; color: #aef3ff; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 12px rgba(127,231,255,.8); }
 .popup-pontos.corrente { font-size: 22px; color: #ffe9a8; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 14px rgba(255,217,122,.8); }
@@ -261,7 +262,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
    do dia, álbum) e os passos da introdução usam a borda dourada. */
 .loja-card, .desafio-card, .album-card, .titulo-card, .estat-linha, .intro-passo { background: linear-gradient(180deg, var(--painel-claro), var(--painel)); border: 1px solid var(--borda); box-shadow: var(--sombra-painel); }
 .desafio-card, .album-card, .titulo-card, .intro-passo { border-color: var(--borda-dourada); }
-#loja-itens, #loja-asas, #loja-rastros, #oficina-niveis, #oficina-lapidar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 640px; }
+#loja-itens, #loja-asas, #loja-rastros, #oficina-niveis, #oficina-lapidar, #oficina-criacao { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 640px; }
 #loja-colecao, #loja-colecao-rastros { color: var(--dourado); font-weight: 800; }
 .loja-card.equipada { border-color: var(--dourado); box-shadow: 0 0 0 1px var(--dourado), var(--brilho-dourado); }
 .btn-loja.equipado { background: var(--verde); color: var(--verde-escuro); }
