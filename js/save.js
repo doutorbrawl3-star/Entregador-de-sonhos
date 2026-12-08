@@ -11,7 +11,7 @@ const Save = (() => {
     // de Sonhos); sobe com as entregas totais e paga o bônus uma só vez
     titulo: 0,
     // estatísticas da tela de estatísticas do menu (zeram com "apagar save")
-    estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, rasantes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, cadeias: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0, corujas: 0, investidas: 0, dorminhocos: 0, essencias: 0 },
+    estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, rasantes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, cadeias: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0, corujas: 0, investidas: 0, dorminhocos: 0, essencias: 0, criados: 0 },
     // desafio diário: null até o primeiro acesso sortear o de hoje
     desafio: null,
     // Asas de Sonho: asas compradas na loja e a equipada no voo
@@ -30,6 +30,10 @@ const Save = (() => {
     // na última noite (base para lapidar) e o tipo lapidado esperando
     // entrega (null = nenhum)
     oficina: { niveis: { voar: 1, mar: 1, praia: 1, festa: 1, tesouro: 1, jovem: 1, aventura: 1 }, ultimaNoite: {}, lapidado: null },
+    // ✨ Criação de Sonhos: elementos colhidos nas entregas (um por
+    // tipo, teto 9), o sonho criado esperando entrega (null = nenhum)
+    // e quantos sonhos já foram criados (desbloqueio das receitas)
+    criacao: { elementos: { voar: 0, mar: 0, praia: 0, festa: 0, tesouro: 0, jovem: 0, aventura: 0 }, pronto: null, criados: 0 },
     // 🌅 Preparação da manhã: o tipo de sonho preparado de dia para a
     // noite seguinte ({ tipo, noite } — null = nenhum preparado). Vive
     // no save (não no estado da noite) porque o jogador pode sair do
@@ -45,7 +49,7 @@ const Save = (() => {
     const out = Object.assign(base, salvo || {});
     out.niveis = Object.assign({ mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1, ima: 1 }, (salvo && salvo.niveis) || {});
     // saves antigos não têm estatísticas: completam com zeros
-    out.estatisticas = Object.assign({ entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, rasantes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, cadeias: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0, corujas: 0, investidas: 0, dorminhocos: 0, essencias: 0 }, (salvo && salvo.estatisticas) || {});
+    out.estatisticas = Object.assign({ entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, rasantes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, cadeias: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0, corujas: 0, investidas: 0, dorminhocos: 0, essencias: 0, criados: 0 }, (salvo && salvo.estatisticas) || {});
     // saves antigos não têm o desbloqueio da Noite Infinita: começa bloqueada
     if (typeof out.infinitoDesbloqueado !== 'boolean') out.infinitoDesbloqueado = false;
     // saves antigos não têm o título de entregador: começam como Aprendiz
@@ -122,6 +126,22 @@ const Save = (() => {
     if (!out.preparadoDia || typeof out.preparadoDia !== 'object'
       || !SONHOS.some(s => s.id === out.preparadoDia.tipo)
       || typeof out.preparadoDia.noite !== 'number') out.preparadoDia = null;
+    // saves antigos não têm a Criação de Sonhos: começam sem elementos,
+    // sem sonho pronto e sem criações; contagens inválidas voltam para
+    // dentro do intervalo e um pronto que não é receita some, para
+    // nunca pagar multiplicador por engano nem travar a Oficina
+    if (!out.criacao || typeof out.criacao !== 'object') {
+      out.criacao = { elementos: { voar: 0, mar: 0, praia: 0, festa: 0, tesouro: 0, jovem: 0, aventura: 0 }, pronto: null, criados: 0 };
+    } else {
+      if (!out.criacao.elementos || typeof out.criacao.elementos !== 'object') out.criacao.elementos = {};
+      SONHOS.forEach(s => {
+        const n = out.criacao.elementos[s.id];
+        out.criacao.elementos[s.id] = (typeof n === 'number' && n >= 0) ? Math.min(Math.floor(n), CRIACAO.tetoElemento) : 0;
+      });
+      if (out.criacao.pronto && !CRIACAO.receitas.some(r => r.id === out.criacao.pronto)) out.criacao.pronto = null;
+      if (typeof out.criacao.criados !== 'number' || out.criacao.criados < 0) out.criacao.criados = 0;
+      out.criacao.criados = Math.floor(out.criacao.criados);
+    }
     // saves antigos não têm a opção do minimapa: começa ligado
     out.config = Object.assign({ musica: true, sons: true, sombras: true, minimapa: true, vagalume: true, qualidadeAuto: true, mostrarFps: false }, (salvo && salvo.config) || {});
     if (typeof out.config.minimapa !== 'boolean') out.config.minimapa = true;
