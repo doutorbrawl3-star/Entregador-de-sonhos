@@ -7649,6 +7649,129 @@ if (teste) {
     'standalone-offline.html tem o tema e os pássaros do dia');
 }
 
+// ---------- ☁️🐦 O céu do dia tem vida: nuvens brancas e bando de pássaros ----------
+// A Fase 5, fatia 2: a manhã ganhou som no ciclo anterior e o céu
+// continua vazio — o mesmo gradiente azul, o sol fixo e as 9 nuvens da
+// noite (azul-pálido 0xdfe8ff a 0,55, desenhadas para o céu escuro: de
+// dia, contra o azul claro, elas somem). Agora, de dia, as nuvens ficam
+// brancas e quentes (o MESMO material, só a cor e a opacidade mudam — 0
+// meshes novas) e um bando de pássaros cruza o céu: o corpo do canto
+// que o jogador ouve desde a fatia 1 (o mesmo padrão da coruja: o som
+// ganha uma fonte visível no mundo). O bando voa em formação solta (o
+// líder manda, as outras seguem com desvios fixos), balança de leve,
+// bate as asas trocando duas texturas de canvas e some nas bordas do
+// céu (fade) antes de recomeçar do outro lado. Só existe de dia: à
+// noite e no menu os pássaros se escondem e as nuvens voltam ao
+// azul-pálido. Tempo do teste: cada frame vale ~32ms (ver a seção da
+// música), então rodarFrames(60) são ~1,9s de jogo.
+ok(!!DIA.passaros, 'config DIA.passaros existe em sonhos.js');
+ok(!!DIA.passaros && DIA.passaros.quantidade === 4 && DIA.passaros.altura[0] === 30 && DIA.passaros.altura[1] === 42 && DIA.passaros.velocidade[0] === 6 && DIA.passaros.velocidade[1] === 9,
+  `DIA.passaros: bando de ${DIA.passaros && DIA.passaros.quantidade} pássaros, altura ${DIA.passaros && DIA.passaros.altura.join('–')}u, travessia ${DIA.passaros && DIA.passaros.velocidade.join('–')} u/s`);
+ok(!!DIA.passaros && DIA.passaros.cor === '#3a3348' && DIA.passaros.escala === 2.2 && DIA.passaros.baterAsas === 0.28 && DIA.passaros.margemSome === 12 && DIA.passaros.limiteX === 100,
+  `DIA.passaros: silhueta ${DIA.passaros && DIA.passaros.cor}, escala ${DIA.passaros && DIA.passaros.escala}, asa a cada ${DIA.passaros && DIA.passaros.baterAsas}s, fade ${DIA.passaros && DIA.passaros.margemSome}u, travessia ±${DIA.passaros && DIA.passaros.limiteX}u`);
+ok(!!DIA.nuvens && DIA.nuvens.dia.cor === 0xffffff && DIA.nuvens.dia.opacidade === 0.9 && DIA.nuvens.noite.cor === 0xdfe8ff && DIA.nuvens.noite.opacidade === 0.55,
+  'DIA.nuvens: brancas e opacas de dia (0xffffff/0,9), azul-pálidas à noite (0xdfe8ff/0,55)');
+if (teste) {
+  // à noite, antes do dia: os pássaros estão escondidos e as nuvens são as da noite
+  const pNoite0 = teste.estadoPassarosDia();
+  ok(!!pNoite0 && pNoite0.quantidade === 4 && pNoite0.visiveis === 0,
+    `à noite, o bando existe mas está escondido (${pNoite0 && pNoite0.visiveis}/${pNoite0 && pNoite0.quantidade} visíveis)`);
+  const nNoite0 = teste.estadoDia().nuvens;
+  ok(!!nNoite0 && nNoite0.cor === '#dfe8ff' && nNoite0.opacidade === 0.55,
+    `à noite, as nuvens são as da noite (cor ${nNoite0 && nNoite0.cor}, opacidade ${nNoite0 && nNoite0.opacidade})`);
+  // entrar no dia pelo caminho do jogador: Noite 1 → 3 entregas → resumo → VER O DIA
+  teste.novaNoite(1);
+  rodarFrames(5);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  esperarFimNoite();
+  document.getElementById('btn-fim-dia').click();
+  rodarFrames(3);
+  const pDia0 = teste.estadoPassarosDia();
+  ok(!!pDia0 && pDia0.visiveis === 4 && pDia0.quantidade === 4,
+    `no dia, o bando aparece (${pDia0 && pDia0.visiveis}/${pDia0 && pDia0.quantidade} visíveis)`);
+  const nDia0 = teste.estadoDia().nuvens;
+  ok(!!nDia0 && nDia0.cor === '#ffffff' && nDia0.opacidade === 0.9,
+    `no dia, as nuvens ficam brancas e opacas (cor ${nDia0 && nDia0.cor}, opacidade ${nDia0 && nDia0.opacidade})`);
+  // o bando voa: o líder avança com a travessia (vel 6–9 u/s, ~32ms por frame)
+  const xCeu0 = teste.estadoPassarosDia().liderX;
+  const velCeu0 = teste.estadoPassarosDia().vel;
+  rodarFrames(60);
+  const xCeu1 = teste.estadoPassarosDia().liderX;
+  ok(xCeu1 > xCeu0 + 3, `o bando voa: líder ${xCeu0.toFixed(1)} -> ${xCeu1.toFixed(1)}u em ~1,9s (vel ${velCeu0.toFixed(1)} u/s)`);
+  rodarFrames(120);
+  const xCeu2 = teste.estadoPassarosDia().liderX;
+  ok(xCeu2 > xCeu1 + 10, `o bando continua voando: líder ${xCeu1.toFixed(1)} -> ${xCeu2.toFixed(1)}u em ~3,8s`);
+  // as asas batem: as trocas de textura contam (4 aves, ~1 batida a cada 0,28s por ave)
+  const trocasCeu0 = teste.estadoPassarosDia().trocasAsa;
+  rodarFrames(60);
+  const trocasCeu1 = teste.estadoPassarosDia().trocasAsa;
+  ok(trocasCeu1 > trocasCeu0 + 5, `as asas batem: ${trocasCeu0} -> ${trocasCeu1} trocas em ~1,9s`);
+  // o fade das bordas: perto do fim da travessia o líder some aos poucos (opacidade < 1)
+  teste.moverPassarosDia(95);
+  rodarFrames(3);
+  const opBorda = teste.estadoPassarosDia().opacidade;
+  ok(opBorda !== null && opBorda < 1 && opBorda > 0,
+    `na borda do céu o bando some aos poucos (opacidade ${opBorda && opBorda.toFixed(2)})`);
+  // o teleporte: ao cruzar o limite o bando recomeça do outro lado, sem pulo visível
+  teste.moverPassarosDia(99.5);
+  rodarFrames(10);
+  const xVolta = teste.estadoPassarosDia().liderX;
+  ok(xVolta < -90 && xVolta > -100,
+    `ao cruzar o limite, o bando recomeça do outro lado (líder ${xVolta.toFixed(1)}u)`);
+  rodarFrames(120);
+  const opVolta = teste.estadoPassarosDia().opacidade;
+  ok(opVolta === 1, `de volta ao céu aberto, o bando está inteiro (opacidade ${opVolta})`);
+  // a pausa congela o bando: nem o líder nem as asas andam
+  elementos['btn-pausa'].onclick();
+  const xPausa0 = teste.estadoPassarosDia().liderX;
+  const trocasPausa0 = teste.estadoPassarosDia().trocasAsa;
+  rodarFrames(30);
+  ok(teste.estadoPassarosDia().liderX === xPausa0 && teste.estadoPassarosDia().trocasAsa === trocasPausa0,
+    `na pausa do dia o bando congela (líder ${xPausa0.toFixed(1)}u, trocas ${trocasPausa0})`);
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(10);
+  ok(teste.estadoPassarosDia().liderX > xPausa0,
+    `ao retomar o dia, o bando voa de novo (líder ${xPausa0.toFixed(1)} -> ${teste.estadoPassarosDia().liderX.toFixed(1)}u)`);
+  // sair do dia: COMEÇAR A NOITE começa a Noite 2 — os pássaros se escondem e as nuvens voltam
+  document.getElementById('btn-dia-noite').click();
+  rodarFrames(10);
+  const pN2 = teste.estadoPassarosDia();
+  ok(!!pN2 && pN2.visiveis === 0, `na Noite 2, o bando se esconde (${pN2 && pN2.visiveis} visíveis)`);
+  const nN2 = teste.estadoDia().nuvens;
+  ok(!!nN2 && nN2.cor === '#dfe8ff' && nN2.opacidade === 0.55,
+    `na Noite 2, as nuvens voltam às da noite (cor ${nN2 && nN2.cor}, opacidade ${nN2 && nN2.opacidade})`);
+  // segundo dia: Noite 2 (5 entregas) → resumo → VER O DIA → MENU pelo botão da pausa
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  for (let k = 0; k < 5; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  esperarFimNoite();
+  document.getElementById('btn-fim-dia').click();
+  rodarFrames(3);
+  ok(teste.estadoPassarosDia().visiveis === 4, 'no segundo dia, o bando aparece de novo');
+  elementos['btn-pausa'].onclick();
+  elementos['btn-pausa-menu'].onclick(); // 🔔 1º toque arma ("SAIR MESMO?")
+  elementos['btn-pausa-menu'].onclick(); // 2º toque sai de verdade
+  const pMenu = teste.estadoPassarosDia();
+  ok(!!pMenu && pMenu.visiveis === 0, `no menu, o bando se esconde (${pMenu && pMenu.visiveis} visíveis)`);
+  const nMenu = teste.estadoDia().nuvens;
+  ok(!!nMenu && nMenu.cor === '#dfe8ff' && nMenu.opacidade === 0.55,
+    `no menu, as nuvens são as da noite (cor ${nMenu && nMenu.cor}, opacidade ${nMenu && nMenu.opacidade})`);
+  // regressão: o céu do dia não cria mesh nenhuma (os pássaros são sprites)
+  let meshesCeuDia = 0;
+  ultimaCena.traverse(o => { if (o.isMesh) meshesCeuDia++; });
+  ok(meshesCeuDia < 900, `meshes na cena com o céu do dia: ${meshesCeuDia} (< 900)`);
+  // HTML bate com o JS novo (standalones e ajuda)
+  const htmlCeuDia = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(htmlCeuDia.includes('cruzam o céu em bando') && htmlCeuDia.includes('nuvens ficam brancas ao sol'),
+    'index.html explica o céu do dia no menu (bando + nuvens brancas)');
+  const stCeuDia = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  ok(stCeuDia.includes('DIA.passaros') && stCeuDia.includes('criarPassarosDia') && stCeuDia.includes('aplicarNuvensDia') && stCeuDia.includes('atualizarPassarosDia'),
+    'standalone.html tem o bando e as nuvens do dia');
+  const stOffCeuDia = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stOffCeuDia.includes('DIA.passaros') && stOffCeuDia.includes('criarPassarosDia') && stOffCeuDia.includes('aplicarNuvensDia') && stOffCeuDia.includes('atualizarPassarosDia'),
+    'standalone-offline.html tem o bando e as nuvens do dia');
+}
+
 // ---------- ⚡ Trovão distante nas noites de chuva: o clarão vem primeiro, o estrondo depois ----------
 // Pesquisa (bgm.cotorano.com "Weather Ambience in Games": trovão
 // distante = one-shots a cada 15–60s, com cauda grave longa; o clarão
@@ -11933,7 +12056,9 @@ if (teste) {
   ok(jogoLeitura.includes('pincaSinal.renderOrder = LEITURA.ordem'), 'Comedor: o "!" desenha por último');
   // os volumes não escrevem profundidade: a nuvem decorativa e a bolha
   // (o tubo e os puffs da névoa já não escreviam — a fonte só confirma)
-  ok(jogoLeitura.includes('opacity: 0.55, depthWrite: false'), 'nuvem decorativa: não escreve profundidade');
+  // (a nuvem lê a cor e a opacidade de DIA.nuvens.noite desde a Fase 5,
+  // fatia 2 — o literal 0,55 virou config; o invariante é o depthWrite)
+  ok(/matNuvem = new THREE\.MeshLambertMaterial\(\{[^}]*depthWrite: false/.test(jogoLeitura), 'nuvem decorativa: não escreve profundidade');
   ok(jogoLeitura.includes('opacity: 0.28, depthWrite: false'), 'bolha: não escreve profundidade');
   // o anel e o aro eram opacos e viviam no passe opaco, antes de
   // qualquer transparente — agora entram no passe tardio com opacidade 1
@@ -11973,9 +12098,9 @@ if (teste) {
   // a mudança viaja nos standalones
   const stL = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
   const stOffL = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
-  ok(stL.includes('LEITURA.ordem') && stL.includes('opacity: 0.55, depthWrite: false') && stL.includes('top: 118px; right: 12px; width: 104px; height: 104px'),
+  ok(stL.includes('LEITURA.ordem') && /matNuvem = new THREE\.MeshLambertMaterial\(\{[^}]*depthWrite: false/.test(stL) && stL.includes('top: 118px; right: 12px; width: 104px; height: 104px'),
     'standalone.html com a prioridade de leitura e o minimapa menor');
-  ok(stOffL.includes('LEITURA.ordem') && stOffL.includes('opacity: 0.55, depthWrite: false') && stOffL.includes('top: 118px; right: 12px; width: 104px; height: 104px'),
+  ok(stOffL.includes('LEITURA.ordem') && /matNuvem = new THREE\.MeshLambertMaterial\(\{[^}]*depthWrite: false/.test(stOffL) && stOffL.includes('top: 118px; right: 12px; width: 104px; height: 104px'),
     'standalone-offline.html com a prioridade de leitura e o minimapa menor');
   // estado limpo no fim da seção: o menu, sem temporizador pendente
   teste.voltarMenu();
