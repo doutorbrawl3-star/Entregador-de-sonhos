@@ -851,6 +851,13 @@
   // para o teste). Escondidos no boot (a noite e o menu não têm
   // pássaros): iniciarDia mostra, encerrarDiaVisual esconde.
   let emDia = false, solMesh = null;
+  // 🌅🌇 Amanhecer e entardecer (Fase 5, fatia 3, 2026-12-08): o ciclo
+  // visual dia/noite completo. nascerK0 = o nível da alvorada quando o
+  // dia começou (o da festa, ~1) — o sol sobe enquanto o kCeuAtual
+  // desce dele até 0; entardecerAtivo/entardecerK = o pôr-do-sol em
+  // andamento (0→1 em DIA.porSolSeg). Os dois congelam na pausa e no
+  // modo foto porque só andam dentro do ramo do jogando.
+  let nascerK0 = 0, entardecerAtivo = false, entardecerK = 0;
   let passarosDia = [], passarosDiaTexCima = null, passarosDiaTexBaixo = null;
   let passarosLiderX = -DIA.passaros.limiteX, passarosLiderY = 36, passarosLiderZ = -20, passarosLiderVel = 7.5;
   let passarosDiaTrocas = 0;
@@ -1570,6 +1577,18 @@
     }
     scene.fog.color.copy(ceuUniformes.corHorizonte.value);
   }
+  // 🌇 Pinta o domo interpolando duas paletas de céu (topo/meio/
+  // horizonte) — o entardecer é dia → entardecer → noite, e nenhuma
+  // das três paradas é a base do aplicarCeuModo, então o atualizarCeu
+  // (base → alvorada) não serve aqui. A névoa segue o horizonte, como
+  // no atualizarCeu.
+  function pintarCeuPaletas(palA, palB, t) {
+    if (!ceuUniformes) return;
+    ceuUniformes.corTopo.value.setHex(palA.topo).lerp(tmpCorCeu.setHex(palB.topo), t);
+    ceuUniformes.corMeio.value.setHex(palA.meio).lerp(tmpCorCeu.setHex(palB.meio), t);
+    ceuUniformes.corHorizonte.value.setHex(palA.horizonte).lerp(tmpCorCeu.setHex(palB.horizonte), t);
+    scene.fog.color.copy(ceuUniformes.corHorizonte.value);
+  }
 
   // 🌕 Lua que atravessa o céu: a lua nasce no leste, sobe até o meio
   // da noite e se põe no oeste — o céu vira o relógio da noite. O
@@ -2233,6 +2252,18 @@
         horizonte: '#' + ceuUniformes.corHorizonte.value.getHexString(),
       } : null,
       solVisivel: solMesh ? solMesh.visible : null,
+      // 🌅🌇 Amanhecer e entardecer (Fase 5, fatia 3): o sol com posição,
+      // cor e escala (nasce laranja e grande no leste, se põe laranja e
+      // grande no oeste) e o estado das duas transições — o nascer é
+      // medido pelo nascerK0, o pôr-do-sol pelo entardecerK.
+      sol: solMesh ? {
+        x: solMesh.position.x, y: solMesh.position.y, z: solMesh.position.z,
+        cor: '#' + solMesh.material.color.getHexString(),
+        escala: solMesh.scale.x,
+      } : null,
+      nascerK0,
+      entardecerAtivo,
+      entardecerK,
       // ☁️ nuvens do dia: a cor e a opacidade do material único das
       // nuvens decorativas — brancas e opacas de dia, azul-pálidas e
       // translúcidas à noite (Fase 5, fatia 2)
@@ -9963,8 +9994,9 @@
     $('msg').style.display = '';
     $('hud').style.display = 'flex';
     $('controles').style.display = 'block';
-    // ☀️ a barra do dia volta com o jogo, se ainda for dia
-    if (emDia) $('dia-barra').style.display = 'flex';
+    // ☀️ a barra do dia volta com o jogo, se ainda for dia — mas não no
+    // meio do pôr-do-sol (o COMEÇAR A NOITE já foi tocado e a barra saiu)
+    if (emDia && !entardecerAtivo) $('dia-barra').style.display = 'flex';
     // a dica de voo volta com o jogo, se o tutorial ainda estiver ativo
     if (tutorial.ativo) $('dica-voo').style.display = 'block';
     // a guia de sistema volta também, se ainda estiver no tempo dela
@@ -10610,7 +10642,8 @@
     nascerEssenciasDia();
     // o céu amanhece: aplicarCeuModo já escolhe as cores do dia
     // (emDia) e o kCeuAtual desce de ~1 (a alvorada da festa) para 0
-    // em ~2s no loop — o sol nasce por cima da alvorada, sem pulo.
+    // em DIA.nascerSeg (6s) no loop — o sol nasce por cima da alvorada,
+    // subindo do horizonte leste enquanto o céu clareia, sem pulo.
     // A chuva zera ANTES do sol acender: configurarChuva chama
     // aplicarLuaCheia, que repinta a luz da lua (0,85) — se viesse
     // depois, apagaria o sol (1,1) que acabou de acender (o teste de
@@ -10629,7 +10662,26 @@
     if (luaHalo) luaHalo.visible = false;
     if (estrelasMatA) estrelasMatA.opacity = 0;
     if (estrelasMatB) estrelasMatB.opacity = 0;
-    if (solMesh) solMesh.visible = true;
+    // 🌅 o sol nasce no horizonte leste (laranja e maior) e o ramo do
+    // dia o sobe até o lugar dele em DIA.nascerSeg — o nascerK0 guarda
+    // a alvorada deste dia para o progresso ser medido dela. Se a
+    // alvorada já estiver em 0 (a festa não rodou), o sol já nasce no
+    // alto, como antes — sem nascer para medir.
+    nascerK0 = kCeuAtual;
+    if (solMesh) {
+      solMesh.visible = true;
+      if (nascerK0 > 0.05) {
+        const h = DIA.solNascente;
+        solMesh.position.set(h.x, h.y, h.z);
+        const esc = DIA.solTamanho * DIA.solEscalaHorizonte;
+        solMesh.scale.set(esc, esc, 1);
+        solMesh.material.color.setHex(DIA.solCorQuente);
+      } else {
+        solMesh.position.set(DIA.solPos.x, DIA.solPos.y, DIA.solPos.z);
+        solMesh.scale.set(DIA.solTamanho, DIA.solTamanho, 1);
+        solMesh.material.color.setHex(DIA.solCor);
+      }
+    }
     // a luz do dia: ambiente cheia (o nível da alvorada da festa) e a
     // luz direcional da lua vira sol — quente, forte e alto.
     luzAmb.intensity = VISUAL.luzAmbiente + DIA.luzAmbExtra;
@@ -10659,6 +10711,82 @@
       ? `☀️ Bom dia! Os moradores estão acordados no jardim — voe perto deles para descobrir o que querem sonhar hoje à noite. 😴 ${(MORADORES[dorminhocoDia.casa] || MORADORES[0]).nome} ${(MORADORES[dorminhocoDia.casa] || {}).trabalho ? 'trabalha à noite (' + (MORADORES[dorminhocoDia.casa] || {}).trabalho + ') e ' : ''}dorme de dia e quer um sonho de ${dorminhocoDia.tipo.nome} — carregue na Agência e leve até a janela dele (+${DIA.dorminhoco.recompensa} ⭐). ★ ${Nivel.essenciasQuantidade(save)} essências douradas flutuam baixas pelo bairro — colete as ${Nivel.essenciasQuantidade(save)} para preparar um sonho na Oficina! Quando quiser, toque em 🌙 COMEÇAR A NOITE.`
       : '☀️ Bom dia! Os moradores estão acordados no jardim — voe perto deles para descobrir o que querem sonhar hoje à noite. ★ ' + Nivel.essenciasQuantidade(save) + ' essências douradas flutuam baixas pelo bairro — colete as ' + Nivel.essenciasQuantidade(save) + ' para preparar um sonho na Oficina! Quando quiser, toque em 🌙 COMEÇAR A NOITE.', 5000);
   }
+  // 🌇 Entardecer (Fase 5, fatia 3, 2026-12-08): o sol se põe quando o
+  // jogador toca em "🌙 COMEÇAR A NOITE" — em vez do corte instantâneo
+  // de azul para índigo, o sol desce do lugar dele para o horizonte
+  // oeste em DIA.porSolSeg (3,5s) e o céu passa pelo entardecer antes
+  // da noite. O jogador continua voando durante o pôr-do-sol (é
+  // ambiente, como o nascer — a noite só começa quando o sol some).
+  // Cada quadro pinta tudo que o dia muda: o céu (dia → entardecer
+  // até porSolFaseCeu, depois entardecer → noite), o sol (posição,
+  // cor laranja e tamanho), as nuvens (brancas → laranja → azul da
+  // noite), a luz ambiente e a direcional (de sol para lua). As
+  // estrelas voltam no ramo delas do loop, na 2ª fase. No fim, o dia
+  // se encerra pelo caminho comum (encerrarDiaVisual) e a próxima
+  // noite começa — o céu do fim do entardecer JÁ é o da noite, então
+  // não há pulo nenhum na troca.
+  function atualizarEntardecer(dt) {
+    entardecerK = Math.min(1, entardecerK + dt / DIA.porSolSeg);
+    const k = entardecerK, fase = DIA.porSolFaseCeu;
+    // o sol desce do lugar dele para o horizonte oeste, ficando laranja
+    // e maior conforme se aproxima dele — a mesma leitura do nascer, ao
+    // contrário (o sol nasce no leste e se põe no oeste, como a lua).
+    if (solMesh) {
+      const h = DIA.solPoente;
+      solMesh.position.set(
+        DIA.solPos.x + (h.x - DIA.solPos.x) * k,
+        DIA.solPos.y + (h.y - DIA.solPos.y) * k,
+        DIA.solPos.z + (h.z - DIA.solPos.z) * k);
+      const esc = DIA.solTamanho * (1 + (DIA.solEscalaHorizonte - 1) * k);
+      solMesh.scale.set(esc, esc, 1);
+      solMesh.material.color.setHex(DIA.solCor).lerp(tmpCorCeu.setHex(DIA.solCorQuente), k);
+    }
+    // o céu: 1ª metade dia → entardecer, 2ª metade entardecer → noite.
+    if (k < fase) pintarCeuPaletas(VISUAL.ceu.dia, VISUAL.ceu.entardecer, k / fase);
+    else pintarCeuPaletas(VISUAL.ceu.entardecer, VISUAL.ceu.normal, (k - fase) / (1 - fase));
+    // as nuvens acompanham o céu: brancas de dia, laranja no pôr-do-sol,
+    // azul-pálidas à noite (a mesma técnica das nuvens brancas do dia).
+    if (matNuvem) {
+      const nDia = DIA.nuvens.dia, nEnt = DIA.nuvemEntardecer, nNoite = DIA.nuvens.noite;
+      if (k < fase) {
+        const t = k / fase;
+        matNuvem.color.setHex(nDia.cor).lerp(tmpCorCeu.setHex(nEnt.cor), t);
+        matNuvem.opacity = nDia.opacidade + (nEnt.opacidade - nDia.opacidade) * t;
+      } else {
+        const t = (k - fase) / (1 - fase);
+        matNuvem.color.setHex(nEnt.cor).lerp(tmpCorCeu.setHex(nNoite.cor), t);
+        matNuvem.opacity = nEnt.opacidade + (nNoite.opacidade - nEnt.opacidade) * t;
+      }
+    }
+    // a luz do dia vira a luz da noite junto com o sol: o ambiente
+    // desce do cheio ao da noite e a direcional volta a ser lua (cor,
+    // intensidade e posição — o comecarNoite acerta o resto no caminho).
+    if (luzAmb) luzAmb.intensity = (VISUAL.luzAmbiente + DIA.luzAmbExtra) * (1 - k) + VISUAL.luzAmbiente * k;
+    if (luzLua) {
+      luzLua.color.setHex(DIA.corSol).lerp(tmpCorCeu.setHex(0xbdd7ff), k);
+      luzLua.intensity = DIA.luzSol + (LUZ_LUA_BASE - DIA.luzSol) * k;
+      luzLua.position.set(
+        DIA.posSol.x + (40 - DIA.posSol.x) * k,
+        DIA.posSol.y + (60 - DIA.posSol.y) * k,
+        DIA.posSol.z + (-30 - DIA.posSol.z) * k);
+    }
+    // o sol sumiu no horizonte: o dia acaba pelo caminho comum e a
+    // próxima noite começa (o céu já é o da noite — sem pulo).
+    if (k >= 1) {
+      encerrarDiaVisual();
+      novaNoite(save.noite);
+    }
+  }
+  function iniciarEntardecer() {
+    if (!emDia || entardecerAtivo) return;
+    entardecerAtivo = true;
+    entardecerK = 0;
+    // a barra do dia sai (o COMEÇAR A NOITE já foi tocado — um 2º toque
+    // não recomeça o pôr-do-sol) e a mensagem conta o que está
+    // acontecendo; o jogador continua voando enquanto o sol desce.
+    const db = $('dia-barra'); if (db) db.style.display = 'none';
+    msg('🌇 O sol se põe sobre o bairro… a noite começa.', 4000);
+  }
   // Restaura tudo que o dia mudou no visual e no HUD — o caminho
   // comum de volta, usado tanto para começar a próxima noite quanto
   // para ir ao menu. A intensidade da luz da lua não volta aqui:
@@ -10667,6 +10795,12 @@
   function encerrarDiaVisual() {
     if (!emDia) return;
     emDia = false;
+    // 🌇 se o jogador saiu para o menu no meio do pôr-do-sol (pausa →
+    // MENU), o entardecer morre aqui: sem ele, o flag ficaria preso e
+    // o ramo das estrelas da noite leria um entardecerK congelado.
+    entardecerAtivo = false;
+    entardecerK = 0;
+    nascerK0 = 0;
     // 🕵️ os moradores do dia voltam para dentro (a noite é dos sonhos,
     // não dos moradores acordados) — os desejos ficam, para o JOGAR do
     // menu honrar a investigação mesmo sem passar pelo dia de novo
@@ -10691,13 +10825,14 @@
     const hd = $('hud-dia'); if (hd) hd.style.display = 'none';
     $('dia-barra').style.display = 'none';
   }
-  // "🌙 COMEÇAR A NOITE": o dia termina e a próxima noite começa pelo
-  // mesmo caminho do JOGAR (novaNoite → comecarNoite) — o save.noite já
-  // avançou no fimDaNoite, então a noite que começa é a próxima.
+  // "🌙 COMEÇAR A NOITE": o dia termina com o pôr-do-sol — o sol desce
+  // em DIA.porSolSeg e a noite começa quando ele some (o
+  // atualizarEntardecer chama o encerrarDiaVisual e a novaNoite no fim).
+  // O 2º toque durante o pôr-do-sol não faz nada (a barra do dia já
+  // sumiu, mas a guarda protege o caminho do teste também).
   function encerrarDia() {
-    if (!emDia) return;
-    encerrarDiaVisual();
-    novaNoite(save.noite);
+    if (!emDia || entardecerAtivo) return;
+    iniciarEntardecer();
   }
 
   // ================= 🕵️ DESEJOS DA MANHÃ (Fase 1, fatia 2) =================
@@ -11795,9 +11930,19 @@
     // 🌌 estrelas cintilando: as duas camadas respiram fora de fase —
     // de dia elas apagam (o sol está no céu; iniciarDia já zerou as
     // duas e o ramo do dia mantém o zero).
-    if (emDia) {
+    if (emDia && !entardecerAtivo) {
       if (estrelasMatA) estrelasMatA.opacity = 0;
       if (estrelasMatB) estrelasMatB.opacity = 0;
+    } else if (entardecerAtivo) {
+      // 🌇 no pôr-do-sol as estrelas voltam com a noite: apagadas na
+      // 1ª metade (dia → entardecer) e subindo na 2ª (entardecer →
+      // noite), no mesmo ritmo do céu — o kEstrelas é o progresso da
+      // 2ª fase com suavização, lido do entardecerK (que congela na
+      // pausa, como o resto do entardecer).
+      const tB = Math.min(1, Math.max(0, (entardecerK - DIA.porSolFaseCeu) / (1 - DIA.porSolFaseCeu)));
+      const kEst = tB * tB * (3 - 2 * tB);
+      if (estrelasMatA) estrelasMatA.opacity = Math.min(1, (0.55 + 0.3 * Math.sin(t * 0.7)) * kEst);
+      if (estrelasMatB) estrelasMatB.opacity = Math.min(1, (0.65 + 0.3 * Math.sin(t * 1.1 + 2)) * kEst);
     } else {
       // 🌑 sem lua as estrelas brilham mais forte: a opacidade das
       // duas camadas é multiplicada (travada em 1,0 — o teto achata
@@ -12276,6 +12421,11 @@
       // a Oficina aberta — o pausado congela o loop antes de chegar aqui)
       if (emDia) atualizarEssenciasDia(dt, agora);
 
+      // --- 🌇 pôr-do-sol: o sol desce e a noite começa quando ele some
+      // (só no dia; congela na pausa e no modo foto como o resto deste
+      // bloco, que só roda jogando)
+      if (entardecerAtivo) atualizarEntardecer(dt);
+
       // ☀️ morador, relâmpago e evento são da noite: ninguém aparece na
       // janela sem entrega, não há pedido com pressa nem evento no dia.
       // O morador ATIVO é a exceção: a onda do dorminhoco (a entrega do
@@ -12330,14 +12480,40 @@
 
       // --- céu clareando (alvorada): o domo e a névoa esquentam juntos ---
       if (emDia) {
-        // ☀️ o amanhecer da festa vira o céu de dia: kCeuAtual desce de
-        // ~1 para 0 em ~2s e o céu de dia (aplicarCeuModo já escolheu as
-        // cores dele) aparece por baixo da alvorada — a lua já foi
-        // escondida no iniciarDia e não atravessa o céu de dia, e a luz
-        // ambiente fica cheia o dia inteiro.
-        kCeuAtual = Math.max(0, kCeuAtual - dt / DIA.transicaoSeg);
-        atualizarCeu(kCeuAtual);
-        luzAmb.intensity = VISUAL.luzAmbiente + DIA.luzAmbExtra;
+        if (entardecerAtivo) {
+          // 🌇 o céu é do entardecer: o atualizarEntardecer já pintou
+          // o domo, as nuvens, as estrelas e a luz neste quadro — o
+          // ramo do dia não toca em nada aqui.
+        } else {
+          // ☀️ o amanhecer da festa vira o céu de dia: kCeuAtual desce
+          // de ~1 para 0 em DIA.nascerSeg (6s) e o céu de dia
+          // (aplicarCeuModo já escolheu as cores dele) aparece por
+          // baixo da alvorada — a lua já foi escondida no iniciarDia e
+          // não atravessa o céu de dia, e a luz ambiente fica cheia o
+          // dia inteiro.
+          kCeuAtual = Math.max(0, kCeuAtual - dt / DIA.nascerSeg);
+          atualizarCeu(kCeuAtual);
+          luzAmb.intensity = VISUAL.luzAmbiente + DIA.luzAmbExtra;
+          // 🌅 o sol nasce junto com o céu: enquanto a alvorada desce,
+          // o sol sobe do horizonte leste até o lugar dele — p é o
+          // progresso do nascer (0 no horizonte, 1 no alto), medido
+          // pelo mesmo kCeuAtual, para o sol e o céu andarem juntos. O
+          // sol baixo é laranja e maior; no alto, dourado e do tamanho
+          // do dia. Quando kCeuAtual chega a 0, p = 1 e o sol está
+          // exatamente no solPos — o nascer terminou e o relógio zera.
+          if (solMesh && nascerK0 > 0.05) {
+            const p = Math.min(1, 1 - kCeuAtual / nascerK0);
+            const h = DIA.solNascente;
+            solMesh.position.set(
+              h.x + (DIA.solPos.x - h.x) * p,
+              h.y + (DIA.solPos.y - h.y) * p,
+              h.z + (DIA.solPos.z - h.z) * p);
+            const esc = DIA.solTamanho * (DIA.solEscalaHorizonte + (1 - DIA.solEscalaHorizonte) * p);
+            solMesh.scale.set(esc, esc, 1);
+            solMesh.material.color.setHex(DIA.solCorQuente).lerp(tmpCorCeu.setHex(DIA.solCor), p);
+            if (kCeuAtual <= 0) nascerK0 = 0;
+          }
+        }
       } else {
         const frac = tempoRestante / cfg.tempo;
         kCeuAtual = Math.pow(1 - frac, 2) * 0.85; // 🌅 a festa sobe o sol daqui
