@@ -261,6 +261,28 @@ const MORADOR_JANELA = {
   corBrilho: '#ffcf8a', corBrilhoEspecial: '#ff7ab8',
 };
 
+// 🪟 Janelas vivas — a rotina na janela (Evolução Definitiva, Fase 2,
+// fatia 1, 2026-12-08): a silhueta do morador na janela de cima conta
+// a rotina da casa — acordada esperando o sonho enquanto o pedido está
+// pendente, dormindo depois da entrega (o aceno continua sendo o
+// momento do agradecimento; a silhueta é o estado, não o momento).
+// cor = azul-noite escuro, quase preto — lê-se como sombra contra a
+// janela quente · corZ = o "Z" do sono, azul-claro suave · tamanhos =
+// cabem no vidro 1,5×1,7u (acordado em pé, dormindo deitado na metade
+// de baixo) · intervaloZ/duracaoZ/subidaZ = o ritmo do "Z" (um a cada
+// 4s, 2,5s subindo 1,1u com fade) · respiracao = balanço da silhueta
+// acordada (u) · afastamento = quanto a silhueta sai da parede (fora
+// do vidro a +0,10 e da cruzeta a +0,13, dentro do plano do morador
+// que acena a +0,30 — sem z-fight com nenhum dos dois).
+const JANELA_ROTINA = {
+  cor: '#232c4a', corZ: '#cfe6ff',
+  larguraAcordado: 0.95, alturaAcordado: 1.5,
+  larguraDormindo: 1.35, alturaDormindo: 0.62,
+  tamanhoZ: 0.5,
+  intervaloZ: 4, duracaoZ: 2.5, subidaZ: 1.1,
+  respiracao: 0.03, afastamento: 0.18,
+};
+
 // Noite de Lua Cheia: a Noite 4 da campanha é sempre de lua cheia e, na
 // Noite Infinita, a lua cheia volta a cada 4 ondas. Ideia da pesquisa de
 // fases da lua e eventos noturnos (Wonder Village "Night & Cozy": a lua
