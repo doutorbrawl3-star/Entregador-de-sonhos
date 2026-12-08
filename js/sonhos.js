@@ -179,16 +179,61 @@ const COMBO = { porNivel: 2, teto: 6 };
 // dorminhoco diurno é sempre um noturno, enquanto os desejos da manhã
 // são sempre de moradores do dia (são os que estão acordados no
 // jardim). Nada muda em preço, sorteio de pedidos ou recompensa.
+// 📖 Histórias dos moradores (Evolução Definitiva, Fase 2, fatia 3,
+// 2026-12-08): cada morador tem 3 capítulos curtos, contados em
+// ordem — quem ele é, o que ele sonha, e o que mudou desde que os
+// sonhos chegam. historia = os 3 capítulos, na ordem da descoberta.
+// Regra de identidade: nenhum morador sabe quem é o entregador — o
+// capítulo 3 mantém o mistério (o sonho "chega" pela janela, ninguém
+// viu quem traz). Os capítulos são descobertos sem interromper o jogo
+// — entregar um sonho na casa dele, descobrir o desejo dele de dia ou
+// acordar o dorminhoco revelam o próximo capítulo; o texto completo
+// vive no cartão 📖 HISTÓRIAS do menu. Completar os 3 capítulos de um
+// morador paga +10 ⭐ uma só vez (HISTORIAS.bonusCompleta — 80 ⭐
+// finitos no total, como o Álbum e os Títulos).
 const MORADORES = [
-  { nome: 'Dona Lúcia', curto: 'LÚCIA', pijama: '#b06a9e', cabelo: '#e8e8e8', turno: 'dia' },
-  { nome: 'Seu Tonho', curto: 'TONHO', pijama: '#4a7ab0', cabelo: '#3a2a1a', turno: 'dia' },
-  { nome: 'Vovó Nina', curto: 'NINA', pijama: '#c07a4a', cabelo: '#f0f0f0', turno: 'dia' },
-  { nome: 'Beto', curto: 'BETO', pijama: '#3aa06a', cabelo: '#2a1a0a', turno: 'noite', trabalho: 'entrega pão antes do sol' },
-  { nome: 'Dona Cida', curto: 'CIDA', pijama: '#a04a5a', cabelo: '#4a2a1a', turno: 'dia' },
-  { nome: 'Seu Zé', curto: 'ZÉ', pijama: '#6a8a3a', cabelo: '#d8d8d8', turno: 'noite', trabalho: 'pesca de madrugada' },
-  { nome: 'Luna', curto: 'LUNA', pijama: '#7a5ac0', cabelo: '#1a1a2a', turno: 'noite', trabalho: 'observa as estrelas' },
-  { nome: 'Theo', curto: 'THEO', pijama: '#c09a3a', cabelo: '#6a3a1a', turno: 'dia' },
+  { nome: 'Dona Lúcia', curto: 'LÚCIA', pijama: '#b06a9e', cabelo: '#e8e8e8', turno: 'dia', historia: [
+    'Dona Lúcia alimenta os passarinhos do bairro há 40 anos — ela diz que cada um tem nome, e que o mais velho se chama Sonho.',
+    'Quando era menina, Lúcia sonhava em voar com os pássaros — e até hoje acorda cantando a melodia que ouviu no sonho.',
+    'Toda noite, um sonho chega pela janela de Lúcia — ela jura que é um passarinho dourado que traz, e deixa alpiste no parapeito para agradecer.',
+  ] },
+  { nome: 'Seu Tonho', curto: 'TONHO', pijama: '#4a7ab0', cabelo: '#3a2a1a', turno: 'dia', historia: [
+    'Seu Tonho passa as tardes no banco da frente, contando as nuvens — diz que já viu o formato de todos os sonhos que teve.',
+    'Tonho foi carteiro por 30 anos e entregava cartas de amor — agora sonha com as cartas que nunca chegaram.',
+    'Desde que os sonhos chegam pela janela, Tonho dorme sorrindo — ele acha que é o carteiro do céu fazendo hora extra.',
+  ] },
+  { nome: 'Vovó Nina', curto: 'NINA', pijama: '#c07a4a', cabelo: '#f0f0f0', turno: 'dia', historia: [
+    'Vovó Nina balança na cadeira desde que o marido partiu — diz que o balanço embala a saudade até ela virar sonho bom.',
+    'Nina guarda um caderno de sonhos: 60 anos de sonhos anotados, um por noite, com a letra cada vez mais torta e mais doce.',
+    'Nina não sabe quem traz os sonhos, mas deixa um copo de leite na janela toda noite — "para o entregador, seja ele quem for".',
+  ] },
+  { nome: 'Beto', curto: 'BETO', pijama: '#3aa06a', cabelo: '#2a1a0a', turno: 'noite', trabalho: 'entrega pão antes do sol', historia: [
+    'Beto acorda às 4h para entregar pão — a bicicleta dele já rodou o bairro inteiro mais vezes do que ele consegue contar.',
+    'Beto sonha em pedalar até a lua: diz que, se a lua fosse feita de pão, ele chegava lá antes do sol nascer.',
+    'Beto entrega pão de madrugada e recebe sonhos de noite — acha justo: "alguém entrega para mim o que eu entrego para os outros".',
+  ] },
+  { nome: 'Dona Cida', curto: 'CIDA', pijama: '#a04a5a', cabelo: '#4a2a1a', turno: 'dia', historia: [
+    'Dona Cida rega as plantas cantando — as flores do jardim dela florescem até no inverno, e ninguém sabe explicar.',
+    'Cida sonha com um jardim que cabe numa xícara: planta sonhos pequenos e colhe flores que só existem dormindo.',
+    'Cida deixou de regar à noite: "os sonhos que chegam pela janela regam melhor que eu — acordo e o jardim sorri".',
+  ] },
+  { nome: 'Seu Zé', curto: 'ZÉ', pijama: '#6a8a3a', cabelo: '#d8d8d8', turno: 'noite', trabalho: 'pesca de madrugada', historia: [
+    'Seu Zé pesca de madrugada no rio do fim do bairro — diz que peixe bom só morde quando a lua está no meio do céu.',
+    'Zé já pescou de tudo, menos o peixe dos sonhos: um peixe dourado que, diz ele, mora dentro da lua e desce para nadar nos sonhos.',
+    'Zé jura que viu o peixe dourado numa noite dessas — nadando na janela, dentro do sonho que chegou. Dormiu pescando e acordou rindo.',
+  ] },
+  { nome: 'Luna', curto: 'LUNA', pijama: '#7a5ac0', cabelo: '#1a1a2a', turno: 'noite', trabalho: 'observa as estrelas', historia: [
+    'Luna passa as noites no telescópio mapeando as estrelas — já deu nome a 214 delas, e a favorita se chama Entregador.',
+    'Luna sonha em morar numa estrela: diz que lá o céu é o chão, e que de lá dá para ver o bairro inteiro dormindo.',
+    'Luna viu uma luz dourada voando de janela em janela — anotou no caderno: "estrela cadente que entrega sonhos. Confirmar amanhã".',
+  ] },
+  { nome: 'Theo', curto: 'THEO', pijama: '#c09a3a', cabelo: '#6a3a1a', turno: 'dia', historia: [
+    'Theo solta pipa todo dia no jardim — a pipa dele já tocou uma nuvem, e ele jura que a nuvem devolveu o cumprimento.',
+    'Theo sonha em voar na pipa até o topo do céu: diz que lá de cima dá para ver onde os sonhos nascem.',
+    'Theo deixou um bilhete na janela: "Obrigado pelo sonho de voar. Quando eu crescer, vou entregar sonhos também".',
+  ] },
 ];
+const HISTORIAS = { capitulosPorMorador: 3, bonusCompleta: 10 };
 const ESPECIAIS = { bonus: 8, porNoite: [1, 1, 2, 2], infinito: 1, cor: '#ff7ab8' };
 
 // 🔗 Entregas em cadeia: entregar um pedido especial faz o vizinho
