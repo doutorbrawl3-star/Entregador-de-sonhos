@@ -1448,3 +1448,44 @@ const TITULOS = [
   { icone: '👑', nome: 'Mestre dos Sonhos', entregas: 200, bonus: 200 },
   { icone: '🌟', nome: 'Lenda da Noite', entregas: 400, bonus: 400 },
 ];
+
+// 📊 Desempenho — medidor de FPS com qualidade automática (Missão 02,
+// Fase F, 2026-12-07): o jogo não media nada — nenhuma decisão de
+// desempenho tinha dado real (o Redmi Note 8 Pro do Isaac é o aparelho
+// de referência e ninguém sabia quantos FPS ele faz). O medidor conta os
+// quadros numa janela de 1s (média, nunca o recíproco de um quadro só —
+// um engasgo isolado não pode derrubar a qualidade) e a qualidade cai
+// em níveis quando o FPS fica baixo por 2 janelas seguidas, e só volta
+// a subir depois de 8 janelas seguidas acima do piso alto — os dois
+// limiares separados são a histerese que impede a resolução de ficar
+// piscando entre dois níveis. O aquecimento ignora as primeiras
+// medições (a compilação dos shaders no boot engasga de propósito).
+// Pesquisa: vlam.voluma.ai (limiares separados p/ subir e descer +
+// warmup + filtro de engasgo — um quadro lento não vira queda de
+// resolução), supagamesai.com (janela de 0,5–1s; tiers de pixelRatio
+// 1 / 1,35 / 1,75; sombras desligadas no nível baixo; "reduza o pixel
+// ratio antes de destruir a identidade da cena"), vgpu.sh (começar no
+// Alto e só descer — nunca subir sozinho, para não oscilar; aqui a
+// subida existe, mas exige 8 janelas boas seguidas). Os limiares são
+// conservadores e provisórios (piso 26, teto 50) até o Isaac reportar
+// o FPS real do celular dele — a leitura dele vive nas Configurações
+// ("Mostrar FPS") justamente para isso.
+// janelaMs = tamanho da janela de medição · pisoBaixo = abaixo disso
+// desce um nível · pisoAlto = acima disso sobe um nível ·
+// janelasParaDescer/janelasParaSubir = janelas seguidas para mudar de
+// nível · aquecimentoMs = medições ignoradas no começo · niveis = teto
+// de pixelRatio e sombras de cada nível (N0 é a qualidade total atual).
+const DESEMPENHO = {
+  janelaMs: 1000,
+  pisoBaixo: 26,
+  pisoAlto: 50,
+  janelasParaDescer: 2,
+  janelasParaSubir: 8,
+  aquecimentoMs: 3000,
+  niveis: [
+    { tetoPixelRatio: 2, sombras: true },
+    { tetoPixelRatio: 1.5, sombras: true },
+    { tetoPixelRatio: 1.25, sombras: false },
+    { tetoPixelRatio: 1, sombras: false },
+  ],
+};
