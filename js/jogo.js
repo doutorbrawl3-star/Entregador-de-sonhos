@@ -2346,6 +2346,9 @@
     desenharMinimapa: () => { desenharMinimapa(performance.now() / 1000); return minimapaUltimo; },
     // Noite Infinita: deixa o tempo quase no fim (só para o teste do amanhecer)
     forcarTempo: s => { tempoRestante = s; },
+    // 🌅 ajusta as ⭐ da noite (só para o teste da concordância do resumo
+    // da derrota: 0 e 1 ⭐ não levam artigo — "Você manteve 0 ⭐")
+    definirMoedasNoite: n => { moedasNoite = n; return moedasNoite; },
     // Estrela Cadente: estado da estrela, forçar o nascimento e voar
     // até ela (só para o teste)
     estadoEstrela: () => ({
@@ -8912,7 +8915,14 @@
       // (rasante, fragmentos, anéis...) — "das entregas feitas" mente
       // (primeiro teste real no navegador, 2026-12-07: 0/3 entregas e
       // o resumo dizia "manteve as 2 ⭐ das entregas feitas").
-      $('fim-detalhe').textContent = `Faltaram ${pedidosRestantes} entregas. Você manteve as ${moedasNoite} ⭐ ${entregasFeitas > 0 ? 'das entregas feitas' : 'da noite'}. Tente de novo!`;
+      // 🌅 concordância (4º teste real, 2026-12-08): "Você manteve as 1 ⭐"
+      // e "as 0 ⭐" estão errados — o artigo "as" só vale com 2+ ⭐; e
+      // "Faltaram 1 entregas" erra igual quando só falta uma. Sem artigo
+      // com 0/1, "Faltou 1 entrega" no singular. A vitória nunca tem 1
+      // entrega (a Noite 1 já tem 3), então só a derrota precisa disto.
+      const artMoedas = moedasNoite >= 2 ? 'as ' : '';
+      const faltamTxt = pedidosRestantes === 1 ? 'Faltou 1 entrega' : `Faltaram ${pedidosRestantes} entregas`;
+      $('fim-detalhe').textContent = `${faltamTxt}. Você manteve ${artMoedas}${moedasNoite} ⭐ ${entregasFeitas > 0 ? 'das entregas feitas' : 'da noite'}. Tente de novo!`;
       $('btn-fim-acao').textContent = 'TENTAR DE NOVO';
     }
     mostrar('tela-fim-noite');
