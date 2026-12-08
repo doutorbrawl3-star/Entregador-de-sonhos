@@ -11529,6 +11529,160 @@ if (teste) {
   rodarFrames(3);
 }
 
+// ---------- 🕵️ Desejos da manhã — Fase 1, fatia 2 (2026-12-08) ----------
+// De dia os moradores estão acordados no jardim com um balão 💭
+// (estado + sonho que querem hoje à noite); voar perto revela o
+// desejo, descobrir todos paga +5 ⭐, e a noite seguinte HONRA os
+// desejos — cada um vira um Pedido Especial na casa dele, com o tipo
+// desejado. Sem passar pelo dia, a noite sorteia os especiais como sempre.
+{
+  ok(!!DIA.desejos && DIA.desejos.raioDescoberta === 10 && DIA.desejos.bonusTodos === 5,
+    `DIA.desejos: raio ${DIA.desejos && DIA.desejos.raioDescoberta}u, bônus +${DIA.desejos && DIA.desejos.bonusTodos} ⭐ (esperado 10 e 5)`);
+  ok(!!DIA.desejos && DIA.desejos.emocoes && DIA.desejos.emocoes.length === 3
+    && DIA.desejos.emocoes.map(e => e.id).join(',') === 'animado,cansado,preocupado',
+    `3 estados visíveis: ${(DIA.desejos && DIA.desejos.emocoes || []).map(e => e.id).join(', ')}`);
+  ok(SONHOS.every(s => s.emoji), `todos os 7 tipos de sonho têm emoji (${SONHOS.map(s => s.emoji).join(' ')})`);
+  if (teste) {
+    // --- cenário 1: Noite 1 → dia (1 desejo) → Noite 2 honra o desejo ---
+    teste.novaNoite(1);
+    rodarFrames(5);
+    teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+    for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+    esperarFimNoite();
+    const moedasAntesDia = teste.estadoDia().saveMoedas;
+    // o jogador termina a noite onde estava — e pode estar no jardim
+    // de um morador: antes de entrar no dia, ele volta para o centro
+    // do bairro (0, 0), a mais de 22u de qualquer jardim, para a
+    // descoberta medir o voo até o morador, não a posição herdada
+    teste.moverJogador(0, 12, 0);
+    document.getElementById('btn-fim-dia').click();
+    rodarFrames(3);
+    const w1 = teste.estadoDia();
+    ok(!!w1 && !!w1.desejos && w1.desejos.noite === 2 && w1.desejos.total === 1,
+      `o dia sorteia 1 desejo para a Noite 2 (noite=${w1 && w1.desejos && w1.desejos.noite}, total=${w1 && w1.desejos && w1.desejos.total})`);
+    ok(!!w1 && w1.moradoresDia === 1 && w1.moradoresDiaPos.length === 1,
+      `1 morador acordado no jardim (moradoresDia=${w1 && w1.moradoresDia})`);
+    ok(!!w1 && !!w1.desejos && w1.desejos.lista[0].casa < 5,
+      `o desejo é de uma casa que terá pedido na Noite 2 (casa=${w1 && w1.desejos && w1.desejos.lista[0].casa}, < 5)`);
+    ok(!!w1 && !!w1.chipDia && w1.chipDia.texto.includes('0/1 desejos'),
+      `o chip do dia conta 0/1 desejos ("${w1 && w1.chipDia && w1.chipDia.texto}")`);
+    // o dia com o morador soma 5 meshes (corpo, cabeça, cabelo, 2
+    // braços — o balão é sprite, 0 meshes) e continua abaixo do teto
+    const censoDiaD = teste.estadoMeshes();
+    ok(!!censoDiaD && censoDiaD.total < 900, `censo do dia com o morador: total ${censoDiaD && censoDiaD.total} (< 900)`);
+    // voar até o jardim dele revela o desejo (o jogador voa alto — o
+    // que vale é a distância horizontal até o morador, não a altura)
+    const pos1 = w1.moradoresDiaPos[0];
+    const msgsAntes = diarioMsg.length;
+    teste.moverJogador(pos1.x, 12, pos1.z);
+    rodarFrames(3);
+    const w2 = teste.estadoDia();
+    ok(!!w2 && !!w2.desejos && w2.desejos.descobertos === 1,
+      `voar perto revela o desejo (descobertos=${w2 && w2.desejos && w2.desejos.descobertos})`);
+    ok(!!w2 && !!w2.desejos && w2.desejos.bonusPago === true,
+      'descobrir o único desejo paga o bônus (bonusPago=true)');
+    ok(!!w2 && w2.saveMoedas === moedasAntesDia + 5,
+      `o bônus é +5 ⭐ exatos (${moedasAntesDia} -> ${w2 && w2.saveMoedas})`);
+    ok(!!w2 && !!w2.chipDia && w2.chipDia.texto.includes('1/1 desejos'),
+      `o chip do dia conta 1/1 desejos ("${w2 && w2.chipDia && w2.chipDia.texto}")`);
+    const desejo1 = w1.desejos.lista[0];
+    const nomeMorador = ['Dona Lúcia', 'Seu Tonho', 'Vovó Nina', 'Beto', 'Dona Cida', 'Seu Zé', 'Luna', 'Theo'][desejo1.casa];
+    ok(diarioMsg.slice(msgsAntes).some(m => m.texto.includes(nomeMorador) && m.texto.includes('quer um sonho de')),
+      `a mensagem revela o desejo ("${(diarioMsg.slice(msgsAntes).find(m => m.texto.includes('quer um sonho de')) || {}).texto || 'nenhuma'}")`);
+    // a descoberta não se repete: ficar no jardim não paga de novo
+    rodarFrames(30);
+    ok(teste.estadoDia().saveMoedas === moedasAntesDia + 5, 'o bônus não se repete ficando no jardim');
+    // COMEÇAR A NOITE: a Noite 2 honra o desejo — a casa dele é o
+    // especial, com o tipo desejado, e não há outro especial
+    document.getElementById('btn-dia-noite').click();
+    rodarFrames(5);
+    const e2 = teste.estadoEspeciais();
+    ok(!!teste.estadoDia() && teste.estadoDia().moradoresDia === 0, 'os moradores do dia sumiram na noite');
+    ok(!!e2 && e2.quantidade === 1, `a Noite 2 tem 1 especial (quantidade=${e2 && e2.quantidade})`);
+    ok(!!e2 && !!e2.lista[0] && e2.lista[0].tipo === desejo1.tipo,
+      `o especial é o desejo: tipo ${e2 && e2.lista[0] && e2.lista[0].tipo} (desejado ${desejo1.tipo})`);
+    ok(!!e2 && !!e2.lista[0] && e2.lista[0].morador === nomeMorador,
+      `o especial é na casa do morador (${e2 && e2.lista[0] && e2.lista[0].morador})`);
+    ok(!!e2 && !!e2.lista[0] && e2.lista[0].marcadorRosa, 'o especial tem o marcador rosa de verdade');
+    const n2 = teste.estadoNoite();
+    ok(!!n2 && n2.douradoTipo !== desejo1.tipo, 'o dourado não caiu no tipo do desejo');
+    // entregar o especial paga o bônus de +8 ⭐ (o desejo vale de verdade)
+    for (let k = 0; k < 5; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+    const e2f = teste.estadoEspeciais();
+    ok(!!e2f && e2f.bonusNoite === 8, `o especial do desejo pagou +8 ⭐ (bonusNoite=${e2f && e2f.bonusNoite})`);
+    esperarFimNoite();
+    // --- cenário 2: Noite 2 → dia (2 desejos) → MENU → CONTINUAR na Noite 3 ---
+    // (aqui o ciclo anterior já completou a Noite 2 acima: o resumo
+    // oferece o dia de novo — agora para a Noite 3, com 2 desejos)
+    // o centro do bairro de novo: a descoberta não pode herdar a
+    // posição do fim da noite (ver o cenário 1)
+    teste.moverJogador(0, 12, 0);
+    document.getElementById('btn-fim-dia').click();
+    rodarFrames(3);
+    const w3 = teste.estadoDia();
+    ok(!!w3 && !!w3.desejos && w3.desejos.noite === 3 && w3.desejos.total === 2,
+      `o dia sorteia 2 desejos para a Noite 3 (total=${w3 && w3.desejos && w3.desejos.total})`);
+    ok(!!w3 && w3.desejos.lista[0].tipo !== w3.desejos.lista[1].tipo,
+      `os 2 desejos têm tipos distintos (${w3 && w3.desejos && w3.desejos.lista.map(d => d.tipo).join(' × ')})`);
+    ok(!!w3 && w3.desejos.lista.every(d => d.casa < 6),
+      `os desejos são de casas com pedido na Noite 3 (casas ${w3 && w3.desejos && w3.desejos.lista.map(d => d.casa).join(', ')}, < 6)`);
+    ok(!!w3 && w3.moradoresDia === 2, '2 moradores acordados no jardim');
+    // descobre só UM dos dois: sem bônus (só paga com todos) e o chip 1/2
+    const posA = w3.moradoresDiaPos[0];
+    const moedasAntes3 = w3.saveMoedas;
+    teste.moverJogador(posA.x, 12, posA.z);
+    rodarFrames(3);
+    const w3b = teste.estadoDia();
+    ok(!!w3b && !!w3b.desejos && w3b.desejos.descobertos === 1 && w3b.desejos.bonusPago === false,
+      `1 de 2 descobertos, sem bônus ainda (descobertos=${w3b && w3b.desejos && w3b.desejos.descobertos}, bonusPago=${w3b && w3b.desejos && w3b.desejos.bonusPago})`);
+    ok(!!w3b && w3b.saveMoedas === moedasAntes3, 'sem bônus com 1 de 2 desejos');
+    // sair do dia para o MENU não apaga os desejos: o CONTINUAR honra
+    // a investigação mesmo sem passar pelo dia de novo (o desejo não
+    // descoberto vira especial do mesmo jeito — a descoberta é o
+    // conhecimento do jogador, não a condição da noite)
+    document.getElementById('btn-dia-menu').click();
+    rodarFrames(3);
+    const w3m = teste.estadoDia();
+    ok(!!w3m && !w3m.emDia && w3m.moradoresDia === 0, 'sair do dia para o menu tira os moradores do jardim');
+    elementos['btn-continuar'].click();
+    rodarFrames(5);
+    const e3 = teste.estadoEspeciais();
+    ok(!!e3 && e3.quantidade === 2, `a Noite 3 tem 2 especiais (quantidade=${e3 && e3.quantidade})`);
+    ok(!!e3 && e3.lista.map(s => s.tipo).sort().join(',') === w3.desejos.lista.map(d => d.tipo).sort().join(','),
+      `os 2 especiais são os 2 desejos (${e3 && e3.lista.map(s => s.tipo).join(' × ')})`);
+    ok(!!e3 && e3.lista.map(s => s.morador).sort().join(',') === w3.desejos.lista.map(d => ['Dona Lúcia', 'Seu Tonho', 'Vovó Nina', 'Beto', 'Dona Cida', 'Seu Zé', 'Luna', 'Theo'][d.casa]).sort().join(','),
+      'os 2 especiais são nas casas dos moradores do dia');
+    ok(!!teste.estadoDia() && teste.estadoDia().desejos === null, 'os desejos foram consumidos pela noite (desejosDia=null)');
+    // --- cenário 3: pular o dia — a noite sorteia os especiais como sempre ---
+    teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+    for (let k = 0; k < 6; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+    esperarFimNoite();
+    // sem clicar em VER O DIA: vai para a loja e começa a noite por lá
+    document.getElementById('btn-fim-acao').click();
+    rodarFrames(3);
+    ok(!!teste.estadoDia() && teste.estadoDia().desejos === null, 'sem entrar no dia, não há desejos sorteados');
+    ok(document.getElementById('tela-loja').style.display === 'flex', 'o botão levou para a loja');
+    document.getElementById('btn-loja-continuar').click();
+    rodarFrames(5);
+    const e4 = teste.estadoEspeciais();
+    ok(!!e4 && e4.quantidade === 2, `sem o dia, a Noite 4 sorteia 2 especiais como sempre (quantidade=${e4 && e4.quantidade})`);
+    ok(!!teste.estadoNoite() && teste.estadoNoite().noite === 4, 'CONTINUAR começa a Noite 4');
+    // a ajuda do menu explica os desejos da manhã; os standalones carregam a regra
+    const htmlDes = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+    ok(htmlDes.includes('🕵️ Desejos da manhã') && htmlDes.includes('balão'),
+      'a ajuda do menu explica os desejos da manhã');
+    const stDes = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+    const stOffDes = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+    ok(stDes.includes('sortearDesejos') && stDes.includes('aplicarDesejosNaNoite') && stDes.includes('bonusTodos: 5'),
+      'standalone.html com os desejos da manhã');
+    ok(stOffDes.includes('sortearDesejos') && stOffDes.includes('aplicarDesejosNaNoite') && stOffDes.includes('bonusTodos: 5'),
+      'standalone-offline.html com os desejos da manhã');
+    // estado limpo no fim da seção: o menu, sem temporizador pendente
+    teste.voltarMenu();
+    rodarFrames(3);
+  }
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
 })();
