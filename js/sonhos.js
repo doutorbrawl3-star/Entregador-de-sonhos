@@ -1738,17 +1738,34 @@ const OFICINA = {
 // preparado, lua cheia) — o criado não duplica o sonho, ele o
 // potencializa: o tipo entregue continua contando para álbum, Oficina,
 // histórias e desafio.
+// desbloqueioTipo = o que o desbloqueio conta: 'criados' (sonhos
+// criados, o padrão quando o campo falta), 'entregas' (entregas totais
+// da carreira — amarra a criação aos Títulos) ou 'historias'
+// (histórias de moradores completas — amarra a criação à narrativa).
+// A fatia 2 da Fase 3 (2026-12-08) dobrou o livro de receitas: as 4
+// novas usam pares que ainda não existiam (de 21 pares possíveis, 8
+// estão usados) e três jeitos de desbloquear, para o jogador que cria
+// sempre ter uma próxima receita à vista — por criar, por entregar e
+// por conhecer os moradores.
 const CRIACAO = {
   tetoElemento: 9,
   receitas: [
-    { id: 'ferias', nome: 'Férias Encantadas', emoji: '🏖️', elementos: ['praia', 'mar'], mult: 1.5, desbloqueio: 0,
+    { id: 'ferias', nome: 'Férias Encantadas', emoji: '🏖️', elementos: ['praia', 'mar'], mult: 1.5, desbloqueio: 0, desbloqueioTipo: 'criados',
       desc: 'Praia + Mar: o sonho das férias perfeitas, com cheiro de maresia.' },
-    { id: 'expedicao', nome: 'Expedição nas Nuvens', emoji: '☁️', elementos: ['voar', 'aventura'], mult: 1.75, desbloqueio: 0,
+    { id: 'expedicao', nome: 'Expedição nas Nuvens', emoji: '☁️', elementos: ['voar', 'aventura'], mult: 1.75, desbloqueio: 0, desbloqueioTipo: 'criados',
       desc: 'Voar + Aventura: voar para onde ninguém foi ainda.' },
-    { id: 'baile', nome: 'Baile da Juventude', emoji: '🎶', elementos: ['festa', 'jovem'], mult: 1.75, desbloqueio: 1,
+    { id: 'baile', nome: 'Baile da Juventude', emoji: '🎶', elementos: ['festa', 'jovem'], mult: 1.75, desbloqueio: 1, desbloqueioTipo: 'criados',
       desc: 'Festa + Jovem: a festa que devolve a juventude a quem dança.' },
-    { id: 'caca', nome: 'Caça ao Tesouro', emoji: '🗺️', elementos: ['tesouro', 'aventura'], mult: 2, desbloqueio: 3,
+    { id: 'caca', nome: 'Caça ao Tesouro', emoji: '🗺️', elementos: ['tesouro', 'aventura'], mult: 2, desbloqueio: 3, desbloqueioTipo: 'criados',
       desc: 'Tesouro + Aventura: o mapa do tesouro perdido sob a lua.' },
+    { id: 'mergulho', nome: 'Mergulho nas Estrelas', emoji: '🤿', elementos: ['mar', 'voar'], mult: 1.75, desbloqueio: 5, desbloqueioTipo: 'criados',
+      desc: 'Mar + Voar: mergulhar no mar e sair voando entre as estrelas.' },
+    { id: 'acampamento', nome: 'Acampamento sob as Estrelas', emoji: '🏕️', elementos: ['praia', 'aventura'], mult: 2, desbloqueio: 1, desbloqueioTipo: 'historias',
+      desc: 'Praia + Aventura: a fogueira, a barraca e o céu inteiro por cima.' },
+    { id: 'teatro', nome: 'Teatro dos Sonhos', emoji: '🎭', elementos: ['festa', 'tesouro'], mult: 2, desbloqueio: 25, desbloqueioTipo: 'entregas',
+      desc: 'Festa + Tesouro: o palco onde cada sonho vale um tesouro.' },
+    { id: 'jardim', nome: 'Jardim das Borboletas', emoji: '🦋', elementos: ['jovem', 'mar'], mult: 1.5, desbloqueio: 8, desbloqueioTipo: 'criados',
+      desc: 'Jovem + Mar: o jardim que floresce com a brisa do mar.' },
   ],
 };
 
