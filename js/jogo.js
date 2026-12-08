@@ -810,6 +810,7 @@
   // modo foto: interface escondida e jogo congelado para tirar print
   let modoFoto = false;
   let setaGuia = null;
+  let setaAlvoAgencia = false; // 🧳 a seta aponta a Agência (sem casa entregável na mochila)
   // Minimapa: contexto 2D do canvas e o último desenho (para o teste
   // verificar o que foi desenhado sem ler pixels do canvas)
   let minimapaCtx = null, minimapaUltimo = null;
@@ -964,6 +965,7 @@
     guiaAtiva = id;
     const el = $('dica-guia');
     el.textContent = GUIAS[id].texto;
+    el.classList.remove('guia-mochila'); // 🧳 a guia de sistema não herda o pulso dourado da mochila
     el.style.display = 'block';
     clearTimeout(mostrarGuia._t);
     mostrarGuia._t = setTimeout(() => esconderGuia(), GUIAS[id].duracaoMs);
@@ -973,6 +975,36 @@
     guiaAtiva = null;
     clearTimeout(mostrarGuia._t);
     $('dica-guia').style.display = 'none';
+  }
+  // 🧳 Guia da mochila vazia: enquanto a noite corre e a mochila está
+  // vazia (e ainda há pedidos), a linha da guia de sistema mostra o
+  // caminho de volta à Agência — a guia de sistema (turbo, Comedor,
+  // mergulho) tem prioridade e usa a mesma linha, por isso a mochila
+  // espera a vez dela; quando a guia some, a mochila volta no quadro
+  // seguinte. Sem pedido pendente e fora da Infinita não há para onde
+  // voltar — a noite já está acabando.
+  function atualizarGuiaMochila() {
+    if (guiaAtiva) return; // a guia de sistema está na linha agora
+    const el = $('dica-guia');
+    const precisa = jogando && !pausado && !celebrando && !modoFoto && tempoRestante > 0
+      && mochila.length === 0
+      && (casas3d.some(c => c.pedido && !c.entregue) || modoInfinito);
+    if (precisa) {
+      if (el.textContent !== GUIA_MOCHILA.texto) el.textContent = GUIA_MOCHILA.texto;
+      el.style.display = 'block';
+      el.classList.add('guia-mochila');
+    } else if (el.textContent === GUIA_MOCHILA.texto) {
+      esconderGuiaMochila();
+    }
+  }
+  // Esconde a guia da mochila (menu, fim de noite/corrida): só toca na
+  // linha se ela estiver mostrando a mochila — a guia de sistema, se
+  // estiver lá, não é nossa para apagar.
+  function esconderGuiaMochila() {
+    const el = $('dica-guia');
+    if (el.textContent !== GUIA_MOCHILA.texto) return;
+    el.style.display = 'none';
+    el.classList.remove('guia-mochila');
   }
 
   function textoSprite(texto, corFundo = '#6a4fd0', tamanho = 44) {
@@ -2247,6 +2279,7 @@
       relampago: minimapaUltimo ? minimapaUltimo.relampago : false,
       especiais: minimapaUltimo ? minimapaUltimo.especiais : 0,
       cadeias: minimapaUltimo ? minimapaUltimo.cadeias : 0,
+      anelAgencia: minimapaUltimo ? minimapaUltimo.anelAgencia : false,
       rumo,
     }),
     definirMinimapa: on => { save.config.minimapa = !!on; Save.save(save); atualizarVisibilidadeMinimapa(); },
@@ -3226,6 +3259,16 @@
       guiaAtiva,
       texto: document.getElementById('dica-guia').textContent,
       visivel: document.getElementById('dica-guia').style.display,
+    }),
+    // 🧳 Guia da mochila vazia: o que a linha da guia mostra, se a seta
+    // aponta a Agência e a escala dela (só para o teste)
+    estadoGuiaMochila: () => ({
+      visivel: document.getElementById('dica-guia').style.display,
+      texto: document.getElementById('dica-guia').textContent,
+      pulso: document.getElementById('dica-guia').classList.contains('guia-mochila'),
+      mochila: mochila.length,
+      alvoAgencia: setaAlvoAgencia,
+      escalaSeta: setaGuia ? setaGuia.scale.x : null,
     }),
     estadoIntro: () => ({
       visivel: document.getElementById('tela-intro').style.display,
@@ -7169,6 +7212,12 @@
     g.fillRect(px(agenciaPos.x) - 4, py(agenciaPos.z) - 4, 8, 8);
     g.strokeStyle = '#ffffff'; g.lineWidth = 1;
     g.strokeRect(px(agenciaPos.x) - 4, py(agenciaPos.z) - 4, 8, 8);
+    // 🧳 mochila vazia: anel dourado pulsante ao redor da Agência no
+    // mapa — o quadrado roxo já estava lá, o anel diz "é para lá"
+    if (mochila.length === 0) {
+      g.strokeStyle = '#ffd700'; g.lineWidth = 2;
+      g.beginPath(); g.arc(px(agenciaPos.x), py(agenciaPos.z), 8.5 + Math.sin(t * 4) * 1.5, 0, Math.PI * 2); g.stroke();
+    }
     // casas: cinza sem pedido; com pedido, a cor do tipo de sonho
     let pedidos = 0, dourado = false, relampago = false;
     for (const casa of casas3d) {
@@ -7271,6 +7320,7 @@
     g.fillStyle = '#ffffff'; g.font = 'bold 11px system-ui, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('N', c, 11);
     minimapaUltimo = { jogador: { x: Math.round(jx), y: Math.round(jy) }, casas: casas3d.length, pedidos, comedores, estrela, dourado, relampago, especiais: casas3d.filter(c => c.especial && !c.entregue).length, cadeias: casas3d.filter(c => c.cadeia && !c.entregue).length, fragmentos, correntes, nuvens, aneis, meteoros,
+      anelAgencia: mochila.length === 0, // 🧳 o anel dourado da Agência quando a mochila está vazia
       // 🌬️ deriva: as posições vivas das correntes, para o pontinho
       // dourado do mapa acompanhar o tubo quando ele vaga.
       correntesPos: correntes3d.map(c => ({ x: Math.round(c.grupo.position.x * 10) / 10, z: Math.round(c.grupo.position.z * 10) / 10 })) };
@@ -8157,6 +8207,7 @@
     modoInfinito = false; fimInfinito = false; // sair limpa o modo infinito
     esconderTutorial(); // a dica de voo não fica no menu
     esconderGuia(); // a guia de sistema não fica no menu
+    esconderGuiaMochila(); // 🧳 nem a guia da mochila vazia
     esconderEstrelaCadente(); // a estrela não fica no céu do menu
     esconderFragmentos(); // os fragmentos não ficam no céu do menu
     esconderCorrentes(); // as correntes não ficam no céu do menu
@@ -8372,6 +8423,7 @@
     Audio3.zerarAmbiente(); // os grilos e a coruja calam com a noite
     $('controles').style.display = 'none';
     $('dica-entregar').style.display = 'none';
+    esconderGuiaMochila(); // 🧳 a noite acabou: a guia da mochila não fica no resumo
     $('btn-fim-menu').style.display = 'none'; // o botão MENU só aparece no fim da corrida infinita
     if (venceu) {
       save.moedas += 20; moedasNoite += 20;
@@ -8508,6 +8560,7 @@
     Audio3.zerarAmbiente(); // os grilos e a coruja calam com a corrida
     $('controles').style.display = 'none';
     $('dica-entregar').style.display = 'none';
+    esconderGuiaMochila(); // 🧳 a corrida acabou: a guia da mochila não fica no resumo
     const recorde = pontosInfinito > save.estatisticas.melhorInfinito;
     if (recorde) { save.estatisticas.melhorInfinito = pontosInfinito; Save.save(save); }
     Audio3.derrota();
@@ -9464,6 +9517,9 @@
       // --- tutorial de voo: dicas vivas na Noite 1 (só para estreantes) ---
       atualizarTutorial(dt);
 
+      // --- 🧳 guia da mochila vazia: com a mochila vazia, o caminho de volta à Agência ---
+      atualizarGuiaMochila();
+
       // --- agência e entregas ---
       tentarRecarregar();
       casaPerto = null;
@@ -9581,6 +9637,15 @@
           setaGuia.position.copy(player.position).add(new THREE.Vector3(0, 3.4, 0));
           setaGuia.setDirection(dirA);
         } else setaGuia.visible = false;
+        // 🧳 com a mochila vazia não há casa entregável: a seta aponta
+        // a Agência — ela pulsa para o jogador seguir a direção sem
+        // precisar ler o texto (fora do nevoeiro, que já tem o pulso
+        // dele; quando a seta some, a escala volta a 1 junto)
+        setaAlvoAgencia = (alvo === agenciaPos);
+        if (eventoAtivo !== 'nevoeiro') {
+          setaGuia.scale.setScalar(setaAlvoAgencia
+            ? 1 + Math.sin(agora / 1000 * 4) * GUIA_MOCHILA.pulsoSeta : 1);
+        }
       }
 
       // --- céu clareando (alvorada): o domo e a névoa esquentam juntos ---
