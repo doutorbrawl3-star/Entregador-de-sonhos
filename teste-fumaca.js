@@ -10271,8 +10271,18 @@ if (teste) {
   // ~9u do letreiro, na altura do telhado (11,6u), colada no prédio.
   // Agora, perto da Agência, a câmera sobe e recua (fator 1 colado, 0 a
   // 18u) e o letreiro vira uma placa legível no canto da tela.
-  ok(!!CAMERA && CAMERA.agenciaRaio === 18 && CAMERA.agenciaAltura === 6 && CAMERA.agenciaRecuo === 6,
-    `CAMERA.agencia: raio=${CAMERA && CAMERA.agenciaRaio}, altura=${CAMERA && CAMERA.agenciaAltura}, recuo=${CAMERA && CAMERA.agenciaRecuo} (esperado 18/6/6)`);
+  // 2026-12-08 (letreiro cortado, re-teste do 4º teste real): o ciclo da
+  // câmera mediu a DIAGONAL (46° < 50°) e passou — mas o letreiro é um
+  // sprite (sempre encara a câmera) e o que corta é a HORIZONTAL: a
+  // ponta oeste ficava a 46,2° do olhar no nascimento diagonal (meio-H
+  // 46,8° em 1920×1000, 44,6° em 1280×720) — na borda numa, cortada na
+  // outra. Agora o nascimento é o camAlvo do loop (atrás do jogador, no
+  // eixo do rumo) com recuo 10 e o olhar no meio jogador↔Agência — a
+  // ponta fica a 32,9° no 1º quadro e 37,7° assentado, com folga nas
+  // duas resoluções. Por isso esta seção mede a horizontal separada da
+  // vertical, no 1º quadro e assentado.
+  ok(!!CAMERA && CAMERA.agenciaRaio === 18 && CAMERA.agenciaAltura === 6 && CAMERA.agenciaRecuo === 10,
+    `CAMERA.agencia: raio=${CAMERA && CAMERA.agenciaRaio}, altura=${CAMERA && CAMERA.agenciaAltura}, recuo=${CAMERA && CAMERA.agenciaRecuo} (esperado 18/6/10)`);
   // o letreiro medido em ângulo: centro + raio angular (metade da largura
   // a 6,5u do centro) tem que caber no quadro — antes da correção o centro
   // já estava a ~32° do olhar e o raio a ~36°, somando ~68° (cortado)
@@ -10301,10 +10311,64 @@ if (teste) {
     if (!v || !v.jogador) return null;
     return v.jogador.y + 5.5 + CAMERA.agenciaAltura * v.proxAg;
   };
+  // o letreiro medido na HORIZONTAL, separado da vertical: como é um
+  // sprite, as pontas ficam em centro ± 6,5u ao longo do "direita da
+  // tela" (perpendicular ao olhar e à vertical) — o azimute de cada
+  // ponta é o que decide se cabe no quadro largo, e a elevação do topo
+  // é o que decide se cabe na altura. Meio-H: 46,8° em 1920×1000 e
+  // 44,6° em 1280×720 (FOV 58°); o teto de 40° deixa folga nas duas.
+  const anguloLetreiroHorizontal = () => {
+    const v = teste.estadoVoo();
+    if (!v || !v.jogador || v.camX === null) return null;
+    const cam = new THREE.Vector3(v.camX, v.camY, v.camZ);
+    const olhar = new THREE.Vector3(v.olhar.x - cam.x, v.olhar.y - cam.y, v.olhar.z - cam.z).normalize();
+    const direita = new THREE.Vector3().crossVectors(olhar, new THREE.Vector3(0, 1, 0)).normalize();
+    const centro = new THREE.Vector3(-52, 10.6, -13.6);
+    const azimute = p => {
+      const d = p.clone().sub(cam); d.y = 0; d.normalize();
+      const o = olhar.clone(); o.y = 0; o.normalize();
+      const s = new THREE.Vector3().crossVectors(o, d).y;
+      return THREE.MathUtils.radToDeg(Math.atan2(s, THREE.MathUtils.clamp(o.dot(d), -1, 1)));
+    };
+    const pontas = [-1, 1].map(s => azimute(centro.clone().addScaledVector(direita, s * 6.5)));
+    const elev = p => {
+      const d = p.clone().sub(cam);
+      return THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(d.normalize().y, -1, 1)))
+        - THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(olhar.y, -1, 1)));
+    };
+    return {
+      centro: azimute(centro),
+      oeste: Math.max(Math.abs(pontas[0]), Math.abs(pontas[1])), pontas,
+      topo: elev(new THREE.Vector3(-52, 10.6 + 1.6, -13.6)), centroElev: elev(centro),
+    };
+  };
   // nascimento: o jogador nasce a 5,66u da Agência (fator 0,686) e a
   // câmera já nasce levantada — depois de assentar, ela fica acima do
   // topo do letreiro (12,2u) e o letreiro cabe no quadro
   teste.novaNoite(1);
+  // 1º quadro (antes de qualquer frame do loop): a câmera já nasce no
+  // camAlvo do loop e o olhar no meio jogador↔Agência — sem deslize
+  const v0 = teste.estadoVoo();
+  const prox0 = proxAgEsperado();
+  const tras0x = -Math.sin(v0.rumo), tras0z = -Math.cos(v0.rumo);
+  const camAlvo0 = {
+    x: v0.jogador.x + tras0x * (11.5 + CAMERA.agenciaRecuo * prox0),
+    y: v0.jogador.y + 5.5 + CAMERA.agenciaAltura * prox0,
+    z: v0.jogador.z + tras0z * (11.5 + CAMERA.agenciaRecuo * prox0),
+  };
+  ok(!!v0 && Math.abs(v0.camX - camAlvo0.x) < 0.5 && Math.abs(v0.camY - camAlvo0.y) < 0.5 && Math.abs(v0.camZ - camAlvo0.z) < 0.5,
+    `no 1º quadro a câmera já nasce no alvo do loop (cam=(${v0 && v0.camX && v0.camX.toFixed(1)}, ${v0 && v0.camY && v0.camY.toFixed(1)}, ${v0 && v0.camZ && v0.camZ.toFixed(1)}) ≈ alvo (${camAlvo0.x.toFixed(1)}, ${camAlvo0.y.toFixed(1)}, ${camAlvo0.z.toFixed(1)}))`);
+  const ag0 = teste.posAgencia();
+  const olhar0 = {
+    x: (v0.jogador.x + Math.sin(v0.rumo) * 5 + ag0.x) / 2,
+    y: v0.jogador.y + 1,
+    z: (v0.jogador.z + Math.cos(v0.rumo) * 5 + ag0.z) / 2,
+  };
+  ok(!!v0 && Math.abs(v0.olhar.x - olhar0.x) < 0.6 && Math.abs(v0.olhar.y - olhar0.y) < 0.6 && Math.abs(v0.olhar.z - olhar0.z) < 0.6,
+    `no 1º quadro o olhar nasce no meio jogador↔Agência (olhar=(${v0 && v0.olhar.x.toFixed(1)}, ${v0 && v0.olhar.y.toFixed(1)}, ${v0 && v0.olhar.z.toFixed(1)}) ≈ meio (${olhar0.x.toFixed(1)}, ${olhar0.y.toFixed(1)}, ${olhar0.z.toFixed(1)}))`);
+  const h0 = anguloLetreiroHorizontal();
+  ok(!!h0 && h0.oeste < 40, `no 1º quadro a ponta do letreiro cabe na horizontal (pior ponta=${h0 && h0.oeste.toFixed(1)}° < 40°; centro ${h0 && h0.centro.toFixed(1)}°; era 46,2° no nascimento diagonal)`);
+  ok(!!h0 && Math.abs(h0.topo) < 29 && Math.abs(h0.centroElev) < 29, `no 1º quadro o letreiro cabe na vertical (topo ${h0 && h0.topo.toFixed(1)}°, centro ${h0 && h0.centroElev.toFixed(1)}° < 29°)`);
   rodarFrames(120);
   const vNasc = teste.estadoVoo();
   ok(!!vNasc && Math.abs(vNasc.proxAg - proxAgEsperado()) < 0.05, `no nascimento proxAg segue a distância (proxAg=${vNasc && vNasc.proxAg && vNasc.proxAg.toFixed(3)}, esperado ${proxAgEsperado() && proxAgEsperado().toFixed(3)})`);
@@ -10312,6 +10376,9 @@ if (teste) {
   const aNasc = anguloLetreiro();
   ok(!!aNasc && aNasc.soma < 50, `letreiro cabe no quadro no nascimento (centro=${aNasc && aNasc.centro.toFixed(1)}° + raio=${aNasc && aNasc.raio.toFixed(1)}° = ${aNasc && aNasc.soma.toFixed(1)}° < 50°)`);
   ok(!!aNasc && aNasc.centro < 40, `centro do letreiro dentro do quadro (centro=${aNasc && aNasc.centro.toFixed(1)}° < 40°)`);
+  const hNasc = anguloLetreiroHorizontal();
+  ok(!!hNasc && hNasc.oeste < 40, `letreiro cabe na horizontal assentado (pior ponta=${hNasc && hNasc.oeste.toFixed(1)}° < 40°; com recuo 6 seria 43,7°)`);
+  ok(!!hNasc && Math.abs(hNasc.topo) < 29, `letreiro cabe na vertical assentado (topo ${hNasc && hNasc.topo.toFixed(1)}° < 29°)`);
   // longe da Agência o voo não muda: fator 0 e a câmera na altura de sempre
   teste.moverJogador(40, 6, 40);
   rodarFrames(120);
@@ -10344,6 +10411,8 @@ if (teste) {
   const stOffA = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
   ok(stA.includes('agenciaRaio') && stA.includes('proxAg'), 'standalone.html com a câmera respeitando a Agência');
   ok(stOffA.includes('agenciaRaio') && stOffA.includes('proxAg'), 'standalone-offline.html com a câmera respeitando a Agência');
+  ok(stA.includes('agenciaRecuo: 10'), 'standalone.html com o recuo 10 do nascimento');
+  ok(stOffA.includes('agenciaRecuo: 10'), 'standalone-offline.html com o recuo 10 do nascimento');
 }
 
 // ---------- Barra do turbo fora do minimapa (Missão 02, Fase F, 2026-12-08) ----------
