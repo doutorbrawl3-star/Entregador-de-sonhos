@@ -5260,10 +5260,13 @@ ok(OFICINA.custoLapidar === 10 && OFICINA.multLapidado === 2, `oficina: lapidar 
 // receitas 3 e 4 desbloqueiam com 1 e 3 sonhos criados. A fatia 2
 // (2026-12-08) dobrou o livro para 8 receitas, com três jeitos de
 // desbloquear: por sonhos criados (5 e 8), por entregas totais da
-// carreira (25) e por histórias de moradores completas (1).
+// carreira (25) e por histórias de moradores completas (1). A fatia 3
+// (2026-12-08) acrescenta 4 receitas por história específica: cada
+// uma pede a história completa de UM morador (Luna, Seu Zé, Vovó
+// Nina, Theo) — o desbloqueioTipo 'historia' com desbloqueioMorador.
 ok(!!Criacao, 'módulo Criacao existe (criacao.js)');
 ok(CRIACAO.tetoElemento === 9, `criação: teto de ${CRIACAO.tetoElemento} elementos por tipo (esperado 9)`);
-ok(CRIACAO.receitas.length === 9, `criação: ${CRIACAO.receitas.length} receitas (esperado 9)`);
+ok(CRIACAO.receitas.length === 13, `criação: ${CRIACAO.receitas.length} receitas (esperado 13)`);
 const recFerias = CRIACAO.receitas.find(r => r.id === 'ferias');
 const recExp = CRIACAO.receitas.find(r => r.id === 'expedicao');
 const recBaile = CRIACAO.receitas.find(r => r.id === 'baile');
@@ -5273,6 +5276,10 @@ const recAcamp = CRIACAO.receitas.find(r => r.id === 'acampamento');
 const recTeatro = CRIACAO.receitas.find(r => r.id === 'teatro');
 const recJardim = CRIACAO.receitas.find(r => r.id === 'jardim');
 const recAurora = CRIACAO.receitas.find(r => r.id === 'aurora');
+const recMorada = CRIACAO.receitas.find(r => r.id === 'morada');
+const recPeixe = CRIACAO.receitas.find(r => r.id === 'peixe');
+const recCaderno = CRIACAO.receitas.find(r => r.id === 'caderno');
+const recPipa = CRIACAO.receitas.find(r => r.id === 'pipa');
 ok(!!recFerias && recFerias.elementos.join('+') === 'praia+mar' && recFerias.mult === 1.5 && recFerias.desbloqueio === 0,
   `receita Férias Encantadas: Praia+Mar, ×1,5, aberta (${JSON.stringify(recFerias && recFerias.elementos)} ×${recFerias && recFerias.mult})`);
 ok(!!recExp && recExp.elementos.join('+') === 'voar+aventura' && recExp.mult === 1.75 && recExp.desbloqueio === 0,
@@ -5293,10 +5300,21 @@ ok(!!recJardim && recJardim.elementos.join('+') === 'jovem+mar' && recJardim.mul
 // Entregador (o desbloqueioTipo 'nivel' é novo neste ciclo)
 ok(!!recAurora && recAurora.elementos.join('+') === 'voar+festa' && recAurora.mult === 1.75 && recAurora.desbloqueio === 3 && recAurora.desbloqueioTipo === 'nivel',
   `receita Aurora Boreal: Voar+Festa, ×1,75, com Nível 3 (${JSON.stringify(recAurora && recAurora.elementos)} ×${recAurora && recAurora.mult})`);
+// ✨ Fase 3, fatia 3 — receitas por história específica: cada uma nasce
+// do sonho de um morador e pede a história DELE completa (os 3
+// capítulos — desbloqueioMorador é o índice em MORADORES)
+ok(!!recMorada && recMorada.elementos.join('+') === 'voar+tesouro' && recMorada.mult === 2 && recMorada.desbloqueio === 3 && recMorada.desbloqueioTipo === 'historia' && recMorada.desbloqueioMorador === 6,
+  `receita Morada nas Estrelas: Voar+Tesouro, ×2, com a história da Luna (${JSON.stringify(recMorada && recMorada.elementos)} ×${recMorada && recMorada.mult})`);
+ok(!!recPeixe && recPeixe.elementos.join('+') === 'mar+tesouro' && recPeixe.mult === 2 && recPeixe.desbloqueio === 3 && recPeixe.desbloqueioTipo === 'historia' && recPeixe.desbloqueioMorador === 5,
+  `receita Peixe Dourado da Lua: Mar+Tesouro, ×2, com a história do Seu Zé (${JSON.stringify(recPeixe && recPeixe.elementos)} ×${recPeixe && recPeixe.mult})`);
+ok(!!recCaderno && recCaderno.elementos.join('+') === 'jovem+tesouro' && recCaderno.mult === 1.75 && recCaderno.desbloqueio === 3 && recCaderno.desbloqueioTipo === 'historia' && recCaderno.desbloqueioMorador === 2,
+  `receita Caderno de Sonhos: Jovem+Tesouro, ×1,75, com a história da Vovó Nina (${JSON.stringify(recCaderno && recCaderno.elementos)} ×${recCaderno && recCaderno.mult})`);
+ok(!!recPipa && recPipa.elementos.join('+') === 'voar+jovem' && recPipa.mult === 1.75 && recPipa.desbloqueio === 3 && recPipa.desbloqueioTipo === 'historia' && recPipa.desbloqueioMorador === 7,
+  `receita Pipa até o Céu: Voar+Jovem, ×1,75, com a história do Theo (${JSON.stringify(recPipa && recPipa.elementos)} ×${recPipa && recPipa.mult})`);
 {
-  // os 9 pares são todos diferentes (de 21 pares possíveis, nenhum repetido)
+  // os 13 pares são todos diferentes (de 21 pares possíveis, nenhum repetido)
   const pares = CRIACAO.receitas.map(r => r.elementos.slice().sort().join('+'));
-  ok(new Set(pares).size === 9, `receitas usam 9 pares distintos (${pares.join(', ')})`);
+  ok(new Set(pares).size === 13, `receitas usam 13 pares distintos (${pares.join(', ')})`);
   // o requisito diz o que falta, no idioma do desbloqueio
   ok(Criacao.requisito(recCaca) === 'CRIE 3 SONHOS PARA DESBLOQUEAR', `requisito da Caça: "${Criacao.requisito(recCaca)}"`);
   ok(Criacao.requisito(recMergulho) === 'CRIE 5 SONHOS PARA DESBLOQUEAR', `requisito do Mergulho: "${Criacao.requisito(recMergulho)}"`);
@@ -5304,6 +5322,10 @@ ok(!!recAurora && recAurora.elementos.join('+') === 'voar+festa' && recAurora.mu
   ok(Criacao.requisito(recAcamp) === 'COMPLETE 1 HISTÓRIA PARA DESBLOQUEAR', `requisito do Acampamento: "${Criacao.requisito(recAcamp)}"`);
   ok(Criacao.requisito(recJardim) === 'CRIE 8 SONHOS PARA DESBLOQUEAR', `requisito do Jardim: "${Criacao.requisito(recJardim)}"`);
   ok(Criacao.requisito(recAurora) === 'ALCANCE O NÍVEL 3 PARA DESBLOQUEAR', `requisito da Aurora: "${Criacao.requisito(recAurora)}"`);
+  ok(Criacao.requisito(recMorada) === 'COMPLETE A HISTÓRIA DE LUNA PARA DESBLOQUEAR', `requisito da Morada: "${Criacao.requisito(recMorada)}"`);
+  ok(Criacao.requisito(recPeixe) === 'COMPLETE A HISTÓRIA DE ZÉ PARA DESBLOQUEAR', `requisito do Peixe: "${Criacao.requisito(recPeixe)}"`);
+  ok(Criacao.requisito(recCaderno) === 'COMPLETE A HISTÓRIA DE NINA PARA DESBLOQUEAR', `requisito do Caderno: "${Criacao.requisito(recCaderno)}"`);
+  ok(Criacao.requisito(recPipa) === 'COMPLETE A HISTÓRIA DE THEO PARA DESBLOQUEAR', `requisito da Pipa: "${Criacao.requisito(recPipa)}"`);
   // desbloqueio cruzado num save avulso: cada tipo conta o seu contador
   const sd = Save.padrao();
   ok(Criacao.desbloqueada(sd, recMergulho) === false && Criacao.desbloqueada(sd, recTeatro) === false
@@ -5322,6 +5344,29 @@ ok(!!recAurora && recAurora.elementos.join('+') === 'voar+festa' && recAurora.mu
   Historias.garantir(sd).caps[0] = 3;
   ok(Criacao.desbloqueada(sd, recAcamp) === true && Historias.estado(sd).completos === 1,
     'com 1 história completa, Acampamento abre');
+  // ✨ Fase 3, fatia 3 — receitas por história específica: cada uma
+  // pede a história de UM morador, não qualquer história completa
+  ok(Criacao.desbloqueada(sd, recMorada) === false && Criacao.desbloqueada(sd, recPeixe) === false
+    && Criacao.desbloqueada(sd, recCaderno) === false && Criacao.desbloqueada(sd, recPipa) === false,
+    'com a história da Lúcia completa, nenhuma receita por história abre');
+  Historias.garantir(sd).caps[6] = 3;
+  ok(Criacao.desbloqueada(sd, recMorada) === true && Criacao.desbloqueada(sd, recPeixe) === false
+    && Criacao.desbloqueada(sd, recCaderno) === false && Criacao.desbloqueada(sd, recPipa) === false,
+    'com a história da Luna completa, só a Morada abre');
+  Historias.garantir(sd).caps[5] = 3;
+  ok(Criacao.desbloqueada(sd, recPeixe) === true && Criacao.desbloqueada(sd, recCaderno) === false,
+    'com a história do Seu Zé completa, o Peixe abre');
+  Historias.garantir(sd).caps[2] = 3;
+  ok(Criacao.desbloqueada(sd, recCaderno) === true && Criacao.desbloqueada(sd, recPipa) === false,
+    'com a história da Vovó Nina completa, o Caderno abre');
+  Historias.garantir(sd).caps[7] = 3;
+  ok(Criacao.desbloqueada(sd, recPipa) === true,
+    'com a história do Theo completa, a Pipa abre');
+  // 2 capítulos não bastam: a história precisa estar completa
+  const sd2 = Save.padrao();
+  Historias.garantir(sd2).caps[6] = 2;
+  ok(Criacao.desbloqueada(sd2, recMorada) === false,
+    'com 2/3 capítulos da Luna, a Morada continua trancada');
   // desbloqueio por nível num save avulso: trancada no Nv.1 e no Nv.2,
   // aberta no Nv.3 — e só o nível conta (criados e entregas não abrem)
   ok(Criacao.desbloqueada(sd, recAurora) === false, 'save novo (Nv.1): Aurora trancada');
@@ -5371,6 +5416,23 @@ ok(!!recAurora && recAurora.elementos.join('+') === 'voar+festa' && recAurora.mu
   ok(Criacao.criar(sc5, 'teatro').ok === false && sc5.criacao.pronto === null
     && sc5.criacao.elementos.festa === 1 && sc5.criacao.elementos.tesouro === 1,
     'Teatro trancado com 24 entregas: não cria nem consome elementos');
+  // ✨ Fase 3, fatia 3 — criar a receita por história: com a história
+  // da Luna completa, a Morada consome 1 Voar + 1 Tesouro
+  const sc6 = Save.padrao();
+  sc6.criacao.elementos = { voar: 1, mar: 1, praia: 1, festa: 1, tesouro: 1, jovem: 1, aventura: 1 };
+  Historias.garantir(sc6).caps[6] = 3;
+  const cmo = Criacao.criar(sc6, 'morada');
+  ok(cmo.ok === true && sc6.criacao.pronto === 'morada' && sc6.criacao.elementos.voar === 0
+    && sc6.criacao.elementos.tesouro === 0,
+    'criar Morada nas Estrelas: consome 1 Voar + 1 Tesouro, pronto=\'morada\'');
+  // trancada por história não cria nem consome (atomicidade por morador:
+  // a história do Zé abre o Peixe, não a Morada)
+  const sc7 = Save.padrao();
+  sc7.criacao.elementos = { voar: 1, mar: 1, praia: 1, festa: 1, tesouro: 1, jovem: 1, aventura: 1 };
+  Historias.garantir(sc7).caps[5] = 3;
+  ok(Criacao.criar(sc7, 'morada').ok === false && sc7.criacao.pronto === null
+    && sc7.criacao.elementos.voar === 1 && sc7.criacao.elementos.tesouro === 1,
+    'Morada trancada com a história do Zé: não cria nem consome elementos');
   // o estado devolve o tipo e o requisito de cada receita
   const estNov = Criacao.estado(sc5);
   ok(estNov.receitas.find(r => r.id === 'teatro').desbloqueioTipo === 'entregas'
@@ -5379,6 +5441,13 @@ ok(!!recAurora && recAurora.elementos.join('+') === 'voar+festa' && recAurora.mu
     && estNov.receitas.find(r => r.id === 'acampamento').requisito === 'COMPLETE 1 HISTÓRIA PARA DESBLOQUEAR'
     && estNov.receitas.find(r => r.id === 'mergulho').desbloqueioTipo === 'criados',
     'estado: cada receita nova traz o tipo e o requisito certos');
+  ok(estNov.receitas.find(r => r.id === 'morada').desbloqueioTipo === 'historia'
+    && estNov.receitas.find(r => r.id === 'morada').requisito === 'COMPLETE A HISTÓRIA DE LUNA PARA DESBLOQUEAR'
+    && estNov.receitas.find(r => r.id === 'morada').desbloqueioMorador === 6
+    && estNov.receitas.find(r => r.id === 'peixe').desbloqueioMorador === 5
+    && estNov.receitas.find(r => r.id === 'caderno').desbloqueioMorador === 2
+    && estNov.receitas.find(r => r.id === 'pipa').desbloqueioMorador === 7,
+    'estado: cada receita por história traz o tipo, o requisito e o morador certos');
 }
 {
   // save padrão nasce com a criação zerada (7 elementos em 0)
@@ -5433,19 +5502,24 @@ ok(!!recAurora && recAurora.elementos.join('+') === 'voar+festa' && recAurora.mu
     teste.definirEntregas(0);
     teste.zerarHistorias();
     teste.definirCriados(0);
-    // tela da Oficina: mostra os elementos, as 8 receitas e as trancas
+    // tela da Oficina: mostra os elementos, as 13 receitas e as trancas
     teste.definirElementos({ voar: 0, mar: 0, praia: 0, festa: 0, tesouro: 0, jovem: 0, aventura: 0 });
     teste.definirPronto(null);
     teste.mostrarOficina('menu');
     const htmlCri = String(elementos['oficina-criacao'].innerHTML);
     ok(htmlCri.includes('Seus elementos') && htmlCri.includes('Férias Encantadas')
       && htmlCri.includes('Caça ao Tesouro') && htmlCri.includes('Teatro dos Sonhos')
-      && htmlCri.includes('Jardim das Borboletas') && htmlCri.includes('CRIAR'),
-      'tela mostra os elementos e as 9 receitas com o botão CRIAR');
+      && htmlCri.includes('Jardim das Borboletas') && htmlCri.includes('Morada nas Estrelas')
+      && htmlCri.includes('Peixe Dourado da Lua') && htmlCri.includes('Caderno de Sonhos')
+      && htmlCri.includes('Pipa até o Céu') && htmlCri.includes('CRIAR'),
+      'tela mostra os elementos e as 13 receitas com o botão CRIAR');
     ok(htmlCri.includes('CRIE 3 SONHOS'), 'Caça ao Tesouro trancada mostra o desbloqueio (CRIE 3 SONHOS)');
     ok(htmlCri.includes('CRIE 5 SONHOS') && htmlCri.includes('CRIE 8 SONHOS')
       && htmlCri.includes('FAÇA 25 ENTREGAS') && htmlCri.includes('COMPLETE 1 HISTÓRIA'),
       'as 4 receitas novas mostram a tranca no idioma do desbloqueio');
+    ok(htmlCri.includes('COMPLETE A HISTÓRIA DE LUNA') && htmlCri.includes('COMPLETE A HISTÓRIA DE ZÉ')
+      && htmlCri.includes('COMPLETE A HISTÓRIA DE NINA') && htmlCri.includes('COMPLETE A HISTÓRIA DE THEO'),
+      'as 4 receitas por história mostram a tranca com o nome do morador');
     // no jogo: criar Férias com elementos forçados — o arpejo toca e o
     // cartão do pronto aparece
     teste.novaNoite(1);
@@ -5523,6 +5597,30 @@ ok(!!recAurora && recAurora.elementos.join('+') === 'voar+festa' && recAurora.mu
     teste.mostrarOficina('menu');
     ok(!String(elementos['oficina-criacao'].innerHTML).includes('COMPLETE 1 HISTÓRIA'),
       'a tranca do Acampamento some da tela depois de completar a história');
+    // ✨ Fase 3, fatia 3 — receitas por história específica: completar a
+    // história da Luna (morador 6) destrava a Morada nas Estrelas no
+    // jogo, e só a dela (a do morador 0 não destravou)
+    ok(teste.estadoCriacao().receitas.find(r => r.id === 'morada').desbloqueada === false,
+      'Morada nas Estrelas trancada sem a história da Luna completa');
+    ok(teste.completarHistoria(6) === 2, 'completar a história da Luna (2/8 completas)');
+    ok(teste.estadoCriacao().receitas.find(r => r.id === 'morada').desbloqueada === true
+      && teste.estadoCriacao().receitas.find(r => r.id === 'peixe').desbloqueada === false
+      && teste.estadoCriacao().receitas.find(r => r.id === 'caderno').desbloqueada === false
+      && teste.estadoCriacao().receitas.find(r => r.id === 'pipa').desbloqueada === false,
+      'só a história da Luna destrava a Morada — Peixe, Caderno e Pipa continuam trancados');
+    teste.definirPronto(null);
+    teste.definirElementos({ voar: 1, tesouro: 1 });
+    const somMorada = teste.sonsCriacao();
+    const crM = teste.criarSonho('morada');
+    ok(!!crM && crM.ok === true && teste.estadoCriacao().pronto === 'morada',
+      `criar Morada nas Estrelas no jogo: pronto='morada' (ok=${crM && crM.ok})`);
+    ok(teste.sonsCriacao() === somMorada + 1, 'o arpejo de criação tocou 1 vez para a Morada');
+    teste.mostrarOficina('menu');
+    ok(String(elementos['oficina-criacao'].innerHTML).includes('Morada nas Estrelas pronto!'),
+      'tela mostra a Morada nas Estrelas esperando entrega');
+    // devolve o pronto ao Teatro: a prova da cadeia logo abaixo espera
+    // o Teatro na mochila (a Morada já foi verificada aqui)
+    teste.definirPronto('teatro');
     // P1 encontrado por este ciclo: entregar um especial com o criado
     // na mochila podia sortear o criado como tipo da cadeia — o pedido
     // da cadeia nascia sem tipo e o marcador quebrava (TypeError em
