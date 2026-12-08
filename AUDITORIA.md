@@ -124,6 +124,22 @@ jogador novo precisa conseguir voar bem de primeira. O que foi feito:
   (coletar materiais, preparar sonhos na Oficina) continua sendo o
   resto da Fase 1. Falta o veredito do Isaac jogando o dia no celular
   dele.
+- ✅ FATIA 1 DA FASE 2 IMPLEMENTADA em 2026-12-08 (ciclo das Janelas vivas,
+  categoria A/H): a Fase 2 começou pela janela — a janela de cima de cada
+  casa agora conta a rotina do morador (acordado respirando de leve
+  enquanto o pedido está pendente; deitado dormindo depois da entrega, com
+  um "Z" azul-claro que nasce a cada 4s, sobe 1,1u em 2,5s e some em fade;
+  o bairro adormece casa a casa). O aceno continua sendo o momento da
+  entrega (as silhuetas somem durante ele) e a silhueta é o estado
+  persistente; a cadeia pode reacordar uma casa. 0 meshes novas (3 sprites
+  por casa, 3 texturas partilhadas, ordem de leitura 10); nenhuma regra
+  muda. Teste de fumaça 3287 verificações OK (4/4 rodadas finais limpas,
+  ~30 novas, com prova de sensibilidade em /tmp: com o atualizador
+  neutralizado, exatamente os 10 checks de comportamento falham); na
+  hospedada, harness novo 42/42 em 2/2 execuções (com a própria prova de
+  sensibilidade: 9 checks de comportamento falham no código neutralizado)
+  e regressão total 0 falhas em 14 harnesses. GitHub main 2d43f14.
+  Falta o veredito do Isaac vendo as janelas vivas no celular dele.
 - ✅ INVESTIGADO E CORRIGIDO em 2026-12-07 (ciclo da Direção firme,
   categoria B): a causa era o caminho da entrada, não a sensibilidade —
   o rumo perseguia o rumo-alvo com taxa linear (5 × erro) e o desejo era
@@ -424,6 +440,33 @@ jogando no celular dele.
   nas estatísticas — 912 verificações no teste de fumaça, GitHub main
   3624217. Falta o veredito do Isaac vendo rodar no celular dele (o
   teste é de código).
+  ✅ PARCIALMENTE RESOLVIDO em 2026-12-08 (Janelas vivas — a rotina na
+  janela, categoria A/H): as janelas deixaram de ser só luz — a janela de
+  cima de cada casa mostra a silhueta do morador (acordado respirando
+  enquanto espera o sonho; deitado dormindo depois da entrega, com um
+  "Z" subindo a cada 4s). O bairro adormece casa a casa conforme as
+  entregas; o aceno do morador 3D continua sendo o momento da entrega
+  (as silhuetas somem durante ele). 0 meshes novas; 3287 verificações
+  no teste de fumaça, GitHub main 2d43f14; hospedada com harness 42/42.
+  ✅ FATIA 2 EM 2026-12-08 (Rotinas com horários, C/H): os moradores
+  ganharam turno — 3 trabalham à noite e dormem de dia (Luna, Seu Zé,
+  Beto), com a janela mostrando o trabalho (lamparina acesa) à noite e
+  o sono de dia; dorminhoco sempre noturno, desejos sempre de moradores
+  do dia. 3314 verificações no teste de fumaça, GitHub main 350ff33;
+  hospedada com harness novo 50/50. Falta o veredito do Isaac vendo
+  rodar no celular dele (o teste é de código).
+  ✅ FATIA 3 EM 2026-12-08 (Histórias dos moradores, C/H): cada morador
+  ganhou 3 capítulos (24 textos) revelados pela entrega, pelo desejo do
+  dia e pelo dorminhoco, com o texto completo no cartão do menu e +10 ⭐
+  por história completa (80 ⭐ finitos). 3356 verificações no teste de
+  fumaça, GitHub main b72f9b6; hospedada com harness novo 54/54 (61/61
+  após o follow-up do nevoeiro, que provou que a pendência anotada não
+  se reproduzia no fonte atual). A Fase 2 está completa (janelas vivas →
+  rotinas → histórias); o próximo ciclo volta à Fase 3 (criação de
+  sonhos na Oficina). Falta o veredito do Isaac vendo rodar no celular
+  dele (o teste é de código).
+  Falta o veredito do Isaac vendo rodar no celular dele (o teste é de
+  código).
   ✅ RESOLVIDO em 2026-12-07 (O bairro acorda com as entregas,
   categoria A/H): o bairro agora guarda o progresso da noite — cada
   casa entregue fica com as janelas 1,5x mais quentes e uma poça de luz
@@ -873,6 +916,24 @@ jogando no celular dele.
   veredito do Isaac jogando no celular dele — e a progressão de
   longo prazo continua rasa no conteúdo (nenhuma noite nova, nenhum
   modo novo), só ganhou uma meta visível.
+- ✅ PARCIALMENTE RESOLVIDO em 2026-12-08 (🎯 Missões, F): dentro da
+  noite não havia objetivo de médio prazo — só o Desafio Diário (1/dia)
+  e os Títulos (longo prazo, só entregas totais). Agora são 12 missões
+  fixas em ordem (entregas, tipo, especial, segredo, combo, cadeia,
+  dourado, rasante, investida, sonho criado, história, noite limpa),
+  com recompensa finita de +300 ⭐ e +290 XP; o progresso de todas anda
+  em segundo plano (nunca se perde esforço feito antes de a missão
+  aparecer), combo e rasante valem o melhor da noite; cartão no menu
+  com as 3 próximas, chip da principal no HUD da noite, conclusão na
+  linha da entrega como trecho da mensagem (nunca cobrindo a mensagem
+  da entrega — a 1ª versão cobria e foi corrigida no mesmo ciclo) e no
+  resumo do fim de noite e da Infinita. 3617 verificações no teste de
+  fumaça (6/6 rodadas OK, ~54 novas, com prova de sensibilidade em
+  /tmp: com o registrar neutralizado, 24 checks de comportamento
+  falham), GitHub main e8579b8, sw.js VERSAO 28; hospedada com
+  harness novo teste-hospedada-missoes.js 64/64 em 16/16 execuções
+  (verificação própria) e regressão total 75/76 (só o flake `glifos`). Falta o
+  veredito do Isaac jogando no celular dele.
 - ✅ RESOLVIDO em 2026-12-07 (Grande Final da Noite 4, E/H): o fim da
   campanha tinha a mesma festa de uma noite comum (2,2s, 1 fogo,
   1 fanfarra, resumo "Noite 4 completa!") — agora a Noite 4 termina
@@ -906,9 +967,14 @@ jogando no celular dele.
   5f8bc20): a Lua Vermelha é a exceção ANUNCIADA da regra de ouro dos
   eventos (recompensam, nunca punem) — 30s com os Comedores 30% mais
   rápidos e cada entrega valendo +50%, com o anúncio dizendo o risco E
-  a recompensa e a fuga sempre possível (névoa, Pó, Bolha). As três ideias
-  da análise de game design estão implementadas; a próxima oportunidade
-  é a música reativa (G).
+  a recompensa e a fuga sempre possível (névoa, Pó, Bolha). ✅ AMPLIADO
+  em 2026-12-08 (Noite sem Lua, 6º evento — GitHub main 0692944): a
+  lua some por 30s, o céu escurece, as estrelas brilham ×1,5 e os
+  segredos do bairro valem o dobro (+10 ⭐), com estrela extra quando
+  o céu está vazio — é a noite do explorador: o primeiro evento que
+  paga por sair da rota em vez de entregar. As três ideias da análise
+  de game design estão implementadas; a próxima oportunidade é a
+  música reativa (G).
 
 ### P6 — Áudio
 - Tudo sintetizado em WebAudio (bom e leve); cada noite tem seu tema
@@ -1301,3 +1367,7 @@ jogando no celular dele.
 - 2026-12-08 — 🏷️ Rótulos legíveis: resolvido — o último dos 11 defeitos do 4º teste real (2026-12-08): os rótulos informativos (placa da casa, letreiro da Agência, orbe/anel/faíscas dos marcadores, aro dos Anéis de Sonho, "?" e "!" dos Comedores) sumiam lavados por dentro das nuvens de névoa, do tubo da corrente e da bolha de sonho. Causa medida no código: o Three.js r128 ordena os transparentes por renderOrder e depois pela distância do centro — e nenhum objeto do jogo tinha renderOrder; pior, as nuvens decorativas (opacidade 0,55) e a bolha (0,28) ESCREVIAM profundidade, então mesmo desenhado depois o rótulo era descartado pelo teste de profundidade, e a névoa acumulava até ~0,7 de opacidade no caminho (6 esferas de 0,14–0,20). Agora tudo que informa o jogador desenha por último (renderOrder = LEITURA.ordem = 10) e as nuvens decorativas não escrevem mais profundidade (depthWrite:false — névoa, tubo e bolha já não escreviam); o anel do marcador e o aro do Anel, opacos, viraram transparentes opaco 1 para entrar no passo transparente tardio sem mudar a aparência — a placa continua testando profundidade contra as casas opacas, então some atrás da casa vista por trás, como antes. O minimapa do desktop encolheu de 132px para 104px (o tamanho já provado no mobile e na hospedada — a área de oclusão cai 38%, de 13.700 para 8.500 px²) e a margem da barra do turbo acompanhou (152→124px). Nenhuma regra mudou, nenhum texto mudou, 0 meshes novas. Verificado por teste de fumaça (28 checks novos, 3045 no total, 6/6 rodadas OK, com prova de sensibilidade em /tmp: ordem 0 → exatamente os 8 checks dependentes falham; depthWrite de volta na nuvem e na bolha → exatamente os 4 checks dependentes falham) e harness da hospedada novo 38/38 em 3/3 execuções (fonte, runtime na Noite 4: placa/orbe/anel/aro/brilho/faísca/letreiro/farejo/pinça todos com renderOrder 10, nuvem/bolha/tubo/névoa com depthWrite false, minimapa 104px, censo Noite 4 = 875, placas paradas na fachada; prova de sensibilidade em /tmp: ordem 0 + depthWrite de volta → exatamente os 13 checks dependentes falham) + 18 regressões OK. GitHub main 7612efd (sw.js VERSAO 14). Divergências medidas: na hospedada a placa é sprite solto na cena (sem grupo de marcador) e o anel do marcador já era transparente 0,5 (não precisou virar opaco 1); o letreiro é achado percorrendo os filhos diretos da Agência (o único Sprite filho direto). De quebra: a 1ª versão do harness esperava 3 placas na Noite 4 (número da Noite 1) — a Noite 4 tem deliveries:8 na tabela de noites, então o certo são 8 placas; e uma execução do teste de fumaça falhou 1 check e as 4 seguintes passaram 3045/3045 — falha transitória, provavelmente asserção dependente de aleatoriedade numa das 6 rodadas, registrada para investigar se voltar. Honestidade: o minimapa é DOM — ainda pode esconder o CENTRO de uma placa projetada atrás dele (a placa tem ~277px de largura a 40u, o círculo só tapa o meio); a seta-guia, os pontos do minimapa e o botão de desligar o minimapa continuam sendo a mitigação. Não foi visto rodando no celular real — os rótulos por cima da névoa ao vivo numa tela de verdade ainda precisam do teste no celular do Isaac. Com este ciclo, os 11 defeitos do 4º teste real estão FECHADOS. Próximo da fila: gancho passo() sem portão de pausa (I), console + mobile 390×844 ao vivo (I/P1, sem verificação), fundir as casas por material (I), pinça: harnesses desatualizados (I), boot dos 21 harnesses da hospedada (I).
 - 2026-12-08 — 🧰 Gancho passo() com portão de pausa: resolvido — o gancho `passo(dt)` da hospedada chamava `updatePlaying(dt, ...)` direto, sem o portão `G.mode==='playing'` do loop real, e nenhum harness conseguia medir congelamento na pausa por `passo()` (já mordeu duas vezes: o relógio no ciclo da tecla P e o aviso de borda no ciclo do limite do voo). Agora `passo()` tem o mesmo portão do loop (fora da noite é um não-op e devolve o modo; jogando, avança um quadro). Nos arquivos, o corpo do loop() virou `quadroLoop()`, compartilhado pelo loop e pelo gancho novo. Verificado por teste de fumaça (3060 verificações, 15 novas, 6/6 rodadas OK, com prova de sensibilidade: com o portão desligado, exatamente os 4 checks dependentes falham) e harness da hospedada 25/25 em 3/3 execuções + regressão total (64 harnesses: 41 limpos; os 21 com boot velho seguem sem rodar e a pinça com os 2+2 de deriva conhecida — nenhum dos dois é regressão deste ciclo). GitHub main 4386b83 (sw.js VERSAO 15). Não foi visto rodando no celular real. Próximo da fila: console + mobile 390×844 ao vivo (I/P1, sem verificação), fundir as casas por material (I), pinça: harnesses desatualizados (I), boot dos 21 harnesses da hospedada (I).
 - 2026-12-08 — 🧰 Boot dos 21 harnesses restantes da hospedada: resolvido — 21 harnesses ainda usavam o laço síncrono de 100 RAFs que nunca completa o boot assíncrono (await ceder()) — acao-toque, arrasto, bairro-acorda, celebracao, comemoracao, corrente-deriva, corrente-tolerancia, coruja, desafio-dificuldade, entregar-legivel, grande-final, joystick-flutuante-clamp, joystick-flutuante, joystick-multitoque, lapidar, lua-ceu, lua-vermelha, meteoros, reflexos, relogio-barra, trovao. Agora todos usam a IIFE async (300 RAFs com await Promise.resolve() por quadro) e passam (21 a 65 checks cada); node --check OK nos 21. Nenhuma linha do jogo mudou — só infra de testes; por isso não houve publicação no GitHub neste ciclo (main segue 4386b83). De quebra: baselines de censo corrigidos (bairro-acorda 828/842/870 → 833/847/875 e reflexos 808/822/836/850 → 821/835/849/863 — meshes legítimas da Zona Segura, do limite do voo e das poças); pinça atualizada para o contrato por personalidade (investida 61/61, pinca-sinal 24/24 em 3/3 execuções); flake do janelas-perigo corrigido (o Comedor da cacaNaCasa nascia a ~16,4u do jogador, fora do gatilho de 16u — agora a ~11,9u do jogador e a 4–12u da casa; 10/10 limpo); e o flake da investida (~1/20) caçado até a causa — a direcaoLimpa caía no fallback fixo {x:1,z:0} sem checar nada em ~1/3 das noites e o voo cruzava uma nuvem (3 cancelamentos em 150 sondas, todos com fallback=true e o jogador a 5,8–5,9u de uma nuvem; a zona nunca chegou perto — min 30u) — o fallback agora volta a direção de maior folga acima dos gatilhos de cancelamento (névoa <6u, zona ≤12u), com a corrente valendo −3; 0 cancelamentos em 150 sondas e investida 61/61 em 20/20 execuções. Regressão total: 64/64 harnesses limpos, censo Noite 4 = 875 (< 900). Não foi visto rodando no celular real. Próximo da fila: console + mobile 390×844 ao vivo (I/P1, sem verificação), fundir as casas (I, sem dado de FPS).
+
+- 2026-12-08 — 🆙 publicar-ciclo.py não subiu a VERSAO do sw.js (falha da heurística do bump): resolvido — o ciclo da Criação de Sonhos editou o sw.js para incluir js/criacao.js no NUCLEO, e o bump_sw_se_preciso comparava só o sha do arquivo: como o local já diferia do remoto, assumiu que o bump já tinha sido feito e publicou a main com VERSAO 22. A atualização chegaria mesmo assim (o sw.js mudou de bytes e o install re-cacheia o NUCLEO inteiro com cache.addAll), mas a regra dura manda nunca publicar sem subir a VERSAO. A correção: a decisão agora é pela VERSAO lida do raw da main, não pelo sha — sobe quando a VERSAO local não é maior que a da main e algum arquivo do NUCLEO mudou; testado em /tmp nos 2 casos (sem mudança não sobe; NUCLEO mudando com VERSAO igual sobe 23 → 24). A VERSAO 23 foi publicada em seguida (main 1780a56) e o script não subiu de novo (23 > 22). Lição registrada no MUSE-2.0.md: sha igual não prova versão igual — decidir pelo número da versão.
+
+- 2026-12-08 — ☀️ O dia tem som próprio (Fase 5, fatia 1): resolvido — o dia era a única fase sem tema nem ambiência próprios: tocava o tema calmo da Noite 1 e era silencioso — a ambiência nem rodava de dia, porque a chamada de atualizarAmbiente ficava dentro do bloco `if (!emDia)` do loop, nas duas versões (o comentário do loop até listava "ambiente" entre os sistemas da noite, mas a chamada ficava fora do bloco). Agora o dia tem o tema da manhã (a mesma progressão de 4 acordes, na raiz Dó 261,63 Hz, intervalo 3800 ms, volume 0,04, sem brilho) e os pássaros no lugar da coruja (2–4 trinados agudos 2,4–3,4 kHz subindo de tom, lado sorteado, a cada 8–25 s; o 1º chega em ~6 s); de dia os grilos calam e a coruja dorme. A chamada da ambiência saiu de dentro do `if (!emDia)` e o ramo de dia vive dentro de ambiente() — a noite, a pausa, o modo foto, o menu e o fim de noite continuam como eram. Nenhuma regra, preço ou sorteio mudou, 0 meshes novas. Verificado por teste de fumaça (3655 verificações, 6/6 rodadas OK, ~37 novas, com prova de sensibilidade em /tmp: com o tema antigo de volta, exatamente o check do tema falha; sem o ramo de dia, exatamente os 4 checks do som do dia falham) e harness da hospedada novo teste-hospedada-som-dia.js 39/39 (tema, transposição para Dó, dia com tema da manhã, grilos 0, 1º pássaro em 6,0 s, coruja calada, pausa/sons/música off, volta à Noite 2, menu, 0 meshes; censo Noite 4 = 881) + 7 regressões OK. GitHub main 04ba319 (sw.js VERSAO 29). Divergências medidas: nas duas versões a ambiência não rodava de dia (o defeito era o silêncio + o tema da noite, não a noite soando de dia); na hospedada não existe hud-entregas (o HUD de lá é outro), então o bug do contador abaixo é só dos arquivos. De quebra: (1) 🎁 o contador de entregas do HUD sumia para o resto da campanha depois de um dia — o ramo do dia punha display none e o da noite só trocava o texto, sem restaurar; agora o ramo da noite restaura o display (o teste do som do dia é o primeiro a visitar o dia antes da seção do HUD enxugado, por isso o bug nunca tinha aparecido); (2) o flake da fanfarra (~1/10, documentado desde 2026-12-07) caçado até a causa real e corrigido no teste: a vitória extra da entrega (jogo.js:9664) é UMA só e dispara com qualquer recompensa — Álbum, título, história completa e subida de nível — e cada missão/desafio concluído toca a sua própria vitória além dela (9271/9244); o teste agora conta todos os marcadores da mensagem da entrega (o debug pegou a 3ª entrega com '🌟 Nível 6!' e extras=0 — uma subida de nível, não uma missão). Correção de registro: o "+2 malhas por dia" do ciclo das Missões estava impreciso — a probe mediu +2 UMA vez e nada nos 2 dias seguintes, com os visíveis parados em 785; a reserva de essências da hospedada cresce até o teto de 4 e fica escondida por desenho (como as 3 da base, que já vivem escondidas na cena em toda noite) — 0 draw calls, sem impacto percebido; nos arquivos o ciclo de vida é criar-no-dia/remover-na-saída e a reprodução em 3 dias deu delta 0 nos três caminhos. E correção do diagnóstico inicial deste ciclo: o primeiro rascunho afirmava que grilos e coruja soavam ao meio-dia — estava errado; o teste de fumaça provou que o relógio do pássaro não andava porque a chamada nunca acontecia de dia. Não foi visto rodando no navegador nem no celular real — o som da manhã ao vivo numa tela de verdade ainda precisa do teste no celular do Isaac. Próximo da fila: Fase 4, fatia 3 — painel único integrado (E — P4). Console sem erros + mobile 390×844 seguem sem verificação.
