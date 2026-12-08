@@ -2,8 +2,13 @@
 // Cenário 3D, voo com física suave, entregas, Comedores com IA, loja, save e áudio.
 (() => {
   if (typeof THREE === 'undefined') {
-    document.addEventListener('DOMContentLoaded', () =>
-      document.getElementById('tela-erro').style.display = 'flex');
+    // 🌙 Sem o motor 3D o jogo nem roda: tira a tela de carregamento
+    // (que ficaria parada para sempre) e mostra a tela de erro.
+    document.addEventListener('DOMContentLoaded', () => {
+      const c = document.getElementById('tela-carregamento');
+      if (c) c.style.display = 'none';
+      document.getElementById('tela-erro').style.display = 'flex';
+    });
     return;
   }
 
@@ -1163,8 +1168,43 @@
     luaHalo.position.copy(luaMesh.position);
   }
 
-  function criarCena() {
+  // ================= TELA DE CARREGAMENTO REAL =================
+  // Missão 02, Fase F (2026-12-07): o boot era síncrono — a página
+  // congelava na abertura enquanto o motor e o bairro eram construídos,
+  // sem tela, sem barra, sem feedback. Agora o boot é fatiado em etapas
+  // e cede o quadro entre elas (ceder), para a barra avançar de verdade
+  // a cada recurso que fica pronto — não é animação falsa. O estado fica
+  // guardado aqui para o teste de fumaça esperar o boot terminar.
+  let carregPct = 0, carregRotulo = 'Acendendo as estrelas…';
+  const carregPassos = [];
+  let bootPronto = false;
+  // O display do menu no instante em que o boot termina (o teste só lê
+  // o menu depois de clicar em JOGAR, quando ele já sumiu de novo).
+  let menuAoFim = '';
+  // Cede um quadro ao navegador (o requestAnimationFrame só resolve
+  // depois que a pintura da barra aconteceu) — no teste de fumaça o
+  // rAF é uma fila que o rodarFrames() drena.
+  const ceder = () => new Promise(res => requestAnimationFrame(() => res()));
+  function passoCarregamento(pct, rotulo) {
+    carregPct = pct; carregRotulo = rotulo;
+    carregPassos.push({ pct, rotulo });
+    const fill = document.getElementById('carreg-fill');
+    if (fill) fill.style.width = pct + '%';
+    const rot = document.getElementById('carreg-rotulo');
+    if (rot) rot.textContent = rotulo;
+    const pc = document.getElementById('carreg-pct');
+    if (pc) pc.textContent = pct + '%';
+  }
+
+  async function criarCena(aoPasso) {
+    // 🌙 O passo é o passoCarregamento do boot (com guarda, para a cena
+    // continuar construível sem ele): cada fase avisa a barra ANTES de
+    // ceder o quadro, para a pintura da etapa anterior acontecer antes
+    // do trabalho pesado da próxima.
+    const passo = aoPasso || (() => {});
     const cont = document.getElementById('gl');
+    passo(12, 'Ligando o motor 3D…');
+    await ceder();
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(cont.clientWidth, cont.clientHeight);
@@ -1227,6 +1267,8 @@
     const luzQuente = new THREE.PointLight(0xffb45c, 0.7, 60);
     luzQuente.position.set(0, 8, 0); scene.add(luzQuente);
 
+    passo(25, 'Acendendo as estrelas…');
+    await ceder();
     // 🌌 estrelas em 2 camadas que cintilam fora de fase — o céu parece
     // vivo sem custar nada (2 draw calls, sem textura): as miúdas e as
     // maiores. O loop anima a opacidade de cada camada (ver loop()).
@@ -1285,6 +1327,8 @@
       nuvens.push(grp); scene.add(grp);
     }
 
+    passo(45, 'Construindo as ruas…');
+    await ceder();
     // 🛣️ chão e ruas com vida: grama e asfalto com textura procedural
     // (canvas, sem arquivo externo) — o chão deixa de ser um plano liso.
     // ruaMat e ruaMat2 ficam guardadas: na chuva o asfalto fica molhado
@@ -1341,10 +1385,18 @@
     calcadasMesh.userData.fundido = 'calcadas';
     scene.add(calcadasMesh);
 
+    passo(55, 'Plantando árvores e postes…');
+    await ceder();
     criarPostesEArvores();
+    passo(65, 'Erguendo a Agência…');
+    await ceder();
     criarAgencia();
+    passo(78, 'Acendendo as janelas…');
+    await ceder();
     criarCasas();
     construirColisores(); // 🧱 casas e árvores viram colisores do bairro
+    passo(90, 'Chamando a chuva e o vento…');
+    await ceder();
     criarChuva();
     criarVentoVisual();
     criarMeteorosStreaks(); // ☄️ os rastros da Chuva de Meteoros (só visíveis no evento)
@@ -1647,6 +1699,10 @@
       pocas: pocas.filter(p => p.visible).length,
       ruaRugosidade: ruaMat ? ruaMat.roughness : null,
     } : null,
+    // 🌙 Tela de carregamento real: o boot fatiado registra cada passo
+    // (porcentagem + rótulo) e avisa quando termina — o teste de fumaça
+    // espera por ele antes de clicar em JOGAR.
+    estadoCarregamento: () => ({ pronto: bootPronto, pct: carregPct, rotulo: carregRotulo, passos: carregPassos.slice(), menuAoFim }),
     // estado da noite atual (para o teste verificar a Noite 4)
     estadoNoite: () => ({
       noite: noiteAtual,
@@ -9588,13 +9644,23 @@
   }
 
   // ================= BOOT =================
-  document.addEventListener('DOMContentLoaded', () => {
+  // 🌙 Boot fatiado (Missão 02, Fase F, 2026-12-07): o carregamento é
+  // real — cada etapa avisa a barra antes de ceder o quadro, para o
+  // jogador ver o jogo nascendo em vez de uma página parada. Se alguma
+  // etapa falhar, a tela de carga some e a tela de erro aparece (com
+  // RECARREGAR), em vez de deixar a barra parada para sempre.
+  document.addEventListener('DOMContentLoaded', async () => {
+    try {
     save = Save.load();
-    criarCena();
+    passoCarregamento(5, 'Carregando seu progresso…');
+    await ceder();
+    await criarCena(passoCarregamento);
     // Minimapa: contexto 2D do canvas do HUD (null se o canvas não existir)
     const cvMin = document.getElementById('minimapa');
     minimapaCtx = cvMin && cvMin.getContext ? cvMin.getContext('2d') : null;
     player = criarJogador();
+    passoCarregamento(93, 'Acordando o Pirilampo…');
+    await ceder();
     criarVagalume(); // o vaga-lume companheiro nasce junto com o jogador
     criarVagalumesBairro(); // os vaga-lumes do bairro nascem junto com o Pirilampo
     criarCoruja(); // 🦉 a coruja do bairro nasce junto com as casas
@@ -9675,6 +9741,21 @@
     $('btn-fim-acao').addEventListener('click', acaoFimNoite);
     $('btn-de-novo').addEventListener('click', () => { save.noite = 1; Save.save(save); comecar(1); });
     atualizarMenu();
+    passoCarregamento(100, 'Pronto!');
+    await ceder();
+    bootPronto = true;
+    const tc = $('tela-carregamento');
+    if (tc) tc.style.display = 'none';
+    mostrar('tela-inicial');
+    menuAoFim = $('tela-inicial') ? $('tela-inicial').style.display : '';
     loop();
+    } catch (erro) {
+      // Se o boot falhar no meio, a tela de carga não pode ficar parada:
+      // some com ela e mostra a tela de erro (que já tem RECARREGAR).
+      try { const tc2 = $('tela-carregamento'); if (tc2) tc2.style.display = 'none'; } catch (e2) {}
+      const sub = $('erro-sub');
+      if (sub) sub.textContent = 'Algo falhou ao carregar o jogo. Recarregue a página — se o problema continuar, limpe o cache do navegador e tente de novo.';
+      document.getElementById('tela-erro').style.display = 'flex';
+    }
   });
 })();
