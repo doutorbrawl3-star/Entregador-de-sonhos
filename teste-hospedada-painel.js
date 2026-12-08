@@ -1,9 +1,11 @@
 // teste-hospedada-painel.js — verifica o 🏠 PAINEL DA AGÊNCIA
 // (Evolução Definitiva, Fase 4, fatia 3, 2026-12-08) na versão HOSPEDADA
-// (artifact entregador-de-sonhos-3d): o cartão no topo do menu que resume
-// tudo num olhar só — ⭐, nível e XP, próxima noite, elementos colhidos,
-// receitas, sonho criado pronto e sonho preparado — com os atalhos 🛒 LOJA
-// e 🧪 OFICINA. A Loja pelo painel troca o botão de continuar para
+// (artifact entregador-de-sonhos-3d): o cartão no fim da coluna da ação
+// do menu que resume tudo num olhar só — ⭐, nível e XP, próxima noite,
+// elementos colhidos, receitas, sonho criado pronto e sonho preparado —
+// com os atalhos 🛒 LOJA e 🧪 OFICINA. (Antes morava no topo da coluna do
+// progresso; mudou de coluna no ciclo das colunas flex, 2026-12-08, para
+// equilibrar as alturas.) A Loja pelo painel troca o botão de continuar
 // "VOLTAR AO MENU" e devolve ao menu; o caminho do fim de noite continua
 // com "COMEÇAR A NOITE" e começando a próxima noite. Só leitura: nenhuma
 // regra, preço ou recompensa muda — os botões só abrem telas que já
@@ -254,9 +256,10 @@ ok(/\{id:'juventude',name:'Jovem'/.test(gameSrc), "divergência preservada: id d
 ok(/id:'festa',name:'Festa',color:0xb78bff/.test(gameSrc), 'divergência preservada: cor do tipo Festa é #b78bff');
 ['painelCard', 'painelResumo', 'painelBarWrap', 'painelBarFill', 'painelProxima', 'painelElementos', 'painelReceitas', 'painelPronto', 'painelPreparado', 'btnPainelLoja', 'btnPainelOficina'].forEach(id =>
   ok(html.includes('id="' + id + '"'), 'HTML: id="' + id + '" existe'));
-ok(progHtml.indexOf('id="painelCard"') >= 0 && progHtml.indexOf('id="painelCard"') < progHtml.indexOf('id="dailyCard"')
-  && menuHtml.indexOf('class="menuMeta"') < menuHtml.indexOf('id="painelCard"'),
-  'HTML: o painel é o primeiro cartão da coluna do progresso, após o status e antes do Desafio do Dia');
+const acaoHtml = menuHtml.slice(menuHtml.indexOf('menuColAcao'), menuHtml.indexOf('menuColProg'));
+ok(acaoHtml.indexOf('id="painelCard"') >= 0 && acaoHtml.indexOf('id="painelCard"') > acaoHtml.indexOf('id="btnHow"')
+  && progHtml.indexOf('id="painelCard"') < 0,
+  'HTML: o painel é o último item da coluna da ação, depois do COMO JOGAR (mudou de coluna no ciclo das colunas flex, 2026-12-08: equilibra as alturas — o progresso era a coluna mais alta)');
 ok(/#painelCard\{[^}]*border-radius:16px/.test(estilos), 'CSS: #painelCard com a cara dos outros cartões (raio 16px)');
 ok(estilos.includes('#scrMenu #painelCard{padding:10px 15px 9px;}'),
   'CSS: o painel respira menos no desktop largo, como os outros cartões');
