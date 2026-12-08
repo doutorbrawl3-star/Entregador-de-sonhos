@@ -8486,6 +8486,25 @@ if (teste) {
   ok(!!rD && rD.estrelasQtd === 0 && rD.moedasTexto === '',
     `a derrota não tem estrelas nem contagem (estrelas=${rD && rD.estrelasQtd}, moedas="${rD && rD.moedasTexto}")`);
   ok(String(elementos['fim-titulo'].textContent).includes('sol nasceu'), 'a derrota mantém o título de sempre');
+  // 🌅 derrota com 0 entregas: as ⭐ da noite (se houver) não vieram
+  // de entrega nenhuma — o detalhe não pode dizer "das entregas
+  // feitas" (primeiro teste real no navegador, 2026-12-07: 0/3 e o
+  // resumo dizia "manteve as 2 ⭐ das entregas feitas")
+  ok(String(elementos['fim-detalhe'].textContent).includes('da noite') && !String(elementos['fim-detalhe'].textContent).includes('das entregas feitas'),
+    `derrota com 0 entregas diz "da noite" (detalhe="${elementos['fim-detalhe'].textContent}")`);
+  // com 1 entrega feita, o texto continua dizendo "das entregas feitas"
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.forcarTempo(0.05);
+  rodarFrames(10);
+  ok(String(elementos['fim-detalhe'].textContent).includes('das entregas feitas'),
+    `derrota com 1 entrega mantém "das entregas feitas" (detalhe="${elementos['fim-detalhe'].textContent}")`);
+  // a mensagem honesta viaja nos standalones
+  const stFim = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffFim = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stFim.includes("entregasFeitas > 0 ? 'das entregas feitas' : 'da noite'"), 'standalone.html com a mensagem honesta da derrota');
+  ok(stOffFim.includes("entregasFeitas > 0 ? 'das entregas feitas' : 'da noite'"), 'standalone-offline.html com a mensagem honesta da derrota');
   // regressão: a celebração não soma malha, luz ou textura nova
   let meshesFesta = 0;
   ultimaCena.traverse(o => { if (o.isMesh) meshesFesta++; });
@@ -9711,6 +9730,22 @@ if (teste) {
   elementos['cfg-mostrar-fps'].click();
   ok(teste.estadoDesempenho().chip.visivel === false && teste.estadoDesempenho().mostrarFps === false,
     'desligar esconde o chip de novo');
+  // --- o chip volta sozinho depois de recarregar (o defeito ao vivo) --
+  // (o mostrarFps vem LIGADO do save, mas o chip nasce escondido no
+  // HTML — antes só o clique no botão mudava o display, então depois
+  // do reload o chip nunca reaparecia na noite seguinte. A reprodução:
+  // liga o mostrador, apaga o display à mão como o HTML recarregado
+  // faria, alimenta 1 janela — o medidor tem que mostrar o chip)
+  elementos['cfg-mostrar-fps'].click(); // liga de novo
+  ok(teste.estadoDesempenho().chip.visivel === true, 'mostrar FPS ligado de novo mostra o chip');
+  elementos['hud-fps'].style.display = 'none'; // o HTML recarregado nasce escondido
+  teste.alimentarDesempenho(63, 16); // 1 janela a ~62 FPS
+  const dChipReload = teste.estadoDesempenho();
+  ok(dChipReload.chip && dChipReload.chip.visivel === true && /^6[0-3] FPS/.test(dChipReload.chip.texto),
+    `depois do "reload", 1 janela mostra o chip de novo ("${dChipReload.chip ? dChipReload.chip.texto : 'sem chip'}")`);
+  elementos['cfg-mostrar-fps'].click(); // desliga de novo (restaura)
+  ok(teste.estadoDesempenho().chip.visivel === false && teste.estadoDesempenho().mostrarFps === false,
+    'desligar esconde o chip de novo (2ª vez)');
   elementos['btn-config-voltar'].click();
   // --- o pior FPS da sessão é registrado (o número do Isaac) ------
   teste.definirQualidade(0);
@@ -9718,17 +9753,19 @@ if (teste) {
   teste.alimentarDesempenho(25, 40); // 25 FPS (pior)
   const dPior = teste.estadoDesempenho();
   ok(dPior.pior > 20 && dPior.pior < 26, `pior FPS da sessão registrado (${dPior.pior.toFixed(1)})`);
-  // --- o botão de sombras mostra o estado EFETIVO (como a hospedada)
-  // (a preferência do jogador não muda — só o texto; o clique continua
-  // alternando a preferência, e o texto acompanha na hora da mudança
-  // de nível, mesmo com as Configurações abertas)
+  // --- o botão de sombras tem 3 estados (primeiro teste real no
+  // navegador, 2026-12-07): LIGADAS / PAUSADAS / DESLIGADAS --------
+  // (a preferência do jogador não muda com o nível — só o texto; o
+  // clique continua alternando a preferência e o rótulo muda na hora,
+  // então o botão nunca parece morto, mesmo com a automática em N2/N3)
   elementos['btn-config'].click(); // abre as Configurações (atualiza roda)
   ok(elementos['cfg-sombras'].textContent === 'LIGADAS', 'botão de sombras mostra LIGADAS em N0 (efetivo = preferência)');
   teste.definirQualidade(2);
-  ok(elementos['cfg-sombras'].textContent === 'DESLIGADAS', 'em N2 o botão mostra DESLIGADAS na hora (efetivo, sem abrir nada)');
+  ok(elementos['cfg-sombras'].textContent === 'PAUSADAS', 'em N2 o botão mostra PAUSADAS na hora (preferência ON, efetivo off)');
   elementos['cfg-sombras'].click(); // preferência OFF (o efetivo continua off)
-  ok(elementos['cfg-sombras'].textContent === 'DESLIGADAS', 'clicar em N2 não muda o texto (o efetivo continua desligado)');
+  ok(elementos['cfg-sombras'].textContent === 'DESLIGADAS', 'clicar em N2 desliga a preferência e o rótulo muda (o botão responde)');
   elementos['cfg-sombras'].click(); // preferência ON de novo
+  ok(elementos['cfg-sombras'].textContent === 'PAUSADAS', 'clicar de novo volta a PAUSADAS (preferência ON, efetivo off)');
   teste.definirQualidade(0);
   ok(elementos['cfg-sombras'].textContent === 'LIGADAS', 'de volta a N0, o botão mostra LIGADAS (preferência ON)');
   elementos['cfg-sombras'].click(); // preferência OFF
@@ -9745,8 +9782,8 @@ if (teste) {
   // a mudança viaja nos standalones
   const stD = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
   const stOffD = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
-  ok(stD.includes('DESEMPENHO') && stD.includes('registrarQuadro') && stD.includes('hud-fps'), 'standalone.html com o medidor de FPS');
-  ok(stOffD.includes('DESEMPENHO') && stOffD.includes('registrarQuadro') && stOffD.includes('hud-fps'), 'standalone-offline.html com o medidor de FPS');
+  ok(stD.includes('DESEMPENHO') && stD.includes('registrarQuadro') && stD.includes('hud-fps') && stD.includes('rotuloSombras'), 'standalone.html com o medidor de FPS');
+  ok(stOffD.includes('DESEMPENHO') && stOffD.includes('registrarQuadro') && stOffD.includes('hud-fps') && stOffD.includes('rotuloSombras'), 'standalone-offline.html com o medidor de FPS');
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
