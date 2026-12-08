@@ -11568,7 +11568,11 @@ document.addEventListener('DOMContentLoaded', () => {
       Save.save(save);
       Audio3.derrota();
       $('fim-titulo').textContent = 'O sol nasceu...';
-      $('fim-detalhe').textContent = `Faltaram ${pedidosRestantes} entregas. Você manteve as ${moedasNoite} ⭐ das entregas feitas. Tente de novo!`;
+      // 🌅 com 0 entregas, as ⭐ da noite vieram de outras fontes
+      // (rasante, fragmentos, anéis...) — "das entregas feitas" mente
+      // (primeiro teste real no navegador, 2026-12-07: 0/3 entregas e
+      // o resumo dizia "manteve as 2 ⭐ das entregas feitas").
+      $('fim-detalhe').textContent = `Faltaram ${pedidosRestantes} entregas. Você manteve as ${moedasNoite} ⭐ ${entregasFeitas > 0 ? 'das entregas feitas' : 'da noite'}. Tente de novo!`;
       $('btn-fim-acao').textContent = 'TENTAR DE NOVO';
     }
     mostrar('tela-fim-noite');
@@ -12206,6 +12210,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const nv = DESEMPENHO.niveis[desempenho.nivel] || DESEMPENHO.niveis[0];
     return !!(save && save.config.sombras) && nv.sombras;
   }
+  // o rótulo do botão de sombras tem 3 estados (primeiro teste real
+  // no navegador, 2026-12-07): LIGADAS (preferência + nível com
+  // sombras), PAUSADAS (o jogador quer sombras, mas a qualidade
+  // automática tirou — nível 2+) e DESLIGADAS (o jogador desligou).
+  // Antes o rótulo só mostrava o efetivo: com a automática em N2/N3,
+  // clicar no botão mudava só a preferência e o rótulo ficava em
+  // DESLIGADAS para sempre — o botão parecia morto.
+  function rotuloSombras() {
+    if (!save || !save.config.sombras) return 'DESLIGADAS';
+    return sombrasEfetivas() ? 'LIGADAS' : 'PAUSADAS';
+  }
   function aplicarQualidade(nivel) {
     // troca o nível de qualidade entre quadros (nunca no meio de um
     // render): o pixelRatio corta o custo de preenchimento — o maior
@@ -12223,7 +12238,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // abertas, o rótulo acompanha na hora em vez de ficar velho até o
     // próximo clique — a preferência do jogador não muda, só o texto.
     const elSombras = $('cfg-sombras');
-    if (elSombras) elSombras.textContent = sombrasEfetivas() ? 'LIGADAS' : 'DESLIGADAS';
+    if (elSombras) elSombras.textContent = rotuloSombras();
   }
   function registrarQuadro(agora, dt) {
     // o medidor: acumula o dt (já limitado a 0,05s pelo loop — um
@@ -12241,9 +12256,15 @@ document.addEventListener('DOMContentLoaded', () => {
     desempenho.fps = fps;
     if (!desempenho.pior || fps < desempenho.pior) desempenho.pior = fps;
     desempenho.quadros = 0; desempenho.acumMs = 0;
-    if (save && save.config.mostrarFps) {
-      const el = $('hud-fps');
-      if (el) el.textContent = `${Math.round(fps)} FPS${desempenho.nivel > 0 ? ' · Q' + desempenho.nivel : ''}`;
+    // 📊 o chip também SINCRONIZA o display a cada janela: depois de
+    // recarregar a página, o mostrarFps vem LIGADO do save mas o chip
+    // nasce com display:none no HTML — só o clique no botão mudava o
+    // display, então o chip nunca reaparecia na noite seguinte (achado
+    // do primeiro teste real no navegador, 2026-12-07).
+    const elFps = $('hud-fps');
+    if (elFps) elFps.style.display = (save && save.config.mostrarFps) ? 'inline-block' : 'none';
+    if (save && save.config.mostrarFps && elFps) {
+      elFps.textContent = `${Math.round(fps)} FPS${desempenho.nivel > 0 ? ' · Q' + desempenho.nivel : ''}`;
     }
     if (!save || !save.config.qualidadeAuto) return;
     if (agora - desempenho.inicio < DESEMPENHO.aquecimentoMs) return;
@@ -12847,7 +12868,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const atualiza = () => {
       $('cfg-musica').textContent = save.config.musica ? 'LIGADA' : 'DESLIGADA';
       $('cfg-sons').textContent = save.config.sons ? 'LIGADOS' : 'DESLIGADOS';
-      $('cfg-sombras').textContent = sombrasEfetivas() ? 'LIGADAS' : 'DESLIGADAS';
+      $('cfg-sombras').textContent = rotuloSombras();
       $('cfg-minimapa').textContent = save.config.minimapa ? 'LIGADO' : 'DESLIGADO';
       $('cfg-vagalume').textContent = save.config.vagalume ? 'LIGADO' : 'DESLIGADO';
       // 📊 Desempenho: a qualidade automática (ligada por padrão) e o
