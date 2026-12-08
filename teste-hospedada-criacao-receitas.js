@@ -3,7 +3,9 @@
 // entregador-de-sonhos-3d), Fase 3 fatia 2: o livro dobrou para 8
 // receitas, com três jeitos de desbloquear — por sonhos criados (5 e 8),
 // por entregas totais da sessão (25, o contador dos Títulos) e por
-// histórias de moradores completas (1). Também prova que a cadeia
+// histórias de moradores completas (1). A Fase 4 fatia 1 (2026-12-08)
+// somou a 9ª receita (Aurora Boreal) e o 4º jeito de desbloquear —
+// por nível de Entregador (Nv.3). Também prova que a cadeia
 // nunca pede o sonho criado (o filtro já existia em tipoSonhoCadeia).
 // Carrega o Three.js que o próprio artifact embarca
 // (assets/three.min.js) + o script do jogo extraído do index.html,
@@ -228,7 +230,7 @@ ok(!!teste && typeof teste.estadoCriacao === 'function' && typeof teste.criarSon
   && typeof teste.entregarPrimeira === 'function' && typeof teste.forcarPedidoEspecial === 'function',
   'ganchos expostos (estadoCriacao, criarSonho, definirElementos, definirPronto, sonsCriacao, estadoHistorias, revelarHistoria, zerarHistorias, entregarPrimeira, forcarPedidoEspecial)');
 
-// ---------- config: 8 receitas, 8 pares distintos, 3 tipos de desbloqueio ----------
+// ---------- config: 13 receitas, 13 pares distintos, 5 tipos de desbloqueio ----------
 // A hospedada usa id 'juventude' (nome 'Jovem'), diferente dos arquivos
 // ('jovem') — o Baile já usava 'juventude', e o Jardim segue o mesmo id.
 ok(/\{id:'mergulho',nome:'Mergulho nas Estrelas',emoji:'🤿',elementos:\['mar','voar'\],mult:1\.75,desbloqueio:5,desbloqueioTipo:'criados'/.test(gameSrc),
@@ -248,11 +250,11 @@ ok(html.includes('novas receitas desbloqueiam conforme você cria, entrega e com
   'a ajuda explica os três jeitos de desbloquear receitas novas');
 
 const est0 = teste.estadoCriacao();
-ok(!!est0 && est0.receitas.length === 8,
-  `estado inicial: ${est0 && est0.receitas.length} receitas (esperado 8)`);
+ok(!!est0 && est0.receitas.length === 13,
+  `estado inicial: ${est0 && est0.receitas.length} receitas (esperado 9)`);
 {
   const pares = est0.receitas.map(r => r.elementos.slice().sort().join('+'));
-  ok(new Set(pares).size === 8, `as 8 receitas usam 8 pares distintos (${pares.join(', ')})`);
+  ok(new Set(pares).size === 13, `as 13 receitas usam 13 pares distintos (${pares.join(', ')})`);
   const porId = id => est0.receitas.find(r => r.id === id);
   ok(porId('mergulho').desbloqueioTipo === 'criados' && porId('mergulho').requisito === 'CRIE 5 SONHOS PARA DESBLOQUEAR',
     `requisito do Mergulho: "${porId('mergulho').requisito}"`);
@@ -262,23 +264,42 @@ ok(!!est0 && est0.receitas.length === 8,
     `requisito do Teatro: "${porId('teatro').requisito}"`);
   ok(porId('jardim').desbloqueioTipo === 'criados' && porId('jardim').requisito === 'CRIE 8 SONHOS PARA DESBLOQUEAR',
     `requisito do Jardim: "${porId('jardim').requisito}"`);
+  // 9ª receita (2026-12-08): a Aurora Boreal é o 4º jeito de desbloquear —
+  // por nível de Entregador, não por criar/entregar/história
+  ok(/\{id:'aurora',nome:'Aurora Boreal',emoji:'🌌',elementos:\['voar','festa'\],mult:1\.75,desbloqueio:3,desbloqueioTipo:'nivel'/.test(gameSrc),
+    'fonte: Aurora Boreal = Voar+Festa, ×1,75, com Nv.3 (desbloqueioTipo nivel)');
+  ok(porId('aurora').desbloqueioTipo === 'nivel' && porId('aurora').requisito === 'ALCANCE O NÍVEL 3 PARA DESBLOQUEAR',
+    `requisito da Aurora: "${porId('aurora').requisito}"`);
   ok(porId('mergulho').desbloqueada === false && porId('acampamento').desbloqueada === false
-    && porId('teatro').desbloqueada === false && porId('jardim').desbloqueada === false,
-    'estado inicial: as 4 receitas novas trancadas (0 criados, 0 entregas, 0 histórias)');
+    && porId('teatro').desbloqueada === false && porId('jardim').desbloqueada === false
+    && porId('aurora').desbloqueada === false,
+    'estado inicial: as 5 receitas novas trancadas (0 criados, 0 entregas, 0 histórias, Nv.1)');
 }
 
-// ---------- Oficina: as 4 trancas aparecem antes de qualquer desbloqueio ----------
+// 🎯 missões pré-completas (12/12) antes dos cenários: as entregas e
+// criações daqui completariam missões, e o XP delas levaria ao Nv.2 —
+// o dia passaria a ter 4 essências e a 4ª vaza para a noite seguinte
+// (+2 malhas por dia, censo sujo). O definirXp(0) zera o XP pago por
+// elas e devolve o Nv.1 que os cenários e o censo pressupõem.
+[['entregas', 5], ['tipo-voar', 3], ['especial', 1], ['segredo', 1],
+ ['combo', 3], ['cadeia', 1], ['dourado', 1], ['rasante', 10],
+ ['investida', 2], ['criado', 1], ['historia', 1], ['noiteLimpa', 2]]
+.forEach(function(t) { teste.registrarMissaoTeste(t[0], t[1]); });
+teste.definirXp(0);
+// ---------- Oficina: as 5 trancas aparecem antes de qualquer desbloqueio ----------
 teste.definirElementos({ voar: 0, mar: 0, praia: 0, juventude: 0, festa: 0, tesouro: 0, aventura: 0 });
 teste.definirPronto(null);
 elementos['btnOficina'].click();
 passo(2);
 const txt0 = textoOfiCri();
 ok(txt0.includes('Mergulho nas Estrelas') && txt0.includes('Acampamento sob as Estrelas')
-  && txt0.includes('Teatro dos Sonhos') && txt0.includes('Jardim das Borboletas'),
-  'tela da Oficina mostra as 4 receitas novas');
+  && txt0.includes('Teatro dos Sonhos') && txt0.includes('Jardim das Borboletas')
+  && txt0.includes('Aurora Boreal'),
+  'tela da Oficina mostra as 5 receitas novas');
 ok(txt0.includes('CRIE 5 SONHOS') && txt0.includes('CRIE 8 SONHOS')
-  && txt0.includes('FAÇA 25 ENTREGAS') && txt0.includes('COMPLETE 1 HISTÓRIA'),
-  'as 4 receitas novas mostram a tranca no idioma do desbloqueio');
+  && txt0.includes('FAÇA 25 ENTREGAS') && txt0.includes('COMPLETE 1 HISTÓRIA')
+  && txt0.includes('ALCANCE O NÍVEL 3'),
+  'as 5 receitas novas mostram a tranca no idioma do desbloqueio');
 
 // ---------- craft atômico: trancada não cria nem consome ----------
 teste.definirElementos({ voar: 1, mar: 1, praia: 1, juventude: 1, festa: 1, tesouro: 1, aventura: 1 });
