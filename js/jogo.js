@@ -943,6 +943,18 @@
     if (tutorial.passo >= TUTORIAL_VOO.length) { esconderTutorial(); return; }
     $('dica-voo').textContent = TUTORIAL_VOO[tutorial.passo].texto;
   }
+  // 🟢 passo 4 com recuo (E/P4, 2026-12-08): o espelho do avancar — o
+  // passo volta um degrau quando o jogador sai da janela sem entregar.
+  // Sem ele a dica "Perto da janela" ficava na tela para sempre, mesmo
+  // com o jogador do outro lado do mapa (a pílula mentia). O texto volta
+  // a ser o do passo 3 ("siga a seta") e o tPasso zera, para o passo 3
+  // recomeçar do zero como se fosse a primeira vez.
+  function recuarTutorial() {
+    tutorial.passo--;
+    tutorial.tPasso = 0;
+    if (player) { tutorial.x0 = player.position.x; tutorial.y0 = player.position.y; tutorial.z0 = player.position.z; }
+    $('dica-voo').textContent = TUTORIAL_VOO[tutorial.passo].texto;
+  }
   function atualizarTutorial(dt) {
     if (!tutorial.ativo || !player) return;
     tutorial.tPasso += dt;
@@ -962,6 +974,17 @@
     // ENTREGAR sem nenhuma entrega, com a dica acesa).
     else if (passo === 3) cumpriu = casas3d.some(c => c.pedido && !c.entregue && perto(c.janelaPos.x, c.janelaPos.y, c.janelaPos.z, 7));
     else if (passo === 4) cumpriu = entregasFeitas > 0;
+    // 🟢 recuo do passo 4: a dica "Perto da janela" só vale colada na
+    // janela — se o jogador voar para longe sem entregar (além de
+    // recuoU, o raio da entrega + 2u de folga contra o pisca-pisca na
+    // borda), o passo volta para o 3 e a dica volta a ser "siga a seta".
+    // O recuo é checado ANTES do avanço: entregar encerra o tutorial
+    // (cumpriu) e voar para longe recua — os dois nunca competem, porque
+    // a entrega só acontece dentro do raio e o recuo só fora dele.
+    if (passo === 4 && !cumpriu) {
+      const pertoJanela = casas3d.some(c => c.pedido && !c.entregue && perto(c.janelaPos.x, c.janelaPos.y, c.janelaPos.z, TUTORIAL_VOO[4].recuoU || 9));
+      if (!pertoJanela) { recuarTutorial(); return; }
+    }
     // minSeg = tempo mínimo de leitura: o passo da Agência já nasce
     // cumprido (a mochila carrega sozinha ao nascer na Agência), então
     // sem ele a dica piscaria e o jogador não leria nada
