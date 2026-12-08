@@ -13482,6 +13482,12 @@ if (teste) {
   ok(diarioMsg.slice(msgAntesEnt).some(e => e.texto.includes('Missão concluída: Entregue 5 sonhos')
     && e.texto.includes('+15 ⭐') && e.texto.includes('+15 XP')),
     'mensagem da missão concluída no diário');
+  // a missão concluída vira um trecho da mensagem da entrega (como o
+  // Álbum e o Título) — nunca cobre a mensagem da entrega: a regressão
+  // do relâmpago (a missão tipo-voar apagava o "RELÂMPAGO" da linha)
+  ok(String(elementos['msg'].textContent).includes('Entrega certa!')
+    && String(elementos['msg'].textContent).includes('Missão concluída: Entregue 5 sonhos'),
+    `a mensagem da entrega traz a entrega E a missão ("${elementos['msg'].textContent}")`);
   ok(!!teste.estadoMissoes() && teste.estadoMissoes().principal.id === 'tipo-voar-3',
     'depois da 1ª missão, a principal passa a ser tipo-voar-3');
   const chipMiss = document.getElementById('hud-missao');
