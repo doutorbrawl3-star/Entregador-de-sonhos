@@ -4124,6 +4124,10 @@
       return true;
     },
     mostrarTituloMenu: () => { mostrarTituloMenu(); return document.getElementById('titulo-menu').innerHTML; },
+    // 🏠 Painel da Agência: redesenhar o cartão e ler o HTML, e abrir a
+    // Loja pelo painel (só para o teste)
+    mostrarPainelMenu: () => { mostrarPainelMenu(); return document.getElementById('painel-menu').innerHTML; },
+    abrirLojaDoMenu: () => { abrirLojaDoMenu(); return document.getElementById('tela-loja').style.display; },
     // 📈 Nível de Entregador: ganchos do teste — definir o XP ou o
     // nível direto (o nível é recalculado do XP), ler o estado e ganhar
     // XP pelo caminho do jogo (soma no xpNoite e guarda as subidas)
@@ -8589,6 +8593,59 @@
     if (cv) cv.style.display = save.config.minimapa ? '' : 'none';
   }
 
+  // 🏠 Painel da Agência (Evolução Definitiva, Fase 4, fatia 3, 2026-12-08):
+  // o cartão no topo do menu que resume tudo num olhar só — ⭐, nível e
+  // XP, elementos colhidos, receitas, sonho criado pronto e sonho
+  // preparado — com os atalhos para a Loja e a Oficina (a Loja não
+  // tinha acesso pelo menu: só se chegava a ela pelo fim de noite).
+  // Só leitura: nenhuma regra, preço ou recompensa muda — os botões só
+  // abrem telas que já existem, e o voltar de cada uma devolve ao menu.
+  function mostrarPainelMenu() {
+    const el = $('painel-menu');
+    if (!el) return;
+    el.style.display = 'block';
+    const n = Nivel.estado(save);
+    const c = Criacao.estado(save);
+    const desbloqueadas = c.receitas.filter(r => r.desbloqueada).length;
+    const paraCriar = c.receitas.find(r => r.podeCriar);
+    const pronto = c.pronto ? Criacao.receita(c.pronto) : null;
+    const preparado = save.preparadoDia && save.preparadoDia.noite === save.noite
+      ? SONHOS.find(s => s.id === save.preparadoDia.tipo) : null;
+    const elementos = SONHOS.map(s => `${s.emoji} ${c.elementos[s.id] || 0}`).join(' · ');
+    const resumo = n.maximo
+      ? `⭐ ${save.moedas} · 🌟 Nv. ${n.nivel} — nível máximo!`
+      : `⭐ ${save.moedas} · 🌟 Nv. ${n.nivel} — ${n.xpNoNivel}/${n.xpParaProximo} XP`;
+    const barra = n.maximo ? '' : `<div class="desafio-barra"><div class="desafio-preenchimento" style="width:${n.pct}%"></div></div>`;
+    const proxima = save.noite > 4
+      ? `<div class="painel-linha">🌙 Você já completou o jogo!</div>`
+      : `<div class="painel-linha">🌙 Próxima: Noite ${save.noite} · ${NOITES[save.noite - 1].entregas} pedidos</div>`;
+    const receitas = paraCriar
+      ? `<div class="painel-linha">✨ Dá para criar agora: ${paraCriar.emoji} ${paraCriar.nome} (×${paraCriar.mult})!</div>`
+      : `<div class="painel-linha">✨ Receitas: ${desbloqueadas}/${c.receitas.length} desbloqueadas</div>`;
+    const prontoHtml = pronto
+      ? `<div class="painel-linha">✨ ${pronto.emoji} ${pronto.nome} pronto — entra primeiro na mochila!</div>` : '';
+    const preparadoHtml = preparado
+      ? `<div class="painel-linha">★ ${preparado.nome} preparado para a noite (+25%)</div>` : '';
+    el.innerHTML = `<div class="titulo-titulo">🏠 PAINEL DA AGÊNCIA</div>`
+      + `<div class="painel-linha">${resumo}</div>${barra}${proxima}`
+      + `<div class="painel-linha">✨ Elementos: ${elementos}</div>${receitas}${prontoHtml}${preparadoHtml}`
+      + `<div class="painel-botoes"><button class="painel-botao" data-painel="loja">🛒 LOJA</button><button class="painel-botao" data-painel="oficina">🧪 OFICINA</button></div>`;
+    el.querySelectorAll('[data-painel]').forEach(b => b.addEventListener('click', () => {
+      tocarSom('clique');
+      if (b.getAttribute('data-painel') === 'loja') abrirLojaDoMenu();
+      else mostrarOficina('menu');
+    }));
+  }
+
+  // 🛒 A Loja aberta pelo Painel da Agência (não pelo fim de noite):
+  // o botão de continuar vira "VOLTAR AO MENU" e o fechar devolve ao
+  // menu (o acaoFimNoite restaura "COMEÇAR A NOITE" antes de abrir).
+  function abrirLojaDoMenu() {
+    $('btn-loja-continuar').textContent = 'VOLTAR AO MENU';
+    mostrar('tela-loja');
+    Loja.abrir(save, () => { mostrar('tela-inicial'); atualizarMenu(); });
+  }
+
   // Desafio Diário: cartão no menu com o desafio de hoje, o progresso
   // (barra) e a sequência de dias. Mostra "concluído" quando já foi feito.
   // 🎯 Dificuldade: enquanto o progresso for 0, o cartão mostra as 3
@@ -10400,6 +10457,9 @@
     } else if (pedidosRestantes > 0 && tempoRestante <= 0) {
       novaNoite(noiteAtual);
     } else {
+      // 🏠 o botão da Loja volta a ser "COMEÇAR A NOITE" — o Painel da
+      // Agência o troca para "VOLTAR AO MENU" quando abre a Loja por lá
+      $('btn-loja-continuar').textContent = 'COMEÇAR A NOITE';
       mostrar('tela-loja');
       Loja.abrir(save, () => novaNoite(save.noite));
     }
@@ -12524,6 +12584,10 @@
     if (save.infinitoDesbloqueado) {
       $('menu-status').textContent += ` · 🌙 melhor infinita: ${save.estatisticas.melhorInfinito} ⭐`;
     }
+    // 🏠 Painel da Agência: o cartão no topo do menu resume tudo num
+    // olhar só (⭐, nível e XP, elementos, receitas, sonho criado e
+    // preparado) e dá acesso à Loja e à Oficina
+    mostrarPainelMenu();
     // Desafio Diário: o cartão do menu mostra o desafio de hoje e o progresso
     mostrarDesafioMenu();
     // Álbum de Sonhos: o cartão do menu mostra os 7 tipos coletados
