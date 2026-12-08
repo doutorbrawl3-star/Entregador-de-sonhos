@@ -807,6 +807,9 @@
   // atual (aceleracao / teto) — o teste lê aqui o valor em vigor.
   let arrastoVoo = VOO.aceleracao / 13.5;
   let pausado = false;
+  // 🔔 Confirmar antes de sair da noite: qual botão da pausa está
+  // armado (null | 'menu' | 'reiniciar') — o 1º toque só arma, o 2º sai.
+  let pausaConfirmar = null;
   // modo foto: interface escondida e jogo congelado para tirar print
   let modoFoto = false;
   let setaGuia = null;
@@ -3294,6 +3297,16 @@
     soltarBotaoVoo: chave => { botoesVoo[chave] = false; return true; },
     // volta ao menu (só para o teste verificar que o Pirilampo some)
     voltarMenu: () => { voltarMenu(); return true; },
+    // 🔔 Confirmar antes de sair da noite: o botão armado, os textos e o subtítulo (só para o teste)
+    estadoPausa: () => ({
+      confirmar: pausaConfirmar,
+      menuTexto: $('btn-pausa-menu').textContent,
+      menuArmado: $('btn-pausa-menu').classList.contains('armado'),
+      reiniciarTexto: $('btn-reiniciar-noite').textContent,
+      reiniciarArmado: $('btn-reiniciar-noite').classList.contains('armado'),
+      subTexto: $('pausa-sub').textContent,
+      pausado,
+    }),
     definirVagalume: on => { save.config.vagalume = !!on; Save.save(save); if (vagalume) vagalume.grupo.visible = !!on && jogando; return save.config.vagalume; },
     // Desafio Diário: estado de hoje, forçar um desafio, simular outro
     // dia e redesenhar o cartão do menu (só para o teste)
@@ -8164,7 +8177,47 @@
   }
 
   function pausar() { if (!jogando || pausado) return; pausado = true; $('tela-pausa').style.display = 'flex'; esconderVentoVisual(); Audio3.vento(0); Audio3.zerarAmbiente(); tocarSom('clique'); }
-  function retomar() { pausado = false; $('tela-pausa').style.display = 'none'; }
+  function retomar() { pausado = false; desarmarPausa(); $('tela-pausa').style.display = 'none'; }
+
+  // 🔔 Confirmar antes de sair da noite (Missão 02, Fase F, 2026-12-07):
+  // MENU e REINICIAR na pausa abandonam a noite — o progresso da noite,
+  // o bônus de +20 ⭐ por completar (e a corrida, na Infinita) se perdem,
+  // e um toque acidental no botão logo abaixo do CONTINUAR custava tudo
+  // isso sem aviso. O 1º toque só ARMA o botão: ele vira o botão de
+  // perigo (vermelho, o único do jogo), repete o verbo ("SAIR MESMO?")
+  // e o subtítulo diz o custo — as ⭐ ganhas ficam, porque cada ganho já
+  // foi salvo na hora. O 2º toque executa. CONTINUAR desarma (retomar
+  // desarma sempre) e armar um botão desarma o outro: só um pede
+  // confirmação por vez. Nenhuma regra muda; o MENU do fim de noite não
+  // pede confirmação — lá a noite já acabou e não há nada a perder.
+  const PAUSA_SUB_PADRAO = 'A noite está te esperando — o tempo está congelado.';
+  function desarmarPausa() {
+    if (!pausaConfirmar) return;
+    pausaConfirmar = null;
+    const bMenu = $('btn-pausa-menu'), bRei = $('btn-reiniciar-noite');
+    bMenu.textContent = '🏠 MENU'; bMenu.classList.remove('armado');
+    bRei.textContent = '↻ REINICIAR A NOITE'; bRei.classList.remove('armado');
+    $('pausa-sub').textContent = PAUSA_SUB_PADRAO;
+  }
+  function armarPausa(qual) {
+    pausaConfirmar = qual;
+    const outro = qual === 'menu' ? $('btn-reiniciar-noite') : $('btn-pausa-menu');
+    outro.textContent = qual === 'menu' ? '↻ REINICIAR A NOITE' : '🏠 MENU';
+    outro.classList.remove('armado');
+    if (qual === 'menu') {
+      const b = $('btn-pausa-menu');
+      b.textContent = '⚠️ SAIR MESMO?'; b.classList.add('armado');
+      $('pausa-sub').textContent = modoInfinito
+        ? 'Sair termina a corrida — os pontos se perdem, mas as ⭐ ganhas ficam.'
+        : 'Sair abandona a noite — as ⭐ ganhas ficam, mas a noite recomeça do zero e o bônus de +20 ⭐ se perde.';
+    } else {
+      const b = $('btn-reiniciar-noite');
+      b.textContent = '↻ REINICIAR MESMO?'; b.classList.add('armado');
+      $('pausa-sub').textContent = modoInfinito
+        ? 'Reiniciar termina a corrida atual — os pontos se perdem, mas as ⭐ ganhas ficam.'
+        : 'Reiniciar recomeça a noite do zero — as ⭐ ficam, mas o progresso e o bônus de +20 ⭐ se perdem.';
+    }
+  }
 
   // ================= MODO FOTO =================
   // Esconde toda a interface e congela o jogo para tirar print do bairro.
@@ -9788,8 +9841,10 @@
     $('gl').addEventListener('click', () => { if (modoFoto) sairModoFoto(); });
     $('btn-pausa-continuar').onclick = () => { tocarSom('clique'); retomar(); };
     // reiniciar: na Noite Infinita recomeça a corrida (novaNoite(5) não existe — o jogo só tem 4 noites)
-    $('btn-reiniciar-noite').onclick = () => { tocarSom('clique'); if (modoInfinito) iniciarInfinito(); else novaNoite(save.noite); };
-    $('btn-pausa-menu').onclick = () => { tocarSom('clique'); voltarMenu(); };
+    // 🔔 o 1º toque só arma ("REINICIAR MESMO?") — a noite só recomeça no 2º
+    $('btn-reiniciar-noite').onclick = () => { tocarSom('clique'); if (pausaConfirmar === 'reiniciar') { if (modoInfinito) iniciarInfinito(); else novaNoite(save.noite); } else armarPausa('reiniciar'); };
+    // 🔔 o 1º toque só arma ("SAIR MESMO?") — o menu só abre no 2º
+    $('btn-pausa-menu').onclick = () => { tocarSom('clique'); if (pausaConfirmar === 'menu') voltarMenu(); else armarPausa('menu'); };
     // 👆 Ação no toque (Missão 02, Fase D, 2026-12-07): ENTREGAR e PÓ
     // respondiam no 'click' — só quando o dedo LEVANTA. Num jogo de
     // voo, isso se lê como atraso: o botão afunda no toque (:active)
