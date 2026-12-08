@@ -444,6 +444,16 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 .album-tipo { font-size: 12.5px; font-weight: 700; color: var(--cor, var(--texto)); border: 1px solid var(--cor, var(--texto-apagado)); border-radius: 12px; padding: 3px 8px; }
 .album-tipo.falta { color: var(--texto-apagado); border-color: var(--cinza-botao); }
 .album-recompensa { font-size: 12.5px; color: var(--texto-fraco); margin-top: 8px; }
+/* 📖 Histórias dos moradores (Fase 2, fatia 3): o cartão do menu lista
+   os 8 moradores com os capítulos descobertos — o capítulo novo vem
+   com a borda dourada e a tag NOVO, o que falta vem trancado em cinza. */
+.historia-morador { margin-top: 10px; }
+.historia-nome { font-weight: 800; font-size: 13px; color: var(--dourado-claro); }
+.historia-nome .historia-falta { font-weight: 600; color: var(--texto-fraco); font-size: 12px; }
+.historia-cap { font-size: 12.5px; color: var(--texto); margin-top: 4px; line-height: 1.45; }
+.historia-cap.falta { color: var(--texto-apagado); font-style: italic; }
+.historia-cap.novo { border-left: 3px solid var(--dourado); padding-left: 8px; }
+.historia-novo-tag { font-size: 10.5px; font-weight: 800; color: var(--dourado); letter-spacing: .5px; }
 
 /* 🏅 Títulos de Entregador: cartão no menu com o título atual e a barra
    até o próximo (reusa a barra do Desafio Diário, mesma linguagem) */
@@ -670,6 +680,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
     <div id="menu-status" class="sub menor"></div>
     <div id="desafio-dia" class="desafio-card" style="display:none"></div>
     <div id="album-menu" class="album-card" style="display:none"></div>
+    <div id="historias-menu" class="album-card" style="display:none"></div>
     <div id="titulo-menu" class="titulo-card" style="display:none"></div>
     <button id="btn-historia" class="btn-link">📖 A história</button>
     <button id="btn-apagar" class="btn-link">apagar save</button>
@@ -695,6 +706,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
   <div id="tela-como-jogar" class="tela" style="display:none">
     <h1>📖 Como jogar</h1>
     <p class="sub menor">📱 Celular: joystick flutuante — toque em qualquer lugar da metade esquerda e arraste para voar · ▲▼ sobe/desce · ENTREGAR entrega<br>🛫 Primeira vez? A história te apresenta e a Noite 1 ensina tudo passo a passo!<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>🗺️ Minimapa no canto superior direito mostra as casas com pedidos, a Agência e você!<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!<br>✨ Fragmentos de sonho brilham no céu — voe até eles para ganhar +1 ⭐ cada! O 🧲 Ímã de Sonhos na loja atrai os fragmentos de longe!<br>🌬️ Correntes de sonho douradas sobem no céu e vagam devagar — voe dentro delas para subir rápido, recarregar o turbo e ganhar +2 ⭐! Acompanhe o tubo dourado (o pontinho dourado no minimapa se move junto)!<br>🛫 Voo rasante: voe baixo (perto do chão) e rápido para ganhar +1 ⭐ a cada 2s — até +10 ⭐ por noite! Um raspão na parede ou um roubo quebra o rasante!<br>🕊️ Mergulho: desça em picada para ganhar velocidade — a altura vira velocidade, e o embalo dura pouco depois da saída! Subir forte gasta o embalo mais rápido!<br>💍 Anéis de sonho dourados flutuam no céu — atravesse um para ganhar +2 ⭐ e encher o turbo! Em cadeia, valem mais!<br>🔥 Pirilampo, seu vaga-lume, voa com você e avisa quando um Comedor se aproxima! Quando ele fica animado (brilho mais forte, asas mais rápidas), há um segredo escondido por perto — explore o bairro! E a cada entrega ele comemora junto com você — uma volta rápida ao redor de você com um chilro alegre!<br>☁️ Nuvens de névoa escondem você — entre numa nuvem e os Comedores perdem seu rastro!<br>🛡️ Zona segura da Agência: perto da Agência, os Comedores não te caçam — o anel dourado no chão marca até onde vale! Mas o relógio não para: fugir para a Agência custa tempo de noite, então não fique parado aí!<br>🌆 O bairro termina numa borda dourada no chão — além dela não há casas, só o vazio lilás! A borda brilha mais forte quando você chega perto dela, e o jogo avisa quando você encosta nela!<br>🌕 A Noite 4 é noite de Lua Cheia: entregas valem 50% a mais — mas os Comedores voam mais rápido! Na Noite Infinita, a Lua Cheia volta a cada 4 ondas!<br>🌕 A lua atravessa o céu durante a noite — nasce no leste e se põe no oeste: quando ela está baixa no oeste, o amanhecer está chegando!<br>☀️ O dia: depois de completar uma noite, você pode ver o bairro amanhecer — voe livre pelo bairro de dia, sem Comedores e sem pressa, e toque em 🌙 COMEÇAR A NOITE quando quiser continuar a campanha!<br>🕵️ Desejos da manhã: de dia, os moradores estão acordados no jardim — cada um com um balão 💭 mostrando o sonho que quer hoje à noite! Voe perto de um morador para descobrir o desejo dele (o chip do dia conta quantos faltam) — e o desejo descoberto vira um Pedido Especial na noite, valendo +8 ⭐! Descubra todos os desejos do dia e ganhe +5 ⭐!<br>😴 Dorminhoco diurno: de dia, um dos moradores que trabalham à noite (a Luna, o Seu Zé ou o Beto) dorme e quer um sonho — o marcador azul na casa dele mostra qual! Carregue o sonho na Agência e leve até a janela dele para ganhar +15 ⭐ e vê-lo acordar e acenar!<br>🌅 Preparação da manhã: de dia, 3 essências douradas flutuam baixas pelo bairro — colete as 3 voando até elas (+2 ⭐ cada) e prepare um sonho na Oficina (botão 🧪 OFICINA na barra do dia): as entregas daquele tipo hoje à noite valem +25%! Prepare o tipo do desejo que você investigou de manhã para o especial pagar com o bônus junto!<br>🧪 Oficina de Sonhos na Agência: melhore cada tipo de sonho para valer mais ⭐ e lapide sonhos raros para valer o dobro!<br>💗 Pedidos especiais: alguns moradores pedem um sonho específico — entregue o pedido certo e ganhe +8 ⭐ e um agradecimento!<br>🔗 Entregas em cadeia: ao entregar um pedido especial, o vizinho mais próximo também quer um sonho — o marcador verde-menta mostra a casa! Entregue se quiser e ganhe +4 ⭐ (a cadeia é um bônus, não conta nos pedidos da noite)!<br>🔍 Segredos do bairro: 3 estrelas escondidas por noite valem +5 ⭐ cada — explore além da seta-guia, atrás das casas e no alto do céu!<br>🪟 Ao entregar um sonho, o morador aparece na janela e acena para agradecer!<br>🪟 Janelas com vida: a janela de cima conta a rotina da casa — quem espera o sonho fica acordado na janela, e depois da entrega o morador dorme com um Z subindo!<br>
+📖 Histórias dos moradores: cada entrega revela um capítulo da história de quem mora na casa — e descobrir o desejo dele de dia também! Leia tudo no cartão 📖 HISTÓRIAS no menu (o capítulo novo vem marcado) — completar a história de um morador paga +10 ⭐!<br>
 🕰️ Quem trabalha à noite dorme de dia: a Luna observa as estrelas, o Seu Zé pesca de madrugada e o Beto entrega pão antes do sol — de dia, a janela deles mostra o sono (com o Z subindo), e à noite eles trabalham na janela, com a lamparina acesa, em vez de esperar em pé!<br>🎉 Ao entregar, o Jovem comemora — braços para cima, pulinho e faíscas douradas! Nas entregas especiais (dourado, relâmpago, especial, cadeia ou combo x3+), a festa é maior!<br>🔥 Combo: entregas seguidas sem roubo pagam bônus — a 2ª entrega +2 ⭐, a 3ª +4, da 4ª em diante +6 por entrega! O bônus entra no valor da entrega e é multiplicado junto — o número que aparece é o que o combo pagou de verdade (maior com lua cheia, Oficina e sonho lapidado) e aparece no resumo da noite. O dourado vale o triplo fixo (45 ⭐ na 1ª metade, 30 ⭐ na 2ª), sem bônus de combo. Um roubo zera o combo!<br>😖 Se um Comedor roubar seu sonho, o Jovem sente — braços caem, corpo murcha e o sonho escapa num sopro lilás!<br>🌠 A partir da Noite 2, cada noite sorteia um evento no meio — Chuva de Estrelas, Comedor Alfa, Nevoeiro Espesso, Chuva de Meteoros ou Lua Vermelha! Os eventos pagam bônus, nunca punem — exceto a Lua Vermelha, que avisa na hora: os Comedores voam mais rápido, mas cada entrega vale +50%!<br>🌕 Lua Vermelha: a lua sangra por 30s — o céu fica vermelho, os Comedores voam 30% mais rápido e cada entrega vale +50%! Entregue valendo mais ou esconda-se na névoa até passar!<br>☄️ Na Chuva de Meteoros, os meteoros riscam o céu e caem nas ruas — voe baixo até o fragmento laranja para ganhar +3 ⭐ cada! Pontinhos laranja no minimapa mostram onde caiu!<br>✨ Cada sonho brilha do seu jeito — o pulso do orbe no céu conta o tipo de longe, sem ler a placa!<br>🪟 A placa com o nome do sonho fica na fachada da casa, logo acima da janela de entrega — é nessa janela que a entrega vale!<br>🧱 Casas e árvores são sólidas — voe por cima dos telhados ou deslize pelas paredes, mas não tente atravessá-las!<br>🌳 As copas das árvores são redondas — não dá para pousar nelas: você escorrega para o lado e desce até o chão!<br>💡 Comedores apagam os postes por onde passam — voe perto de um poste apagado para reacendê-lo e ganhar +1 ⭐!<br>🪟 Quando um Comedor caça, as janelas das casas perto dele escurecem — os moradores se escondem! A casa do seu pedido fica acesa, e a Agência nunca escurece.<br>🏠 O bairro acorda com você: cada casa entregue fica com as janelas mais quentes e uma luz no jardim — no fim da noite, o bairro inteiro está aceso!<br>💧 Na chuva, a rua molhada reflete a luz dos postes — o brilho some junto quando um Comedor apaga o poste!<br>🛣️ As ruas ganharam vida: asfalto e grama com textura, faixa de pedestres no cruzamento e ✨ vaga-lumes dançando baixo sobre os jardins!<br>🌱 Cada jardim conta uma história sem palavras — a pipa do Theo, o telescópio da Luna, a cadeira de balanço da Vovó Nina... repare nos objetos de cada morador!<br>🏅 Títulos de Entregador: cada entrega conta para a sua carreira — suba de título (de Aprendiz de Sonhos até Lenda da Noite) e ganhe ⭐ de bônus a cada subida!<br>🌙 A noite tem som: grilos cantam baixinho por baixo da música e uma coruja pia de longe de tempos em tempos — na chuva, os grilos cantam mais baixo e a coruja pia menos!<br>🎵 Cada noite tem sua música: a Noite 1 é calma, a de chuva é mais lenta e grave, a de lua cheia brilha mais alto — e a Noite Infinita empurra sem parar! A abertura da noite apresenta o tema dela.<br>⚡ Nas noites de chuva, um trovão distante pode rolar — o clarão vem primeiro, lá no horizonte, e o estrondo grave chega 1–3s depois!<br>🦉 Uma coruja mora nos telhados do bairro — ela pia de verdade quando você ouve o "hu-hu", vira a cabeça para olhar você e voa para outro telhado se você chegar perto!<br>🔦 O sonho na mochila brilha — um halo na cor do sonho ao seu redor e luz no chão abaixo de você: quanto mais perto da casa certa, mais forte a luz!<br>🧳 Mochila vazia? A seta dourada aponta a Agência e o anel dourado no minimapa mostra onde ela está — voe até lá para carregar mais sonhos!<br>🐾 Comedor farejando? O "?" âmbar acima dele e o nariz para baixo contam que ele parou para cheirar o ar — ele ainda pode te ver, mas está distraído!<br>⚠️ Dois Comedores perseguindo? O "!" laranja acima de um deles avisa que ele está cortando o seu caminho — vire de repente para quebrar a previsão dele!<br>👹 Cada Comedor caça do seu jeito — o Caçador (olhos vermelhos) vai direto em você, o Emboscador (laranja) corta o seu caminho, o Volúvel (azul) flanqueia pelo outro lado e o Tímido (amarelo) foge quando chega perto demais — mas volta mais corajoso!<br>👹 O Comedor Alfa investe: quando ele parar, brilhar roxo e rugir grave, desvie para o lado — a investida é em linha reta e não vira! Cada investida desviada conta nas estatísticas!<br>📊 Desempenho: nas Configurações dá para ligar a qualidade automática (o jogo baixa a resolução sozinho se o celular engasgar) e mostrar o FPS na tela — o número ajuda a saber se o celular está aguentando!</p>
     <button id="btn-como-jogar-voltar" class="btn-grande">VOLTAR AO MENU</button>
   </div>
@@ -726,6 +738,8 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
       <div class="estat-linha"><span>👹 Investidas do Alfa desviadas</span><b id="estat-investidas">0</b></div>
       <div class="estat-linha"><span>😴 Dorminhocos acordados</span><b id="estat-dorminhocos">0</b></div>
       <div class="estat-linha"><span>★ Essências da manhã</span><b id="estat-essencias">0</b></div>
+      <div class="estat-linha"><span>📖 Histórias completas</span><b id="estat-historias">0 / 8</b></div>
+      <div class="estat-linha"><span>📖 Capítulos descobertos</span><b id="estat-capitulos">0 / 24</b></div>
       <div class="estat-linha"><span>😱 Roubos de Comedor</span><b id="estat-roubos">0</b></div>
       <div class="estat-linha"><span>🌙 Melhor Noite Infinita</span><b id="estat-infinito">0 ⭐</b></div>
     </div>
@@ -1006,16 +1020,61 @@ const COMBO = { porNivel: 2, teto: 6 };
 // dorminhoco diurno é sempre um noturno, enquanto os desejos da manhã
 // são sempre de moradores do dia (são os que estão acordados no
 // jardim). Nada muda em preço, sorteio de pedidos ou recompensa.
+// 📖 Histórias dos moradores (Evolução Definitiva, Fase 2, fatia 3,
+// 2026-12-08): cada morador tem 3 capítulos curtos, contados em
+// ordem — quem ele é, o que ele sonha, e o que mudou desde que os
+// sonhos chegam. historia = os 3 capítulos, na ordem da descoberta.
+// Regra de identidade: nenhum morador sabe quem é o entregador — o
+// capítulo 3 mantém o mistério (o sonho "chega" pela janela, ninguém
+// viu quem traz). Os capítulos são descobertos sem interromper o jogo
+// — entregar um sonho na casa dele, descobrir o desejo dele de dia ou
+// acordar o dorminhoco revelam o próximo capítulo; o texto completo
+// vive no cartão 📖 HISTÓRIAS do menu. Completar os 3 capítulos de um
+// morador paga +10 ⭐ uma só vez (HISTORIAS.bonusCompleta — 80 ⭐
+// finitos no total, como o Álbum e os Títulos).
 const MORADORES = [
-  { nome: 'Dona Lúcia', curto: 'LÚCIA', pijama: '#b06a9e', cabelo: '#e8e8e8', turno: 'dia' },
-  { nome: 'Seu Tonho', curto: 'TONHO', pijama: '#4a7ab0', cabelo: '#3a2a1a', turno: 'dia' },
-  { nome: 'Vovó Nina', curto: 'NINA', pijama: '#c07a4a', cabelo: '#f0f0f0', turno: 'dia' },
-  { nome: 'Beto', curto: 'BETO', pijama: '#3aa06a', cabelo: '#2a1a0a', turno: 'noite', trabalho: 'entrega pão antes do sol' },
-  { nome: 'Dona Cida', curto: 'CIDA', pijama: '#a04a5a', cabelo: '#4a2a1a', turno: 'dia' },
-  { nome: 'Seu Zé', curto: 'ZÉ', pijama: '#6a8a3a', cabelo: '#d8d8d8', turno: 'noite', trabalho: 'pesca de madrugada' },
-  { nome: 'Luna', curto: 'LUNA', pijama: '#7a5ac0', cabelo: '#1a1a2a', turno: 'noite', trabalho: 'observa as estrelas' },
-  { nome: 'Theo', curto: 'THEO', pijama: '#c09a3a', cabelo: '#6a3a1a', turno: 'dia' },
+  { nome: 'Dona Lúcia', curto: 'LÚCIA', pijama: '#b06a9e', cabelo: '#e8e8e8', turno: 'dia', historia: [
+    'Dona Lúcia alimenta os passarinhos do bairro há 40 anos — ela diz que cada um tem nome, e que o mais velho se chama Sonho.',
+    'Quando era menina, Lúcia sonhava em voar com os pássaros — e até hoje acorda cantando a melodia que ouviu no sonho.',
+    'Toda noite, um sonho chega pela janela de Lúcia — ela jura que é um passarinho dourado que traz, e deixa alpiste no parapeito para agradecer.',
+  ] },
+  { nome: 'Seu Tonho', curto: 'TONHO', pijama: '#4a7ab0', cabelo: '#3a2a1a', turno: 'dia', historia: [
+    'Seu Tonho passa as tardes no banco da frente, contando as nuvens — diz que já viu o formato de todos os sonhos que teve.',
+    'Tonho foi carteiro por 30 anos e entregava cartas de amor — agora sonha com as cartas que nunca chegaram.',
+    'Desde que os sonhos chegam pela janela, Tonho dorme sorrindo — ele acha que é o carteiro do céu fazendo hora extra.',
+  ] },
+  { nome: 'Vovó Nina', curto: 'NINA', pijama: '#c07a4a', cabelo: '#f0f0f0', turno: 'dia', historia: [
+    'Vovó Nina balança na cadeira desde que o marido partiu — diz que o balanço embala a saudade até ela virar sonho bom.',
+    'Nina guarda um caderno de sonhos: 60 anos de sonhos anotados, um por noite, com a letra cada vez mais torta e mais doce.',
+    'Nina não sabe quem traz os sonhos, mas deixa um copo de leite na janela toda noite — "para o entregador, seja ele quem for".',
+  ] },
+  { nome: 'Beto', curto: 'BETO', pijama: '#3aa06a', cabelo: '#2a1a0a', turno: 'noite', trabalho: 'entrega pão antes do sol', historia: [
+    'Beto acorda às 4h para entregar pão — a bicicleta dele já rodou o bairro inteiro mais vezes do que ele consegue contar.',
+    'Beto sonha em pedalar até a lua: diz que, se a lua fosse feita de pão, ele chegava lá antes do sol nascer.',
+    'Beto entrega pão de madrugada e recebe sonhos de noite — acha justo: "alguém entrega para mim o que eu entrego para os outros".',
+  ] },
+  { nome: 'Dona Cida', curto: 'CIDA', pijama: '#a04a5a', cabelo: '#4a2a1a', turno: 'dia', historia: [
+    'Dona Cida rega as plantas cantando — as flores do jardim dela florescem até no inverno, e ninguém sabe explicar.',
+    'Cida sonha com um jardim que cabe numa xícara: planta sonhos pequenos e colhe flores que só existem dormindo.',
+    'Cida deixou de regar à noite: "os sonhos que chegam pela janela regam melhor que eu — acordo e o jardim sorri".',
+  ] },
+  { nome: 'Seu Zé', curto: 'ZÉ', pijama: '#6a8a3a', cabelo: '#d8d8d8', turno: 'noite', trabalho: 'pesca de madrugada', historia: [
+    'Seu Zé pesca de madrugada no rio do fim do bairro — diz que peixe bom só morde quando a lua está no meio do céu.',
+    'Zé já pescou de tudo, menos o peixe dos sonhos: um peixe dourado que, diz ele, mora dentro da lua e desce para nadar nos sonhos.',
+    'Zé jura que viu o peixe dourado numa noite dessas — nadando na janela, dentro do sonho que chegou. Dormiu pescando e acordou rindo.',
+  ] },
+  { nome: 'Luna', curto: 'LUNA', pijama: '#7a5ac0', cabelo: '#1a1a2a', turno: 'noite', trabalho: 'observa as estrelas', historia: [
+    'Luna passa as noites no telescópio mapeando as estrelas — já deu nome a 214 delas, e a favorita se chama Entregador.',
+    'Luna sonha em morar numa estrela: diz que lá o céu é o chão, e que de lá dá para ver o bairro inteiro dormindo.',
+    'Luna viu uma luz dourada voando de janela em janela — anotou no caderno: "estrela cadente que entrega sonhos. Confirmar amanhã".',
+  ] },
+  { nome: 'Theo', curto: 'THEO', pijama: '#c09a3a', cabelo: '#6a3a1a', turno: 'dia', historia: [
+    'Theo solta pipa todo dia no jardim — a pipa dele já tocou uma nuvem, e ele jura que a nuvem devolveu o cumprimento.',
+    'Theo sonha em voar na pipa até o topo do céu: diz que lá de cima dá para ver onde os sonhos nascem.',
+    'Theo deixou um bilhete na janela: "Obrigado pelo sonho de voar. Quando eu crescer, vou entregar sonhos também".',
+  ] },
 ];
+const HISTORIAS = { capitulosPorMorador: 3, bonusCompleta: 10 };
 const ESPECIAIS = { bonus: 8, porNoite: [1, 1, 2, 2], infinito: 1, cor: '#ff7ab8' };
 
 // 🔗 Entregas em cadeia: entregar um pedido especial faz o vizinho
@@ -2625,6 +2684,11 @@ const Save = (() => {
     // Álbum de Sonhos: tipos de sonho já entregues (coleção) e se a
     // recompensa de completar os 7 já foi paga (uma só vez)
     album: { tipos: [], recompensa: false },
+    // 📖 Histórias dos Moradores: capítulos descobertos por morador
+    // (caps = { indice: 0..3 }), quem já pagou o +10 de completar
+    // (recompensa = { indice: true }) e o último capítulo revelado
+    // (ultima = { morador, capitulo } — o cartão do menu marca o novo)
+    historias: { caps: {}, recompensa: {}, ultima: null },
     // Oficina de Sonhos: nível de cada tipo (1..3), entregas por tipo
     // na última noite (base para lapidar) e o tipo lapidado esperando
     // entrega (null = nenhum)
@@ -2685,6 +2749,35 @@ const Save = (() => {
       });
       if (!out.oficina.ultimaNoite || typeof out.oficina.ultimaNoite !== 'object') out.oficina.ultimaNoite = {};
       if (out.oficina.lapidado && !SONHOS.some(s => s.id === out.oficina.lapidado)) out.oficina.lapidado = null;
+    }
+    // saves antigos não têm as Histórias dos Moradores: começam vazias;
+    // caps inválidos (morador que não existe, mais de 3 capítulos) e
+    // recompensas de morador inexistente são descartados, para nunca
+    // pagar bônus por engano nem mostrar capítulo que não existe
+    if (!out.historias || typeof out.historias !== 'object'
+      || typeof out.historias.caps !== 'object' || typeof out.historias.recompensa !== 'object') {
+      out.historias = { caps: {}, recompensa: {}, ultima: null };
+    } else {
+      const caps = {};
+      Object.keys(out.historias.caps).forEach(k => {
+        const i = Number(k);
+        const n = out.historias.caps[k];
+        if (Number.isInteger(i) && i >= 0 && i < MORADORES.length && typeof n === 'number' && n >= 0) {
+          caps[i] = Math.min(Math.floor(n), HISTORIAS.capitulosPorMorador);
+        }
+      });
+      const recompensa = {};
+      Object.keys(out.historias.recompensa).forEach(k => {
+        const i = Number(k);
+        if (Number.isInteger(i) && i >= 0 && i < MORADORES.length && out.historias.recompensa[k] === true) recompensa[i] = true;
+      });
+      const u = out.historias.ultima;
+      out.historias = {
+        caps, recompensa,
+        ultima: (u && typeof u === 'object' && Number.isInteger(u.morador) && u.morador >= 0 && u.morador < MORADORES.length
+          && Number.isInteger(u.capitulo) && u.capitulo >= 1 && u.capitulo <= HISTORIAS.capitulosPorMorador)
+          ? { morador: u.morador, capitulo: u.capitulo } : null,
+      };
     }
     // saves antigos não têm a preparação da manhã: começa sem sonho
     // preparado; um preparado inválido (tipo que não existe, noite que
@@ -3067,6 +3160,105 @@ const Album = (() => {
   }
 
   return { RECOMPENSA, garantir, estado, registrar };
+})();
+
+// ===== historias =====
+// historias.js — Histórias dos Moradores: a coleção narrativa do bairro.
+// Cada morador tem 3 capítulos curtos (MORADORES[i].historia), contados
+// em ordem — quem ele é, o que ele sonha, o que mudou desde que os
+// sonhos chegam. Revelar um capítulo nunca interrompe o jogo: a entrega
+// noturna na casa dele, a descoberta do desejo dele de dia e a entrega
+// ao dorminhoco revelam o próximo capítulo; o anúncio é uma linha curta
+// na mensagem da entrega e o texto completo vive no cartão 📖 HISTÓRIAS
+// do menu. Completar os 3 capítulos de um morador paga +10 ⭐ uma só
+// vez (HISTORIAS.bonusCompleta — 80 ⭐ finitos no total, como o Álbum e
+// os Títulos). Ideia da Fase 2 do EVOLUCAO-DEFINITIVA.md ("histórias
+// descobertas aos poucos por entrega, investigação e eventos") e da
+// pesquisa de narrativa ambiental (o objeto do jardim já contava quem
+// mora ali sem texto; agora o morador conta, com palavras, sem parar
+// o jogo para isso).
+const Historias = (() => {
+  // Garante as histórias no save (saves antigos não têm: começam vazias).
+  // caps = { indiceDoMorador: capítulos descobertos (0..3) } ·
+  // recompensa = { indiceDoMorador: true } quando o +10 já foi pago ·
+  // ultima = { morador, capitulo } do capítulo revelado por último (para
+  // o cartão do menu marcar o texto novo). Não salva sozinho: quem
+  // revela salva (revelar).
+  function garantir(save) {
+    if (!save.historias || typeof save.historias !== 'object'
+      || typeof save.historias.caps !== 'object'
+      || typeof save.historias.recompensa !== 'object') {
+      save.historias = { caps: {}, recompensa: {}, ultima: null };
+    }
+    if (!('ultima' in save.historias)) save.historias.ultima = null;
+    return save.historias;
+  }
+
+  // Quantos capítulos um morador já revelou (0..3), com o save validado.
+  function capsDe(save, idx) {
+    const h = garantir(save);
+    const n = h.caps[idx];
+    return (typeof n === 'number' && n >= 0 && n <= HISTORIAS.capitulosPorMorador) ? Math.floor(n) : 0;
+  }
+
+  // Estado pronto para mostrar no menu e nas estatísticas.
+  function estado(save) {
+    const h = garantir(save);
+    const porMorador = MORADORES.map((m, i) => ({
+      indice: i,
+      nome: m.nome,
+      curto: m.curto,
+      descobertos: capsDe(save, i),
+      total: HISTORIAS.capitulosPorMorador,
+      completo: capsDe(save, i) >= HISTORIAS.capitulosPorMorador,
+      recompensaPaga: !!h.recompensa[i],
+      // os textos já revelados, na ordem — o que falta não entra aqui
+      textos: (m.historia || []).slice(0, capsDe(save, i)),
+    }));
+    const descobertos = porMorador.reduce((s, p) => s + p.descobertos, 0);
+    return {
+      porMorador,
+      descobertos,
+      total: MORADORES.length * HISTORIAS.capitulosPorMorador,
+      completos: porMorador.filter(p => p.completo).length,
+      moradores: MORADORES.length,
+      bonusCompleta: HISTORIAS.bonusCompleta,
+      ultima: h.ultima,
+    };
+  }
+
+  // Revela o próximo capítulo de um morador. Devolve { novo, capitulo,
+  // completo, recompensa, texto }: novo = um capítulo foi revelado agora
+  // · capitulo = quantos ele tem agora (1..3) · completo = os 3 já estão
+  // lá · recompensa = ⭐ pagas agora (só na primeira vez que a história
+  // fecha) · texto = o capítulo revelado (null se não houve revelação).
+  // Um morador com a história completa não revela mais nada e nunca paga
+  // duas vezes — revelar é idempotente depois do 3º capítulo.
+  function revelar(save, idxMorador) {
+    const m = MORADORES[idxMorador];
+    if (!m || !Array.isArray(m.historia) || m.historia.length < HISTORIAS.capitulosPorMorador) {
+      return { novo: false, capitulo: capsDe(save, idxMorador), completo: false, recompensa: 0, texto: null };
+    }
+    const h = garantir(save);
+    const atual = capsDe(save, idxMorador);
+    if (atual >= HISTORIAS.capitulosPorMorador) {
+      return { novo: false, capitulo: atual, completo: true, recompensa: 0, texto: null };
+    }
+    const n = atual + 1;
+    h.caps[idxMorador] = n;
+    h.ultima = { morador: idxMorador, capitulo: n };
+    let recompensa = 0;
+    const completo = n >= HISTORIAS.capitulosPorMorador;
+    if (completo && !h.recompensa[idxMorador]) {
+      h.recompensa[idxMorador] = true;
+      save.moedas += HISTORIAS.bonusCompleta;
+      recompensa = HISTORIAS.bonusCompleta;
+    }
+    Save.save(save);
+    return { novo: true, capitulo: n, completo, recompensa, texto: m.historia[n - 1] };
+  }
+
+  return { garantir, estado, revelar, capsDe };
 })();
 
 // ===== titulos =====
@@ -7391,6 +7583,12 @@ document.addEventListener('DOMContentLoaded', () => {
     registrarAlbum: id => Album.registrar(save, id),
     zerarAlbum: () => { save.album = { tipos: [], recompensa: false }; Save.save(save); },
     mostrarAlbumMenu: () => { mostrarAlbumMenu(); return true; },
+    // 📖 Histórias dos Moradores: estado da coleção, revelar um
+    // capítulo, zerar (só para o teste) e redesenhar o cartão do menu
+    estadoHistorias: () => Historias.estado(save),
+    revelarHistoria: idx => Historias.revelar(save, idx),
+    zerarHistorias: () => { save.historias = { caps: {}, recompensa: {}, ultima: null }; Save.save(save); },
+    mostrarHistoriasMenu: () => { mostrarHistoriasMenu(); return true; },
     // 🏅 Títulos de Entregador: estado do título, ajuste do contador de
     // entregas (só para o teste — deixa o save no marco certo, com o
     // título correspondente) e render do cartão do menu (só para o teste)
@@ -11815,6 +12013,30 @@ document.addEventListener('DOMContentLoaded', () => {
       : `<div class="album-titulo">📖 ÁLBUM DE SONHOS</div><div class="album-linha">${chips}</div><div class="album-recompensa">${a.coletados}/${a.total} tipos entregues — complete os 7 e ganhe +${a.recompensa} ⭐</div>`;
   }
 
+  // 📖 Histórias dos Moradores: cartão no menu com os 8 moradores —
+  // cada um com os capítulos descobertos (o novo vem marcado com a tag
+  // NOVO e a borda dourada) e os que faltam trancados com "???". O
+  // cabeçalho conta o progresso (X/24 capítulos, Y/8 completas) e o
+  // bônus de completar uma história.
+  function mostrarHistoriasMenu() {
+    const h = Historias.estado(save);
+    const el = $('historias-menu');
+    if (!el) return;
+    el.style.display = 'block';
+    const blocos = h.porMorador.map(p => {
+      const caps = [0, 1, 2].map(n => {
+        if (n < p.descobertos) {
+          const novo = h.ultima && h.ultima.morador === p.indice && h.ultima.capitulo === n + 1;
+          return `<div class="historia-cap${novo ? ' novo' : ''}"><b>${n + 1}.</b> ${p.textos[n]}${novo ? ' <span class="historia-novo-tag">★ NOVO</span>' : ''}</div>`;
+        }
+        return `<div class="historia-cap falta">🔒 ${n + 1}. ???</div>`;
+      }).join('');
+      const falta = p.completo ? '' : ` <span class="historia-falta">— entregue um sonho para ${p.nome} (ou descubra o desejo dele de dia)</span>`;
+      return `<div class="historia-morador"><div class="historia-nome">📖 ${p.nome} — ${p.descobertos}/3${p.completo ? ' ✅' : ''}${falta}</div>${caps}</div>`;
+    }).join('');
+    el.innerHTML = `<div class="album-titulo">📖 HISTÓRIAS DOS MORADORES</div><div class="album-recompensa">${h.descobertos}/${h.total} capítulos — ${h.completos}/${h.moradores} histórias completas · completar uma história paga +${h.bonusCompleta} ⭐</div>${blocos}`;
+  }
+
   // 🏅 Títulos de Entregador: cartão no menu com o título atual, as
   // entregas totais e a barra até o próximo título (com o bônus que ele
   // paga). No título máximo, mostra que a carreira chegou ao topo.
@@ -12618,6 +12840,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // Álbum de Sonhos: o tipo entregue entra no álbum; completar os 7
     // tipos paga +50 ⭐ uma única vez (a recompensa já vem somada)
     const rAlbum = Album.registrar(save, c.pedido.id);
+    // 📖 Histórias dos moradores: a entrega revela o próximo capítulo
+    // da história de quem mora nesta casa (em ordem, 1..3) — completar
+    // os 3 paga +10 ⭐ uma só vez (o bônus já vem somado no save, como
+    // o Álbum); o texto completo vive no cartão do menu.
+    const rHist = Historias.revelar(save, casas3d.indexOf(c));
     const textoCombo = comboAtual >= 2 ? ` 🔥 Combo x${comboAtual}!` : '';
     // número flutuante "+N ⭐" sobre a janela da casa: o ganho aparece na
     // hora, maior e dourado no dourado, laranja no relâmpago, azul-claro
@@ -12633,6 +12860,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const textoAlbum = rAlbum.recompensa > 0
       ? ` 🎉 Álbum completo! +${rAlbum.recompensa} ⭐`
       : rAlbum.novo ? ` 📖 Álbum: ${c.pedido.nome} (${Album.estado(save).coletados}/7)!` : '';
+    const textoHistoria = rHist.novo
+      ? (rHist.completo ? ` 📖 História de ${morador.nome} completa! +${rHist.recompensa} ⭐` : ` 📖 História de ${morador.nome} (${rHist.capitulo}/3)`)
+      : '';
     const textoLua = luaCheia ? ' 🌕 Lua Cheia!' : '';
     const textoLapidado = eraLapidado ? ' 💎 Sonho Lapidado!' : '';
     const textoPreparado = eraPreparado ? ' ★ Sonho Preparado! (+25%)' : '';
@@ -12648,8 +12878,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const textoTitulo = rTitulo.subiu ? ` 🏅 Novo título: ${rTitulo.titulo.icone} ${rTitulo.titulo.nome}! +${rTitulo.bonus} ⭐` : '';
     msg((eraDourado ? `★ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)`
       : eraRelampago ? `⚡ ENTREGA RELÂMPAGO! +${ganho} ⭐ (inclui +${RELAMPAGO.bonus} de bônus!)`
-      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoLua + textoLapidado + textoPreparado + textoEspecial + textoCadeia + textoCadeiaNova + textoNevoeiro + textoTitulo);
-    if (rAlbum.recompensa > 0 || rTitulo.subiu) Audio3.vitoria();
+      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoHistoria + textoLua + textoLapidado + textoPreparado + textoEspecial + textoCadeia + textoCadeiaNova + textoNevoeiro + textoTitulo);
+    if (rAlbum.recompensa > 0 || rTitulo.subiu || rHist.recompensa > 0) Audio3.vitoria();
     atualizarHUD();
     // Desafio Diário: a entrega conta para o desafio do dia (entregas,
     // sonho dourado e combo). A mensagem de conclusão só aparece depois
@@ -13537,7 +13767,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (dxz <= DIA.desejos.raioDescoberta) {
           m.desejo.descoberto = true;
           const morador = MORADORES[m.casa] || MORADORES[0];
-          msg(`💭 ${morador.nome} ${m.desejo.emocao.emoji} quer um sonho de ${m.desejo.tipo.nome} hoje à noite! (+8 ⭐ se entregar o certo)`, 4200);
+          // 📖 a investigação também revela a história: descobrir o
+          // desejo do morador conta o próximo capítulo dele — o dia
+          // investiga de manhã o que a noite entrega à noite
+          const rHistDia = Historias.revelar(save, m.casa);
+          const textoHistDia = rHistDia.novo
+            ? (rHistDia.completo ? ` 📖 História de ${morador.nome} completa! +${rHistDia.recompensa} ⭐` : ` 📖 História de ${morador.nome} (${rHistDia.capitulo}/3)`)
+            : '';
+          msg(`💭 ${morador.nome} ${m.desejo.emocao.emoji} quer um sonho de ${m.desejo.tipo.nome} hoje à noite! (+8 ⭐ se entregar o certo)` + textoHistDia, 4200);
           Audio3.especial(); // o sino quente do especial, que o desejo anuncia
           atualizarHUD(); // o chip do dia conta o desejo descoberto
           if (desejosDia.lista.every(d => d.descoberto) && !desejosDia.bonusPago) {
@@ -13545,7 +13782,7 @@ document.addEventListener('DOMContentLoaded', () => {
             save.moedas += DIA.desejos.bonusTodos;
             Save.save(save);
             mostrarPopupPontos(`+${DIA.desejos.bonusTodos} ⭐ 🕵️`, new THREE.Vector3(m.mundoX, 3.4, m.mundoZ), 'desejo');
-            msg(`🕵️ Todos os desejos descobertos! +${DIA.desejos.bonusTodos} ⭐ — a noite já tem os pedidos especiais marcados.`, 4200);
+            msg(`🕵️ Todos os desejos descobertos! +${DIA.desejos.bonusTodos} ⭐ — a noite já tem os pedidos especiais marcados.` + textoHistDia, 4200);
             atualizarHUD();
           }
         }
@@ -13697,8 +13934,14 @@ document.addEventListener('DOMContentLoaded', () => {
     save.moedas += DIA.dorminhoco.recompensa;
     save.estatisticas.dorminhocos = (save.estatisticas.dorminhocos || 0) + 1;
     Save.save(save);
+    // 📖 acordar o dorminhoco também revela a história dele — a
+    // entrega do dia conta como entrega para o morador
+    const rHistDorm = Historias.revelar(save, dorminhocoDia.casa);
+    const textoHistDorm = rHistDorm.novo
+      ? (rHistDorm.completo ? ` 📖 História de ${morador.nome} completa! +${rHistDorm.recompensa} ⭐` : ` 📖 História de ${morador.nome} (${rHistDorm.capitulo}/3)`)
+      : '';
     mostrarPopupPontos(`+${DIA.dorminhoco.recompensa} ⭐ 😴`, c.janelaPos.clone(), 'dorminhoco');
-    msg(`😴 ${morador.nome} acordou descansado! +${DIA.dorminhoco.recompensa} ⭐`, 4200);
+    msg(`😴 ${morador.nome} acordou descansado! +${DIA.dorminhoco.recompensa} ⭐` + textoHistDorm, 4200);
     atualizarHUD();
   }
 
@@ -15266,6 +15509,9 @@ document.addEventListener('DOMContentLoaded', () => {
     mostrarDesafioMenu();
     // Álbum de Sonhos: o cartão do menu mostra os 7 tipos coletados
     mostrarAlbumMenu();
+    // 📖 Histórias dos Moradores: o cartão do menu mostra os capítulos
+    // descobertos de cada morador (e os que faltam trancados)
+    mostrarHistoriasMenu();
     // 🏅 Títulos de Entregador: o cartão do menu mostra o título atual
     // e a barra até o próximo (o motivo de longo prazo para voltar)
     mostrarTituloMenu();
@@ -15371,6 +15617,11 @@ document.addEventListener('DOMContentLoaded', () => {
       $('estat-investidas').textContent = e.investidas || 0; // 👹 quantas investidas do Alfa você desviou
       $('estat-dorminhocos').textContent = e.dorminhocos || 0; // 😴 quantos dorminhocos você já acordou de dia
       $('estat-essencias').textContent = e.essencias || 0; // 🌅 quantas essências da manhã você já coletou
+      // 📖 Histórias dos Moradores: quantas histórias completas e
+      // quantos capítulos descobertos (de 8 e de 24)
+      const hEst = Historias.estado(save);
+      $('estat-historias').textContent = hEst.completos + ' / ' + hEst.moradores;
+      $('estat-capitulos').textContent = hEst.descobertos + ' / ' + hEst.total;
       $('estat-roubos').textContent = e.roubos;
       $('estat-infinito').textContent = e.melhorInfinito + ' ⭐';
       mostrar('tela-estatisticas');
