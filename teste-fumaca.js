@@ -28,6 +28,14 @@ function elemStub(id) {
   const el = {
     id, style: {}, textContent: '', innerHTML: '', className: '', children: [],
     clientWidth: 800, clientHeight: 600,
+    // 🧳 Guia da mochila vazia: o jogo usa classList na linha da guia —
+    // o stub espelha a API real (add/remove/contains/toggle)
+    classList: (() => { const s = new Set(); return {
+      add: (...c) => c.forEach(x => s.add(x)),
+      remove: (...c) => c.forEach(x => s.delete(x)),
+      toggle: (c, f) => { if (f === undefined) s.has(c) ? s.delete(c) : s.add(c); else f ? s.add(c) : s.delete(c); },
+      contains: c => s.has(c),
+    }; })(),
     appendChild(c) { this.children.push(c); }, removeChild() {}, setAttribute() {},
     querySelectorAll() { return []; },
     getContext: () => ctx2dStub(),
@@ -8390,6 +8398,117 @@ if (teste) {
   let meshesLuz = 0;
   ultimaCena.traverse(o => { if (o.isMesh) meshesLuz++; });
   ok(meshesLuz < 900, `meshes na cena com a luz do sonho: ${meshesLuz} (< 900)`);
+}
+
+// ---------- 🧳 Guia da mochila vazia: o jogador novo não fica perdido sem sonhos ----------
+// (E/P4, Fase F: o teste real no navegador viu um jogador novo voar até
+// as casas e apertar ENTREGAR 6 vezes sem nunca carregar sonhos — a
+// affordance "falta" só aparecia colado na casa, em cinza e sem pulo.
+// Agora a guia é proativa: com a mochila vazia, a linha da guia mostra
+// o caminho de volta à Agência, a seta pulsa quando aponta para lá e o
+// minimapa desenha um anel dourado na Agência — sem regra nova, sem mesh)
+if (teste) {
+  ok(!!GUIA_MOCHILA && GUIA_MOCHILA.texto === '🧳 Mochila vazia — siga a seta dourada até a Agência' && GUIA_MOCHILA.pulsoSeta === 0.2,
+    `GUIA_MOCHILA: "${GUIA_MOCHILA && GUIA_MOCHILA.texto}" (pulso ${GUIA_MOCHILA && GUIA_MOCHILA.pulsoSeta})`);
+  // a noite começa com a mochila carregada: sem guia, seta numa casa, sem anel no mapa
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const g0 = teste.estadoGuiaMochila();
+  ok(!!g0, 'gancho estadoGuiaMochila exposto');
+  ok(!!g0 && g0.visivel === 'none' && g0.mochila > 0,
+    `com a mochila carregada não há guia (visivel=${g0 && g0.visivel}, mochila=${g0 && g0.mochila})`);
+  ok(!!g0 && g0.alvoAgencia === false,
+    `com a mochila carregada a seta aponta uma casa (alvoAgencia=${g0 && g0.alvoAgencia})`);
+  const m0 = teste.estadoMinimapa();
+  ok(!!m0 && m0.anelAgencia === false, `com a mochila carregada não há anel na Agência (anelAgencia=${m0 && m0.anelAgencia})`);
+  // mochila vazia no meio da noite: a guia aparece, com o texto e o pulso
+  // (longe da Agência primeiro, senão o recarregar automático encheria
+  // a mochila de novo no quadro seguinte)
+  teste.moverJogador(0, 10, 0);
+  rodarFrames(3);
+  teste.esvaziarMochila();
+  rodarFrames(3);
+  const gVazia = teste.estadoGuiaMochila();
+  ok(!!gVazia && gVazia.visivel === 'block' && gVazia.texto === GUIA_MOCHILA.texto && gVazia.pulso === true && gVazia.mochila === 0,
+    `com a mochila vazia a guia aparece ("${gVazia && gVazia.texto}", pulso=${gVazia && gVazia.pulso})`);
+  // a seta passa a apontar a Agência e pulsa (a escala oscila com o seno)
+  ok(!!gVazia && gVazia.alvoAgencia === true,
+    `com a mochila vazia a seta aponta a Agência (alvoAgencia=${gVazia && gVazia.alvoAgencia})`);
+  const escalasGuia = [];
+  for (let s = 0; s < 5; s++) { escalasGuia.push(teste.estadoGuiaMochila().escalaSeta); rodarFrames(8); }
+  ok(Math.max(...escalasGuia) - Math.min(...escalasGuia) > 0.05
+    && Math.min(...escalasGuia) >= 0.79 && Math.max(...escalasGuia) <= 1.21,
+    `a seta pulsa apontando a Agência (escalas ${escalasGuia.map(v => v && v.toFixed(2)).join(', ')})`);
+  // o minimapa desenha o anel dourado na Agência com a mochila vazia
+  const mVazia = teste.estadoMinimapa();
+  ok(!!mVazia && mVazia.anelAgencia === true, `com a mochila vazia o mapa marca a Agência (anelAgencia=${mVazia && mVazia.anelAgencia})`);
+  // a guia de sistema tem prioridade: o mergulho rouba a linha e a
+  // mochila volta quando a guia some
+  teste.redefinirGuias();
+  rodarFrames(3);
+  const gAposReset = teste.estadoGuiaMochila();
+  ok(!!gAposReset && gAposReset.visivel === 'block' && gAposReset.texto === GUIA_MOCHILA.texto,
+    `depois de redefinir as guias a mochila volta ("${gAposReset && gAposReset.texto}")`);
+  teste.moverJogador(-40, 18, 0);
+  teste.definirRumo(Math.PI / 2);
+  teste.definirJoy(0, -1);
+  teste.segurarBotaoVoo('baixo');
+  rodarFrames(40);
+  teste.soltarBotaoVoo('baixo');
+  const gGuia = teste.estadoGuias();
+  const gDurante = teste.estadoGuiaMochila();
+  ok(!!gGuia && gGuia.guias.mergulho === true && String(gGuia.texto).includes('Mergulho'),
+    `o mergulho mostra a guia de sistema ("${gGuia && gGuia.texto}")`);
+  ok(!!gDurante && gDurante.visivel === 'block' && gDurante.texto !== GUIA_MOCHILA.texto && gDurante.pulso === false,
+    `a guia de sistema ocupa a linha sem o pulso da mochila (texto="${gDurante && gDurante.texto}", pulso=${gDurante && gDurante.pulso})`);
+  teste.esconderGuia();
+  rodarFrames(3);
+  const gVolta = teste.estadoGuiaMochila();
+  ok(!!gVolta && gVolta.visivel === 'block' && gVolta.texto === GUIA_MOCHILA.texto && gVolta.pulso === true,
+    `sem a guia de sistema, a mochila volta ("${gVolta && gVolta.texto}")`);
+  // voltar à Agência recarrega e apaga tudo: guia, pulso da seta e anel
+  teste.definirJoy(0, 0);
+  teste.moverJogador(teste.posAgencia().x + 4, 6, teste.posAgencia().z + 4);
+  rodarFrames(10);
+  const gCheia = teste.estadoGuiaMochila();
+  ok(!!gCheia && gCheia.visivel === 'none' && gCheia.mochila > 0,
+    `recarregando na Agência a guia some (visivel=${gCheia && gCheia.visivel}, mochila=${gCheia && gCheia.mochila})`);
+  ok(!!gCheia && gCheia.alvoAgencia === false && gCheia.escalaSeta === 1,
+    `recarregando, a seta volta para uma casa sem pulso (alvoAgencia=${gCheia && gCheia.alvoAgencia}, escala=${gCheia && gCheia.escalaSeta})`);
+  const mCheia = teste.estadoMinimapa();
+  ok(!!mCheia && mCheia.anelAgencia === false, `recarregando, o anel some do mapa (anelAgencia=${mCheia && mCheia.anelAgencia})`);
+  // a pausa congela a seta (a escala para no mesmo valor) e a guia fica
+  teste.moverJogador(0, 10, 0);
+  rodarFrames(3);
+  teste.esvaziarMochila();
+  rodarFrames(3);
+  const gVazia2 = teste.estadoGuiaMochila();
+  ok(!!gVazia2 && gVazia2.visivel === 'block', 'com a mochila vazia de novo a guia volta para o teste da pausa');
+  const escAntes = teste.estadoGuiaMochila().escalaSeta;
+  elementos['btn-pausa'].onclick();
+  rodarFrames(30);
+  const gPausa = teste.estadoGuiaMochila();
+  ok(!!gPausa && gPausa.escalaSeta === escAntes && gPausa.visivel === 'block',
+    `na pausa a seta congela (escala ${escAntes} -> ${gPausa && gPausa.escalaSeta}, guia ${gPausa && gPausa.visivel})`);
+  elementos['btn-pausa-continuar'].onclick();
+  rodarFrames(3);
+  // voltar ao menu apaga a guia; a noite nova nasce com a mochila cheia
+  elementos['btn-pausa'].onclick();
+  elementos['btn-pausa-menu'].onclick();
+  const gMenu = teste.estadoGuiaMochila();
+  ok(!!gMenu && gMenu.visivel === 'none', `no menu a guia some (visivel=${gMenu && gMenu.visivel})`);
+  teste.novaNoite(1);
+  rodarFrames(3);
+  const gNova = teste.estadoGuiaMochila();
+  ok(!!gNova && gNova.visivel === 'none' && gNova.mochila > 0,
+    `na noite nova não há guia (visivel=${gNova && gNova.visivel}, mochila=${gNova && gNova.mochila})`);
+  // a ajuda do menu ensina o caminho de volta à Agência
+  ok(String(fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8')).includes('Mochila vazia?'),
+    'a ajuda do menu explica a guia da mochila vazia');
+  // regressão: a guia não cria mesh nem luz — a cena continua abaixo do teto
+  let meshesGuia = 0;
+  ultimaCena.traverse(o => { if (o.isMesh) meshesGuia++; });
+  ok(meshesGuia < 900, `meshes na cena com a guia da mochila: ${meshesGuia} (< 900)`);
 }
 
 // ---------- 🌅 Celebração da vitória da noite: a última entrega não corta para o resumo ----------
