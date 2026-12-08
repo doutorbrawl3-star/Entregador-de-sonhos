@@ -183,7 +183,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
      estrelas do fim de noite ficam fora: a animação deles é o que faz
      o elemento sumir/aparecer — sem ela, o popup ficaria para sempre
      na tela ou a estrela nunca acenderia.) */
-  .tela, .tela > *, .hud-contexto span, #dica-entregar { animation: none; }
+  .tela, .tela > *, .hud-contexto span, #dica-entregar, #dica-guia.guia-mochila { animation: none; }
 }
 .tela h2 { margin: 10px 0 0; font-size: 16px; color: var(--dourado); text-transform: uppercase; letter-spacing: .08em; }
 /* 🌙 Tela de carregamento real (Missão 02, Fase F, 2026-12-07): o véu
@@ -291,6 +291,11 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
    (turbo, Comedor) — fica logo abaixo da dica de voo, em azul, e some
    sozinha em 7s; nunca repete (o save guarda o que já foi explicado) */
 #dica-guia { position: absolute; top: 140px; left: 50%; transform: translateX(-50%); background: rgba(5,10,25,.8); border: 1px solid var(--borda-azul); color: var(--azul-guia); padding: 8px 16px; border-radius: 18px; font-size: 14px; font-weight: 800; pointer-events: none; text-align: center; max-width: 92%; z-index: 5; }
+/* 🧳 Guia da mochila vazia (E/P4, 2026-12-07): a linha da guia vira
+   dourada e pulsa suave quando a mochila está vazia — o jogador lê
+   "volte à Agência" antes de voar até uma casa sem o sonho. */
+#dica-guia.guia-mochila { background: rgba(46,32,4,.88); border-color: var(--dourado); color: var(--dourado-claro); animation: guia-pulso 1.2s ease-in-out infinite alternate; box-shadow: 0 0 14px rgba(255,211,74,.35); }
+@keyframes guia-pulso { from { opacity: .8; transform: translateX(-50%) scale(1); } to { opacity: 1; transform: translateX(-50%) scale(1.04); } }
 
 /* Introdução: a abertura narrativa — os passos do que fazer em cada
    noite aparecem como cartões, para o jogador novo não ficar perdido */
