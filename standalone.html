@@ -151,7 +151,15 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 #btn-po { min-width: 78px; height: 44px; border-radius: 22px; border: none; background: var(--azul-po); color: var(--azul-po-escuro); font-weight: 800; font-size: 13px; align-items: center; justify-content: center; box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 2px 8px rgba(0,0,0,.35); transition: transform .08s ease; }
 #btn-po:active { transform: scale(.93); }
 
-.tela { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(4,6,18,.72); color: #fff; text-align: center; padding: 20px; z-index: 10; overflow-y: auto; animation: entra-tela .3s ease-out; }
+/* 📐 Topo alcançável (Missão 02, Fase F, 2026-12-08): o justify-content era
+   "center" puro — quando o conteúdo passa da altura da tela, o centro
+   empurra o topo para fora da área rolável e ele fica inalcançável (medição
+   ao vivo em 1920×1000: o emblema do logotipo aparecia cortado, visível só
+   de y=0 a y≈65, e voltar o scroll ao topo não o trazia de volta). O "safe
+   center" centra quando cabe e começa no topo quando passa — em todas as
+   telas, não só no menu. Em navegador sem suporte a "safe", a declaração
+   cai e vale flex-start (topo alinhado, tudo rolável) — continua correto. */
+.tela { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; background: rgba(4,6,18,.72); color: #fff; text-align: center; padding: 20px; z-index: 10; overflow-y: auto; animation: entra-tela .3s ease-out; }
 /* ✨ Menus com vida (Missão 02, Fase B, 2026-12-07): a tela em si só
    some/aparece (fade) — quem se move são os filhos, um de cada vez,
    em cascata: fade + subida de 12px, 0,3s, passo de 40ms entre irmãos
@@ -421,6 +429,33 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 .titulo-card { border-radius: var(--raio-painel); padding: 12px 16px; width: min(420px, 92%); text-align: left; }
 .titulo-titulo { font-weight: 800; font-size: 13px; color: var(--dourado); letter-spacing: .5px; text-transform: uppercase; }
 .titulo-texto { font-size: 15px; font-weight: 700; margin-top: 4px; }
+
+/* 📐 Menu em duas colunas no desktop largo (Missão 02, Fase F, 2026-12-08):
+   medição ao vivo em 1920×1000 (06:50–06:58): o menu em coluna única tem
+   1051px de altura — "📖 A história" nasce 2px abaixo da dobra e "apagar
+   save" 31px abaixo, totalmente invisível no 1º quadro. Em duas colunas o
+   menu tem ~707px no estado cheio (a coluna mais alta: logotipo + introdução
+   + 7 botões) e cabe inteiro com folga. A 1ª coluna é a ação (logotipo,
+   introdução e botões); a 2ª é o progresso (status, desafio, álbum, título
+   e os links). O display:grid precisa do !important porque o mostrar()
+   escreve display:flex inline ao trocar de tela — sem ele, o flex inline
+   venceria a grade. Os botões e os cartões ficam centralizados na coluna
+   (a mesma cara do menu de hoje, só dividido em dois). O align-content
+   "safe center" é o mesmo seguro do .tela: centra quando cabe, começa no
+   topo quando passa. Em telas estreitas nada muda: a coluna única continua,
+   com rolagem e o topo alcançável. */
+@media (min-width: 1000px) {
+  #tela-inicial {
+    display: grid !important;
+    grid-template-columns: minmax(300px, 480px) minmax(280px, 420px);
+    gap: 12px 48px;
+    justify-content: safe center;
+    align-content: safe center;
+  }
+  #tela-inicial .logo, #tela-inicial .sub, #tela-inicial .btn-grande { grid-column: 1; }
+  #tela-inicial #menu-status, #tela-inicial .desafio-card, #tela-inicial .album-card, #tela-inicial .titulo-card, #tela-inicial .btn-link { grid-column: 2; }
+  #tela-inicial .btn-grande, #tela-inicial .desafio-card, #tela-inicial .album-card, #tela-inicial .titulo-card { justify-self: center; }
+}
 
 </style>
 </head>
