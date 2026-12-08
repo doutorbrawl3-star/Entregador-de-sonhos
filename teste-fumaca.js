@@ -10943,7 +10943,7 @@ if (teste) {
       ok(margem === margemEsperada, `${rotulo}: margem ${margem}px (esperada ${margemEsperada}px)`);
     }
   };
-  conferir('desktop', cssTurbo, 152);
+  conferir('desktop', cssTurbo, 124);
   conferir('mobile ≤480px', blocoMedia('@media (max-width: 480px)'), 124);
   conferir('paisagem ≤500px', blocoMedia('@media (orientation: landscape) and (max-height: 500px)'), 100);
   conferir('paisagem ≤380px', blocoMedia('@media (orientation: landscape) and (max-height: 380px)'), 84);
@@ -10969,10 +10969,10 @@ if (teste) {
   // a mudança viaja nos standalones
   const stT = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
   const stOffT = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
-  ok(stT.includes('margin-right:152px') && stT.includes('margin-right: 124px'),
-    'standalone.html tem a barra fora do minimapa (152px + 124px)');
-  ok(stOffT.includes('margin-right:152px') && stOffT.includes('margin-right: 124px'),
-    'standalone-offline.html tem a barra fora do minimapa (152px + 124px)');
+  ok(stT.includes('margin-right:124px') && stT.includes('margin-right: 124px'),
+    'standalone.html tem a barra fora do minimapa (124px + 124px)');
+  ok(stOffT.includes('margin-right:124px') && stOffT.includes('margin-right: 124px'),
+    'standalone-offline.html tem a barra fora do minimapa (124px + 124px)');
 }
 
 // ---------- 🙈 Entregador fora do menu e do resumo (Missão 02, Fase F, 2026-12-08) ----------
@@ -11204,6 +11204,83 @@ if (teste) {
   const stOffM = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
   ok(stM.includes('esconderMsg') && stM.includes('o toast não fica no menu'), 'standalone.html com o toast limpo no menu');
   ok(stOffM.includes('esconderMsg') && stOffM.includes('o toast não fica no menu'), 'standalone-offline.html com o toast limpo no menu');
+}
+
+// ---------- 🔤 Rótulos e anéis-guia legíveis sempre: prioridade de profundidade + volumes sem escrita (Missão 02, Fase F, 2026-12-08) ----------
+// Achado do 4º teste real: nuvens de névoa, nuvens decorativas, o tubo
+// da corrente e a bolha lavavam por cima dos rótulos e dos anéis-guia —
+// o three.js ordena os transparentes pela distância do centro, e as
+// decorativas e a bolha ainda escreviam profundidade (depthWrite true
+// por padrão), o que descartaria o rótulo mesmo desenhado depois. Agora
+// tudo que informa o jogador desenha por último (LEITURA.ordem) e os
+// volumes não escrevem profundidade; no desktop o minimapa encolheu de
+// 132px para 104px (o tamanho do celular e da hospedada), então a área
+// que esconde rótulos cai 38%. A placa continua com depthTest contra a
+// casa — some atrás da casa vista por trás, como no fix da placa na
+// janela — só não some mais dentro da névoa, do tubo ou da bolha.
+{
+  // config: a ordem de leitura existe e vale 10
+  ok(!!LEITURA && LEITURA.ordem === 10, `LEITURA.ordem=${LEITURA && LEITURA.ordem} (esperado 10)`);
+  // a fonte amarra a ordem ao desenho: textoSprite (placa + letreiro),
+  // orbe, anel, faíscas, aro, brilho e os sinais usam LEITURA.ordem
+  const jogoLeitura = fs.readFileSync(path.join(BASE, 'js/jogo.js'), 'utf-8');
+  ok(jogoLeitura.includes('sp.renderOrder = LEITURA.ordem'), 'textoSprite: a placa e o letreiro desenham por último');
+  ok(jogoLeitura.includes('orbe.renderOrder = LEITURA.ordem'), 'marcador: o orbe desenha por último');
+  ok(jogoLeitura.includes('anel.renderOrder = LEITURA.ordem'), 'marcador: o anel desenha por último');
+  ok(jogoLeitura.includes('faiscas.renderOrder = LEITURA.ordem'), 'marcador: as faíscas douradas desenham por último');
+  ok(jogoLeitura.includes('aro.renderOrder = LEITURA.ordem'), 'anel de sonho: o aro desenha por último');
+  ok(jogoLeitura.includes('brilho.renderOrder = LEITURA.ordem'), 'anel de sonho: o brilho desenha por último');
+  ok(jogoLeitura.includes('farejoSinal.renderOrder = LEITURA.ordem'), 'Comedor: o "?" desenha por último');
+  ok(jogoLeitura.includes('pincaSinal.renderOrder = LEITURA.ordem'), 'Comedor: o "!" desenha por último');
+  // os volumes não escrevem profundidade: a nuvem decorativa e a bolha
+  // (o tubo e os puffs da névoa já não escreviam — a fonte só confirma)
+  ok(jogoLeitura.includes('opacity: 0.55, depthWrite: false'), 'nuvem decorativa: não escreve profundidade');
+  ok(jogoLeitura.includes('opacity: 0.28, depthWrite: false'), 'bolha: não escreve profundidade');
+  // o anel e o aro eram opacos e viviam no passe opaco, antes de
+  // qualquer transparente — agora entram no passe tardio com opacidade 1
+  ok(/emissiveIntensity: dourado \? 1\.8 : relampago \|\| especial \|\| cadeia \? 1\.5 : 1, transparent: true, opacity: 1/.test(jogoLeitura),
+    'anel do marcador: transparente com opacidade 1 (mistura igual à opaca)');
+  ok(/new THREE\.MeshBasicMaterial\(\{ color: 0xffd700, transparent: true, opacity: 1 \}\)/.test(jogoLeitura),
+    'aro do anel de sonho: transparente com opacidade 1 (mistura igual à opaca)');
+  // comportamento ao vivo (Noite 4: 8 marcadores, 4 anéis, 3 correntes,
+  // 3 nuvens, 3 Comedores — tudo que o gancho precisa existe na noite)
+  teste.novaNoite(4);
+  rodarFrames(5);
+  const leit = teste.estadoLeitura();
+  ok(!!leit && leit.ordem === 10, `gancho: LEITURA.ordem=${leit && leit.ordem}`);
+  ok(!!leit && leit.placa === 10, `a placa desenha por último (renderOrder=${leit && leit.placa})`);
+  ok(!!leit && leit.orbe === 10, `o orbe desenha por último (renderOrder=${leit && leit.orbe})`);
+  ok(!!leit && leit.anelMarcador && leit.anelMarcador.ordem === 10 && leit.anelMarcador.transparente === true && leit.anelMarcador.opacidade === 1,
+    `o anel do marcador desenha por último no passe tardio (ordem=${leit && leit.anelMarcador && leit.anelMarcador.ordem}, transparente=${leit && leit.anelMarcador && leit.anelMarcador.transparente}, opacidade=${leit && leit.anelMarcador && leit.anelMarcador.opacidade})`);
+  ok(!!leit && leit.anelSonho && leit.anelSonho.aro === 10 && leit.anelSonho.aroTransparente === true && leit.anelSonho.aroOpacidade === 1 && leit.anelSonho.brilho === 10 && leit.anelSonho.faisca === 10,
+    `o anel de sonho desenha por último (aro=${leit && leit.anelSonho && leit.anelSonho.aro}, brilho=${leit && leit.anelSonho && leit.anelSonho.brilho}, faísca=${leit && leit.anelSonho && leit.anelSonho.faisca})`);
+  ok(!!leit && leit.letreiro === 10, `o letreiro da Agência desenha por último (renderOrder=${leit && leit.letreiro})`);
+  ok(!!leit && leit.farejo === 10 && leit.pinca === 10,
+    `os sinais do Comedor desenham por último ("?"=${leit && leit.farejo}, "!"=${leit && leit.pinca})`);
+  ok(!!leit && leit.nuvemDecorativa === false, `a nuvem decorativa não escreve profundidade (depthWrite=${leit && leit.nuvemDecorativa})`);
+  ok(!!leit && leit.bolha === false, `a bolha não escreve profundidade (depthWrite=${leit && leit.bolha})`);
+  ok(!!leit && leit.tubo === false, `o tubo da corrente não escreve profundidade (depthWrite=${leit && leit.tubo})`);
+  ok(!!leit && leit.nevoa === false, `o puff da névoa não escreve profundidade (depthWrite=${leit && leit.nevoa})`);
+  // o minimapa do desktop encolheu de 132px para 104px — o tamanho do
+  // celular e da hospedada — e a margem do turbo segue a regra (a seção
+  // do turbo já confere os 4 breakpoints; aqui fica o porquê da mudança)
+  const cssLeitura = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  const mMapaLeitura = cssLeitura.match(/#minimapa\s*\{[^}]*width:\s*(\d+)px/);
+  ok(mMapaLeitura && +mMapaLeitura[1] === 104,
+    `minimapa do desktop com 104px (era 132px, largura=${mMapaLeitura && mMapaLeitura[1]})`);
+  // o tamanho do desenho no canvas não muda (132): o CSS só escala o
+  // desenho, que fica até mais nítido
+  ok(!!MINIMAPA && MINIMAPA.tamanho === 132, `o desenho do minimapa continua em 132px (tamanho=${MINIMAPA && MINIMAPA.tamanho})`);
+  // a mudança viaja nos standalones
+  const stL = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffL = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stL.includes('LEITURA.ordem') && stL.includes('opacity: 0.55, depthWrite: false') && stL.includes('top: 118px; right: 12px; width: 104px; height: 104px'),
+    'standalone.html com a prioridade de leitura e o minimapa menor');
+  ok(stOffL.includes('LEITURA.ordem') && stOffL.includes('opacity: 0.55, depthWrite: false') && stOffL.includes('top: 118px; right: 12px; width: 104px; height: 104px'),
+    'standalone-offline.html com a prioridade de leitura e o minimapa menor');
+  // estado limpo no fim da seção: o menu, sem temporizador pendente
+  teste.voltarMenu();
+  rodarFrames(3);
 }
 
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
