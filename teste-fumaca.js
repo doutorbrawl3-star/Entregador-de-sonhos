@@ -10127,6 +10127,79 @@ if (teste) {
   ok(stOffA.includes('agenciaRaio') && stOffA.includes('proxAg'), 'standalone-offline.html com a câmera respeitando a Agência');
 }
 
+// ---------- Barra do turbo fora do minimapa (Missão 02, Fase F, 2026-12-08) ----------
+// Achado do terceiro teste real no navegador (GitHub Pages, desktop
+// 1920×1000, 2026-12-08): a barra amarela de energia do turbo é uma
+// faixa de largura total logo abaixo do cronômetro e passa por trás do
+// minimapa — a extremidade direita (com o ⚡) fica escondida atrás do
+// círculo no canto superior direito. A causa é a pilha do HUD: o
+// minimapa é absoluto (top fixo) e a barra é o último item do fluxo —
+// quando um chip do contexto aparece, a pilha desce e a barra desliza
+// para dentro da faixa vertical do mapa (118–250px no desktop). A
+// correção reserva a faixa do mapa na própria barra: margem direita =
+// largura do mapa + 12px da borda direita + 8px de folga, em cada
+// breakpoint — a barra termina 8px antes do círculo, com chip ou sem
+// chip, em qualquer largura/altura. Na hospedada não há o que corrigir:
+// a barrinha (#stamWrap) vive na coluna de botões (#btnsRight, embaixo
+// à direita), longe do minimapa — o harness
+// teste-hospedada-turbo-barra.js prova isso lá.
+{
+  const cssTurbo = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  // fatia de um @media: do cabeçalho até o fechamento do bloco
+  const blocoMedia = cab => {
+    const i = cssTurbo.indexOf(cab);
+    if (i < 0) return '';
+    let prof = 0;
+    for (let j = i; j < cssTurbo.length; j++) {
+      if (cssTurbo[j] === '{') prof++;
+      else if (cssTurbo[j] === '}') { prof--; if (prof === 0) return cssTurbo.slice(i, j + 1); }
+    }
+    return '';
+  };
+  // invariante geométrico por breakpoint: margem = mapa + 12 (borda) + 8 (folga)
+  const conferir = (rotulo, trecho, margemEsperada) => {
+    const mMapa = trecho.match(/#minimapa\s*\{[^}]*width:\s*(\d+)px/);
+    const mMargem = trecho.match(/#turbo-wrap\s*\{[^}]*margin-right:\s*(\d+)px/);
+    ok(!!mMapa, `${rotulo}: o minimapa tem largura declarada`);
+    ok(!!mMargem, `${rotulo}: a barra do turbo reserva a faixa do mapa (margin-right)`);
+    if (mMapa && mMargem) {
+      const largura = +mMapa[1], margem = +mMargem[1];
+      ok(margem === largura + 12 + 8, `${rotulo}: a barra termina 8px antes do mapa (margem ${margem}px = mapa ${largura}px + 12px + 8px)`);
+      ok(margem === margemEsperada, `${rotulo}: margem ${margem}px (esperada ${margemEsperada}px)`);
+    }
+  };
+  conferir('desktop', cssTurbo, 152);
+  conferir('mobile ≤480px', blocoMedia('@media (max-width: 480px)'), 124);
+  conferir('paisagem ≤500px', blocoMedia('@media (orientation: landscape) and (max-height: 500px)'), 100);
+  conferir('paisagem ≤380px', blocoMedia('@media (orientation: landscape) and (max-height: 380px)'), 84);
+  // a barra continua sendo a faixa de sempre: 10px, cheia por dentro,
+  // e o ⚡ continua grudado na ponta direita dela — agora visível
+  ok(/#turbo-wrap\s*\{[^}]*height:\s*10px/.test(cssTurbo), 'CSS: a barra do turbo continua com 10px de altura');
+  ok(/#turbo-fill\s*\{[^}]*width:\s*100%/.test(cssTurbo), 'CSS: o preenchimento continua ocupando a barra inteira');
+  ok(/#turbo-wrap span\s*\{[^}]*right:\s*4px/.test(cssTurbo), 'CSS: o ⚡ continua na ponta direita da barra (right 4px)');
+  // comportamento: o preenchimento continua seguindo a stamina — a
+  // margem só encurta a régua, não o medidor
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const larguraCheia = elementos['turbo-fill'].style.width;
+  ok(/^\d+(\.\d+)?%$/.test(larguraCheia || '') && parseFloat(larguraCheia) > 90,
+    `o preenchimento nasce cheio com o turbo cheio (width=${larguraCheia})`);
+  teste.definirStamina(0.5);
+  rodarFrames(1);
+  const larguraMeia = elementos['turbo-fill'].style.width;
+  ok(/^\d+(\.\d+)?%$/.test(larguraMeia || '') && parseFloat(larguraMeia) >= 40 && parseFloat(larguraMeia) <= 60,
+    `o preenchimento acompanha a stamina (width=${larguraMeia} com stamina 0,5)`);
+  ok(document.getElementById('turbo-wrap').style.display !== 'none',
+    'a barra do turbo continua visível durante a noite');
+  // a mudança viaja nos standalones
+  const stT = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffT = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stT.includes('margin-right:152px') && stT.includes('margin-right: 124px'),
+    'standalone.html tem a barra fora do minimapa (152px + 124px)');
+  ok(stOffT.includes('margin-right:152px') && stOffT.includes('margin-right: 124px'),
+    'standalone-offline.html tem a barra fora do minimapa (152px + 124px)');
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
 })();
