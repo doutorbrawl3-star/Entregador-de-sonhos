@@ -1326,7 +1326,7 @@ const TUTORIAL_VOO = [
   { texto: '🕹️ O joystick flutua: toque na metade esquerda e arraste para voar', maxSeg: 9 },
   { texto: '▲ Segure ▲ para subir · ▼ para descer', maxSeg: 9 },
   { texto: '🏢 Voe até a AGÊNCIA roxa e pouse nela para carregar sonhos', maxSeg: 20, minSeg: 3 },
-  { texto: '➡️ Siga a seta dourada até a casa do pedido', maxSeg: 10 },
+  { texto: '➡️ Siga a seta dourada até a casa do pedido', maxSeg: 999 }, // passo 3 NÃO tem prazo curto (999, como o passo 4): ele só avança quando o jogador chega de verdade à janela — antes, o prazo de 10s fazia a dica pular sozinha para "Perto da janela, toque em ENTREGAR" com o jogador a até 20u, e o ENTREGAR morria em silêncio (a entrega só vale a 7u). A dica não bloqueia nada, então ficar na tela até o jogador chegar é o comportamento certo.
   { texto: '🟢 Perto da janela, toque em ENTREGAR', maxSeg: 999 },
 ];
 
