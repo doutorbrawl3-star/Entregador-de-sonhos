@@ -11038,6 +11038,68 @@ if (teste) {
   ok(stOffG.includes('★ SONHO DOURADO!') && stOffG.includes('ENTREGAR ★ DOURADO'), 'standalone-offline.html com a estrela comum na entrega dourada');
 }
 
+// ---------- 🧹 Toast limpo ao voltar ao menu (Missão 02, Fase F, 2026-12-08) ----------
+// Achado do 4º teste real no navegador (GitHub Pages, desktop 1920×1000,
+// 2026-12-08): o toast "Mochila carregada na Agência!" continuava visível
+// sobre o menu depois de sair para o menu. A causa é o voltarMenu(): ele
+// esconde HUD, controles, tutorial, guias e mais 20 coisas — mas nunca
+// tocava no #msg, que só apagava sozinho quando o temporizador do msg()
+// vencia (até 2,4s depois; 4,5s no aviso do desafio). A correção é o
+// esconderMsg() no voltarMenu, no mesmo padrão dos outros esconderX():
+// opacidade 0 na hora + clearTimeout do temporizador pendente, com o slot
+// zerado para nenhum aviso velho apagar o toast de uma noite nova.
+{
+  const fonteJogo = fs.readFileSync(path.join(BASE, 'js', 'jogo.js'), 'utf-8');
+  // contrato na fonte: o ajudante existe e o voltarMenu o chama
+  ok(/function esconderMsg\(\) \{\n    clearTimeout\(msg\._t\); msg\._t = null; \$\('msg'\)\.style\.opacity = '0';\n  \}/.test(fonteJogo), 'esconderMsg existe (limpa o temporizador e apaga o toast)');
+  ok(/esconderMsg\(\); \/\/ 🧹 o toast não fica no menu/.test(fonteJogo), 'voltarMenu limpa o toast');
+  ok(typeof teste.estadoMsg === 'function', 'gancho estadoMsg exposto');
+  // o defeito reproduzido pelo caminho real: noite → Agência → recarregar
+  // (o toast exato do 4º teste) → sair para o menu
+  teste.novaNoite(1);
+  rodarFrames(5);
+  ok(teste.voarAteAgencia(), 'o jogador voa até a Agência para recarregar');
+  const mochilaAntes = teste.carregarMochila();
+  ok(mochilaAntes > 0, `a mochila carrega na Agência (mochila=${mochilaAntes})`);
+  const msgCarregada = teste.estadoMsg();
+  ok(!!msgCarregada && msgCarregada.visivel === '1' && String(msgCarregada.texto).includes('Mochila carregada na Agência!'),
+    `o toast da recarga está visível antes de sair (visivel=${msgCarregada && msgCarregada.visivel}, texto="${msgCarregada && msgCarregada.texto}")`);
+  ok(!!msgCarregada && msgCarregada.temporizador != null, 'o toast tem temporizador pendente antes de sair');
+  // sair para o menu apaga o toast NA HORA, sem esperar o temporizador
+  teste.voltarMenu();
+  rodarFrames(3);
+  const msgMenu = teste.estadoMsg();
+  ok(!!msgMenu && msgMenu.visivel === '0', `o toast some ao voltar ao menu (visivel=${msgMenu && msgMenu.visivel})`);
+  ok(!!msgMenu && msgMenu.temporizador == null, 'o temporizador pendente é limpo ao voltar ao menu');
+  ok(document.getElementById('tela-inicial').style.display === 'flex', 'o menu aparece ao voltar (tela-inicial em flex)');
+  ok(document.getElementById('hud').style.display === 'none', 'o HUD some no menu');
+  // voltar ao menu sem toast nenhum não quebra nada (idempotente)
+  teste.voltarMenu();
+  rodarFrames(2);
+  const msgMenu2 = teste.estadoMsg();
+  ok(!!msgMenu2 && msgMenu2.visivel === '0' && msgMenu2.temporizador == null, 'voltar ao menu de novo, sem toast, não quebra nada');
+  // e a noite nova continua com o toast de abertura normal: a limpeza
+  // não come o aviso da noite seguinte — o texto pode ser a abertura
+  // ("Noite 1...") ou a recarga automática ao nascer na Agência
+  // ("Mochila carregada..."), que o loop dispara no nascimento; o que
+  // importa é o toast voltar a funcionar depois do voltarMenu
+  teste.novaNoite(1);
+  rodarFrames(5);
+  const msgNoite = teste.estadoMsg();
+  ok(!!msgNoite && msgNoite.visivel === '1' && (String(msgNoite.texto).includes('Noite 1') || String(msgNoite.texto).includes('Mochila carregada')),
+    `a noite nova abre com o toast de sempre (visivel=${msgNoite && msgNoite.visivel}, texto="${String(msgNoite && msgNoite.texto).slice(0, 40)}...")`);
+  ok(!!msgNoite && msgNoite.temporizador != null, 'o toast da noite nova tem o próprio temporizador');
+  // estado limpo no fim da seção: o menu, sem temporizador pendente
+  teste.voltarMenu();
+  rodarFrames(3);
+  ok(teste.estadoMsg().visivel === '0' && teste.estadoMsg().temporizador == null, 'a seção termina no menu, com o toast limpo');
+  // a mudança viaja nos standalones
+  const stM = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffM = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stM.includes('esconderMsg') && stM.includes('o toast não fica no menu'), 'standalone.html com o toast limpo no menu');
+  ok(stOffM.includes('esconderMsg') && stOffM.includes('o toast não fica no menu'), 'standalone-offline.html com o toast limpo no menu');
+}
+
 console.log(falhas.length === 0 ? '\nTESTE DE FUMAÇA: OK' : `\nTESTE DE FUMAÇA: ${falhas.length} FALHA(S)`);
 process.exit(falhas.length === 0 ? 0 : 1);
 })();
