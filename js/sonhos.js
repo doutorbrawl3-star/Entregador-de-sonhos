@@ -776,9 +776,22 @@ const NUVENS = {
 // vai-e-volta do centro seguro).
 // raio = distância XZ do ponto de recarga até a borda da zona · cor =
 // dourado da Agência (a mesma luz quente do letreiro e da porta).
+// 🟡 anel dourado vivo (2026-12-08): a sonda ao vivo do 4º teste real
+// viu o anel pálido/cinza-esbranquiçado — a causa é a soma de três
+// coisas: a cor #ffe27a é um dourado claro e pouco saturado, a
+// opacidade era baixa (0,18 calmo / 0,32 protegido) e a mistura era
+// normal sobre o chão escuro da noite (a 0,18, 82% do pixel é chão
+// escuro — o anel vira uma mancha cinza). A correção é nas três:
+// cor saturada #ffc93c, opacidade calmo 0,55 / protegido 0,75 com
+// pulso ±0,12, e blending aditivo (o anel SOMA luz ao chão, como os
+// halos e a luz do sonho — sobre o escuro não há como ficar cinza).
+// Nada muda na regra nem no raio: só o brilho do anel.
 const ZONA_SEGURA = {
   raio: 12,
-  cor: '#ffe27a',
+  cor: '#ffc93c',
+  opacidadeCalma: 0.55,
+  opacidadeProtegida: 0.75,
+  pulso: 0.12,
 };
 
 // Pirilampo, o vaga-lume companheiro: um vaga-lume verde-dourado voa
