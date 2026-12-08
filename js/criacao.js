@@ -57,10 +57,11 @@ const Criacao = (() => {
   // A receita já apareceu para o jogador? O desbloqueio conta o que
   // o desbloqueioTipo dela pede: 'criados' (sonhos criados — o padrão,
   // quando o campo falta), 'entregas' (entregas totais da carreira,
-  // o mesmo contador dos Títulos) ou 'historias' (histórias de
+  // o mesmo contador dos Títulos), 'historias' (histórias de
   // moradores completas, os 3 capítulos — o mesmo contador do cartão
-  // 📖 HISTÓRIAS). Um save sem Historias carregado (só por segurança)
-  // nunca desbloqueia uma receita de história.
+  // 📖 HISTÓRIAS) ou 'nivel' (o Nível de Entregador — o mesmo contador
+  // do cartão 🌟 NÍVEL). Um save sem Historias/Nivel carregado (só por
+  // segurança) nunca desbloqueia uma receita de história/nível.
   function desbloqueada(save, rec) {
     const tipo = rec.desbloqueioTipo || 'criados';
     if (tipo === 'entregas') {
@@ -70,6 +71,11 @@ const Criacao = (() => {
       const completos = (typeof Historias !== 'undefined' && Historias.estado)
         ? Historias.estado(save).completos : 0;
       return completos >= rec.desbloqueio;
+    }
+    if (tipo === 'nivel') {
+      const nivel = (typeof Nivel !== 'undefined' && Nivel.estado)
+        ? Nivel.estado(save).nivel : 1;
+      return nivel >= rec.desbloqueio;
     }
     return garantir(save).criados >= rec.desbloqueio;
   }
@@ -83,6 +89,7 @@ const Criacao = (() => {
     const n = rec.desbloqueio;
     if (tipo === 'entregas') return `FAÇA ${n} ENTREGA${n > 1 ? 'S' : ''} PARA DESBLOQUEAR`;
     if (tipo === 'historias') return `COMPLETE ${n} HISTÓRIA${n > 1 ? 'S' : ''} PARA DESBLOQUEAR`;
+    if (tipo === 'nivel') return `ALCANCE O NÍVEL ${n} PARA DESBLOQUEAR`;
     return `CRIE ${n} SONHO${n > 1 ? 'S' : ''} PARA DESBLOQUEAR`;
   }
 
