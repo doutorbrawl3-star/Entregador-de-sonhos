@@ -1855,13 +1855,23 @@ const OFICINA = {
 // histórias e desafio.
 // desbloqueioTipo = o que o desbloqueio conta: 'criados' (sonhos
 // criados, o padrão quando o campo falta), 'entregas' (entregas totais
-// da carreira — amarra a criação aos Títulos) ou 'historias'
-// (histórias de moradores completas — amarra a criação à narrativa).
+// da carreira — amarra a criação aos Títulos), 'historias'
+// (histórias de moradores completas — amarra a criação à narrativa)
+// ou 'historia' (a história de UM morador específico — amarra a
+// criação à história dele; pede desbloqueioMorador, o índice dele em
+// MORADORES, e desbloqueio = os 3 capítulos).
 // A fatia 2 da Fase 3 (2026-12-08) dobrou o livro de receitas: as 4
 // novas usam pares que ainda não existiam (de 21 pares possíveis, 8
 // estão usados) e três jeitos de desbloquear, para o jogador que cria
 // sempre ter uma próxima receita à vista — por criar, por entregar e
 // por conhecer os moradores.
+// A fatia 3 (2026-12-08) acrescenta 4 receitas por história
+// específica: cada uma nasce do sonho de um morador — Luna (a
+// estrela), Seu Zé (o peixe dourado da lua), Vovó Nina (o caderno)
+// e Theo (a pipa) — e só abre quando a história dele está completa
+// (os 3 capítulos). São 13 pares usados de 21; restam 4 moradores
+// sem receita própria (Lúcia, Tonho, Cida, Beto) para uma fatia
+// futura.
 const CRIACAO = {
   tetoElemento: 9,
   receitas: [
@@ -1883,6 +1893,14 @@ const CRIACAO = {
       desc: 'Jovem + Mar: o jardim que floresce com a brisa do mar.' },
     { id: 'aurora', nome: 'Aurora Boreal', emoji: '🌌', elementos: ['voar', 'festa'], mult: 1.75, desbloqueio: 3, desbloqueioTipo: 'nivel',
       desc: 'Voar + Festa: as luzes do céu dançando sobre o bairro.' },
+    { id: 'morada', nome: 'Morada nas Estrelas', emoji: '🔭', elementos: ['voar', 'tesouro'], mult: 2, desbloqueio: 3, desbloqueioTipo: 'historia', desbloqueioMorador: 6,
+      desc: 'Voar + Tesouro: a casa que Luna sonha numa estrela — de lá se vê o bairro inteiro dormindo.' },
+    { id: 'peixe', nome: 'Peixe Dourado da Lua', emoji: '🐟', elementos: ['mar', 'tesouro'], mult: 2, desbloqueio: 3, desbloqueioTipo: 'historia', desbloqueioMorador: 5,
+      desc: 'Mar + Tesouro: o peixe dourado que mora dentro da lua e desce para nadar nos sonhos.' },
+    { id: 'caderno', nome: 'Caderno de Sonhos', emoji: '📓', elementos: ['jovem', 'tesouro'], mult: 1.75, desbloqueio: 3, desbloqueioTipo: 'historia', desbloqueioMorador: 2,
+      desc: 'Jovem + Tesouro: 60 anos de sonhos anotados num caderno, um por noite.' },
+    { id: 'pipa', nome: 'Pipa até o Céu', emoji: '🪁', elementos: ['voar', 'jovem'], mult: 1.75, desbloqueio: 3, desbloqueioTipo: 'historia', desbloqueioMorador: 7,
+      desc: 'Voar + Jovem: a pipa que já tocou uma nuvem e quer chegar ao topo do céu.' },
   ],
 };
 
