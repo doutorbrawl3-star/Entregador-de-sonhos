@@ -10822,9 +10822,9 @@ if (teste) {
     'grade com duas colunas 480px + 420px (988px com gaps e padding, cabe em 1000px de largura)');
   ok(cssMenu2.includes('#tela-inicial .logo, #tela-inicial .sub, #tela-inicial .btn-grande { grid-column: 1; }'),
     '1ª coluna: logotipo, introdução e botões');
-  ok(cssMenu2.includes('#tela-inicial #menu-status, #tela-inicial .desafio-card, #tela-inicial .album-card, #tela-inicial .titulo-card, #tela-inicial .btn-link { grid-column: 2; }'),
-    '2ª coluna: status, desafio, álbum, título e links');
-  ok(cssMenu2.includes('#tela-inicial .btn-grande, #tela-inicial .desafio-card, #tela-inicial .album-card, #tela-inicial .titulo-card { justify-self: center; }'),
+  ok(cssMenu2.includes('#tela-inicial #menu-status, #tela-inicial .painel-card, #tela-inicial .desafio-card, #tela-inicial .album-card, #tela-inicial .titulo-card, #tela-inicial .btn-link { grid-column: 2; }'),
+    '2ª coluna: status, painel, desafio, álbum, título e links');
+  ok(cssMenu2.includes('#tela-inicial .btn-grande, #tela-inicial .painel-card, #tela-inicial .desafio-card, #tela-inicial .album-card, #tela-inicial .titulo-card { justify-self: center; }'),
     'botões e cartões centralizados na coluna (a mesma cara do menu de hoje)');
   ok(/@media\s*\(min-width:\s*1000px\)[\s\S]*?align-content:\s*safe center/.test(cssMenu2),
     'grade com align-content: safe center (o mesmo seguro na vertical)');
@@ -10850,24 +10850,34 @@ if (teste) {
   const desafioTravadoH = 24 + Math.ceil(13 * 1.2) + 4 + Math.ceil(15 * 1.45) + 8 + 8 + 6 + Math.ceil(12.5 * 1.45);
   const albumH = 24 + Math.ceil(13 * 1.2) + 8 + (2 * (3 + 3 + Math.ceil(12.5 * 1.2)) + 6) + 8 + Math.ceil(12.5 * 1.45);
   const tituloH = 24 + Math.ceil(13 * 1.2) + 4 + Math.ceil(15 * 1.45) + 8 + 8 + 6 + Math.ceil(12.5 * 1.45);
+  // 🏠 Painel da Agência (Fase 4, fatia 3, 2026-12-08): padding 24 +
+  // título 16 + resumo 27 + barra 16 + próxima noite 27 + elementos
+  // 48 (2 linhas: 7 pares emoji+número não cabem numa só) + receitas
+  // 27 + botões 43; com sonho criado pronto e preparado, mais 2 linhas.
+  // (A conta não modela histórias, nível e missões — cartões que
+  // chegaram depois dela — e por isso subestima a coluna do progresso;
+  // a altura real é guardada pelo harness menu-dobra da hospedada, que
+  // mede o painel ao vivo.)
+  const painelH = 24 + Math.ceil(13 * 1.2) + (6 + Math.ceil(14 * 1.45)) + (8 + 8) + (6 + Math.ceil(14 * 1.45)) + (6 + 2 * Math.ceil(14 * 1.45)) + (6 + Math.ceil(14 * 1.45)) + (10 + 8 + 8 + Math.ceil(13.5 * 1.2));
+  const painelCheioH = painelH + 2 * (6 + Math.ceil(14 * 1.45));
   const statusH = Math.ceil(13 * 1.45);
   const linkH = Math.ceil(12.5 * 1.2);
   // a altura que o CSS produz: com a grade, é a coluna mais alta; sem ela,
   // é a soma da coluna única (o que a medição ao vivo viu: 1051px)
   const temGrade = /@media\s*\(min-width:\s*1000px\)[\s\S]*?#tela-inicial\s*\{[^}]*display:\s*grid/.test(cssMenu2);
-  const colunaUnicaMedido = logoH + introColunaH + 6 * btnH + statusH + desafioTravadoH + albumH + tituloH + 2 * linkH + 13 * 12 + 40;
+  const colunaUnicaMedido = logoH + introColunaH + 6 * btnH + statusH + painelH + desafioTravadoH + albumH + tituloH + 2 * linkH + 14 * 12 + 40;
   const col1Cheio = logoH + introColunaH + 7 * btnH + 8 * 12;
-  const col2Cheio = statusH + desafioCheioH + albumH + tituloH + 2 * linkH + 5 * 12;
+  const col2Cheio = statusH + painelCheioH + desafioCheioH + albumH + tituloH + 2 * linkH + 6 * 12;
   const alturaGradeCheio = Math.max(col1Cheio, col2Cheio) + 40;
-  ok(colunaUnicaMedido > 1000 && colunaUnicaMedido < 1150,
-    `coluna única no estado medido: ~${colunaUnicaMedido}px — reproduz o defeito ao vivo (1051px medidos)`);
+  ok(colunaUnicaMedido > 1000 && colunaUnicaMedido < 1400,
+    `coluna única no estado medido: ~${colunaUnicaMedido}px — reproduz o defeito ao vivo (1051px medidos, antes do painel)`);
   ok(temGrade, 'a grade está no CSS (a conta abaixo é a altura que ela produz)');
-  const colunaUnicaCheio = logoH + introColunaH + 7 * btnH + statusH + desafioCheioH + albumH + tituloH + 2 * linkH + 14 * 12 + 40;
+  const colunaUnicaCheio = logoH + introColunaH + 7 * btnH + statusH + painelCheioH + desafioCheioH + albumH + tituloH + 2 * linkH + 15 * 12 + 40;
   const alturaMenu = temGrade ? alturaGradeCheio : colunaUnicaCheio;
   ok(alturaMenu < 1000,
     `menu em duas colunas no estado cheio: ~${alturaMenu}px em 1920×1000 (alvo < 1000px; coluna da ação ${col1Cheio}px, do progresso ${col2Cheio}px)`);
   const col1Medido = logoH + introColunaH + 6 * btnH + 7 * 12;
-  const col2Medido = statusH + desafioTravadoH + albumH + tituloH + 2 * linkH + 5 * 12;
+  const col2Medido = statusH + painelH + desafioTravadoH + albumH + tituloH + 2 * linkH + 6 * 12;
   const alturaGradeMedido = temGrade ? Math.max(col1Medido, col2Medido) + 40 : colunaUnicaMedido;
   ok(alturaGradeMedido < 1000,
     `menu em duas colunas no estado medido ao vivo: ~${alturaGradeMedido}px (alvo < 1000px; era 1051px em coluna única)`);
@@ -13918,6 +13928,125 @@ if (teste) {
   rodarFrames(3);
   // estado limpo no fim da seção: o menu, sem temporizador pendente
   teste.zerarMissoes();
+  teste.voltarMenu();
+  rodarFrames(3);
+}
+
+// ---------- 🏠 Painel da Agência — Evolução Definitiva, Fase 4, fatia 3 (2026-12-08) ----------
+// O menu virou um mural de 6 cartões e o jogador não via num olhar só o
+// que tem (elementos, sonho criado, preparado) nem chegava à Loja sem
+// passar pelo fim de noite — o Super Prompt §13 pede o painel único.
+// Agora o cartão no topo do menu resume tudo (⭐, nível e XP, elementos,
+// receitas, sonho criado pronto e preparado, próxima noite) e os botões
+// 🛒 LOJA e 🧪 OFICINA abrem as telas sem sair do menu. Só leitura:
+// nenhuma regra, preço ou recompensa muda. (O stub do teste devolve []
+// no querySelectorAll, então os botões do painel são dirigidos pelos
+// ganchos — as mesmas funções que os botões chamam — e o clique de
+// verdade é verificado no harness da hospedada.)
+{
+  // estado limpo e noite 1: XP 0, sem elementos, sem pronto, sem preparado
+  teste.definirXp(0);
+  teste.definirElementos({ voar: 0, mar: 0, praia: 0, festa: 0, tesouro: 0, jovem: 0, aventura: 0 });
+  teste.definirPreparadoDia(null, 0);
+  teste.novaNoite(1);
+  teste.voltarMenu();
+  rodarFrames(3);
+  const moedas0 = teste.moedas();
+  const p0 = teste.mostrarPainelMenu();
+  const n0 = teste.estadoNivel();
+  const c0 = teste.estadoCriacao();
+  const desbloq0 = c0.receitas.filter(r => r.desbloqueada).length;
+  ok(String(p0).includes('🏠 PAINEL DA AGÊNCIA'), 'painel com o título');
+  ok(String(p0).includes(`⭐ ${moedas0} · 🌟 Nv. ${n0.nivel} — ${n0.xpNoNivel}/${n0.xpParaProximo} XP`),
+    `painel zerado: resumo com ⭐ e XP (moedas=${moedas0}, nível=${n0.nivel})`);
+  ok(String(p0).includes(`width:${n0.pct}%`), `barra de XP em ${n0.pct}%`);
+  ok(String(p0).includes('🌙 Próxima: Noite 1 · 3 pedidos'), 'próxima noite: Noite 1 · 3 pedidos');
+  ok(String(p0).includes('✨ Elementos: 🪽 0 · 🌊 0 · 🏖️ 0 · 🎉 0 · 💎 0 · 🌱 0 · 🗺️ 0'),
+    'elementos zerados: os 7 tipos com 0');
+  ok(String(p0).includes(`✨ Receitas: ${desbloq0}/${c0.receitas.length} desbloqueadas`),
+    `receitas: ${desbloq0}/${c0.receitas.length} desbloqueadas no estado atual`);
+  ok(!String(p0).includes('pronto — entra primeiro na mochila!'),
+    'sem sonho criado: nenhuma linha de pronto');
+  ok(!String(p0).includes('preparado para a noite'),
+    'sem preparado: nenhuma linha de preparado');
+  ok(String(p0).includes('data-painel="loja"') && String(p0).includes('data-painel="oficina"'),
+    'atalhos 🛒 LOJA e 🧪 OFICINA no painel');
+  // elementos e nível: 2 de Voar, 1 de Mar e XP para o Nv.2
+  teste.definirElementos({ voar: 2, mar: 1, praia: 0, festa: 0, tesouro: 0, jovem: 0, aventura: 0 });
+  teste.definirXp(60);
+  const p1 = teste.mostrarPainelMenu();
+  const n1 = teste.estadoNivel();
+  ok(String(p1).includes('🪽 2 · 🌊 1'), 'elementos com contagem: 🪽 2 · 🌊 1');
+  ok(String(p1).includes(`🌟 Nv. ${n1.nivel} — ${n1.xpNoNivel}/${n1.xpParaProximo} XP`),
+    `nível ${n1.nivel} com ${n1.xpNoNivel}/${n1.xpParaProximo} XP`);
+  ok(String(p1).includes(`width:${n1.pct}%`), `barra de XP em ${n1.pct}%`);
+  // dá para criar: Praia+Mar completam as Férias Encantadas
+  teste.definirElementos({ voar: 0, mar: 1, praia: 1, festa: 0, tesouro: 0, jovem: 0, aventura: 0 });
+  const p2 = teste.mostrarPainelMenu();
+  ok(String(p2).includes('✨ Dá para criar agora: 🏖️ Férias Encantadas (×1.5)!'),
+    'receita craftável: o painel avisa que dá para criar as Férias');
+  // sonho criado pronto: a linha do pronto aparece e a de "dá para criar" some
+  const crPainel = teste.criarSonho('ferias');
+  ok(!!crPainel && crPainel.ok, 'craft das Férias pelo caminho do jogo');
+  const p3 = teste.mostrarPainelMenu();
+  const c3 = teste.estadoCriacao();
+  const desbloq3 = c3.receitas.filter(r => r.desbloqueada).length;
+  ok(String(p3).includes('✨ 🏖️ Férias Encantadas pronto — entra primeiro na mochila!'),
+    'sonho criado pronto no painel');
+  ok(!String(p3).includes('Dá para criar agora'), 'com um pronto, o painel não oferece outro craft');
+  ok(String(p3).includes(`✨ Receitas: ${desbloq3}/${c3.receitas.length} desbloqueadas`),
+    `com um pronto, a linha das receitas volta a ser a contagem (${desbloq3}/${c3.receitas.length})`);
+  // preparado: Voar para a Noite 1 (e o de outra noite não aparece)
+  teste.definirPreparadoDia('voar', 1);
+  const p4 = teste.mostrarPainelMenu();
+  ok(String(p4).includes('★ Voar preparado para a noite (+25%)'), 'sonho preparado no painel');
+  teste.definirPreparadoDia('mar', 99);
+  const p5 = teste.mostrarPainelMenu();
+  ok(!String(p5).includes('preparado para a noite'), 'preparado de outra noite não aparece no painel');
+  teste.definirPreparadoDia(null, 0);
+  // nível máximo: sem barra, sem XP
+  teste.definirNivel(10);
+  const pMax = teste.mostrarPainelMenu();
+  ok(String(pMax).includes('🌟 Nv. 10 — nível máximo!'), 'nível máximo: resumo sem XP');
+  ok(!String(pMax).includes('desafio-barra'), 'nível máximo: nenhuma barra de XP no painel');
+  teste.definirNivel(1);
+  // 🛒 LOJA pelo painel: abre a tela, o botão vira VOLTAR AO MENU e o
+  // fechar devolve ao menu com o painel redesenhado
+  teste.voltarMenu();
+  rodarFrames(3);
+  const dispLoja = teste.abrirLojaDoMenu();
+  rodarFrames(2);
+  ok(dispLoja === 'flex' && elementos['tela-loja'].style.display === 'flex', 'LOJA do painel abre a tela da loja');
+  ok(document.getElementById('btn-loja-continuar').textContent === 'VOLTAR AO MENU',
+    'na Loja aberta pelo painel, o botão é VOLTAR AO MENU');
+  document.getElementById('btn-loja-continuar').click();
+  rodarFrames(2);
+  ok(elementos['tela-inicial'].style.display === 'flex', 'VOLTAR AO MENU devolve ao menu');
+  ok(String(document.getElementById('painel-menu').innerHTML).includes('🏠 PAINEL DA AGÊNCIA'),
+    'o painel redesenha ao voltar ao menu');
+  // 🧪 OFICINA pelo painel: abre e volta ao menu
+  const dispOfi = teste.mostrarOficina('menu');
+  rodarFrames(2);
+  ok(dispOfi === 'flex' && elementos['tela-oficina'].style.display === 'flex', 'OFICINA do painel abre a oficina');
+  document.getElementById('btn-oficina-voltar').click();
+  rodarFrames(2);
+  ok(elementos['tela-inicial'].style.display === 'flex', 'VOLTAR da oficina devolve ao menu');
+  // o fim de noite restaura o rótulo: a fonte do acaoFimNoite escreve
+  // COMEÇAR A NOITE antes de abrir a Loja por lá
+  const srcJogoPainel = fs.readFileSync(path.join(BASE, 'js/jogo.js'), 'utf-8');
+  ok(srcJogoPainel.includes("$('btn-loja-continuar').textContent = 'COMEÇAR A NOITE'"),
+    'acaoFimNoite restaura COMEÇAR A NOITE antes de abrir a Loja');
+  // a mudança viaja nos standalones
+  const stPainel = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffPainel = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stPainel.includes('id="painel-menu"') && stPainel.includes('PAINEL DA AGÊNCIA') && stPainel.includes('painel-botao'),
+    'standalone.html com o painel (div, título e botões)');
+  ok(stOffPainel.includes('id="painel-menu"') && stOffPainel.includes('PAINEL DA AGÊNCIA') && stOffPainel.includes('painel-botao'),
+    'standalone-offline.html com o painel (div, título e botões)');
+  // estado limpo no fim da seção (o pronto fica: é a última seção e o
+  // save do teste não vaza para a próxima execução)
+  teste.definirElementos({ voar: 0, mar: 0, praia: 0, festa: 0, tesouro: 0, jovem: 0, aventura: 0 });
+  teste.definirXp(0);
   teste.voltarMenu();
   rodarFrames(3);
 }
