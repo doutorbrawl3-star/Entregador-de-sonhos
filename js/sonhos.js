@@ -1259,11 +1259,16 @@ const MERGULHO = {
 // enjoar) · suavizacaoVertical = taxa do lerp da altura da câmera
 // (mais lenta que os 3.2 do plano horizontal: a flutuação idle e as
 // subidas curtas não balançam a tela, e a subida sustentada é
-// acompanhada sem atraso visível).
+// acompanhada sem atraso visível) · agenciaRaio/agenciaAltura/
+// agenciaRecuo = a câmera respeita a Agência (2026-12-08): voando
+// perto dela, o letreiro de 13u ficava a ~9u da câmera e preenchia a
+// tela cortado, com a câmera na altura do telhado (11,6u) — perto, ela
+// sobe agenciaAltura e recua agenciaRecuo; o fator some a agenciaRaio.
 const CAMERA = {
   antecipacao: 0.35, olharVerticalMax: 4,
   rolagemCurva: 0.043, rolagemMax: 0.12,
   suavizacaoVertical: 2.2,
+  agenciaRaio: 18, agenciaAltura: 6, agenciaRecuo: 6,
 };
 
 // 🧱 Colisão suave com casas e árvores (física/game feel): o bairro é
