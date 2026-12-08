@@ -123,7 +123,7 @@ function rodarFrames(n) {
 }
 
 // ---------- carrega os arquivos do jogo na ordem ----------
-for (const nome of ['sonhos', 'save', 'desafio', 'album', 'historias', 'titulos', 'nivel', 'oficina', 'criacao', 'loja', 'jogo']) {
+for (const nome of ['sonhos', 'save', 'desafio', 'album', 'historias', 'titulos', 'nivel', 'missoes', 'oficina', 'criacao', 'loja', 'jogo']) {
   vm.runInThisContext(fs.readFileSync(path.join(BASE, 'js', `${nome}.js`), 'utf-8'), { filename: `${nome}.js` });
 }
 
@@ -13124,6 +13124,10 @@ if (teste) {
   // Noite 1): 'entregas-15' é inalcançável aqui — o XP do desafio tem
   // cenário próprio abaixo
   teste.forcarDesafio('entregas-15');
+  // 🎯 as missões pagam XP ao concluir (cadeia +25, dourado +25, desvio
+  // +25...): este bloco mede o XP puro de cada evento, então as 12 já
+  // chegam concluídas aqui — nenhuma missão dispara no meio dos deltas
+  for (const m of Missoes.lista) teste.registrarMissaoTeste(m.tipo, m.meta);
   teste.definirXp(0);
   teste.novaNoite(2);
   rodarFrames(3);
@@ -13340,6 +13344,284 @@ if (teste) {
   ok(String(elementos['fim-detalhe'].textContent).includes('📈 +30 XP'),
     `resumo do fim de noite conta o XP ("${elementos['fim-detalhe'].textContent}")`);
   // estado limpo no fim da seção: o menu, sem temporizador pendente
+  teste.voltarMenu();
+  rodarFrames(3);
+}
+
+// ---------- 🎯 Missões — Evolução Definitiva, Fase 4, fatia 2 (2026-12-08) ----------
+// 12 objetivos fixos em ordem, com recompensa em ⭐ e XP (finitos: +300 ⭐ e
+// +290 XP, como os Títulos e as histórias). O progresso de TODAS as missões
+// incompletas anda em segundo plano — o cartão do menu mostra só as 3
+// próximas (foco, não portão), e a primeira é a principal no chip do HUD.
+{
+  // ⚙️ config — 12 missões, tipos distintos, totais finitos
+  ok(!!Missoes && Array.isArray(Missoes.lista) && Missoes.lista.length === 12,
+    `Missoes.lista: ${Missoes && Missoes.lista && Missoes.lista.length} missões`);
+  const idsMiss = Missoes.lista.map(m => m.id);
+  ok(new Set(idsMiss).size === 12, 'ids das missões são únicos');
+  const tiposMiss = Missoes.lista.map(m => m.tipo);
+  ok(new Set(tiposMiss).size === 12, 'cada missão mede um tipo de evento diferente');
+  ok(Missoes.lista.every(m => m.meta > 0 && m.estrelas > 0 && m.xp > 0 && m.texto && m.chip),
+    'toda missão tem meta, ⭐, XP, texto e chip');
+  const somaEst = Missoes.lista.reduce((s, m) => s + m.estrelas, 0);
+  const somaXp = Missoes.lista.reduce((s, m) => s + m.xp, 0);
+  ok(somaEst === 300 && somaXp === 290 && Missoes.TOTAL_ESTRELAS === 300 && Missoes.TOTAL_XP === 290,
+    `totais finitos: +${somaEst} ⭐ e +${somaXp} XP (TOTAL_ESTRELAS=${Missoes.TOTAL_ESTRELAS}, TOTAL_XP=${Missoes.TOTAL_XP})`);
+  ok(Missoes.JANELA_ATIVAS === 3, `janela do cartão: ${Missoes.JANELA_ATIVAS} próximas`);
+  const mCombo = Missoes.porId('combo-3'), mRas = Missoes.porId('rasante-10');
+  ok(!!mCombo && mCombo.modo === 'max' && !!mRas && mRas.modo === 'max'
+    && Missoes.porId('entregas-5').modo === undefined,
+    'combo e rasante usam o melhor valor da noite (modo max); as outras acumulam');
+
+  // 💾 save novo nasce com o campo das missões
+  const svNovo = Save.padrao();
+  ok(!!svNovo.missoes && Array.isArray(svNovo.missoes.feitas) && svNovo.missoes.feitas.length === 0
+    && typeof svNovo.missoes.prog === 'object' && svNovo.estatisticas.missoes === 0,
+    'save novo: missoes {prog:{}, feitas:[]} e estatisticas.missoes=0');
+
+  // 🧪 módulo puro num save avulso — progresso, conclusão, pagamento único
+  const svM = Save.padrao();
+  ok(Missoes.estado(svM).concluidas === 0 && Missoes.estado(svM).ativas.length === 3
+    && Missoes.estado(svM).principal.id === 'entregas-5'
+    && Missoes.estado(svM).ativas[0].id === 'entregas-5'
+    && Missoes.estado(svM).ativas[1].id === 'tipo-voar-3'
+    && Missoes.estado(svM).ativas[2].id === 'especial-1',
+    'estado inicial: 0/12, janela = entregas-5, tipo-voar-3, especial-1');
+  Missoes.registrar(svM, 'entregas', 4);
+  ok(Missoes.progresso(svM, Missoes.porId('entregas-5')) === 4 && Missoes.estado(svM).concluidas === 0,
+    '4 entregas: progresso 4/5, nada concluído');
+  const moAntesM = svM.moedas;
+  const concl1 = Missoes.registrar(svM, 'entregas', 1);
+  ok(Array.isArray(concl1) && concl1.length === 1 && concl1[0].id === 'entregas-5'
+    && svM.moedas === moAntesM + 15 && Missoes.estado(svM).concluidas === 1
+    && Missoes.estado(svM).principal.id === 'tipo-voar-3',
+    `5ª entrega conclui a missão e paga +15 ⭐ (moedas ${moAntesM} -> ${svM.moedas}); a principal passa a ser tipo-voar-3`);
+  const moDepois1 = svM.moedas;
+  const concl2 = Missoes.registrar(svM, 'entregas', 5);
+  ok(Array.isArray(concl2) && concl2.length === 0 && svM.moedas === moDepois1,
+    'missão concluída não paga de novo');
+  // progresso em segundo plano: a 2ª missão completa sem ser a principal
+  // e sem a 1ª ter sido concluída antes (num save novo)
+  const svM2 = Save.padrao();
+  Missoes.registrar(svM2, 'tipo-voar', 3);
+  ok(Missoes.concluida(svM2, Missoes.porId('tipo-voar-3'))
+    && Missoes.estado(svM2).principal.id === 'entregas-5',
+    'tipo-voar completa em segundo plano (principal continua entregas-5)');
+  // modo max: vale o melhor valor numa só noite, nunca soma
+  Missoes.registrar(svM2, 'combo', 2);
+  ok(Missoes.progresso(svM2, Missoes.porId('combo-3')) === 2, 'combo 2 numa noite: 2/3');
+  Missoes.registrar(svM2, 'combo', 1);
+  ok(Missoes.progresso(svM2, Missoes.porId('combo-3')) === 2, 'combo 1 depois não diminui o recorde');
+  Missoes.registrar(svM2, 'combo', 3);
+  ok(Missoes.concluida(svM2, Missoes.porId('combo-3')), 'combo 3 completa a missão');
+  // forcar e zerar (só para o teste)
+  Missoes.forcar(svM2, 'especial-1');
+  ok(Missoes.progresso(svM2, Missoes.porId('especial-1')) === 0,
+    'forcar põe a missão especial em meta-1 (0/1)');
+  Missoes.zerar(svM2);
+  ok(Missoes.estado(svM2).concluidas === 0 && Missoes.progresso(svM2, Missoes.porId('combo-3')) === 0,
+    'zerar limpa progresso e conclusões');
+  // 💾 migração de save antigo: sem o campo, nasce vazio; progresso
+  // inválido (id desconhecido, negativo, acima da meta) é descartado/travado
+  {
+    const chaveSave = 'entregadorSonhosSaveV2';
+    const brutoAtual = localStorage.getItem(chaveSave);
+    localStorage.setItem(chaveSave, JSON.stringify({ moedas: 33,
+      missoes: { prog: { 'entregas-5': 3, 'invalida-99': 7, 'especial-1': -2, 'combo-3': 99 }, feitas: ['entregas-5', 'inexistente'] } }));
+    const svMig = Save.load();
+    ok(!!svMig && !!svMig.missoes && svMig.missoes.prog['entregas-5'] === 3
+      && !('invalida-99' in svMig.missoes.prog) && !('especial-1' in svMig.missoes.prog)
+      && svMig.missoes.prog['combo-3'] === 3 && svMig.missoes.feitas.length === 1
+      && svMig.missoes.feitas[0] === 'entregas-5' && svMig.moedas === 33,
+      'migração: progresso válido mantido, inválido descartado/travado, conclusão inválida descartada, moedas intactas');
+    if (brutoAtual === null) localStorage.removeItem(chaveSave);
+    else localStorage.setItem(chaveSave, brutoAtual);
+  }
+  if (teste) teste.darMoedas(0); // devolve o save de verdade do jogo para o localStorage
+
+  // 📦 standalone + sw + html — o módulo entra no jogo instalado
+  const stMiss = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf8');
+  const stMissOff = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf8');
+  ok(stMiss.includes('const MISSOES = [') && stMissOff.includes('const MISSOES = ['),
+    'standalones com o código das missões inlinado (const MISSOES)');
+  const swMiss = fs.readFileSync(path.join(BASE, 'sw.js'), 'utf8');
+  ok(/NUCLEO\s*=\s*\[[^\]]*"[^"]*js\/missoes\.js"/s.test(swMiss),
+    'sw.js inclui js/missoes.js no NUCLEO (cache offline)');
+  const htmlMiss = fs.readFileSync(path.join(BASE, 'index.html'), 'utf8');
+  ok(htmlMiss.includes('js/missoes.js') && htmlMiss.includes('id="missoes-menu"')
+    && htmlMiss.includes('id="hud-missao"') && htmlMiss.includes('id="estat-missoes"')
+    && htmlMiss.includes('🎯 Missões:'),
+    'index.html: script, cartão do menu, chip do HUD, estatística e ajuda das missões');
+
+  // 🧹 cenário limpo para o jogo: títulos no teto (sem bônus de título no
+  // meio), histórias reveladas (sem ⭐/XP de história) e Desafio difícil
+  // (inalcançável nos cenários abaixo) — só o efeito da missão é medido
+  teste.definirEntregas(10000);
+  for (let mi = 0; mi < 8; mi++) { teste.revelarHistoria(mi); teste.revelarHistoria(mi); teste.revelarHistoria(mi); }
+  teste.forcarDesafio('entregas-15');
+
+  // 🎯 entrega de verdade completa a missão: 4/5 → 5/5, +15 ⭐ e +15 XP
+  teste.definirXp(0);
+  teste.zerarMissoes();
+  teste.forcarMissao('entregas-5');
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  const moAntesEnt = teste.moedas();
+  const xpNoiteAntes = teste.estadoNivel().xpNoite;
+  const msgAntesEnt = diarioMsg.length;
+  const entM = teste.entregarPrimeira();
+  rodarFrames(2);
+  ok(!!entM && entM.ganho > 0, `entrega da missão aconteceu (ganho ${entM && entM.ganho} ⭐)`);
+  ok(!!teste.estadoMissao('entregas-5') && teste.estadoMissao('entregas-5').feita,
+    'a entrega completou a missão entregas-5');
+  ok(teste.moedas() >= moAntesEnt + entM.ganho + 15,
+    `moedas: entrega +15 ⭐ da missão (antes ${moAntesEnt}, ganho ${entM.ganho}, agora ${teste.moedas()})`);
+  ok(teste.estadoNivel().xpNoite === xpNoiteAntes + 25,
+    `XP da noite: +10 da entrega e +15 da missão (xpNoite ${xpNoiteAntes} -> ${teste.estadoNivel().xpNoite})`);
+  ok(diarioMsg.slice(msgAntesEnt).some(e => e.texto.includes('Missão concluída: Entregue 5 sonhos')
+    && e.texto.includes('+15 ⭐') && e.texto.includes('+15 XP')),
+    'mensagem da missão concluída no diário');
+  ok(!!teste.estadoMissoes() && teste.estadoMissoes().principal.id === 'tipo-voar-3',
+    'depois da 1ª missão, a principal passa a ser tipo-voar-3');
+  const chipMiss = document.getElementById('hud-missao');
+  ok(!!chipMiss && chipMiss.style.display !== 'none' && String(chipMiss.textContent).includes('🎯')
+    && String(chipMiss.textContent).includes('Voar'),
+    `chip do HUD mostra a missão principal ("${chipMiss && chipMiss.textContent}")`);
+  teste.voltarMenu();
+  rodarFrames(3);
+
+  // 🔗 3 entregas seguidas fazem o combo x3 e completam a missão do combo
+  teste.zerarMissoes();
+  teste.definirXp(0);
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  ok(!!teste.estadoMissao('combo-3') && teste.estadoMissao('combo-3').feita,
+    '3 entregas seguidas completaram a missão do combo x3');
+  ok(JSON.stringify(teste.missoesFeitas().sort()) === JSON.stringify(['combo-3']),
+    `só a missão do combo completou nestas 3 entregas (feitas=${teste.missoesFeitas().join(',')})`);
+  ok(teste.estadoNivel().xpNoite === 50,
+    `XP da noite: 3 entregas (+30) e a missão do combo (+20) = 50 (xpNoite=${teste.estadoNivel().xpNoite})`);
+  teste.voltarMenu();
+  rodarFrames(3);
+
+  // 🔮 segredo coletado de verdade completa a missão do segredo
+  teste.zerarMissoes();
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparCorrentes();
+  ok(teste.voarAteSegredo(), 'voarAteSegredo teleporta para o segredo');
+  let segMiss = 0;
+  for (let f = 0; f < 40; f++) { rodarFrames(1); segMiss = teste.estadoSegredos().coletados; if (segMiss > 0) break; }
+  ok(segMiss > 0, 'segredo coletado na noite');
+  ok(!!teste.estadoMissao('segredo-1') && teste.estadoMissao('segredo-1').feita,
+    'o segredo completou a missão segredo-1');
+  teste.voltarMenu();
+  rodarFrames(3);
+
+  // ✨ criar um sonho de verdade completa a missão do sonho criado
+  teste.zerarMissoes();
+  teste.definirPronto(null);
+  teste.definirElementos({ praia: 1, mar: 1 });
+  const crMiss = teste.criarSonho('ferias');
+  ok(!!crMiss && crMiss.ok === true, 'criarSonho("ferias") com os elementos');
+  ok(!!teste.estadoMissao('criado-1') && teste.estadoMissao('criado-1').feita,
+    'o sonho criado completou a missão criado-1');
+  teste.definirPronto(null);
+
+  // 🌠 um pagamento de rasante de verdade move a missão do rasante (2s)
+  teste.zerarMissoes();
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparCorrentes(); teste.limparSegredos();
+  teste.moverJogador(-40, 3, 0);
+  teste.definirRumo(Math.PI / 2);
+  teste.definirJoy(0, -1);
+  let pagouMiss = false;
+  for (let f = 0; f < 120; f++) { rodarFrames(1); if (teste.estadoRasante().rasantesNoite > 0) { pagouMiss = true; break; } }
+  teste.definirJoy(0, 0);
+  ok(pagouMiss, 'o rasante pagou uma vez no teste');
+  ok(!!teste.estadoMissao('rasante-10') && teste.estadoMissao('rasante-10').progresso === 2,
+    `o pagamento registrou 2s na missão do rasante (progresso=${teste.estadoMissao('rasante-10') && teste.estadoMissao('rasante-10').progresso})`);
+  teste.voltarMenu();
+  rodarFrames(3);
+
+  // 👹 desviar da investida do Alfa de verdade move a missão da investida
+  teste.zerarMissoes();
+  teste.novaNoite(2);
+  rodarFrames(3);
+  ok(teste.sairDaZona(), 'sairDaZona antes da mira da investida');
+  ok(teste.forcarEvento('alfa'), 'Alfa novo para a investida da missão');
+  teste.limparNuvens();
+  teste.moverAlfaPerto(-15);
+  teste.definirInvestidaEspera(7);
+  rodarFrames(2);
+  ok(!!teste.estadoEventos().alfa && teste.estadoEventos().alfa.investida === 'mirar',
+    'Alfa mira para a investida da missão');
+  teste.segurarTecla('KeyW');
+  rodarFrames(20);
+  let faseMiss = '';
+  for (let f = 0; f < 60; f++) { rodarFrames(1); faseMiss = teste.estadoEventos().alfa.investida; if (faseMiss === 'recuperar') break; }
+  teste.soltarTecla('KeyW');
+  ok(faseMiss === 'recuperar', `Alfa recupera o fôlego (investida=${faseMiss})`);
+  ok(!!teste.estadoMissao('investida-2') && teste.estadoMissao('investida-2').progresso === 1,
+    `o desvio registrou 1 na missão da investida (progresso=${teste.estadoMissao('investida-2') && teste.estadoMissao('investida-2').progresso})`);
+  teste.voltarMenu();
+  rodarFrames(3);
+
+  // 🌙 noite limpa de verdade (1/2 → 2/2) completa a missão e entra no resumo
+  teste.zerarMissoes();
+  teste.forcarMissao('noite-limpa-2');
+  teste.definirXp(0);
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+  esperarFimNoite();
+  ok(!!teste.estadoMissao('noite-limpa-2') && teste.estadoMissao('noite-limpa-2').feita,
+    'a noite limpa completou a missão noite-limpa-2');
+  ok(String(elementos['fim-detalhe'].textContent).includes('Missão concluída: Complete 2 noites sem nenhum roubo')
+    && String(elementos['fim-detalhe'].textContent).includes('+40 ⭐'),
+    `resumo do fim de noite lista a missão concluída ("${elementos['fim-detalhe'].textContent}")`);
+  // ☀️ de dia o chip da missão some do HUD
+  ok(document.getElementById('btn-fim-dia') !== null, 'botão VER O DIA no resumo');
+  document.getElementById('btn-fim-dia').click();
+  rodarFrames(3);
+  ok(document.getElementById('hud-missao').style.display === 'none',
+    'chip da missão escondido durante o dia');
+  document.getElementById('btn-dia-menu').click();
+  rodarFrames(3);
+
+  // 🎯 cartão do menu: 0/12, depois as 12 feitas vira troféu com os totais.
+  // A estatística é acumulada (outros cenários já concluíram missões),
+  // então o que vale aqui é o delta de +12 do laço abaixo.
+  teste.zerarMissoes();
+  const cardM0 = teste.mostrarMissoesMenu();
+  ok(String(cardM0).includes('🎯 MISSÕES — 0/12') && String(cardM0).includes('Entregue 5 sonhos — 0/5')
+    && String(cardM0).includes('+15 ⭐ · +15 XP'),
+    'cartão do menu zerado: 0/12, a 1ª missão com barra e recompensa');
+  document.getElementById('btn-estatisticas').click();
+  rodarFrames(2);
+  const estMissAntes = parseInt(String(elementos['estat-missoes'].textContent), 10) || 0;
+  teste.voltarMenu();
+  rodarFrames(3);
+  for (const m of Missoes.lista) teste.registrarMissaoTeste(m.tipo, m.meta);
+  ok(!!teste.estadoMissoes() && teste.estadoMissoes().concluidas === 12,
+    'as 12 missões concluídas pelo jogo');
+  const cardM12 = teste.mostrarMissoesMenu();
+  ok(String(cardM12).includes('Todas as 12 missões concluídas!') && String(cardM12).includes('+300 ⭐')
+    && String(cardM12).includes('+290 XP'),
+    'cartão com as 12 feitas vira troféu com +300 ⭐ e +290 XP');
+  document.getElementById('btn-estatisticas').click();
+  rodarFrames(2);
+  ok(parseInt(String(elementos['estat-missoes'].textContent), 10) === estMissAntes + 12,
+    `estatísticas: missões ${estMissAntes} -> ${elementos['estat-missoes'].textContent} (+12)`);
+  teste.voltarMenu();
+  rodarFrames(3);
+  // estado limpo no fim da seção: o menu, sem temporizador pendente
+  teste.zerarMissoes();
   teste.voltarMenu();
   rodarFrames(3);
 }
