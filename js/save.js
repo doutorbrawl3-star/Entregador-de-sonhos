@@ -10,6 +10,10 @@ const Save = (() => {
     // 🏅 Títulos de Entregador: maior título já alcançado (0 = Aprendiz
     // de Sonhos); sobe com as entregas totais e paga o bônus uma só vez
     titulo: 0,
+    // 📈 XP + Nível de Entregador: XP total e nível atual (o nível é
+    // derivado do XP — 50×L por subida, teto no Nv.10); subir nunca
+    // paga ⭐, paga desbloqueios (ver js/nivel.js)
+    nivel: { xp: 0, nivel: 1 },
     // estatísticas da tela de estatísticas do menu (zeram com "apagar save")
     estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, rasantes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, cadeias: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0, corujas: 0, investidas: 0, dorminhocos: 0, essencias: 0, criados: 0 },
     // desafio diário: null até o primeiro acesso sortear o de hoje
@@ -54,6 +58,16 @@ const Save = (() => {
     if (typeof out.infinitoDesbloqueado !== 'boolean') out.infinitoDesbloqueado = false;
     // saves antigos não têm o título de entregador: começam como Aprendiz
     if (typeof out.titulo !== 'number' || out.titulo < 0) out.titulo = 0;
+    // saves antigos não têm o nível de entregador: começam no Nv.1 com
+    // 0 XP; se o XP e o nível divergirem, o XP manda (o nível é
+    // recalculado — nunca um nível sem o XP dele)
+    if (!out.nivel || typeof out.nivel !== 'object'
+      || typeof out.nivel.xp !== 'number' || out.nivel.xp < 0) {
+      out.nivel = { xp: 0, nivel: 1 };
+    } else {
+      out.nivel.xp = Math.floor(out.nivel.xp);
+      out.nivel.nivel = Nivel.nivelPara(out.nivel.xp);
+    }
     // saves antigos não têm o desafio diário: começa sem desafio (o primeiro acesso sorteia o de hoje)
     if (!out.desafio || typeof out.desafio !== 'object') out.desafio = null;
     // saves antigos não têm as Asas de Sonho: começam com a padrão comprada e equipada
