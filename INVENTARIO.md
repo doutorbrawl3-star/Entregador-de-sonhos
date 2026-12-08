@@ -4,8 +4,9 @@ Atualizado pelo Diretor de Desenvolvimento. Verificado no código; comportamento
 em navegador real ainda não verificado jogando (testes são de código/Node).
 
 ## Arquitetura do código (arquivos)
-- `index.html` (~192 linhas): telas, HUD, controles, minimapa.
-- `style.css` (~223 linhas): linguagem visual "Noite Acolhedora" —
+- `index.html` (~293 linhas): telas, HUD, controles, minimapa — com o
+  logotipo da tela inicial (emblema SVG inline + nome em texto real).
+- `style.css` (~271 linhas): linguagem visual "Noite Acolhedora" —
   paleta em 36 tokens em :root, botões com hierarquia ouro/vidro,
   títulos com gradiente dourado, painéis unificados, chips do HUD em
   pílula, telas com fade de entrada; só CSS, sem regra nova.
@@ -45,17 +46,47 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 - `js/oficina.js` (~115 linhas): Oficina de Sonhos (níveis e lapidação).
 - `js/titulos.js` (~73 linhas): Títulos de Entregador (garantir/indicePara/
   estado/verificar — sobe de título e paga o bônus uma só vez).
-- `teste-fumaca.js` (~7.786 linhas): 2102 verificações de lógica em Node.
+- `teste-fumaca.js` (~7.930 linhas): 2226 verificações de lógica em Node.
 
 ## Sistemas e mecânicas
 - Céu e luz: tone mapping ACES (exposição 1.15), céu em gradiente com domo
   (3 paradas por modo: noite, lua cheia, alvorada), lua com crateras e halo
-  em sprite, estrelas em 2 camadas que cintilam, janelas com variação de
+  em sprite que atravessa o céu durante a noite (nasce no leste, alto no
+  meio, põe-se no oeste — arco x ±135, y 18→96, z -110; progresso =
+  1 − tempoRestante/cfg.tempo; congela na pausa/modo foto/festa; recomeça
+  a cada noite e a cada onda da Infinita; no menu fica na posição de
+  criação), estrelas em 2 camadas que cintilam, janelas com variação de
   luz (20 acesas, 6 mornas, 6 apagadas), poças de luz sob os postes,
   reflexos na rua molhada (na chuva, um risco quente sob cada poste,
   na medida da chuva, que some junto com a lâmpada apagada),
   névoa na cor do horizonte, luz hemisfério base 0.65.
 - Campanha: 4 noites (3, 5, 6 e 8 entregas), timer por noite, estrelas por tempo.
+- ☀️ O Dia (Evolução Definitiva, Fase 1 — fatia 1, 2026-12-08): depois de
+  completar uma noite da campanha (Noites 1–3), o resumo oferece
+  "☀️ VER O DIA" e o bairro amanhece — céu diurno (VISUAL.ceu.dia: topo
+  #4f9fe0, meio #8ec8f0, horizonte #ffd9a0), sol como sprite aditivo
+  (0 meshes novas), lua e estrelas escondidas, luz ambiente cheia
+  (0,65 + 0,45 = 1,1) e a luz direcional da lua recolorida de sol
+  (#fff2cc, 1,1, alta). O kCeuAtual desce de ~1 (alvorada da festa) para
+  0 em ~2s (DIA.transicaoSeg) e o céu de dia aparece por baixo da
+  alvorada. O jogador voa livre (voo e câmera iguais aos da noite) sem
+  Comedores, pedidos, relógio, eventos ou recompensas — o loop pula os
+  sistemas da noite com guardas !emDia (cronômetro, recarga/entregas,
+  Comedores, postes, janelas de perigo, música reativa, ambiente,
+  trovão, estrela cadente, fragmentos, correntes, rasante, anéis,
+  segredos, névoas, zona segura, luz do sonho, relâmpago, evento,
+  tutorial, guia da mochila, seta-guia) e mantém voo, câmera, limite do
+  voo, rastros, reflexos, jardins e os sistemas escondidos (Pirilampo,
+  coruja, vaga-lumes, morador — todos no-op quando escondidos). Saídas:
+  "🌙 COMEÇAR A NOITE" (novaNoite(save.noite)) e "🏠 MENU" (voltarMenu
+  com encerrarDiaVisual); a pausa no dia esconde o REINICIAR e fala do
+  dia; o modo foto esconde a barra do dia; Espaço e X são não-op no dia
+  (sem eles, o Espaço quebraria em tentarEntregar com o pedido nulo e o
+  X gastaria o Pó). HUD do dia: "☀️ Dia", chip "☀️ Dia · voo livre",
+  sem barra de tempo, sem ENTREGAR, sem chips da noite. O dia não toca
+  no save (save.noite já avançou no fimDaNoite) e não aparece na derrota
+  nem depois da Noite 4. Conteúdo do dia (investigar, coletar, preparar)
+  é das Fases 2–3 e não existe ainda.
 - Orçamento de meshes (2026-12-07): geometria estática fundida com
   fundirGeometrias — árvores 52→2 malhas, postes 16→1 (lâmpadas e poças
   separadas, com material próprio), faixas da rua 35→1, calçadas 6→1,
@@ -86,7 +117,7 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
 - Oficina de Sonhos: níveis por tipo de sonho (Nv.1→3, 40/90 ⭐, entregas
   pagam ×1,25/×1,5) + Sonho Lapidado (2+ entregas do tipo na última noite,
   20 ⭐, próxima entrega vale o dobro, 1 por vez).
-- Progressão: moedas ⭐, combo (🔥 xN), Álbum (7 tipos, +50 ⭐), estatísticas,
+- Progressão: moedas ⭐, combo (🔥 xN, +2 ⭐ por nível até +6, na base antes dos multiplicadores; popup e resumo mostram o valor real multiplicado — ex.: lapidado Nv.3 em 2ª entrega paga +6, não +2), Álbum (7 tipos, +50 ⭐), estatísticas,
   Desafio Diário (+25 ⭐, sequência de dias), Títulos de Entregador (7 títulos
   por entregas totais, +785 ⭐ no total da carreira, cartão no menu com barra),
   conquistas via estatísticas.
@@ -109,7 +140,10 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   relâmpago; estatísticas vitalícias (com migração), contadores da
   noite e linha no resumo do fim de noite e da Infinita.
 - Voo: física com aceleração/freio, banking, arfagem, turbo com stamina,
-  joystick + botões, WASD/setas + Espaço no PC, câmera com FOV dinâmico
+  joystick flutuante (a base aparece onde o polegar pousa na metade
+  esquerda; o 1º contato lê zero — o centro É o toque; a base fica
+  onde o polegar a deixou) + botões, WASD/setas + Espaço no PC,
+  câmera com FOV dinâmico
   e antecipação vertical (o olhar sobe ao subir e desce ao mergulhar,
   até ±4u; altura da câmera com amortecimento próprio; rolagem leve nas
   curvas, teto 0,12 rad).
@@ -312,6 +346,21 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   Desafio do Dia), Configurações (música, sons, sombras, minimapa, Pirilampo),
   Loja da Agência, Estatísticas, Álbum, Pausa (continuar/reiniciar/menu),
   Fim de noite, Fim de jogo, Modo foto (esconde a interface).
+- Menus com vida (2026-12-07, Missão 02 Fase B): a tela em si só some/
+  aparece (fade) e os filhos entram em cascata (fade + subida de 12px,
+  0,3s, passo de 40ms, teto no 8º filho); todo botão tem resposta ao
+  toque (:active) e foco visível dourado no teclado; movimento reduzido
+  desliga telas, cascata, chips e dica de uma vez.
+- Tela de carregamento real (2026-12-07, Missão 02 Fase F): #tela-carregamento
+  (orbe dourado pulsante, h1, barra + rótulo + %, HTML puro no início do
+  body) com o boot fatiado em 10 passos (5% save, 12% motor, 25% estrelas,
+  45% ruas, 55% postes/árvores, 65% Agência, 78% casas, 90% chuva/vento,
+  93% Pirilampo, 100% Pronto!) cedendo o quadro por requestAnimationFrame
+  entre as fases; a tela inicial nasce escondida e aparece no fim do boot;
+  se o boot falhar (ou sem THREE), a carga some e a tela de erro aparece.
+  Gancho __jogoTeste.estadoCarregamento() { pronto, pct, rotulo, passos,
+  menuAoFim }. 0 meshes. Na hospedada a #boot ganhou #bootBar/#bootFill/
+  #bootPct e startGame() é async (mesmos passos e rótulos).
 - HUD (2026-12-07, Missão 02 Fase B — enxugado): duas fileiras com
   prioridade — a principal só com o vital (noite, tempo, moedas,
   entregas, vidas na Infinita) e os botões 📷/⏸ sempre ao alcance
