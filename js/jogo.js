@@ -2015,7 +2015,7 @@
       alvo.dourado = true;
       douradoCasa = alvo; douradoId = alvo.pedido.id;
       alvo.marcador = criarMarcador(alvo);
-      atualizarHUD(); // a mochila pode já estar carregada: o ✦ tem que aparecer nela
+      atualizarHUD(); // a mochila pode já estar carregada: o ★ tem que aparecer nela
       return alvo;
     },
     // Sonho dourado raro: limpa um dourado sorteado na noite atual (só
@@ -2292,13 +2292,13 @@
     },
     // Teletransporta o jogador para a Agência (recarrega a mochila),
     // depois para a janela da casa dourada e entrega — devolve o ganho
-    // e se o HUD da mochila mostrava o ✦ do sonho dourado.
+    // e se o HUD da mochila mostrava o ★ do sonho dourado.
     entregarDourada: () => {
       if (!douradoCasa || !jogando) return null;
       const antes = moedasNoite;
       player.position.set(agenciaPos.x, 5, agenciaPos.z);
       tentarRecarregar();
-      const hudComDourado = document.getElementById('hud-mochila').textContent.includes('✦');
+      const hudComDourado = document.getElementById('hud-mochila').textContent.includes('★');
       if (!mochila.includes(douradoId)) return { ganho: null, motivo: 'sonho dourado não entrou na mochila', hudComDourado };
       player.position.copy(douradoCasa.janelaPos);
       casaPerto = douradoCasa;
@@ -4980,7 +4980,7 @@
   // ================= MARCADORES DE PEDIDO =================
   // Marcador de pedido sobre a casa. O pedido dourado raro usa ouro em
   // tudo: orbe maior e mais brilhante, anel mais grosso, placa dourada
-  // com ✦, luz mais forte e faíscas douradas orbitando o marcador.
+  // com ★, luz mais forte e faíscas douradas orbitando o marcador.
   // O pedido relâmpago usa vermelho-laranja de alerta: orbe brilhante,
   // anel mais grosso e placa com ⚡ — o jogador vê de longe que há
   // pressa (o cronômetro fica no chip do HUD).
@@ -5020,7 +5020,7 @@
     const anel = new THREE.Mesh(new THREE.TorusGeometry((dourado ? 1.3 : relampago || especial || cadeia ? 1.15 : 1.0) * esc, dourado ? 0.14 : relampago || especial || cadeia ? 0.12 : 0.09, 8, 24),
       new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: dourado ? 1.8 : relampago || especial || cadeia ? 1.5 : 1 }));
     anel.rotation.x = dourado || relampago || especial || cadeia ? Math.PI / 2.4 : perfil.inclinacao; g.add(anel);
-    const textoPlaca = dourado ? `✦ ${sonho.nome.toUpperCase()} ✦` : relampago ? `⚡ ${sonho.nome.toUpperCase()} ⚡` : especial ? `💗 ${morador.curto} · ${sonho.nome.toUpperCase()}` : cadeia ? `🔗 ${morador.curto} · ${sonho.nome.toUpperCase()}` : lapidado ? `💎 ${sonho.nome.toUpperCase()} 💎` : sonho.nome.toUpperCase() + (nv > 1 ? ' ' + '★'.repeat(nv - 1) : '');
+    const textoPlaca = dourado ? `★ ${sonho.nome.toUpperCase()} ★` : relampago ? `⚡ ${sonho.nome.toUpperCase()} ⚡` : especial ? `💗 ${morador.curto} · ${sonho.nome.toUpperCase()}` : cadeia ? `🔗 ${morador.curto} · ${sonho.nome.toUpperCase()}` : lapidado ? `💎 ${sonho.nome.toUpperCase()} 💎` : sonho.nome.toUpperCase() + (nv > 1 ? ' ' + '★'.repeat(nv - 1) : '');
     const placa = textoSprite(textoPlaca,
       dourado ? '#8a6d00' : relampago ? '#3d0a00' : '#10162e', dourado ? 44 : relampago || especial || cadeia ? 48 : 52);
     // 🪟 a placa mora na fachada, acima da janela de entrega — não mais
@@ -7535,7 +7535,7 @@
       }
     }
     $('hud-mochila').textContent = 'Mochila: ' + (mochila.length
-      // o sonho dourado carregado aparece com ✦ na mochila, o lapidado
+      // o sonho dourado carregado aparece com ★ na mochila, o lapidado
       // com 💎 e o nível do tipo com ★ (Nv.2 = ★, Nv.3 = ★★)
       ? mochila.map(id => {
         const s = SONHOS.find(x => x.id === id);
@@ -7544,7 +7544,7 @@
         const ehEspecial = casas3d.some(c => c.especial && c.pedido && c.pedido.id === id);
         // 🔗 o sonho da cadeia carregado aparece com 🔗 na mochila
         const ehCadeia = casas3d.some(c => c.cadeia && c.pedido && c.pedido.id === id);
-        const pre = (ehEspecial ? '💗 ' : '') + (ehCadeia ? '🔗 ' : '') + (id === douradoId ? '✦ ' : '') + (save.oficina && save.oficina.lapidado === id ? '💎 ' : '');
+        const pre = (ehEspecial ? '💗 ' : '') + (ehCadeia ? '🔗 ' : '') + (id === douradoId ? '★ ' : '') + (save.oficina && save.oficina.lapidado === id ? '💎 ' : '');
         return pre + s.nome + (nv > 1 ? ' ' + '★'.repeat(nv - 1) : '');
       }).join(' · ')
       : 'vazia — vá à AGÊNCIA');
@@ -8136,7 +8136,7 @@
       if (forcaVento > 0) hv.textContent = `💨 vento ${setaVento(cfg.ventoDir || 0)}`;
     }
     let textoNoite = textoAbertura;
-    if (douradoCasa) textoNoite += ` Um sonho dourado ✦ ${douradoCasa.pedido.nome} brilha no bairro — vale o triplo!`;
+    if (douradoCasa) textoNoite += ` Um sonho dourado ★ ${douradoCasa.pedido.nome} brilha no bairro — vale o triplo!`;
     if (relampagoCasa) textoNoite += ` ⚡ Pedido relâmpago: entregue ${relampagoCasa.pedido.nome} em ${RELAMPAGO.tempo}s e ganhe +${RELAMPAGO.bonus} ⭐!`;
     // Pedidos Especiais: a abertura lista quem quer o quê — o jogador
     // já começa a noite decidindo a rota (seguir a seta ou desviar)
@@ -8473,7 +8473,7 @@
     // 🏅 Título novo: a subida de título vai no texto da entrega, como
     // o Álbum — o jogador vê o título e o bônus na hora em que ganha
     const textoTitulo = rTitulo.subiu ? ` 🏅 Novo título: ${rTitulo.titulo.icone} ${rTitulo.titulo.nome}! +${rTitulo.bonus} ⭐` : '';
-    msg((eraDourado ? `✦ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)`
+    msg((eraDourado ? `★ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)`
       : eraRelampago ? `⚡ ENTREGA RELÂMPAGO! +${ganho} ⭐ (inclui +${RELAMPAGO.bonus} de bônus!)`
       : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoLua + textoLapidado + textoEspecial + textoCadeia + textoCadeiaNova + textoNevoeiro + textoTitulo);
     if (rAlbum.recompensa > 0 || rTitulo.subiu) Audio3.vitoria();
@@ -8585,13 +8585,13 @@
     pausaConfirmar = null;
     const bMenu = $('btn-pausa-menu'), bRei = $('btn-reiniciar-noite');
     bMenu.textContent = '🏠 MENU'; bMenu.classList.remove('armado');
-    bRei.textContent = '↻ REINICIAR A NOITE'; bRei.classList.remove('armado');
+    bRei.textContent = 'REINICIAR A NOITE'; bRei.classList.remove('armado');
     $('pausa-sub').textContent = PAUSA_SUB_PADRAO;
   }
   function armarPausa(qual) {
     pausaConfirmar = qual;
     const outro = qual === 'menu' ? $('btn-reiniciar-noite') : $('btn-pausa-menu');
-    outro.textContent = qual === 'menu' ? '↻ REINICIAR A NOITE' : '🏠 MENU';
+    outro.textContent = qual === 'menu' ? 'REINICIAR A NOITE' : '🏠 MENU';
     outro.classList.remove('armado');
     if (qual === 'menu') {
       const b = $('btn-pausa-menu');
@@ -8601,7 +8601,7 @@
         : 'Sair abandona a noite — as ⭐ ganhas ficam, mas a noite recomeça do zero e o bônus de +20 ⭐ se perde.';
     } else {
       const b = $('btn-reiniciar-noite');
-      b.textContent = '↻ REINICIAR MESMO?'; b.classList.add('armado');
+      b.textContent = 'REINICIAR MESMO?'; b.classList.add('armado');
       $('pausa-sub').textContent = modoInfinito
         ? 'Reiniciar termina a corrida atual — os pontos se perdem, mas as ⭐ ganhas ficam.'
         : 'Reiniciar recomeça a noite do zero — as ⭐ ficam, mas o progresso e o bônus de +20 ⭐ se perdem.';
@@ -10042,7 +10042,7 @@
       const faltaSonho = !!(casaPerto && !temSonhoPerto);
       $('dica-entregar').style.display = casaPerto ? 'block' : 'none';
       if (casaPerto) $('dica-entregar').textContent = temSonhoPerto
-        ? (casaPerto.dourado ? 'ENTREGAR ✦ DOURADO' : casaPerto.relampago ? 'ENTREGAR ⚡ RELÂMPAGO' : casaPerto.cadeia ? 'ENTREGAR 🔗 CADEIA' : 'ENTREGAR')
+        ? (casaPerto.dourado ? 'ENTREGAR ★ DOURADO' : casaPerto.relampago ? 'ENTREGAR ⚡ RELÂMPAGO' : casaPerto.cadeia ? 'ENTREGAR 🔗 CADEIA' : 'ENTREGAR')
         : '🧳 Falta o sonho de ' + casaPerto.pedido.nome + ' — volte à Agência';
       // a dica apagada quando falta o sonho: sem o verde que convida e
       // sem o pulo (o estado "falta o sonho" se lê antes do toque)
@@ -10182,7 +10182,7 @@
       if (celebrando && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); encerrarCelebracao(); return; }
       if (e.code === 'Space') { e.preventDefault(); tentarEntregar(); }
       if (e.code === 'KeyX') usarPo();
-      // ⌨️ Tecla P pausa e retoma (o botão ⏸ promete "(P)" no título —
+      // ⌨️ Tecla P pausa e retoma (o botão de pausa promete "(P)" no título —
       // sem este ramo a tecla não fazia nada: o atalho era uma promessa
       // vazia, achado da sonda ao vivo do 4º teste real, 2026-12-08 —
       // um toque na tecla P não pausou, o cronômetro seguiu andando).
