@@ -2832,7 +2832,7 @@
       distAgencia: player && agenciaPos ? Math.hypot(player.position.x - agenciaPos.x, player.position.z - agenciaPos.z) : null,
       mochila: mochila.length,
       hud: document.getElementById('hud-zona').style.display,
-      anel: anelZonaMesh ? { opacidade: anelZonaMesh.material.opacity, x: anelZonaMesh.position.x, z: anelZonaMesh.position.z } : null,
+      anel: anelZonaMesh ? { opacidade: anelZonaMesh.material.opacity, cor: anelZonaMesh.material.color.getHexString(), aditivo: anelZonaMesh.material.blending === THREE.AdditiveBlending, x: anelZonaMesh.position.x, z: anelZonaMesh.position.z } : null,
       avisada: zonaSeguraAvisada,
       comedores: comedores3d.map(c => ({
         perseguindo: c.perseguindo,
@@ -3798,9 +3798,12 @@
     // a Agência protege (1 mesh, sem luz nova) — o refúgio precisa se
     // ler no mundo, não só no HUD. Centrado no ponto de recarga, não
     // no prédio: é onde o jogador fica para carregar a mochila. O
-    // pulso (calmo 0,18, protegido ~0,32) vive em atualizarZonaSegura.
+    // pulso (calmo 0,55, protegido 0,75 ± 0,12) vive em
+    // atualizarZonaSegura. O material é aditivo e a cor é o dourado
+    // saturado da config — com mistura normal e opacidade baixa o anel
+    // lia pálido/cinza sobre o chão escuro (sonda ao vivo, 2026-12-08).
     anelZonaMesh = new THREE.Mesh(new THREE.RingGeometry(ZONA_SEGURA.raio - 0.7, ZONA_SEGURA.raio, 48),
-      new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }));
+      new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: ZONA_SEGURA.opacidadeCalma, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
     anelZonaMesh.rotation.x = -Math.PI / 2;
     anelZonaMesh.position.set(agenciaPos.x, 0.06, agenciaPos.z);
     scene.add(anelZonaMesh);
@@ -6422,7 +6425,7 @@
     if (hz) hz.style.display = protegida ? 'inline' : 'none';
     if (anelZonaMesh) {
       const t = agora / 1000;
-      anelZonaMesh.material.opacity = protegida ? 0.32 + Math.sin(t * 4) * 0.08 : 0.18;
+      anelZonaMesh.material.opacity = protegida ? ZONA_SEGURA.opacidadeProtegida + Math.sin(t * 4) * ZONA_SEGURA.pulso : ZONA_SEGURA.opacidadeCalma;
     }
     if (protegida && !zonaSeguraAvisada && comedores3d.some(c => c.perseguindo)) {
       zonaSeguraAvisada = true;
