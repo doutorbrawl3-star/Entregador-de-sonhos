@@ -7297,6 +7297,65 @@ if (teste) {
     `o tronco empurra para o lado (z ${vTronco && vTronco.jogador.z.toFixed(2)}, esperado ${(arv0.z - 1.3).toFixed(1)})`);
   ok(!!vTronco && vTronco.jogador.y >= 1.59 && vTronco.jogador.y < 1.7,
     `o empurrão não afunda o jogador no chão (y ${vTronco && vTronco.jogador.y.toFixed(2)}, piso 1,6)`);
+  // 🌳 Copa escorrega: a copa é uma esfera — redonda, sem topo plano —
+  // então não segura o jogador parado em cima dela. Parado sobre a
+  // copa, ele desliza para o lado e desce pela lateral até o chão; no
+  // telhado plano da casa, ele continua podendo parar.
+  ok(COLISAO.copa && COLISAO.copa.nyMin === 0.6 && COLISAO.copa.velMin === 2.0 && COLISAO.copa.folgaEixo === 0.15 && COLISAO.copa.casca === 0.3,
+    `COLISAO.copa: nyMin=${COLISAO.copa && COLISAO.copa.nyMin}, velMin=${COLISAO.copa && COLISAO.copa.velMin}, folgaEixo=${COLISAO.copa && COLISAO.copa.folgaEixo}, casca=${COLISAO.copa && COLISAO.copa.casca}`);
+  const topoCopa0 = 4.1 + (arv0.copa + COLISAO.jogadorRaio);
+  const raspCopaAntes = teste.estadoColisao().raspoesNoite;
+  const escAntes = teste.estadoColisao().escorregadasCopa;
+  // desce devagar sobre a copa, 0,3u fora do eixo: sem o escorregamento
+  // ele ficaria parado no topo (y = topoCopa0) para sempre
+  teste.definirJoy(0, 0);
+  teste.moverJogador(arv0.x + 0.3, topoCopa0 - 0.3, arv0.z);
+  teste.definirVel(0, -1, 0);
+  rodarFrames(150);
+  const vCopaEsc = teste.estadoVoo();
+  const hCopaEsc = vCopaEsc ? Math.hypot(vCopaEsc.jogador.x - arv0.x, vCopaEsc.jogador.z - arv0.z) : -1;
+  ok(!!vCopaEsc && hCopaEsc > 2.0,
+    `na copa, o jogador escorrega para o lado (dist. do eixo ${hCopaEsc.toFixed(2)} > 2,0)`);
+  ok(!!vCopaEsc && vCopaEsc.jogador.y < topoCopa0 - 0.5,
+    `escorregando, o jogador desce da copa (y ${vCopaEsc && vCopaEsc.jogador.y.toFixed(2)} < ${(topoCopa0 - 0.5).toFixed(2)})`);
+  const colCopaEsc = teste.estadoColisao();
+  ok(!!colCopaEsc && colCopaEsc.escorregadasCopa > escAntes,
+    `o escorregamento contou no episódio (${escAntes} -> ${colCopaEsc && colCopaEsc.escorregadasCopa})`);
+  ok(!!colCopaEsc && colCopaEsc.raspoesNoite === raspCopaAntes,
+    `escorregar da copa não raspa (${colCopaEsc && colCopaEsc.raspoesNoite} == ${raspCopaAntes})`);
+  // no topo exato, sem direção definida: o rumo resolve e ele escorrega
+  // do mesmo jeito (o equilíbrio instável não pode travar o jogador)
+  const escTopoAntes = teste.estadoColisao().escorregadasCopa;
+  teste.moverJogador(arv0.x, topoCopa0 - 0.3, arv0.z);
+  teste.definirVel(0, -1, 0);
+  rodarFrames(150);
+  const vTopo = teste.estadoVoo();
+  const hTopo = vTopo ? Math.hypot(vTopo.jogador.x - arv0.x, vTopo.jogador.z - arv0.z) : -1;
+  ok(!!vTopo && hTopo > 1.0,
+    `no topo exato, o jogador escorrega também (dist. do eixo ${hTopo.toFixed(2)} > 1,0)`);
+  ok(teste.estadoColisao().escorregadasCopa > escTopoAntes,
+    'o escorregamento do topo exato contou no episódio');
+  // o telhado plano continua segurando o jogador parado — a correção é
+  // só da esfera, não da caixa: pousar no telhado é pousar no plano
+  const casaTelhado = col0.casas.find(c => c.telhado !== 'torre');
+  teste.moverJogador(casaTelhado.x, casaTelhado.topo + COLISAO.jogadorRaio - 0.3, casaTelhado.z);
+  teste.definirVel(0, -1, 0);
+  rodarFrames(150);
+  const vTelhadoPlano = teste.estadoVoo();
+  // a flutuação idle levanta o jogador até +0,32u acima do repouso
+  // (a integral de sin(t*2,2)*dt*0,35 vai de 0 a 0,35/2,2*2) — o
+  // repouso no telhado se mede na banda, não no valor exato
+  ok(!!vTelhadoPlano && vTelhadoPlano.jogador.y >= (casaTelhado.topo + COLISAO.jogadorRaio) - 0.05
+    && vTelhadoPlano.jogador.y <= (casaTelhado.topo + COLISAO.jogadorRaio) + 0.35,
+    `no telhado, o jogador continua parado (y ${vTelhadoPlano && vTelhadoPlano.jogador.y.toFixed(2)}, banda ${(casaTelhado.topo + COLISAO.jogadorRaio - 0.05).toFixed(2)}–${(casaTelhado.topo + COLISAO.jogadorRaio + 0.35).toFixed(2)})`);
+  ok(!!vTelhadoPlano && Math.hypot(vTelhadoPlano.jogador.x - casaTelhado.x, vTelhadoPlano.jogador.z - casaTelhado.z) < 0.3,
+    `no telhado, o jogador não desliza para o lado (dist. do centro ${vTelhadoPlano && Math.hypot(vTelhadoPlano.jogador.x - casaTelhado.x, vTelhadoPlano.jogador.z - casaTelhado.z).toFixed(2)} < 0,3)`);
+  teste.definirJoy(0, 0);
+  // a mudança viaja nos standalones
+  const stCopa = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffCopa = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stCopa.includes('COLISAO.copa') && stCopa.includes('escorregadasCopa'), 'standalone.html com a copa que escorrega');
+  ok(stOffCopa.includes('COLISAO.copa') && stOffCopa.includes('escorregadasCopa'), 'standalone-offline.html com a copa que escorrega');
   // teletransporte para dentro da casa: sai pela face mais próxima (a
   // frente, z=-19,1) sem contar raspão — o centro estava parado, sem impacto
   const raspDentro = teste.estadoColisao().raspoesNoite;
