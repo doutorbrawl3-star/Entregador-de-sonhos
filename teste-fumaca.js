@@ -4524,6 +4524,34 @@ if (teste) {
   ok(!!t5 && t5.passo === 4, `na janela o passo vira o 4 (passo=${t5 && t5.passo})`);
   ok(!!t5 && String(t5.texto).includes('ENTREGAR'), `dica 4 fala de ENTREGAR (texto="${t5 && t5.texto}")`);
   ok(elementos['dica-entregar'].style.display === 'block', 'na janela a dica ENTREGAR aparece');
+  // 🟢 passo 4 com recuo: a dica "Perto da janela" só vale colada na
+  // janela — se o jogador voar para longe sem entregar, o passo volta
+  // para o 3 ("siga a seta") em vez de mentir que ele está perto da
+  // janela do outro lado do mapa (sonda ao vivo do 4º teste real,
+  // 2026-12-08, confirmada 2×: a pílula ficou visível até no limite do
+  // mapa e de volta na Agência). O recuo vale além de 9u (raio da
+  // entrega 7u + 2u de folga, para não piscar 3↔4 na borda do raio).
+  ok(TUTORIAL_VOO[4] && TUTORIAL_VOO[4].recuoU === 9, `passo 4 tem recuoU 9 (recuoU=${TUTORIAL_VOO[4] && TUTORIAL_VOO[4].recuoU})`);
+  // a 8u (fora do raio da entrega, dentro da folga) o passo 4 SEGURA
+  teste.moverJogador(alvoTut.janelaPos.x, alvoTut.janelaPos.y, alvoTut.janelaPos.z + alvoTut.frente * 8);
+  rodarFrames(3);
+  const t5b = teste.estadoTutorial();
+  ok(!!t5b && t5b.passo === 4, `a 8u da janela o passo 4 segura (passo=${t5b && t5b.passo})`);
+  ok(!!t5b && String(t5b.texto).includes('ENTREGAR'), `a 8u a dica ainda é a de ENTREGAR (texto="${t5b && t5b.texto}")`);
+  // longe da janela (15u acima dela — longe de TODA janela, não só
+  // desta) o passo recua para o 3 e a dica volta a ser a da seta
+  teste.moverJogador(alvoTut.janelaPos.x, alvoTut.janelaPos.y + 15, alvoTut.janelaPos.z);
+  rodarFrames(3);
+  const t5c = teste.estadoTutorial();
+  ok(!!t5c && t5c.passo === 3, `longe da janela o passo recua para o 3 (passo=${t5c && t5c.passo})`);
+  ok(!!t5c && String(t5c.texto).includes('seta'), `longe da janela a dica volta a ser a da seta (texto="${t5c && t5c.texto}")`);
+  // de volta à janela o passo avança para o 4 de novo — o vai-e-volta
+  // é reversível, o tutorial não trava no 3 depois do recuo
+  teste.moverJogador(alvoTut.janelaPos.x, alvoTut.janelaPos.y, alvoTut.janelaPos.z);
+  rodarFrames(3);
+  const t5d = teste.estadoTutorial();
+  ok(!!t5d && t5d.passo === 4, `de volta à janela o passo volta para o 4 (passo=${t5d && t5d.passo})`);
+  ok(!!t5d && String(t5d.texto).includes('ENTREGAR'), `de volta à janela a dica é a de ENTREGAR (texto="${t5d && t5d.texto}")`);
   // passo 4 -> fim: a primeira entrega encerra o tutorial
   const ent = teste.entregarPrimeira();
   rodarFrames(3);
