@@ -32,6 +32,7 @@ const NUCLEO = [
   "./js/historias.js",
   "./js/titulos.js",
   "./js/oficina.js",
+  "./js/criacao.js",
   "./js/loja.js",
   "./js/jogo.js",
   "./icons/icon-192.png",
