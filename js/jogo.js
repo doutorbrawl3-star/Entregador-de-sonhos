@@ -648,14 +648,16 @@
   // 🪟 Janelas vivas — a rotina na janela: silhuetasRotina = um
   // registro por casa (criado em criarCasas, junto com o morador):
   // { acordado, dormindo, z } = os 3 sprites na janela de cima da
-  // esquerda · estado = 'nenhum' | 'esperando' | 'dormindo' (derivado
-  // de c.pedido/c.entregue a cada quadro, sem estado guardado) · zT =
-  // o relógio do "Z" (segundos desde o início do ciclo dele) ·
-  // baseY = o y da janela (a respiração do acordado e a subida do Z
-  // somam a partir daqui). As 3 texturas são partilhadas pelo bairro
-  // todo (1 canvas de cada) e os sprites não contam no censo de
-  // meshes — a rotina custa 0 meshes novas.
-  let silhuetasRotina = [], texSilhuetaAcordado = null, texSilhuetaDormindo = null, texZ = null;
+  // esquerda · estado = 'nenhum' | 'esperando' | 'trabalhando' |
+  // 'dormindo' (derivado de c.pedido/c.entregue a cada quadro, sem
+  // estado guardado; 'trabalhando' é o noturno com pedido pendente —
+  // o sprite do acordado dele usa a textura trabalhando, sentada com
+  // a lamparina, em vez da em pé) · zT = o relógio do "Z" (segundos
+  // desde o início do ciclo dele) · baseY = o y da janela (a respiração
+  // do acordado e a subida do Z somam a partir daqui). As 4 texturas
+  // são partilhadas pelo bairro todo (1 canvas de cada) e os sprites
+  // não contam no censo de meshes — a rotina custa 0 meshes novas.
+  let silhuetasRotina = [], texSilhuetaAcordado = null, texSilhuetaDormindo = null, texSilhuetaTrabalhando = null, texZ = null;
   // Nuvens de Névoa: nuvens fofas no céu onde o jogador se esconde dos
   // Comedores. nevoas3d = as ativas na cena (com os puffs que formam a
   // nuvem); nuvensNoite = fugas nesta noite (para o resumo do fim de
@@ -1208,6 +1210,37 @@
     g.beginPath();
     g.moveTo(26, 82); g.lineTo(70, 82); g.lineTo(70, 160); g.lineTo(26, 160);
     g.closePath(); g.fill();
+    return new THREE.CanvasTexture(cv);
+  }
+  // 🕰️ Silhueta trabalhando: quem trabalha à noite na janela — sentado
+  // à mesa, com a lamparina acesa. O mesmo canvas e a mesma cor escura
+  // das outras silhuetas, a outra pose: a cabeça mais baixa, o tronco
+  // inclinado para a frente e a mesa cortando o quadro na horizontal.
+  // A lamparina é o único ponto quente (#ffcf8a, a cor do brilho da
+  // janela) — é ela que diz "alguém trabalhando até tarde", sem texto.
+  // A textura só vai para o sprite do acordado das casas noturnas; o
+  // resto do bairro continua com a silhueta em pé.
+  function criarTexturaSilhuetaTrabalhando() {
+    const cv = document.createElement('canvas'); cv.width = 96; cv.height = 160;
+    const g = cv.getContext('2d');
+    g.fillStyle = JANELA_ROTINA.cor;
+    // cabeça, mais baixa que a do acordado em pé (sentado)
+    g.beginPath(); g.arc(44, 46, 16, 0, Math.PI * 2); g.fill();
+    // ombros inclinados para a frente, como quem lê ou escreve
+    g.beginPath(); g.ellipse(46, 84, 24, 16, 0.25, 0, Math.PI * 2); g.fill();
+    // tronco até a mesa
+    g.beginPath();
+    g.moveTo(24, 92); g.lineTo(68, 92); g.lineTo(68, 118); g.lineTo(24, 118);
+    g.closePath(); g.fill();
+    // a mesa: tábua horizontal cortando o quadro
+    g.fillRect(10, 118, 76, 8);
+    // o corpo some atrás da mesa — só um pedaço do colo abaixo dela
+    g.fillRect(26, 126, 40, 34);
+    // a lamparina: pontinho quente sobre a mesa, com brilho leve
+    g.fillStyle = '#ffcf8a';
+    g.beginPath(); g.arc(72, 108, 5, 0, Math.PI * 2); g.fill();
+    g.shadowColor = '#ffcf8a'; g.shadowBlur = 8;
+    g.beginPath(); g.arc(72, 108, 3, 0, Math.PI * 2); g.fill();
     return new THREE.CanvasTexture(cv);
   }
   // 🪟 Silhueta dormindo: quem já recebeu o sonho e dorme — cabeça no
@@ -3622,7 +3655,9 @@
     limparMoradores: () => { esconderMoradores(); return true; },
     // 🪟 Janelas vivas — a rotina na janela: estado por casa (só para
     // o teste medir a rotina sem navegador) — pedido/entregue (a base
-    // da derivação), estado ('nenhum' | 'esperando' | 'dormindo') e a
+    // da derivação), estado ('nenhum' | 'esperando' | 'trabalhando' |
+    // 'dormindo'), trabalhando (o sprite do acordado usa a textura
+    // trabalhando — sentada, com a lamparina — em vez da em pé) e a
     // visibilidade/geometria dos 3 sprites (posição, escala, ordem de
     // desenho e depthWrite do acordado; y e opacidade do "Z").
     estadoRotinaJanelas: () => ({
@@ -3640,6 +3675,10 @@
           altura: c.altura, largura: c.largura,
           pedido: c.pedido ? c.pedido.id : null, entregue: !!c.entregue,
           estado: s ? s.estado : null, zT: s ? s.zT : null,
+          // 🕰️ trabalhando = o sprite do acordado desta casa usa a
+          // textura trabalhando (a identidade do mapa prova qual
+          // silhueta o jogador vê — em pé ou sentada com a lamparina)
+          trabalhando: !!(s && s.acordado && s.acordado.material.map === texSilhuetaTrabalhando),
           acordado: spr(s && s.acordado),
           dormindo: spr(s && s.dormindo),
           z: spr(s && s.z),
@@ -7649,6 +7688,7 @@
   function criarSilhuetaRotina(i, altura, largura, frente, faceZ) {
     if (!texSilhuetaAcordado) texSilhuetaAcordado = criarTexturaSilhuetaAcordado();
     if (!texSilhuetaDormindo) texSilhuetaDormindo = criarTexturaSilhuetaDormindo();
+    if (!texSilhuetaTrabalhando) texSilhuetaTrabalhando = criarTexturaSilhuetaTrabalhando();
     if (!texZ) texZ = criarTexturaZ();
     const wx = largura / 2 - 2.1;
     const baseY = altura - 1.6;
@@ -7661,7 +7701,12 @@
       sp.visible = false;
       return sp;
     };
-    const acordado = mk(texSilhuetaAcordado, JANELA_ROTINA.larguraAcordado, JANELA_ROTINA.alturaAcordado, 0.05);
+    // 🕰️ o noturno trabalha na janela: o sprite do acordado dele usa
+    // a textura trabalhando (sentado, com a lamparina) — o mesmo sprite,
+    // a mesma escala, a mesma posição; só a textura muda, então o censo
+    // não muda (0 sprites e 0 meshes novas no bairro inteiro)
+    const texAcordado = (MORADORES[i] || {}).turno === 'noite' ? texSilhuetaTrabalhando : texSilhuetaAcordado;
+    const acordado = mk(texAcordado, JANELA_ROTINA.larguraAcordado, JANELA_ROTINA.alturaAcordado, 0.05);
     const dormindo = mk(texSilhuetaDormindo, JANELA_ROTINA.larguraDormindo, JANELA_ROTINA.alturaDormindo, -0.3);
     const zSprite = mk(texZ, JANELA_ROTINA.tamanhoZ, JANELA_ROTINA.tamanhoZ, 0.55);
     zSprite.material.opacity = 0;
@@ -7781,36 +7826,47 @@
     if (t >= dur) { m.grupo.visible = false; moradorAtivo = null; }
   }
 
-  // 🪟 Janelas vivas — a rotina na janela: a cada quadro da noite, o
-  // estado de cada casa é derivado de c.pedido/c.entregue (nada guardado
-  // além do relógio do "Z"): pedido pendente = 'esperando' (a silhueta
-  // acordada na janela, respirando suave); pedido entregue = 'dormindo'
-  // (a silhueta deitada + um "Z" subindo a cada intervaloZ); sem pedido
-  // = 'nenhum' (janela como antes, sem ninguém). Enquanto o morador 3D
-  // acena na casa, as duas silhuetas somem — o aceno é o momento, a
-  // silhueta é o estado; ao fim do aceno o estado recalcula sozinho
-  // para 'dormindo'. A cadeia pode reacordar uma casa (pedido novo com
-  // entregue=false volta a 'esperando') — é o certo: o morador acordou
-  // para o segundo sonho. Só roda com o jogo em andamento, na noite:
-  // na pausa e no modo foto o "Z" e a respiração congelam junto com o
-  // resto, e no dia as silhuetas nem existem (iniciarDia as esconde).
+  // 🪟 Janelas vivas — a rotina na janela: a cada quadro, o estado de
+  // cada casa é derivado de c.pedido/c.entregue (nada guardado além do
+  // relógio do "Z"): pedido pendente = 'esperando' (a silhueta acordada
+  // na janela, respirando suave) — ou 'trabalhando', se o morador é
+  // noturno (a silhueta sentada, com a lamparina, no mesmo sprite);
+  // pedido entregue = 'dormindo' (a silhueta deitada + um "Z" subindo
+  // a cada intervaloZ); sem pedido = 'nenhum' (janela como antes, sem
+  // ninguém). Enquanto o morador 3D acena na casa, as duas silhuetas
+  // somem — o aceno é o momento, a silhueta é o estado; ao fim do aceno
+  // o estado recalcula sozinho para 'dormindo'. A cadeia pode reacordar
+  // uma casa (pedido novo com entregue=false volta a 'esperando' — ou a
+  // 'trabalhando', se for noturno) — é o certo: o morador acordou para
+  // o segundo sonho. 🕰️ De dia a rotina também existe, do outro lado:
+  // o noturno dorme na janela ('dormindo', com o "Z") e o morador do
+  // dia não mostra ninguém (está no jardim, não na janela) — menos a
+  // casa do dorminhoco depois da entrega: ele acordou e agradeceu, e a
+  // janela fica vazia. Só roda com o jogo em andamento: na pausa e no
+  // modo foto o "Z" e a respiração congelam junto com o resto.
   function atualizarRotinaJanelas(dt, agora) {
-    if (!jogando || emDia) return;
+    if (!jogando) return;
     for (let i = 0; i < casas3d.length; i++) {
       const c = casas3d[i], s = silhuetasRotina[i];
       if (!s) continue;
       // o aceno manda na janela: enquanto o morador 3D está lá, nenhuma
       // silhueta aparece (a troca acontece no quadro em que o aceno some)
       const acenando = moradorAtivo && moradorAtivo.casa === c;
+      const noturno = (MORADORES[i] || {}).turno === 'noite';
       let estado = 'nenhum';
       if (!acenando) {
-        if (c.pedido && !c.entregue) estado = 'esperando';
+        if (emDia) {
+          // 🕰️ de dia, quem trabalha à noite dorme — menos a casa do
+          // dorminhoco depois da entrega (ele acordou e agradeceu)
+          const dormiu = dorminhocoDia && dorminhocoDia.casa === i && dorminhocoDia.entregue;
+          if (noturno && !dormiu) estado = 'dormindo';
+        } else if (c.pedido && !c.entregue) estado = noturno ? 'trabalhando' : 'esperando';
         else if (c.pedido && c.entregue) estado = 'dormindo';
       }
       s.estado = estado;
-      s.acordado.visible = estado === 'esperando';
+      s.acordado.visible = estado === 'esperando' || estado === 'trabalhando';
       s.dormindo.visible = estado === 'dormindo';
-      if (estado === 'esperando') {
+      if (estado === 'esperando' || estado === 'trabalhando') {
         // respiração: sobe e desce 0,03u num ciclo lento, com fase por
         // casa (o bairro não respira junto, como um coro)
         s.acordado.position.y = s.baseY + 0.05 + Math.sin(agora / 1000 * 1.2 + i * 1.7) * JANELA_ROTINA.respiracao;
@@ -9766,8 +9822,11 @@
       if (c.marcador) { scene.remove(c.marcador); c.marcador = null; }
       c.pedido = null;
     });
-    // 🪟 a rotina é da noite: no dia as janelas ficam como são (sem
-    // silhueta — os moradores estão no jardim, não na janela)
+    // 🪟 a rotina é da noite e do dia: no dia os moradores do dia
+    // estão no jardim, não na janela — mas o noturno dorme nela (o
+    // atualizarRotinaJanelas mostra a silhueta dormindo com o "Z" no
+    // próximo quadro). O esconder aqui só zera o relógio do "Z" para o
+    // dia começar com o "Z" nascendo do zero, não no meio da subida.
     esconderSilhuetasRotina();
     // 🕵️ os desejos da manhã: o dia sorteia o que cada morador quer
     // hoje à noite e os moradores acordam no jardim com o balão 💭 —
@@ -9827,7 +9886,7 @@
     $('dia-barra').style.display = 'flex';
     atualizarHUD(); // o ramo do dia esconde os chips da noite
     msg(dorminhocoDia
-      ? `☀️ Bom dia! Os moradores estão acordados no jardim — voe perto deles para descobrir o que querem sonhar hoje à noite. 😴 ${(MORADORES[dorminhocoDia.casa] || MORADORES[0]).nome} dorme de dia e quer um sonho de ${dorminhocoDia.tipo.nome} — carregue na Agência e leve até a janela dele (+${DIA.dorminhoco.recompensa} ⭐). ★ 3 essências douradas flutuam baixas pelo bairro — colete as 3 para preparar um sonho na Oficina! Quando quiser, toque em 🌙 COMEÇAR A NOITE.`
+      ? `☀️ Bom dia! Os moradores estão acordados no jardim — voe perto deles para descobrir o que querem sonhar hoje à noite. 😴 ${(MORADORES[dorminhocoDia.casa] || MORADORES[0]).nome} ${(MORADORES[dorminhocoDia.casa] || {}).trabalho ? 'trabalha à noite (' + (MORADORES[dorminhocoDia.casa] || {}).trabalho + ') e ' : ''}dorme de dia e quer um sonho de ${dorminhocoDia.tipo.nome} — carregue na Agência e leve até a janela dele (+${DIA.dorminhoco.recompensa} ⭐). ★ 3 essências douradas flutuam baixas pelo bairro — colete as 3 para preparar um sonho na Oficina! Quando quiser, toque em 🌙 COMEÇAR A NOITE.`
       : '☀️ Bom dia! Os moradores estão acordados no jardim — voe perto deles para descobrir o que querem sonhar hoje à noite. ★ 3 essências douradas flutuam baixas pelo bairro — colete as 3 para preparar um sonho na Oficina! Quando quiser, toque em 🌙 COMEÇAR A NOITE.', 5000);
   }
   // Restaura tudo que o dia mudou no visual e no HUD — o caminho
@@ -9883,10 +9942,16 @@
     const qtd = ESPECIAIS.porNoite[noiteSeguinte - 1] || 1;
     // só valem as casas que TERÃO pedido na próxima noite (as primeiras
     // cfg.entregas, na ordem fixa do sorteio da noite) — um desejo numa
-    // casa sem pedido seria uma promessa que a noite não poderia cumprir
+    // casa sem pedido seria uma promessa que a noite não poderia cumprir.
+    // 🕰️ E só valem os moradores do DIA: o noturno dorme de manhã e não
+    // está no jardim para contar o desejo dele — ele aparece no dia
+    // como dorminhoco, não como morador acordado. (Noite 2: 4 do dia
+    // entre as 5 primeiras casas para 1 desejo; Noite 3: 4 para 2;
+    // Noite 4: 5 para 2 — sempre sobra.)
     const entregas = (NOITES[noiteSeguinte - 1] || NOITES[0]).entregas;
     const casas = [];
-    for (let i = 0; i < Math.min(entregas, casas3d.length); i++) casas.push(i);
+    for (let i = 0; i < Math.min(entregas, casas3d.length); i++)
+      if ((MORADORES[i] || {}).turno !== 'noite') casas.push(i);
     casas.sort(() => Math.random() - 0.5);
     const tipos = [...SONHOS].sort(() => Math.random() - 0.5);
     const lista = casas.slice(0, Math.min(qtd, casas.length)).map((casa, k) => ({
@@ -10038,8 +10103,13 @@
   // desejo, não há dorminhoco (null) e o dia segue só com os desejos.
   function sortearDorminhoco() {
     const casasDesejo = new Set((desejosDia ? desejosDia.lista : []).map(d => d.casa));
+    // 🕰️ o dorminhoco é sempre um NOTURNO: quem trabalha à noite dorme
+    // de dia — a entrega do dia agora tem um motivo que o jogador pode
+    // ler (a mensagem da manhã conta o trabalho dele). São 3 noturnos
+    // e os desejos nunca caem neles, então sempre sobra pelo menos um.
     const livres = [];
-    for (let i = 0; i < casas3d.length; i++) if (!casasDesejo.has(i)) livres.push(i);
+    for (let i = 0; i < casas3d.length; i++)
+      if ((MORADORES[i] || {}).turno === 'noite' && !casasDesejo.has(i)) livres.push(i);
     if (!livres.length) return null;
     const casa = livres[Math.floor(Math.random() * livres.length)];
     const tipo = SONHOS[Math.floor(Math.random() * SONHOS.length)];
@@ -11401,8 +11471,9 @@
         atualizarMorador(dt, agora);
       }
       // --- 🪟 rotina na janela: a silhueta conta se a casa espera o
-      // sonho ou já dormiu (só na noite — no dia as silhuetas nem existem)
-      if (!emDia) atualizarRotinaJanelas(dt, agora);
+      // sonho, trabalha até tarde ou já dormiu (à noite) — e de dia
+      // conta quem dorme de dia (o noturno, com o "Z")
+      atualizarRotinaJanelas(dt, agora);
       if (!emDia) {
         // --- entrega relâmpago: o cronômetro do pedido com pressa ---
         atualizarRelampago(dt);
