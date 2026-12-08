@@ -15,7 +15,11 @@ const Save = (() => {
     // paga ⭐, paga desbloqueios (ver js/nivel.js)
     nivel: { xp: 0, nivel: 1 },
     // estatísticas da tela de estatísticas do menu (zeram com "apagar save")
-    estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, rasantes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, cadeias: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0, corujas: 0, investidas: 0, dorminhocos: 0, essencias: 0, criados: 0 },
+    estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, rasantes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, cadeias: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0, corujas: 0, investidas: 0, dorminhocos: 0, essencias: 0, criados: 0, missoes: 0 },
+    // 🎯 Missões: objetivos de médio prazo com recompensa em ⭐ e XP
+    // (progresso por missão e as já concluídas); saves antigos começam
+    // com a lista vazia — nenhuma missão vem concluída de graça
+    missoes: { prog: {}, feitas: [] },
     // desafio diário: null até o primeiro acesso sortear o de hoje
     desafio: null,
     // Asas de Sonho: asas compradas na loja e a equipada no voo
@@ -53,7 +57,7 @@ const Save = (() => {
     const out = Object.assign(base, salvo || {});
     out.niveis = Object.assign({ mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1, ima: 1 }, (salvo && salvo.niveis) || {});
     // saves antigos não têm estatísticas: completam com zeros
-    out.estatisticas = Object.assign({ entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, rasantes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, cadeias: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0, corujas: 0, investidas: 0, dorminhocos: 0, essencias: 0, criados: 0 }, (salvo && salvo.estatisticas) || {});
+    out.estatisticas = Object.assign({ entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, rasantes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, cadeias: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0, corujas: 0, investidas: 0, dorminhocos: 0, essencias: 0, criados: 0, missoes: 0 }, (salvo && salvo.estatisticas) || {});
     // saves antigos não têm o desbloqueio da Noite Infinita: começa bloqueada
     if (typeof out.infinitoDesbloqueado !== 'boolean') out.infinitoDesbloqueado = false;
     // saves antigos não têm o título de entregador: começam como Aprendiz
@@ -67,6 +71,22 @@ const Save = (() => {
     } else {
       out.nivel.xp = Math.floor(out.nivel.xp);
       out.nivel.nivel = Nivel.nivelPara(out.nivel.xp);
+    }
+    // saves antigos não têm as Missões: começam vazias; progressos de
+    // missões que não existem e conclusões inválidas são descartados,
+    // para nunca pagar bônus por engano nem mostrar missão que não existe
+    if (!out.missoes || typeof out.missoes !== 'object'
+      || !out.missoes.prog || typeof out.missoes.prog !== 'object'
+      || !Array.isArray(out.missoes.feitas)) {
+      out.missoes = { prog: {}, feitas: [] };
+    } else {
+      const prog = {};
+      Object.keys(out.missoes.prog).forEach(id => {
+        const m = Missoes.porId(id);
+        const n = out.missoes.prog[id];
+        if (m && typeof n === 'number' && n >= 0) prog[id] = Math.min(Math.floor(n), m.meta);
+      });
+      out.missoes = { prog, feitas: out.missoes.feitas.filter(id => !!Missoes.porId(id)) };
     }
     // saves antigos não têm o desafio diário: começa sem desafio (o primeiro acesso sorteia o de hoje)
     if (!out.desafio || typeof out.desafio !== 'object') out.desafio = null;
