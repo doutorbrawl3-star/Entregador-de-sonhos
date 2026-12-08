@@ -795,6 +795,9 @@
   // 🎯 direção firme: taxa de giro aplicada no último frame (rad/s) e
   // lateral do joystick filtrada — o tremor do polegar não vira rumo
   let giroAtual = 0, joyLateralSuave = 0;
+  // 🎥 câmera respeita a Agência: fator de proximidade da Agência no
+  // último frame (1 colado, 0 a agenciaRaio) — o teste lê pelo estadoVoo
+  let proxAg = 0;
   const teclas = {};
   const joy = { ativo: false, dx: 0, dy: 0, id: null, cx: 0, cy: 0 };
   const botoesVoo = { cima: false, baixo: false, turbo: false };
@@ -3216,6 +3219,12 @@
       // camera.rotation.z não serve, porque o lookAt com arfagem
       // contamina o z de Euler com a guinada.
       camY: camera ? camera.position.y : null,
+      camX: camera ? camera.position.x : null,
+      camZ: camera ? camera.position.z : null,
+      // 🎥 câmera respeita a Agência: fator de proximidade no último
+      // frame (1 colado, 0 a agenciaRaio) — só para o teste medir o
+      // levantamento sem navegador
+      proxAg,
       rolagem: camera ? (() => {
         const v = olharSuave.clone().sub(camera.position).normalize();
         const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
@@ -7741,7 +7750,10 @@
     // 🎯 direção firme: a noite nova não herda o lateral filtrado da
     // noite anterior (o primeiro toque já leria um rumo torto)
     giroAtual = 0; joyLateralSuave = 0;
-    camera.position.set(player.position.x - 10, player.position.y + 6, player.position.z + 12);
+    // 🎥 o nascimento já nasce com a câmera respeitada: o mesmo fator
+    // do loop, para o letreiro não preencher a tela cortado no 1º quadro
+    const proxAg0 = THREE.MathUtils.clamp(1 - Math.hypot(player.position.x - agenciaPos.x, player.position.z - agenciaPos.z) / CAMERA.agenciaRaio, 0, 1);
+    camera.position.set(player.position.x - 10, player.position.y + 6 + CAMERA.agenciaAltura * proxAg0, player.position.z + 12);
     // a câmera olha para onde o jogador vai — o ponto de olhar começa
     // à frente dele, para não haver um pulo no primeiro frame da noite
     olharSuave.set(player.position.x + Math.sin(rumo) * 5, player.position.y + 1, player.position.z + Math.cos(rumo) * 5);
@@ -9552,7 +9564,16 @@
 
       // --- câmera suave atrás do personagem ---
       const tras = new THREE.Vector3(-Math.sin(rumo), 0, -Math.cos(rumo));
-      camAlvo.copy(player.position).addScaledVector(tras, 11.5).add(new THREE.Vector3(0, 5.5, 0));
+      // 🎥 a câmera respeita a Agência: voando perto dela (nascimento,
+      // recarga), o letreiro de 13u ficava a ~9u da câmera e preenchia a
+      // tela cortado ("NCIA DOS SONHOS") — e a câmera sentava na altura
+      // do telhado (11,6u), colada no prédio. Perto, ela sobe e recua
+      // (fator 1 colado, 0 a agenciaRaio); longe da Agência o voo não
+      // muda nada. O fator é contínuo na posição do jogador e a câmera
+      // já interpola o alvo, então não há pulo ao entrar ou sair da zona.
+      const distAg = Math.hypot(player.position.x - agenciaPos.x, player.position.z - agenciaPos.z);
+      proxAg = THREE.MathUtils.clamp(1 - distAg / CAMERA.agenciaRaio, 0, 1);
+      camAlvo.copy(player.position).addScaledVector(tras, 11.5 + CAMERA.agenciaRecuo * proxAg).add(new THREE.Vector3(0, 5.5 + CAMERA.agenciaAltura * proxAg, 0));
       // A altura da câmera segue mais devagar que o plano horizontal: a
       // flutuação idle e as subidas/descidas curtas não balançam a tela,
       // e a subida ou o mergulho sustentado é acompanhado sem atraso.
