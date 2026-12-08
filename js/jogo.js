@@ -946,7 +946,13 @@
     // passo 2 = a Agência: o coração do jogo é carregar sonhos antes de
     // entregar — a mochila cheia (qualquer sonho) faz o passo avançar
     else if (passo === 2) cumpriu = mochila.length > 0;
-    else if (passo === 3) cumpriu = casas3d.some(c => c.pedido && !c.entregue && perto(c.janelaPos.x, c.janelaPos.y, c.janelaPos.z, 20));
+    // passo 3 = chegar à janela: o raio é 7u, o MESMO da entrega
+    // (casaPerto, no loop principal) — antes era 20u e a dica pulava
+    // para "Perto da janela, toque em ENTREGAR" com o jogador longe
+    // demais para entregar: o botão prometia o que não podia cumprir
+    // (achado do teste real no navegador, 2026-12-08: 12 toques em
+    // ENTREGAR sem nenhuma entrega, com a dica acesa).
+    else if (passo === 3) cumpriu = casas3d.some(c => c.pedido && !c.entregue && perto(c.janelaPos.x, c.janelaPos.y, c.janelaPos.z, 7));
     else if (passo === 4) cumpriu = entregasFeitas > 0;
     // minSeg = tempo mínimo de leitura: o passo da Agência já nasce
     // cumprido (a mochila carrega sozinha ao nascer na Agência), então
@@ -7904,7 +7910,22 @@
     // entregou e casaPerto ainda aponta para ela (o ramo do jogando
     // está desligado na celebração) — sem esta guarda, o Espaço
     // repetiria a última entrega e pedidosRestantes iria para -1.
-    if (!jogando || pausado || celebrando || !casaPerto) return;
+    if (!jogando || pausado || celebrando || !casaPerto) {
+      // 🪟 o toque nunca morre em silêncio perto de uma casa: a até 20u
+      // da janela o jogador já está no clima da entrega (era o raio do
+      // tutorial) — sem a mensagem, o ENTREGAR parece botão quebrado
+      // (achado do teste real no navegador, 2026-12-08). Longe de
+      // qualquer casa, continua silencioso: apertar no meio do céu não
+      // é erro, é só um toque sem alvo — e na festa o silêncio é regra
+      // (a guarda acima já voltou antes de chegar aqui).
+      if (jogando && !pausado && !celebrando && player) {
+        for (const c of casas3d) {
+          if (!c.pedido || c.entregue) continue;
+          if (player.position.distanceTo(c.janelaPos) < 20) { msg('🪟 Chegue mais perto da janela para entregar!'); break; }
+        }
+      }
+      return;
+    }
     const c = casaPerto;
     const idx = mochila.indexOf(c.pedido.id);
     if (idx === -1) {
