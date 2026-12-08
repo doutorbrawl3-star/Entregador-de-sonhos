@@ -51,6 +51,26 @@ const PLACA = {
   afastamento: 0.6,
 };
 
+// LEITURA — prioridade de profundidade dos marcadores e anéis-guia
+// (achado do 4º teste real, 2026-12-08): as nuvens de névoa, as nuvens
+// decorativas, o tubo da corrente e a bolha são volumes translúcidos
+// grandes, e o three.js ordena os transparentes pela distância do centro
+// — um volume com o centro mais perto da câmera desenhava por cima do
+// rótulo e do anel (os 6 puffs da névoa somam até ~0,7 de véu). Pior:
+// as decorativas e a bolha escrevem profundidade (depthWrite é true por
+// padrão), então mesmo desenhado depois o rótulo seria descartado pelo
+// teste de profundidade — por isso a correção tem as duas metades: tudo
+// que informa o jogador desenha por último (ordem 10) E os volumes não
+// escrevem profundidade. A placa continua escondida atrás da casa (o
+// teste de profundidade contra a geometria opaca continua valendo) —
+// só não some mais dentro da névoa, do tubo ou da bolha. ordem =
+// renderOrder do three.js (só vale no passe transparente: o anel opaco
+// e o aro opaco ganham transparent:true com opacidade 1, que mistura
+// igual à opaca, para entrarem no passe tardio).
+const LEITURA = {
+  ordem: 10,
+};
+
 // Onda do pulso de um orbe: recebe a forma do tipo e a fase (rad) e
 // devolve um valor em [0, 1] — 0 é o orbe no menor, 1 no maior. Função
 // pura e determinística, para o teste comparar os 7 tipos sem rodar a
