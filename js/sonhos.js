@@ -1221,12 +1221,21 @@ const MUSICA_REATIVA = {
 // entre um acorde e o próximo (o andamento da noite) · volume = volume
 // por nota do acorde (a oitava abaixo usa 2/3 dele) · brilho = um sino
 // agudo (a nota mais alta do acorde ×2) por cima de cada acorde.
+// ☀️ O dia tem tema próprio: a mesma progressão de 4 acordes, na raiz
+// do dia (Dó, 261,63 Hz — mais clara que o Lá 220 da noite), com o
+// andamento um pouco mais desperto que o da Noite 1 (3800 ms contra
+// 4000 ms) e o volume leve, como o dela. O pulso da tensão transpõe
+// junto pela mesma raiz (não importa de dia: não há Comedores e a
+// tensão é 0) — e, como o tema não é uma noite, ele não passa por
+// definirMusicaNoite (que trava noite|0 em 1..4): quem o põe é
+// definirMusicaDia (Audio3).
 const MUSICA_NOITES = {
   1: { nome: 'Primeira Noite', raiz: 220, intervalo: 4000, volume: 0.045, brilho: false },
   2: { nome: 'Noite de Chuva', raiz: 196, intervalo: 4600, volume: 0.038, brilho: false },
   3: { nome: 'Noite de Vento', raiz: 246.94, intervalo: 3600, volume: 0.045, brilho: false },
   4: { nome: 'Noite de Lua Cheia', raiz: 220, intervalo: 3400, volume: 0.05, brilho: true },
   infinito: { nome: 'Noite Infinita', raiz: 174.61, intervalo: 3200, volume: 0.05, brilho: false },
+  dia: { nome: 'Manhã no Bairro', raiz: 261.63, intervalo: 3800, volume: 0.04, brilho: false },
 };
 
 // 🌙 Sons da noite: a paisagem sonora da noite — uma cama de grilos
@@ -1253,6 +1262,21 @@ const SONS_NOITE = {
   corujaVolume: 0.05,
   corujaMin: 18, corujaMax: 45,
   corujaChuva: 1.5,
+};
+
+// ☀️ Sons do dia: a paisagem sonora da manhã — os pássaros no lugar
+// da coruja. De dia os grilos calam e a coruja dorme: o que canta é o
+// pássaro, em trinados curtos e agudos, em intervalos irregulares
+// (nunca o mesmo duas vezes — o mesmo princípio do pio da coruja).
+// passaroMin/Max = segundos entre um trinado e o próximo (sorteado a
+// cada vez) · passaroVolume = volume de cada nota do trinado ·
+// passaroFreqMin/Max = a frequência inicial do trinado (sorteada —
+// cada nota sobe ~6–12% em relação à anterior, como um pássaro de
+// verdade, que nunca repete o mesmo canto duas vezes).
+const SONS_DIA = {
+  passaroMin: 8, passaroMax: 25,
+  passaroVolume: 0.05,
+  passaroFreqMin: 2400, passaroFreqMax: 3400,
 };
 
 // ⚡ Trovão distante nas noites de chuva (2026-12-07): a tempestade
