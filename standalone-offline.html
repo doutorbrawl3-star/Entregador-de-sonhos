@@ -7057,6 +7057,20 @@ document.addEventListener('DOMContentLoaded', () => {
       nevoas3d.forEach(n => { if (!pontoLivreDeColisao(n.grupo.position.x, n.grupo.position.y, n.grupo.position.z, 3)) fora.push('nuvem'); });
       return { ok: fora.length === 0, fora };
     },
+    // 🧰 passo de teste com o portão da pausa (I, 2026-12-08): um quadro
+    // do loop real — o mesmo quadroLoop() que loop() roda a cada quadro —
+    // mas só quando o jogo está em andamento (jogando && !pausado &&
+    // !celebrando), o mesmo portão do ramo do jogo dentro do loop. Na
+    // pausa, no menu e no fim de noite o passo é um não-op e devolve
+    // false: o mundo nunca anda por baixo do teste (a hospedada tinha o
+    // gancho sem o portão e o relógio andava pausado — já mordeu duas
+    // vezes: o relógio no ciclo da tecla P e o aviso de borda). Devolve
+    // true quando avançou um quadro de verdade.
+    passo: () => {
+      if (!(jogando && player && !pausado && !celebrando)) return false;
+      quadroLoop();
+      return true;
+    },
   };
 
   function criarPostesEArvores() {
@@ -13114,6 +13128,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function loop() {
     requestAnimationFrame(loop);
+    quadroLoop();
+  }
+  // 🧰 quadro do loop real, extraído para o gancho passo() de teste
+  // (2026-12-08): o corpo é o mesmo, só mudou de endereço — o loop
+  // continua chamando quadroLoop() a cada quadro, e o gancho passo()
+  // chama o mesmo quadro com o portão da pausa. Sem a extração, o
+  // gancho teria que duplicar o ramo do jogo ou chamar loop() e
+  // agendar um quadro a mais.
+  function quadroLoop() {
     const dt = Math.min(0.05, relogio.getDelta());
     const agora = performance.now();
     registrarQuadro(agora, dt);
