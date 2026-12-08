@@ -794,6 +794,28 @@ const ZONA_SEGURA = {
   pulso: 0.12,
 };
 
+// 🌆 Limite do voo: o bairro termina em x=±68, z=±46 (LIM, em jogo.js),
+// mas o clamp é invisível — o jogador voa até o vazio lilás e para sem
+// explicação (achado do 4º teste real, 2026-12-08). A borda é uma faixa
+// luminosa no chão no mesmo idioma do anel da zona segura (aditivo,
+// âmbar quente — "brilho = magia"): discreta de longe, mais forte perto
+// da borda, e um aviso toca uma vez por aproximação quando o clamp segura
+// o jogador. Nenhuma regra muda: o clamp continua o mesmo.
+// cor = âmbar quente da luz dos postes · largura = espessura da faixa
+// no chão · opacidadeBase = longe da borda (sempre visível, discreta) ·
+// opacidadePerto = colado na borda · raioProximidade = distância que
+// acende a faixa · avisoRearme = quanto se afastar da borda para o
+// aviso poder tocar de novo · msg = o texto do aviso.
+const LIMITE_VOO = {
+  cor: '#ffb45c',
+  largura: 1.2,
+  opacidadeBase: 0.30,
+  opacidadePerto: 0.65,
+  raioProximidade: 10,
+  avisoRearme: 6,
+  msg: '🌆 O bairro termina aqui — volte para as casas!',
+};
+
 // Pirilampo, o vaga-lume companheiro: um vaga-lume verde-dourado voa
 // com você em todas as noites — orbita preguiçoso ao seu redor com uma
 // luzinha suave e, quando um Comedor chega perto, pisca vermelho, dispara
