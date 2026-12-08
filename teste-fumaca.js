@@ -13,6 +13,14 @@ const BASE = __dirname;
 // teste do vento ter dt determinístico (o Clock do Three usa performance.now)
 let tempoFake = 100000;
 global.performance = { now: () => (tempoFake += 16) };
+// Date.now falso, no mesmo relógio: o acaoNoToque usa Date.now() na
+// guarda de 500ms entre pointerdown e click — com o relógio real, o
+// intervalo entre o pointerdown da Fase D e o primeiro click do
+// dorminhoco ficava em 510–770ms e o teste falhava quando a máquina
+// corria mais rápido (a guarda engolia o click). Com o tempo falso a
+// guarda vira determinística: o click da soltura (2 frames depois)
+// continua ignorado e os clicks de seções depois passam sempre.
+global.Date.now = () => tempoFake;
 // diário de mensagens: a linha única de #msg é escrita por vários
 // sistemas (fuga na névoa, aviso do Pirilampo, poste apagado...) e um
 // aviso pode cobrir o anterior 1 frame depois — o teste registra cada
@@ -11836,6 +11844,176 @@ if (teste) {
       'standalone.html com o dorminhoco');
     ok(stDorOff.includes('sortearDorminhoco') && stDorOff.includes('tentarEntregarDorminhoco') && stDorOff.includes('recompensa: 15'),
       'standalone-offline.html com o dorminhoco');
+    // estado limpo no fim da seção: o menu, sem temporizador pendente
+    teste.voltarMenu();
+    rodarFrames(3);
+  }
+}
+
+// ---------- 🌅 Preparação da Manhã — Fase 1, fatia 4 (2026-12-08) ----------
+// De dia, 3 essências douradas flutuam baixas pelo bairro (+2 ⭐ cada);
+// coletar as 3 destrava a preparação na Oficina (botão 🧪 OFICINA na
+// barra do dia): um tipo de sonho preparado vale +25% nas entregas dele
+// na noite seguinte — e expira no fim dela. A Oficina congela o dia
+// enquanto aberta (o voo não anda atrás da tela) e a tecla P não a
+// despausa. Sem as 3 essências não há o que preparar; sem passar pelo
+// dia, a noite não tem preparado nenhum.
+{
+  ok(!!DIA.essencias && DIA.essencias.quantidade === 3 && DIA.essencias.recompensa === 2 && DIA.essencias.raioColeta === 3 && DIA.essencias.altura[0] === 2.5 && DIA.essencias.altura[1] === 4,
+    `DIA.essencias: ${DIA.essencias ? DIA.essencias.quantidade : '?'} essências, +${DIA.essencias ? DIA.essencias.recompensa : '?'} ⭐, raio ${DIA.essencias ? DIA.essencias.raioColeta : '?'}u, altura ${DIA.essencias ? DIA.essencias.altura.join('–') : '?'}u (esperado 3, +2, 3u, 2,5–4u)`);
+  ok(!!DIA.preparacao && DIA.preparacao.mult === 1.25,
+    `DIA.preparacao: ×${DIA.preparacao ? DIA.preparacao.mult : '?'} (esperado ×1,25)`);
+  if (teste) {
+    const teclaPrep = codigo => (docOuvintes.keydown || []).forEach(fn => fn({ code: codigo, repeat: false, preventDefault() {} }));
+    // --- cenário 1: Noite 1 → dia: 3 essências baixas, com folga ---
+    teste.novaNoite(1);
+    rodarFrames(5);
+    teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+    for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+    esperarFimNoite();
+    const moedasAntesEss = teste.estadoDia().saveMoedas;
+    const essAntes = teste.estadoEstatisticas().essencias || 0;
+    teste.moverJogador(0, 12, 0);
+    document.getElementById('btn-fim-dia').click();
+    rodarFrames(3);
+    const de1 = teste.estadoDia();
+    ok(!!de1 && !!de1.essencias && de1.essencias.total === 3 && de1.essencias.ativas === 3 && de1.essencias.coletadas === 0,
+      `o dia nasce com 3 essências (total=${de1 && de1.essencias ? de1.essencias.total : '?'}, ativas=${de1 && de1.essencias ? de1.essencias.ativas : '?'}, coletadas=${de1 && de1.essencias ? de1.essencias.coletadas : '?'})`);
+    ok(!!de1 && !!de1.essencias && de1.essencias.pos.every(p => p.baseY >= 2.5 && p.baseY <= 4),
+      `as essências nascem baixas (baseY ${de1 && de1.essencias ? de1.essencias.pos.map(p => p.baseY.toFixed(1)).join(', ') : '?'}, esperado 2,5–4u)`);
+    ok(!!de1 && !!de1.essencias && de1.essencias.pos.every(p => p.y >= 2.0),
+      `o balanço nunca afunda a essência (y ${de1 && de1.essencias ? de1.essencias.pos.map(p => p.y.toFixed(1)).join(', ') : '?'}, piso 2,0u = base 2,5 − balanço 0,5)`);
+    const casasEss = teste.estadoCasas();
+    ok(!!de1 && !!de1.essencias && de1.essencias.pos.every(p => casasEss.every(c => !c.janela || Math.hypot(c.janela.x - p.x, c.janela.z - p.z) > 9)),
+      'nenhuma essência nasce colada numa janela (>9u XZ de todas)');
+    ok(!!de1 && !!de1.essencias && de1.essencias.pos.every(p => Math.hypot(p.x + 52, p.z + 13) > 10),
+      'nenhuma essência nasce colada na Agência (>10u XZ, Agência em -52,-13)');
+    ok(!!de1 && !!de1.essencias && de1.essencias.pos.every((p, i, arr) => arr.every((q, j) => i === j || Math.hypot(p.x - q.x, p.z - q.z) > 6)),
+      'as essências nascem espalhadas (>6u umas das outras)');
+    ok(!!de1 && !!de1.moradoresDiaPos && !!de1.essencias && de1.essencias.pos.every(p => de1.moradoresDiaPos.every(m => Math.hypot(m.x - p.x, m.z - p.z) > 8)),
+      'nenhuma essência nasce colada num morador do dia (>8u XZ — a coleta não vem de brinde com o desejo)');
+    ok(!!de1 && !!de1.chipDia && de1.chipDia.texto.includes('★ 0/3 essências'),
+      `o chip do dia conta as essências ("${de1 && de1.chipDia ? de1.chipDia.texto : 'sem chip'}")`);
+    const censoEss = teste.estadoMeshes();
+    ok(!!censoEss && censoEss.total < 900, `censo do dia com as essências: total ${censoEss && censoEss.total} (< 900)`);
+    ok(!!censoEss && censoEss.essencias === 6, `o censo conta 6 meshes de essência (3 × núcleo + halo, essencias=${censoEss && censoEss.essencias})`);
+    // a Oficina de dia com 0/3: a seção trava, sem botão PREPARAR — e
+    // abrir a Oficina congela o dia (o voo não anda atrás da tela)
+    document.getElementById('btn-dia-oficina').click();
+    rodarFrames(2);
+    const of1 = teste.estadoDia();
+    ok(!!of1 && !!of1.oficinaDia && of1.oficinaDia.visivel, '🧪 OFICINA abre a Oficina de dia');
+    ok(!!of1 && of1.pausado === true, 'a Oficina aberta de dia congela o voo (pausado=true)');
+    ok(teste.passo() === false, 'passo() não avança com a Oficina aberta (false)');
+    ok(!!of1 && !!of1.oficinaDia && of1.oficinaDia.preparacao.includes('Colete as 3 essências') && !of1.oficinaDia.preparacao.includes('data-preparar'),
+      'com 0/3 a preparação trava: a seção pede as essências, sem botão PREPARAR');
+    const posOficina = teste.estadoNoite().jogadorX;
+    rodarFrames(10);
+    ok(teste.estadoNoite().jogadorX === posOficina, 'o jogador não se move com a Oficina aberta');
+    // a tecla P não despausa com a Oficina aberta (o pausado ali é o
+    // congelamento da Oficina, não a pausa)
+    teclaPrep('KeyP');
+    rodarFrames(2);
+    ok(!!teste.estadoDia() && teste.estadoDia().pausado === true && teste.passo() === false, 'a tecla P não despausa com a Oficina aberta');
+    document.getElementById('btn-oficina-voltar').click();
+    rodarFrames(2);
+    const of1v = teste.estadoDia();
+    ok(!!of1v && !!of1v.oficinaDia && !of1v.oficinaDia.visivel, 'VOLTAR AO DIA fecha a Oficina');
+    ok(!!of1v && of1v.pausado === false && teste.passo() === true, 'voltar ao dia despausa (passo() volta a avançar)');
+    ok(!!of1v && of1v.barraDia === 'flex', 'a barra do dia volta depois da Oficina');
+    // --- cenário 2: coletar as 3 voando até elas ---
+    const msgsEss = diarioMsg.length;
+    for (let i = 0; i < 3; i++) {
+      ok(teste.voarAteEssenciaDia(), `voar até a essência ${i + 1}`);
+      rodarFrames(3);
+    }
+    const de2 = teste.estadoDia();
+    ok(!!de2 && !!de2.essencias && de2.essencias.coletadas === 3 && de2.essencias.ativas === 0, 'as 3 essências foram coletadas');
+    ok(!!de2 && de2.saveMoedas === moedasAntesEss + 6, `3 essências pagam +6 ⭐ exatos (${moedasAntesEss} -> ${de2 ? de2.saveMoedas : '?'})`);
+    ok(teste.estadoEstatisticas().essencias === essAntes + 3, 'a estatística soma 3 essências');
+    ok(!!de2 && !!de2.chipDia && de2.chipDia.texto.includes('★ 3/3 essências'), 'o chip marca 3/3');
+    ok(diarioMsg.slice(msgsEss).some(m => m.texto.includes('Todas as essências coletadas')), 'a 3ª essência avisa que dá para preparar um sonho');
+    rodarFrames(30);
+    ok(!!teste.estadoDia().essencias && teste.estadoDia().essencias.ativas === 0, 'sem respawn no mesmo dia (3 é o dia inteiro)');
+    // --- cenário 3: preparar um sonho na Oficina de dia ---
+    const tipoPrep = 'voar';
+    const nvPrep = teste.estadoOficina().niveis[tipoPrep];
+    const multNvPrep = [1, 1.25, 1.5][nvPrep - 1];
+    ok(teste.estadoOficina().lapidado === null, 'nenhum lapidado pendente antes do teste do ganho');
+    document.getElementById('btn-dia-oficina').click();
+    rodarFrames(2);
+    const of3 = teste.estadoDia();
+    ok(!!of3 && !!of3.oficinaDia && (of3.oficinaDia.preparacao.match(/data-preparar/g) || []).length === 7,
+      `com 3/3 a Oficina mostra 7 botões PREPARAR (${of3 && of3.oficinaDia ? (of3.oficinaDia.preparacao.match(/data-preparar/g) || []).length : '?'} encontrados)`);
+    const rPrep = teste.prepararSonhoDia(tipoPrep);
+    ok(!!rPrep && rPrep.ok === true && rPrep.tipo === tipoPrep && rPrep.noite === 2, `preparar Voar para a Noite 2 (ok=${rPrep && rPrep.ok}, noite=${rPrep && rPrep.noite})`);
+    const rPrep2 = teste.prepararSonhoDia('mar');
+    ok(!!rPrep2 && rPrep2.ok === false, 'um segundo preparado no mesmo dia é recusado');
+    // o clique real re-renderiza a Oficina depois de preparar — o
+    // gancho direto não renderiza, então o teste re-renderiza aqui
+    teste.mostrarOficina('dia');
+    rodarFrames(2);
+    const of3b = teste.estadoDia();
+    ok(!!of3b && !!of3b.preparado && of3b.preparado.tipo === tipoPrep && of3b.preparado.noite === 2, 'o preparado vive no save (tipo + noite)');
+    ok(!!of3b && !!of3b.oficinaDia && of3b.oficinaDia.preparacao.includes('Voar preparado!'), 'a seção mostra o sonho preparado');
+    document.getElementById('btn-oficina-voltar').click();
+    rodarFrames(2);
+    const of3c = teste.estadoDia();
+    ok(!!of3c && !!of3c.chipDia && of3c.chipDia.texto.includes('★ Voar preparado'), `o chip do dia marca o preparado ("${of3c && of3c.chipDia ? of3c.chipDia.texto : 'sem chip'}")`);
+    // --- cenário 4: a noite honra o preparado (+25% na entrega) ---
+    document.getElementById('btn-dia-noite').click();
+    rodarFrames(5);
+    const n2p = teste.estadoNoite();
+    ok(!!n2p && n2p.noite === 2, 'COMEÇAR A NOITE começa a Noite 2');
+    teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+    const alvoPrep = teste.forcarPedido(tipoPrep);
+    ok(!!alvoPrep, 'pedido de Voar forçado para a entrega preparada');
+    teste.recarregar();
+    const ganhoSemPrep = Math.round(15 * multNvPrep);
+    const ganhoPrepEsperado = Math.round(ganhoSemPrep * 1.25);
+    const popAntesPrep = teste.estadoPopup().ativos;
+    const entPrep = teste.entregarTipo(tipoPrep);
+    ok(!!entPrep && entPrep.ganho === ganhoPrepEsperado, `entrega preparada Nv.${nvPrep} na 1ª metade: +${entPrep && entPrep.ganho} ⭐ (esperado ${ganhoPrepEsperado} = ${ganhoSemPrep} × 1,25)`);
+    rodarFrames(2);
+    const pqPrep = teste.estadoPopup();
+    ok(!!pqPrep && pqPrep.lista.slice(popAntesPrep).some(p => p.texto.includes('★') && p.classe === 'preparado'),
+      `o popup da preparada marca ★ na classe preparado (novos=${JSON.stringify(pqPrep && pqPrep.lista.slice(popAntesPrep))})`);
+    ok(diarioMsg.slice(msgsEss).some(m => m.texto.includes('Sonho Preparado!')), 'a mensagem da entrega anuncia o Sonho Preparado');
+    ok(!!teste.estadoResumo && teste.estadoDia().preparadoBonusNoite === ganhoPrepEsperado - ganhoSemPrep,
+      `o bônus do preparado soma no contador da noite (+${teste.estadoDia().preparadoBonusNoite} ⭐, esperado ${ganhoPrepEsperado - ganhoSemPrep})`);
+    // terminar a noite: o resumo conta o preparado e o preparado expira
+    teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+    for (let k = 0; k < 5; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+    esperarFimNoite();
+    const rPrepFim = teste.estadoResumo();
+    ok(!!rPrepFim && rPrepFim.detalhe.includes('Sonho preparado'), `o resumo do fim de noite conta o preparado ("${rPrepFim && rPrepFim.detalhe}")`);
+    ok(!!rPrepFim && rPrepFim.preparadoBonus >= ganhoPrepEsperado - ganhoSemPrep, `o resumo soma o bônus do preparado (preparadoBonus=${rPrepFim && rPrepFim.preparadoBonus}, mínimo ${ganhoPrepEsperado - ganhoSemPrep} da entrega forçada — outra entrega de Voar na mesma noite também paga o bônus)`);
+    ok(!!teste.estadoDia() && teste.estadoDia().preparado === null, 'o preparado expira no fim da noite');
+    // --- cenário 5: preparado de outra noite não vale ---
+    teste.novaNoite(3);
+    rodarFrames(3);
+    teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+    teste.definirPreparadoDia('mar', 99);
+    const alvoVelho = teste.forcarPedido('mar');
+    ok(!!alvoVelho, 'pedido de Mar forçado para o preparado velho');
+    teste.recarregar();
+    const nvMar = teste.estadoOficina().niveis.mar;
+    const ganhoMarEsperado = Math.round(15 * [1, 1.25, 1.5][nvMar - 1]);
+    const entVelho = teste.entregarTipo('mar');
+    ok(!!entVelho && entVelho.ganho === ganhoMarEsperado, `preparado de outra noite não paga bônus (+${entVelho && entVelho.ganho} ⭐, esperado ${ganhoMarEsperado} sem ×1,25)`);
+    teste.definirPreparadoDia(null);
+    // a ajuda e as estatísticas citam a preparação; o CSS tem os popups
+    const htmlPrep = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+    ok(htmlPrep.includes('Preparação da manhã') && htmlPrep.includes('btn-dia-oficina') && htmlPrep.includes('oficina-preparacao') && htmlPrep.includes('estat-essencias'), 'a ajuda, a barra do dia, a Oficina e as estatísticas citam a preparação');
+    const cssPrep = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+    ok(cssPrep.includes('.popup-pontos.essencia') && cssPrep.includes('.popup-pontos.preparado') && cssPrep.includes('#dia-barra') && cssPrep.includes('flex-wrap: wrap'), 'o CSS tem os popups da essência/preparada e a barra do dia com quebra de linha');
+    // os standalones carregam a preparação
+    const stPrep = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+    const stPrepOff = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+    ok(stPrep.includes('nascerEssenciasDia') && stPrep.includes('prepararSonhoDia') && stPrep.includes('mult: 1.25'),
+      'standalone.html com as essências e a preparação');
+    ok(stPrepOff.includes('nascerEssenciasDia') && stPrepOff.includes('prepararSonhoDia') && stPrepOff.includes('mult: 1.25'),
+      'standalone-offline.html com as essências e a preparação');
     // estado limpo no fim da seção: o menu, sem temporizador pendente
     teste.voltarMenu();
     rodarFrames(3);
