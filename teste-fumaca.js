@@ -123,7 +123,7 @@ function rodarFrames(n) {
 }
 
 // ---------- carrega os arquivos do jogo na ordem ----------
-for (const nome of ['sonhos', 'save', 'desafio', 'album', 'titulos', 'oficina', 'loja', 'jogo']) {
+for (const nome of ['sonhos', 'save', 'desafio', 'album', 'historias', 'titulos', 'oficina', 'loja', 'jogo']) {
   vm.runInThisContext(fs.readFileSync(path.join(BASE, 'js', `${nome}.js`), 'utf-8'), { filename: `${nome}.js` });
 }
 
@@ -11922,14 +11922,24 @@ if (teste) {
     ok(!!of1v && of1v.pausado === false && teste.passo() === true, 'voltar ao dia despausa (passo() volta a avançar)');
     ok(!!of1v && of1v.barraDia === 'flex', 'a barra do dia volta depois da Oficina');
     // --- cenário 2: coletar as 3 voando até elas ---
+    // (o voo até uma essência pode passar a ≤10u de um morador do dia
+    // e descobrir o desejo dele no meio do caminho — o +5 de "todos os
+    // desejos" e o +10 de uma história completada entram no saldo junto
+    // com as essências, então a conta desconta os dois: o jogo está
+    // certo, o teste é que media o saldo como proxy — flake ~2/14)
+    const bonusDesejosAntes = !!(de1.desejos && de1.desejos.bonusPago);
+    const histAntesEss = teste.estadoHistorias();
     const msgsEss = diarioMsg.length;
     for (let i = 0; i < 3; i++) {
       ok(teste.voarAteEssenciaDia(), `voar até a essência ${i + 1}`);
       rodarFrames(3);
     }
     const de2 = teste.estadoDia();
+    const histDepoisEss = teste.estadoHistorias();
+    const bonusDesejos = (de2.desejos && de2.desejos.bonusPago && !bonusDesejosAntes) ? DIA.desejos.bonusTodos : 0;
+    const bonusHistorias = (histDepoisEss.completos - histAntesEss.completos) * HISTORIAS.bonusCompleta;
     ok(!!de2 && !!de2.essencias && de2.essencias.coletadas === 3 && de2.essencias.ativas === 0, 'as 3 essências foram coletadas');
-    ok(!!de2 && de2.saveMoedas === moedasAntesEss + 6, `3 essências pagam +6 ⭐ exatos (${moedasAntesEss} -> ${de2 ? de2.saveMoedas : '?'})`);
+    ok(!!de2 && de2.saveMoedas === moedasAntesEss + 6 + bonusDesejos + bonusHistorias, `3 essências pagam +6 ⭐ exatos (${moedasAntesEss} -> ${de2 ? de2.saveMoedas : '?'}, desejos +${bonusDesejos}, histórias +${bonusHistorias})`);
     ok(teste.estadoEstatisticas().essencias === essAntes + 3, 'a estatística soma 3 essências');
     ok(!!de2 && !!de2.chipDia && de2.chipDia.texto.includes('★ 3/3 essências'), 'o chip marca 3/3');
     ok(diarioMsg.slice(msgsEss).some(m => m.texto.includes('Todas as essências coletadas')), 'a 3ª essência avisa que dá para preparar um sonho');
@@ -12297,6 +12307,165 @@ if (teste) {
   const stTurnoOff = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
   ok(stTurno.includes('criarTexturaSilhuetaTrabalhando') && stTurno.includes("'trabalhando'"), 'standalone.html com a silhueta trabalhando');
   ok(stTurnoOff.includes('criarTexturaSilhuetaTrabalhando') && stTurnoOff.includes("'trabalhando'"), 'standalone-offline.html com a silhueta trabalhando');
+  // estado limpo no fim da seção: o menu, sem temporizador pendente
+  teste.voltarMenu();
+  rodarFrames(3);
+}
+
+// ---------- 📖 Histórias dos moradores — Fase 2, fatia 3 (2026-12-08) ----------
+// Cada morador tem 3 capítulos curtos, contados em ordem — quem ele é, o
+// que ele sonha, o que mudou desde que os sonhos chegam. A entrega
+// noturna na casa dele, a descoberta do desejo dele de dia e a entrega
+// ao dorminhoco revelam o próximo capítulo; o anúncio é uma linha curta
+// na mensagem e o texto completo vive no cartão 📖 HISTÓRIAS do menu.
+// Completar os 3 capítulos de um morador paga +10 ⭐ uma só vez.
+{
+  ok(!!HISTORIAS && HISTORIAS.capitulosPorMorador === 3 && HISTORIAS.bonusCompleta === 10,
+    `HISTORIAS: ${HISTORIAS ? HISTORIAS.capitulosPorMorador : '?'} capítulos por morador, +${HISTORIAS ? HISTORIAS.bonusCompleta : '?'} ⭐ ao completar (esperado 3 e 10)`);
+  ok(!!Historias, 'módulo Historias existe (historias.js)');
+  ok(MORADORES.length === 8 && MORADORES.every(m => Array.isArray(m.historia) && m.historia.length === 3
+    && m.historia.every(t => typeof t === 'string' && t.length >= 40)),
+    'os 8 moradores têm 3 capítulos cada (textos com pelo menos 40 caracteres)');
+  ok(MORADORES.every(m => m.historia.every(t => !/[<>]/.test(t) && !t.includes('&'))),
+    'nenhum capítulo tem <, > ou & (o painel monta HTML com o texto)');
+  ok(MORADORES.every(m => new Set(m.historia).size === 3),
+    'os 3 capítulos de cada morador são diferentes entre si');
+  ok(MORADORES.every(m => !/sei quem traz/i.test(m.historia[2]) && !/é o entregador/i.test(m.historia[2])),
+    'o capítulo 3 nunca revela o entregador (o mistério continua)');
+  if (teste) {
+    // --- cenário 1: a entrega noturna revela o capítulo 1 ---
+    teste.zerarHistorias();
+    const h0 = teste.estadoHistorias();
+    ok(!!h0 && h0.descobertos === 0 && h0.total === 24 && h0.completos === 0 && h0.moradores === 8,
+      `começa vazio: 0/24 capítulos, 0/8 completas (descobertos=${h0 && h0.descobertos})`);
+    teste.novaNoite(1);
+    rodarFrames(5);
+    teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+    const msgsH1 = diarioMsg.length;
+    const moedasH1 = teste.moedas();
+    const entH1 = teste.entregarPrimeira();
+    rodarFrames(2);
+    ok(!!entH1 && entH1.ganho !== null, `a entrega valeu +${entH1 && entH1.ganho} ⭐`);
+    const h1 = teste.estadoHistorias();
+    const revelado = h1 && h1.porMorador.find(p => p.descobertos === 1);
+    ok(!!h1 && h1.descobertos === 1 && !!revelado, `a 1ª entrega revela 1 capítulo (descobertos=${h1 && h1.descobertos})`);
+    ok(!!revelado && revelado.textos[0] === MORADORES[revelado.indice].historia[0],
+      `o texto revelado é o capítulo 1 dele (${revelado ? revelado.nome : 'ninguém'})`);
+    ok(!!revelado && diarioMsg.slice(msgsH1).some(m => m.texto.includes(`História de ${revelado.nome} (1/3)`)),
+      `a mensagem anuncia o capítulo ("${(diarioMsg.slice(msgsH1).find(m => m.texto.includes('História de')) || {}).texto || 'nenhuma'}")`);
+    ok(teste.moedas() === moedasH1 + entH1.ganho, `o capítulo 1 não paga bônus (${moedasH1} -> ${teste.moedas()}, ganho ${entH1.ganho})`);
+    // --- cenário 2: completar pelo gancho paga +10 uma só vez ---
+    // (idxH = -1 se nada foi revelado no cenário 1: os checks falham
+    // sem quebrar a execução — é o que a prova de sensibilidade mede)
+    const idxH = revelado ? revelado.indice : -1;
+    const moedasH2 = teste.moedas();
+    const rH2 = teste.revelarHistoria(idxH);
+    ok(!!rH2 && rH2.novo && rH2.capitulo === 2 && !rH2.completo && rH2.recompensa === 0,
+      `o 2º capítulo revela sem bônus (capítulo=${rH2 && rH2.capitulo})`);
+    const rH3 = teste.revelarHistoria(idxH);
+    ok(!!rH3 && rH3.novo && rH3.capitulo === 3 && rH3.completo && rH3.recompensa === 10,
+      `o 3º capítulo completa e paga +10 ⭐ (recompensa=${rH3 && rH3.recompensa})`);
+    ok(teste.moedas() === moedasH2 + 10, `+10 ⭐ exatos (${moedasH2} -> ${teste.moedas()})`);
+    const rH4 = teste.revelarHistoria(idxH);
+    ok(!!rH4 && !rH4.novo && rH4.capitulo === 3 && rH4.completo && rH4.recompensa === 0,
+      'a 4ª revelação não revela nada (história completa é idempotente)');
+    ok(teste.moedas() === moedasH2 + 10, 'o bônus não paga duas vezes');
+    const h2 = teste.estadoHistorias();
+    ok(!!h2 && h2.descobertos === 3 && h2.completos === 1 && (h2.porMorador[idxH] || {}).recompensaPaga === true,
+      `3/24 capítulos, 1/8 completas, recompensa marcada (completos=${h2 && h2.completos})`);
+    ok(idxH >= 0 && !!h2 && ((h2.porMorador[idxH] || {}).textos || [])[2] === (MORADORES[idxH] || {}).historia?.[2],
+      'o capítulo 3 guardado é o texto certo dele');
+    ok(!!h2 && h2.ultima && h2.ultima.morador === idxH && h2.ultima.capitulo === 3,
+      'a última revelação fica guardada (para o painel marcar o novo)');
+    // --- cenário 3: o painel do menu mostra o texto e tranca o que falta ---
+    teste.mostrarHistoriasMenu();
+    const htmlHist = document.getElementById('historias-menu').innerHTML;
+    ok(htmlHist.includes('HISTÓRIAS DOS MORADORES'), 'o cartão tem o título');
+    ok(htmlHist.includes('3/24 capítulos') && htmlHist.includes('1/8 histórias completas'),
+      `o cabeçalho conta o progresso ("${(htmlHist.match(/\d+\/24 capítulos/) || ['?'])[0]}")`);
+    ok(idxH >= 0 && htmlHist.includes(MORADORES[idxH].historia[2]), 'o capítulo 3 revelado aparece no painel');
+    ok(htmlHist.includes('★ NOVO'), 'o capítulo novo vem marcado com a tag NOVO');
+    ok(htmlHist.includes('🔒 1. ???'), 'os capítulos que faltam vêm trancados com ???');
+    // as estatísticas contam as histórias (a tela é preenchida pelo clique)
+    document.getElementById('btn-estatisticas').click();
+    rodarFrames(2);
+    ok(document.getElementById('estat-historias').textContent === '1 / 8',
+      `estatística de histórias: "${document.getElementById('estat-historias').textContent}" (esperado "1 / 8")`);
+    ok(document.getElementById('estat-capitulos').textContent === '3 / 24',
+      `estatística de capítulos: "${document.getElementById('estat-capitulos').textContent}" (esperado "3 / 24")`);
+    document.getElementById('btn-estatisticas-voltar').click();
+    rodarFrames(2);
+    // --- cenário 4: o desejo do dia revela o capítulo dele ---
+    // (zera de novo para o morador do desejo começar do 0 — o cenário 2
+    // pode ter completado justo ele; termina a Noite 1 e entra no dia)
+    teste.zerarHistorias();
+    for (let k = 0; k < 2; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+    esperarFimNoite();
+    teste.moverJogador(0, 12, 0);
+    document.getElementById('btn-fim-dia').click();
+    rodarFrames(3);
+    const diaH = teste.estadoDia();
+    const casaDesejo = diaH.desejos.lista[0].casa;
+    const nomeDesejo = MORADORES[casaDesejo].nome;
+    const capsAntes = teste.estadoHistorias().porMorador[casaDesejo].descobertos;
+    const msgsH4 = diarioMsg.length;
+    const posH = diaH.moradoresDiaPos[0];
+    teste.moverJogador(posH.x, 12, posH.z);
+    rodarFrames(3);
+    const diaH2 = teste.estadoDia();
+    ok(!!diaH2 && !!diaH2.desejos && diaH2.desejos.descobertos === 1, 'o desejo foi descoberto');
+    ok(teste.estadoHistorias().porMorador[casaDesejo].descobertos === capsAntes + 1,
+      `descobrir o desejo revela 1 capítulo dele (${nomeDesejo}: ${capsAntes} -> ${capsAntes + 1})`);
+    ok(diarioMsg.slice(msgsH4).some(m => m.texto.includes(`História de ${nomeDesejo}`)),
+      'a mensagem do desejo anuncia a história também');
+    // --- cenário 5: a entrega ao dorminhoco revela o capítulo dele ---
+    // (o dorminhoco é sempre um noturno e o desejo é sempre do dia, então
+    // são moradores diferentes — o antes dele é 0 depois do zerado)
+    const diaH3 = teste.estadoDia();
+    const casaDorm = diaH3.dorminhoco.casa;
+    const nomeDorm = MORADORES[casaDorm].nome;
+    const capsDormAntes = teste.estadoHistorias().porMorador[casaDorm].descobertos;
+    const msgsH5 = diarioMsg.length;
+    teste.voarAteDorminhoco();
+    rodarFrames(3);
+    teste.voarAteAgencia();
+    rodarFrames(3);
+    teste.carregarMochila();
+    teste.voarAteDorminhoco();
+    rodarFrames(3);
+    document.getElementById('btn-entregar').click();
+    rodarFrames(3);
+    const diaH4 = teste.estadoDia();
+    ok(!!diaH4 && !!diaH4.dorminhoco && diaH4.dorminhoco.entregue, 'o dorminhoco acordou');
+    ok(teste.estadoHistorias().porMorador[casaDorm].descobertos === capsDormAntes + 1,
+      `acordar o dorminhoco revela 1 capítulo dele (${nomeDorm}: ${capsDormAntes} -> ${capsDormAntes + 1})`);
+    ok(diarioMsg.slice(msgsH5).some(m => m.texto.includes(`História de ${nomeDorm}`)),
+      'a mensagem do dorminhoco anuncia a história também');
+  }
+  // --- migração: save antigo sem historias carrega vazio, sem tocar no resto ---
+  const salvoAntigo = Save.padrao();
+  delete salvoAntigo.historias;
+  salvoAntigo.moedas = 123;
+  localStorage.setItem('entregadorSonhosSaveV2', JSON.stringify(salvoAntigo));
+  const migrado = Save.load();
+  ok(!!migrado.historias && !!migrado.historias.caps && Object.keys(migrado.historias.caps).length === 0
+    && migrado.historias.ultima === null,
+    'save antigo sem historias migra para vazio (caps vazio, ultima null)');
+  ok(migrado.moedas === 123, 'a migração não toca no resto do save (moedas 123)');
+  if (teste) teste.darMoedas(0); // devolve o save de verdade do jogo para o localStorage
+  // a ajuda explica as histórias; os standalones carregam o módulo
+  const htmlHist2 = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  ok(htmlHist2.includes('Histórias dos moradores: cada entrega revela um capítulo'),
+    'a ajuda explica as histórias dos moradores');
+  ok(htmlHist2.includes('id="historias-menu"') && htmlHist2.includes('id="estat-historias"')
+    && htmlHist2.includes('id="estat-capitulos"') && htmlHist2.includes('js/historias.js'),
+    'index.html com o cartão, as estatísticas e o script das histórias');
+  const stHist = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stHistOff = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stHist.includes('Historias.revelar') && stHist.includes('bonusCompleta: 10'),
+    'standalone.html com as histórias');
+  ok(stHistOff.includes('Historias.revelar') && stHistOff.includes('bonusCompleta: 10'),
+    'standalone-offline.html com as histórias');
   // estado limpo no fim da seção: o menu, sem temporizador pendente
   teste.voltarMenu();
   rodarFrames(3);
