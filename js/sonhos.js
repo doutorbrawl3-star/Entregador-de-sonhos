@@ -1788,6 +1788,8 @@ const CRIACAO = {
       desc: 'Festa + Tesouro: o palco onde cada sonho vale um tesouro.' },
     { id: 'jardim', nome: 'Jardim das Borboletas', emoji: '🦋', elementos: ['jovem', 'mar'], mult: 1.5, desbloqueio: 8, desbloqueioTipo: 'criados',
       desc: 'Jovem + Mar: o jardim que floresce com a brisa do mar.' },
+    { id: 'aurora', nome: 'Aurora Boreal', emoji: '🌌', elementos: ['voar', 'festa'], mult: 1.75, desbloqueio: 3, desbloqueioTipo: 'nivel',
+      desc: 'Voar + Festa: as luzes do céu dançando sobre o bairro.' },
   ],
 };
 
@@ -1851,6 +1853,41 @@ const TITULOS = [
   { icone: '👑', nome: 'Mestre dos Sonhos', entregas: 200, bonus: 200 },
   { icone: '🌟', nome: 'Lenda da Noite', entregas: 400, bonus: 400 },
 ];
+
+// 📈 XP + Nível de Entregador (Evolução Definitiva, Fase 4, fatia 1,
+// 2026-12-08): a segunda régua de progressão do jogo, paralela às ⭐ e
+// aos Títulos — e diferente dos dois. Os Títulos pagam ⭐ por entregas
+// totais; o nível NUNCA paga ⭐: ele paga desbloqueios reais, um por
+// sistema que já existe. O XP vem de tudo o que o jogador já faz —
+// entregar (10) e cada ação de bônus (especial +5, cadeia +2, dourado
+// +10, relâmpago +5, dorminhoco +10, segredo +5, meteoro +3, essência
+// +2, desvio da investida +5, história completa +10, desafio diário
+// +25) — então a régua cresce com o jogo inteiro, não só com a entrega.
+// A curva é 50×L: subir do nível L para L+1 custa 50×L XP (Nv.2 com
+// 50, Nv.3 com 150 acumulados, Nv.10 com 2250) — o Nv.2 chega na 1ª
+// noite (para o jogador sentir a progressão logo) e o Nv.10 é meta de
+// muitas noites. maximo = teto: no máximo, a barra some e o cartão
+// diz que a Agência não tem mais nada a ensinar (por enquanto).
+// desbloqueios = o que cada nível destrava, na ordem: o nível 2 mexe
+// no dia (4ª essência), o 3 na Oficina (receita Aurora Boreal, que é
+// desbloqueioTipo 'nivel' na Criação), o 5 na exploração (4º segredo),
+// o 7 no Pó (1 uso extra por noite) e o 10 na Infinita (4ª vida).
+const NIVEL = {
+  maximo: 10,
+  xpPorNivel: 50,
+  xp: {
+    entrega: 10, especial: 5, cadeia: 2, dourado: 10, relampago: 5,
+    dorminhoco: 10, segredo: 5, meteoro: 3, essencia: 2, investida: 5,
+    historia: 10, desafio: 25,
+  },
+  desbloqueios: [
+    { nivel: 2, icone: '🌅', nome: '4ª Essência da manhã', desc: 'O dia passa a ter 4 essências douradas para coletar.' },
+    { nivel: 3, icone: '🌌', nome: 'Receita: Aurora Boreal', desc: 'Voar + Festa na Oficina — o sonho das luzes do céu (×1,75).' },
+    { nivel: 5, icone: '🔍', nome: '4º Segredo por noite', desc: 'O bairro esconde mais uma estrela por noite.' },
+    { nivel: 7, icone: '💤', nome: '+1 Pó do Sono por noite', desc: 'O Pó do Sono ganha 1 uso extra em cada noite.' },
+    { nivel: 10, icone: '❤️', nome: '+1 ❤ na Noite Infinita', desc: 'A corrida começa com 4 vidas em vez de 3.' },
+  ],
+};
 
 // 📊 Desempenho — medidor de FPS com qualidade automática (Missão 02,
 // Fase F, 2026-12-07): o jogo não media nada — nenhuma decisão de
