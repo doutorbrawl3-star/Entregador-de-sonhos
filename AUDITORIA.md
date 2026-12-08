@@ -232,6 +232,35 @@ jogando no celular dele.
   RAFs não deixa as microtarefas do boot assíncrono rodarem — o boot
   fatiado usa await ceder()): o laço virou async (300 tentativas com
   await) e os dois voltaram a passar (47/47 e 51/51).
+- ⚠️ CORREÇÃO DE DIAGNÓSTICO (2026-12-08, 4º teste real): a explicação
+  acima ("o PWA serve o cache até a atualização ativar; recarregar
+  resolve") estava ERRADA — o 4º teste fez hard refresh E recarregamento
+  completo e mesmo assim jogou a versão velha. A causa real: o sw.js
+  estava na VERSAO 1 desde a criação do PWA (2026-12-07) e o navegador só
+  instala um worker novo quando o sw.js muda de bytes — com o worker
+  instalado servindo cache-first, NENHUMA publicação depois do PWA chegou
+  a quem já tinha visitado o jogo. O 4º teste denunciou 5 defeitos que não
+  existiam no código ao vivo (pausa sem confirmação, chip da zona segura
+  ausente, jogador atrás do menu, letreiro cortado, barra do turbo atrás
+  do minimapa) — todos já corrigidos e publicados, mas invisíveis ao
+  jogador. CORRIGIDO no ciclo do Service Worker (2026-12-08): VERSAO
+  1 → 2 no sw.js, publicar-ciclo.py sobe a VERSAO sozinho a cada
+  publicação que muda arquivo do NUCLEO, e o teste de fumaça trava o
+  mecanismo (11 checks novos, 2820 verificações OK em 6/6 rodadas);
+  GitHub main 538a4e1 (dev → main, blob por blob). O re-teste ao vivo
+  (2026-12-08 03:03–03:08) confirmou o sw.js v2 sendo servido e 2 de 6
+  itens (jogador escondido no menu, barra do turbo fora do minimapa);
+  4 continuam falhando — o letreiro é defeito REAL confirmado (a ponta
+  oeste fica a ~53° do eixo horizontal contra ~47° disponíveis em
+  1920×1000; o ciclo da câmera mediu a diagonal e o horizontal é o que
+  corta) e pausa sem confirmação, chip da zona segura e aviso "Chegue
+  mais perto" não foram reproduzidos no código (precisam de sonda ao
+  vivo no próximo ciclo). O mesmo 4º teste deixou 11 defeitos REAIS no
+  backlog (tutorial passo 4 sem recuo, ENTREGAR silencioso além de 20u,
+  rótulos enganando de lado, limite do voo sem leitura, gramática "as 1
+  ⭐", glifos virando ▯, toast sobre o menu, menu cortado em 1920×1000,
+  rótulos atrás do minimapa, jogador em pé na copa, widget.html com a
+  linha antiga) — os 5 "defeitos" da versão velha NÃO estão entre eles.
 - ⚠️ DIVERGÊNCIA NOVA (exposta pelo builder no ciclo dos Testes reais,
   2026-12-07): a hospedada carrega as fontes Baloo 2/Nunito do Google
   Fonts (externo, precisa de internet) — os arquivos usam só fontes do
