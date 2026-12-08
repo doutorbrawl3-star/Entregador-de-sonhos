@@ -3958,6 +3958,17 @@
       const c = Criacao.garantir(save);
       c.pronto = Criacao.receita(id) ? id : null; Save.save(save); return c.pronto;
     },
+    // Desbloqueios cruzados da fatia 2 (só para o teste): forçar o
+    // nº de sonhos criados, as entregas totais da carreira e completar
+    // a história de um morador (os 3 capítulos de uma vez)
+    definirCriados: n => {
+      const c = Criacao.garantir(save);
+      c.criados = Math.max(0, Math.floor(n || 0)); Save.save(save); return c.criados;
+    },
+    completarHistoria: idx => {
+      const h = Historias.garantir(save);
+      h.caps[idx] = HISTORIAS.capitulosPorMorador; Save.save(save); return Historias.estado(save).completos;
+    },
     mostrarOficina: origem => { mostrarOficina(origem || 'menu'); return document.getElementById('tela-oficina').style.display; },
     definirUltimaNoite: mapa => { Oficina.garantir(save).ultimaNoite = Object.assign({}, mapa); Save.save(save); return true; },
     // Força um pedido de um tipo na primeira casa pendente (só para o
@@ -8512,7 +8523,9 @@
       }).join(' + ');
       let botao;
       if (!r.desbloqueada) {
-        botao = `<button class="btn-loja" disabled>🔒 CRIE ${r.desbloqueio} SONHO${r.desbloqueio > 1 ? 'S' : ''} PARA DESBLOQUEAR</button>`;
+        // a tranca diz O QUE falta, no idioma do desbloqueio dela
+        // ("CRIE 5 SONHOS", "FAÇA 25 ENTREGAS", "COMPLETE 1 HISTÓRIA")
+        botao = `<button class="btn-loja" disabled>🔒 ${r.requisito}</button>`;
       } else if (estCri.pronto) {
         botao = '<button class="btn-loja" disabled>CRIAR</button>';
       } else {
@@ -9360,7 +9373,11 @@
     }
     if (!alvo) return null;
     const proibidos = new Set([douradoId, relampagoCasa ? relampagoCasa.pedido.id : null]);
-    const naMochila = mochila.filter(id => !proibidos.has(id));
+    // Só tipos de verdade valem para a cadeia: a mochila pode carregar
+    // um sonho criado (o curinga serve em qualquer pedido, mas não É
+    // um tipo — sem este filtro, sortear o criado deixava o pedido da
+    // cadeia sem tipo e o marcador quebrava ao ler sonho.id).
+    const naMochila = mochila.filter(id => SONHOS.some(s => s.id === id) && !proibidos.has(id));
     let tipoId;
     if (naMochila.length) tipoId = naMochila[Math.floor(Math.random() * naMochila.length)];
     else {
