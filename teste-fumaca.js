@@ -9087,6 +9087,11 @@ if (teste) {
   // resumo dizia "manteve as 2 ⭐ das entregas feitas")
   ok(String(elementos['fim-detalhe'].textContent).includes('da noite') && !String(elementos['fim-detalhe'].textContent).includes('das entregas feitas'),
     `derrota com 0 entregas diz "da noite" (detalhe="${elementos['fim-detalhe'].textContent}")`);
+  // 🌅 concordância (4º teste real, 2026-12-08): "Você manteve as 1 ⭐"
+  // e "as 0 ⭐" estão errados — o artigo "as" só vale com 2+ ⭐. O texto
+  // exato é a prova (um includes solto deixaria "as 0" passar).
+  ok(elementos['fim-detalhe'].textContent === 'Faltaram 3 entregas. Você manteve 0 ⭐ da noite. Tente de novo!',
+    `derrota com 0 ⭐ não leva artigo (detalhe="${elementos['fim-detalhe'].textContent}")`);
   // com 1 entrega feita, o texto continua dizendo "das entregas feitas"
   teste.novaNoite(1);
   rodarFrames(3);
@@ -9095,11 +9100,34 @@ if (teste) {
   rodarFrames(10);
   ok(String(elementos['fim-detalhe'].textContent).includes('das entregas feitas'),
     `derrota com 1 entrega mantém "das entregas feitas" (detalhe="${elementos['fim-detalhe'].textContent}")`);
+  // 0 entregas, 1 ⭐ (um rasante, por exemplo): "Você manteve 1 ⭐ da
+  // noite", sem "as" — o gancho só ajusta o contador da noite
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.definirMoedasNoite(1);
+  teste.forcarTempo(0.05);
+  rodarFrames(10);
+  ok(elementos['fim-detalhe'].textContent === 'Faltaram 3 entregas. Você manteve 1 ⭐ da noite. Tente de novo!',
+    `derrota com 1 ⭐ não leva artigo (detalhe="${elementos['fim-detalhe'].textContent}")`);
+  // 2 entregas na 1ª metade (15 + 17 = 32 ⭐, sem dourado/relâmpago/
+  // especial), falta 1: "Faltou 1 entrega" no singular e "as 32 ⭐"
+  // com o artigo — o único caso que leva os dois plurais
+  teste.novaNoite(1);
+  rodarFrames(3);
+  teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.entregarPrimeira(); rodarFrames(2);
+  teste.forcarTempo(0.05);
+  rodarFrames(10);
+  ok(elementos['fim-detalhe'].textContent === 'Faltou 1 entrega. Você manteve as 32 ⭐ das entregas feitas. Tente de novo!',
+    `derrota com 1 entrega faltando concorda nos dois números (detalhe="${elementos['fim-detalhe'].textContent}")`);
   // a mensagem honesta viaja nos standalones
   const stFim = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
   const stOffFim = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
   ok(stFim.includes("entregasFeitas > 0 ? 'das entregas feitas' : 'da noite'"), 'standalone.html com a mensagem honesta da derrota');
   ok(stOffFim.includes("entregasFeitas > 0 ? 'das entregas feitas' : 'da noite'"), 'standalone-offline.html com a mensagem honesta da derrota');
+  ok(stFim.includes("pedidosRestantes === 1 ? 'Faltou 1 entrega'"), 'standalone.html com a concordância do singular');
+  ok(stOffFim.includes("pedidosRestantes === 1 ? 'Faltou 1 entrega'"), 'standalone-offline.html com a concordância do singular');
   // regressão: a celebração não soma malha, luz ou textura nova
   let meshesFesta = 0;
   ultimaCena.traverse(o => { if (o.isMesh) meshesFesta++; });
