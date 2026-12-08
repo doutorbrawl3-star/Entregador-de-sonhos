@@ -428,6 +428,16 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 .album-tipo { font-size: 12.5px; font-weight: 700; color: var(--cor, var(--texto)); border: 1px solid var(--cor, var(--texto-apagado)); border-radius: 12px; padding: 3px 8px; }
 .album-tipo.falta { color: var(--texto-apagado); border-color: var(--cinza-botao); }
 .album-recompensa { font-size: 12.5px; color: var(--texto-fraco); margin-top: 8px; }
+/* 📖 Histórias dos moradores (Fase 2, fatia 3): o cartão do menu lista
+   os 8 moradores com os capítulos descobertos — o capítulo novo vem
+   com a borda dourada e a tag NOVO, o que falta vem trancado em cinza. */
+.historia-morador { margin-top: 10px; }
+.historia-nome { font-weight: 800; font-size: 13px; color: var(--dourado-claro); }
+.historia-nome .historia-falta { font-weight: 600; color: var(--texto-fraco); font-size: 12px; }
+.historia-cap { font-size: 12.5px; color: var(--texto); margin-top: 4px; line-height: 1.45; }
+.historia-cap.falta { color: var(--texto-apagado); font-style: italic; }
+.historia-cap.novo { border-left: 3px solid var(--dourado); padding-left: 8px; }
+.historia-novo-tag { font-size: 10.5px; font-weight: 800; color: var(--dourado); letter-spacing: .5px; }
 
 /* 🏅 Títulos de Entregador: cartão no menu com o título atual e a barra
    até o próximo (reusa a barra do Desafio Diário, mesma linguagem) */
