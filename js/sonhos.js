@@ -514,6 +514,41 @@ const DIA = {
   preparacao: {
     mult: 1.25,
   },
+  // ☁️🐦 Céu do dia com vida (Evolução Definitiva, Fase 5, fatia 2,
+  // 2026-12-08): a manhã ganhou som no ciclo anterior (tema da manhã
+  // + pássaros) e o céu continua vazio — o mesmo gradiente azul, o sol
+  // fixo e as 9 nuvens da noite (azul-pálido 0xdfe8ff a 0,55, desenhadas
+  // para o céu escuro: de dia, contra o azul claro, elas somem). De dia
+  // as nuvens ficam brancas e quentes — o MESMO material, só a cor e a
+  // opacidade mudam (0 meshes novas) — e um bando de pássaros cruza o
+  // céu: o corpo do canto que o jogador ouve desde a fatia 1 (o mesmo
+  // padrão da coruja: o som ganha uma fonte visível no mundo). O bando
+  // voa em formação solta (o líder manda, os outros seguem com desvios
+  // fixos), balança de leve, bate as asas trocando duas texturas de
+  // canvas e some nas bordas do céu (fade de margemSome u) antes de
+  // recomeçar do outro lado — nunca some no meio do céu. Só existe de
+  // dia: à noite e no menu os pássaros se escondem e as nuvens voltam
+  // ao azul-pálido. nuvens.dia/noite = cor e opacidade do material das
+  // nuvens decorativas em cada fase · quantidade = pássaros no bando ·
+  // altura = faixa do voo (alto, acima dos telhados) · velocidade = u/s
+  // da travessia · cor = silhueta escura contra o céu claro (lê-se de
+  // longe, como a coruja à noite) · escala = tamanho do sprite ·
+  // baterAsas = segundos por batida · margemSome = faixa de fade nas
+  // bordas · limiteX = x da travessia (vai de −limiteX a +limiteX).
+  nuvens: {
+    dia: { cor: 0xffffff, opacidade: 0.9 },
+    noite: { cor: 0xdfe8ff, opacidade: 0.55 },
+  },
+  passaros: {
+    quantidade: 4,
+    altura: [30, 42],
+    velocidade: [6, 9],
+    cor: '#3a3348',
+    escala: 2.2,
+    baterAsas: 0.28,
+    margemSome: 12,
+    limiteX: 100,
+  },
 };
 
 // 💧 Reflexos na rua molhada (2026-12-07): na chuva, o asfalto molhado
