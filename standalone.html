@@ -119,6 +119,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 .popup-pontos.relampago { color: #ff8a5c; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(255,94,58,.7); }
 .popup-pontos.combo { font-size: 26px; color: var(--dourado-escuro); }
 .popup-pontos.lapidado { font-size: 26px; color: #b8f4ff; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(120,220,255,.8); }
+.popup-pontos.criado { font-size: 26px; color: #e3c8ff; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 16px rgba(180,120,255,.8); }
 .popup-pontos.estrela { color: #fff3b0; }
 .popup-pontos.fragmento { font-size: 18px; color: #aef3ff; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 12px rgba(127,231,255,.8); }
 .popup-pontos.corrente { font-size: 22px; color: #ffe9a8; text-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 14px rgba(255,217,122,.8); }
@@ -277,7 +278,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
    do dia, álbum) e os passos da introdução usam a borda dourada. */
 .loja-card, .desafio-card, .album-card, .titulo-card, .estat-linha, .intro-passo { background: linear-gradient(180deg, var(--painel-claro), var(--painel)); border: 1px solid var(--borda); box-shadow: var(--sombra-painel); }
 .desafio-card, .album-card, .titulo-card, .intro-passo { border-color: var(--borda-dourada); }
-#loja-itens, #loja-asas, #loja-rastros, #oficina-niveis, #oficina-lapidar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 640px; }
+#loja-itens, #loja-asas, #loja-rastros, #oficina-niveis, #oficina-lapidar, #oficina-criacao { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 640px; }
 #loja-colecao, #loja-colecao-rastros { color: var(--dourado); font-weight: 800; }
 .loja-card.equipada { border-color: var(--dourado); box-shadow: 0 0 0 1px var(--dourado), var(--brilho-dourado); }
 .btn-loja.equipado { background: var(--verde); color: var(--verde-escuro); }
@@ -705,7 +706,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
        menu fica só com o logotipo, a introdução de 2 linhas e os botões. -->
   <div id="tela-como-jogar" class="tela" style="display:none">
     <h1>📖 Como jogar</h1>
-    <p class="sub menor">📱 Celular: joystick flutuante — toque em qualquer lugar da metade esquerda e arraste para voar · ▲▼ sobe/desce · ENTREGAR entrega<br>🛫 Primeira vez? A história te apresenta e a Noite 1 ensina tudo passo a passo!<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>🗺️ Minimapa no canto superior direito mostra as casas com pedidos, a Agência e você!<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!<br>✨ Fragmentos de sonho brilham no céu — voe até eles para ganhar +1 ⭐ cada! O 🧲 Ímã de Sonhos na loja atrai os fragmentos de longe!<br>🌬️ Correntes de sonho douradas sobem no céu e vagam devagar — voe dentro delas para subir rápido, recarregar o turbo e ganhar +2 ⭐! Acompanhe o tubo dourado (o pontinho dourado no minimapa se move junto)!<br>🛫 Voo rasante: voe baixo (perto do chão) e rápido para ganhar +1 ⭐ a cada 2s — até +10 ⭐ por noite! Um raspão na parede ou um roubo quebra o rasante!<br>🕊️ Mergulho: desça em picada para ganhar velocidade — a altura vira velocidade, e o embalo dura pouco depois da saída! Subir forte gasta o embalo mais rápido!<br>💍 Anéis de sonho dourados flutuam no céu — atravesse um para ganhar +2 ⭐ e encher o turbo! Em cadeia, valem mais!<br>🔥 Pirilampo, seu vaga-lume, voa com você e avisa quando um Comedor se aproxima! Quando ele fica animado (brilho mais forte, asas mais rápidas), há um segredo escondido por perto — explore o bairro! E a cada entrega ele comemora junto com você — uma volta rápida ao redor de você com um chilro alegre!<br>☁️ Nuvens de névoa escondem você — entre numa nuvem e os Comedores perdem seu rastro!<br>🛡️ Zona segura da Agência: perto da Agência, os Comedores não te caçam — o anel dourado no chão marca até onde vale! Mas o relógio não para: fugir para a Agência custa tempo de noite, então não fique parado aí!<br>🌆 O bairro termina numa borda dourada no chão — além dela não há casas, só o vazio lilás! A borda brilha mais forte quando você chega perto dela, e o jogo avisa quando você encosta nela!<br>🌕 A Noite 4 é noite de Lua Cheia: entregas valem 50% a mais — mas os Comedores voam mais rápido! Na Noite Infinita, a Lua Cheia volta a cada 4 ondas!<br>🌕 A lua atravessa o céu durante a noite — nasce no leste e se põe no oeste: quando ela está baixa no oeste, o amanhecer está chegando!<br>☀️ O dia: depois de completar uma noite, você pode ver o bairro amanhecer — voe livre pelo bairro de dia, sem Comedores e sem pressa, e toque em 🌙 COMEÇAR A NOITE quando quiser continuar a campanha!<br>🕵️ Desejos da manhã: de dia, os moradores estão acordados no jardim — cada um com um balão 💭 mostrando o sonho que quer hoje à noite! Voe perto de um morador para descobrir o desejo dele (o chip do dia conta quantos faltam) — e o desejo descoberto vira um Pedido Especial na noite, valendo +8 ⭐! Descubra todos os desejos do dia e ganhe +5 ⭐!<br>😴 Dorminhoco diurno: de dia, um dos moradores que trabalham à noite (a Luna, o Seu Zé ou o Beto) dorme e quer um sonho — o marcador azul na casa dele mostra qual! Carregue o sonho na Agência e leve até a janela dele para ganhar +15 ⭐ e vê-lo acordar e acenar!<br>🌅 Preparação da manhã: de dia, 3 essências douradas flutuam baixas pelo bairro — colete as 3 voando até elas (+2 ⭐ cada) e prepare um sonho na Oficina (botão 🧪 OFICINA na barra do dia): as entregas daquele tipo hoje à noite valem +25%! Prepare o tipo do desejo que você investigou de manhã para o especial pagar com o bônus junto!<br>🧪 Oficina de Sonhos na Agência: melhore cada tipo de sonho para valer mais ⭐ e lapide sonhos raros para valer o dobro!<br>💗 Pedidos especiais: alguns moradores pedem um sonho específico — entregue o pedido certo e ganhe +8 ⭐ e um agradecimento!<br>🔗 Entregas em cadeia: ao entregar um pedido especial, o vizinho mais próximo também quer um sonho — o marcador verde-menta mostra a casa! Entregue se quiser e ganhe +4 ⭐ (a cadeia é um bônus, não conta nos pedidos da noite)!<br>🔍 Segredos do bairro: 3 estrelas escondidas por noite valem +5 ⭐ cada — explore além da seta-guia, atrás das casas e no alto do céu!<br>🪟 Ao entregar um sonho, o morador aparece na janela e acena para agradecer!<br>🪟 Janelas com vida: a janela de cima conta a rotina da casa — quem espera o sonho fica acordado na janela, e depois da entrega o morador dorme com um Z subindo!<br>
+    <p class="sub menor">📱 Celular: joystick flutuante — toque em qualquer lugar da metade esquerda e arraste para voar · ▲▼ sobe/desce · ENTREGAR entrega<br>🛫 Primeira vez? A história te apresenta e a Noite 1 ensina tudo passo a passo!<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>🗺️ Minimapa no canto superior direito mostra as casas com pedidos, a Agência e você!<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!<br>✨ Fragmentos de sonho brilham no céu — voe até eles para ganhar +1 ⭐ cada! O 🧲 Ímã de Sonhos na loja atrai os fragmentos de longe!<br>🌬️ Correntes de sonho douradas sobem no céu e vagam devagar — voe dentro delas para subir rápido, recarregar o turbo e ganhar +2 ⭐! Acompanhe o tubo dourado (o pontinho dourado no minimapa se move junto)!<br>🛫 Voo rasante: voe baixo (perto do chão) e rápido para ganhar +1 ⭐ a cada 2s — até +10 ⭐ por noite! Um raspão na parede ou um roubo quebra o rasante!<br>🕊️ Mergulho: desça em picada para ganhar velocidade — a altura vira velocidade, e o embalo dura pouco depois da saída! Subir forte gasta o embalo mais rápido!<br>💍 Anéis de sonho dourados flutuam no céu — atravesse um para ganhar +2 ⭐ e encher o turbo! Em cadeia, valem mais!<br>🔥 Pirilampo, seu vaga-lume, voa com você e avisa quando um Comedor se aproxima! Quando ele fica animado (brilho mais forte, asas mais rápidas), há um segredo escondido por perto — explore o bairro! E a cada entrega ele comemora junto com você — uma volta rápida ao redor de você com um chilro alegre!<br>☁️ Nuvens de névoa escondem você — entre numa nuvem e os Comedores perdem seu rastro!<br>🛡️ Zona segura da Agência: perto da Agência, os Comedores não te caçam — o anel dourado no chão marca até onde vale! Mas o relógio não para: fugir para a Agência custa tempo de noite, então não fique parado aí!<br>🌆 O bairro termina numa borda dourada no chão — além dela não há casas, só o vazio lilás! A borda brilha mais forte quando você chega perto dela, e o jogo avisa quando você encosta nela!<br>🌕 A Noite 4 é noite de Lua Cheia: entregas valem 50% a mais — mas os Comedores voam mais rápido! Na Noite Infinita, a Lua Cheia volta a cada 4 ondas!<br>🌕 A lua atravessa o céu durante a noite — nasce no leste e se põe no oeste: quando ela está baixa no oeste, o amanhecer está chegando!<br>☀️ O dia: depois de completar uma noite, você pode ver o bairro amanhecer — voe livre pelo bairro de dia, sem Comedores e sem pressa, e toque em 🌙 COMEÇAR A NOITE quando quiser continuar a campanha!<br>🕵️ Desejos da manhã: de dia, os moradores estão acordados no jardim — cada um com um balão 💭 mostrando o sonho que quer hoje à noite! Voe perto de um morador para descobrir o desejo dele (o chip do dia conta quantos faltam) — e o desejo descoberto vira um Pedido Especial na noite, valendo +8 ⭐! Descubra todos os desejos do dia e ganhe +5 ⭐!<br>😴 Dorminhoco diurno: de dia, um dos moradores que trabalham à noite (a Luna, o Seu Zé ou o Beto) dorme e quer um sonho — o marcador azul na casa dele mostra qual! Carregue o sonho na Agência e leve até a janela dele para ganhar +15 ⭐ e vê-lo acordar e acenar!<br>🌅 Preparação da manhã: de dia, 3 essências douradas flutuam baixas pelo bairro — colete as 3 voando até elas (+2 ⭐ cada) e prepare um sonho na Oficina (botão 🧪 OFICINA na barra do dia): as entregas daquele tipo hoje à noite valem +25%! Prepare o tipo do desejo que você investigou de manhã para o especial pagar com o bônus junto!<br>🧪 Oficina de Sonhos na Agência: melhore cada tipo de sonho para valer mais ⭐ e lapide sonhos raros para valer o dobro! ✨ Criar sonho: cada entrega deixa 1 elemento do tipo entregue — combine 2 elementos na Oficina e crie um sonho que serve em qualquer pedido e vale ×1,5 a ×2! Só dá para ter 1 sonho criado por vez, e novas receitas desbloqueiam conforme você cria!<br>💗 Pedidos especiais: alguns moradores pedem um sonho específico — entregue o pedido certo e ganhe +8 ⭐ e um agradecimento!<br>🔗 Entregas em cadeia: ao entregar um pedido especial, o vizinho mais próximo também quer um sonho — o marcador verde-menta mostra a casa! Entregue se quiser e ganhe +4 ⭐ (a cadeia é um bônus, não conta nos pedidos da noite)!<br>🔍 Segredos do bairro: 3 estrelas escondidas por noite valem +5 ⭐ cada — explore além da seta-guia, atrás das casas e no alto do céu!<br>🪟 Ao entregar um sonho, o morador aparece na janela e acena para agradecer!<br>🪟 Janelas com vida: a janela de cima conta a rotina da casa — quem espera o sonho fica acordado na janela, e depois da entrega o morador dorme com um Z subindo!<br>
 📖 Histórias dos moradores: cada entrega revela um capítulo da história de quem mora na casa — e descobrir o desejo dele de dia também! Leia tudo no cartão 📖 HISTÓRIAS no menu (o capítulo novo vem marcado) — completar a história de um morador paga +10 ⭐!<br>
 🕰️ Quem trabalha à noite dorme de dia: a Luna observa as estrelas, o Seu Zé pesca de madrugada e o Beto entrega pão antes do sol — de dia, a janela deles mostra o sono (com o Z subindo), e à noite eles trabalham na janela, com a lamparina acesa, em vez de esperar em pé!<br>🎉 Ao entregar, o Jovem comemora — braços para cima, pulinho e faíscas douradas! Nas entregas especiais (dourado, relâmpago, especial, cadeia ou combo x3+), a festa é maior!<br>🔥 Combo: entregas seguidas sem roubo pagam bônus — a 2ª entrega +2 ⭐, a 3ª +4, da 4ª em diante +6 por entrega! O bônus entra no valor da entrega e é multiplicado junto — o número que aparece é o que o combo pagou de verdade (maior com lua cheia, Oficina e sonho lapidado) e aparece no resumo da noite. O dourado vale o triplo fixo (45 ⭐ na 1ª metade, 30 ⭐ na 2ª), sem bônus de combo. Um roubo zera o combo!<br>😖 Se um Comedor roubar seu sonho, o Jovem sente — braços caem, corpo murcha e o sonho escapa num sopro lilás!<br>🌠 A partir da Noite 2, cada noite sorteia um evento no meio — Chuva de Estrelas, Comedor Alfa, Nevoeiro Espesso, Chuva de Meteoros ou Lua Vermelha! Os eventos pagam bônus, nunca punem — exceto a Lua Vermelha, que avisa na hora: os Comedores voam mais rápido, mas cada entrega vale +50%!<br>🌕 Lua Vermelha: a lua sangra por 30s — o céu fica vermelho, os Comedores voam 30% mais rápido e cada entrega vale +50%! Entregue valendo mais ou esconda-se na névoa até passar!<br>☄️ Na Chuva de Meteoros, os meteoros riscam o céu e caem nas ruas — voe baixo até o fragmento laranja para ganhar +3 ⭐ cada! Pontinhos laranja no minimapa mostram onde caiu!<br>✨ Cada sonho brilha do seu jeito — o pulso do orbe no céu conta o tipo de longe, sem ler a placa!<br>🪟 A placa com o nome do sonho fica na fachada da casa, logo acima da janela de entrega — é nessa janela que a entrega vale!<br>🧱 Casas e árvores são sólidas — voe por cima dos telhados ou deslize pelas paredes, mas não tente atravessá-las!<br>🌳 As copas das árvores são redondas — não dá para pousar nelas: você escorrega para o lado e desce até o chão!<br>💡 Comedores apagam os postes por onde passam — voe perto de um poste apagado para reacendê-lo e ganhar +1 ⭐!<br>🪟 Quando um Comedor caça, as janelas das casas perto dele escurecem — os moradores se escondem! A casa do seu pedido fica acesa, e a Agência nunca escurece.<br>🏠 O bairro acorda com você: cada casa entregue fica com as janelas mais quentes e uma luz no jardim — no fim da noite, o bairro inteiro está aceso!<br>💧 Na chuva, a rua molhada reflete a luz dos postes — o brilho some junto quando um Comedor apaga o poste!<br>🛣️ As ruas ganharam vida: asfalto e grama com textura, faixa de pedestres no cruzamento e ✨ vaga-lumes dançando baixo sobre os jardins!<br>🌱 Cada jardim conta uma história sem palavras — a pipa do Theo, o telescópio da Luna, a cadeira de balanço da Vovó Nina... repare nos objetos de cada morador!<br>🏅 Títulos de Entregador: cada entrega conta para a sua carreira — suba de título (de Aprendiz de Sonhos até Lenda da Noite) e ganhe ⭐ de bônus a cada subida!<br>🌙 A noite tem som: grilos cantam baixinho por baixo da música e uma coruja pia de longe de tempos em tempos — na chuva, os grilos cantam mais baixo e a coruja pia menos!<br>🎵 Cada noite tem sua música: a Noite 1 é calma, a de chuva é mais lenta e grave, a de lua cheia brilha mais alto — e a Noite Infinita empurra sem parar! A abertura da noite apresenta o tema dela.<br>⚡ Nas noites de chuva, um trovão distante pode rolar — o clarão vem primeiro, lá no horizonte, e o estrondo grave chega 1–3s depois!<br>🦉 Uma coruja mora nos telhados do bairro — ela pia de verdade quando você ouve o "hu-hu", vira a cabeça para olhar você e voa para outro telhado se você chegar perto!<br>🔦 O sonho na mochila brilha — um halo na cor do sonho ao seu redor e luz no chão abaixo de você: quanto mais perto da casa certa, mais forte a luz!<br>🧳 Mochila vazia? A seta dourada aponta a Agência e o anel dourado no minimapa mostra onde ela está — voe até lá para carregar mais sonhos!<br>🐾 Comedor farejando? O "?" âmbar acima dele e o nariz para baixo contam que ele parou para cheirar o ar — ele ainda pode te ver, mas está distraído!<br>⚠️ Dois Comedores perseguindo? O "!" laranja acima de um deles avisa que ele está cortando o seu caminho — vire de repente para quebrar a previsão dele!<br>👹 Cada Comedor caça do seu jeito — o Caçador (olhos vermelhos) vai direto em você, o Emboscador (laranja) corta o seu caminho, o Volúvel (azul) flanqueia pelo outro lado e o Tímido (amarelo) foge quando chega perto demais — mas volta mais corajoso!<br>👹 O Comedor Alfa investe: quando ele parar, brilhar roxo e rugir grave, desvie para o lado — a investida é em linha reta e não vira! Cada investida desviada conta nas estatísticas!<br>📊 Desempenho: nas Configurações dá para ligar a qualidade automática (o jogo baixa a resolução sozinho se o celular engasgar) e mostrar o FPS na tela — o número ajuda a saber se o celular está aguentando!</p>
     <button id="btn-como-jogar-voltar" class="btn-grande">VOLTAR AO MENU</button>
@@ -738,6 +739,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
       <div class="estat-linha"><span>👹 Investidas do Alfa desviadas</span><b id="estat-investidas">0</b></div>
       <div class="estat-linha"><span>😴 Dorminhocos acordados</span><b id="estat-dorminhocos">0</b></div>
       <div class="estat-linha"><span>★ Essências da manhã</span><b id="estat-essencias">0</b></div>
+      <div class="estat-linha"><span>✨ Sonhos criados</span><b id="estat-criados">0</b></div>
       <div class="estat-linha"><span>📖 Histórias completas</span><b id="estat-historias">0 / 8</b></div>
       <div class="estat-linha"><span>📖 Capítulos descobertos</span><b id="estat-capitulos">0 / 24</b></div>
       <div class="estat-linha"><span>😱 Roubos de Comedor</span><b id="estat-roubos">0</b></div>
@@ -820,6 +822,9 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
     <h2 class="loja-secao">💎 Lapidar sonho</h2>
     <p class="sub menor">Entregou o mesmo sonho 2 vezes na última noite? Lapide-o: a próxima entrega dele vale o dobro! Só dá para ter 1 sonho lapidado por vez.</p>
     <div id="oficina-lapidar"></div>
+    <h2 class="loja-secao">✨ Criar sonho</h2>
+    <p class="sub menor">Cada entrega deixa 1 elemento do tipo entregue. Combine 2 elementos e crie um sonho que serve em qualquer pedido — e vale mais!</p>
+    <div id="oficina-criacao"></div>
     <button id="btn-oficina-voltar" class="btn-grande">VOLTAR AO MENU</button>
   </div>
 
@@ -2558,6 +2563,41 @@ const OFICINA = {
   multLapidado: 2,
 };
 
+// ✨ Criação de Sonhos (Evolução Definitiva, Fase 3, 2026-12-08): a
+// Oficina não só melhora e lapida — ela CRIA sonhos novos, combinando
+// os elementos que as entregas deixam para trás. Cada entrega rende 1
+// elemento do tipo entregue (teto 9 por tipo, para não acumular para
+// sempre): entregar é colher. Duas unidades de elementos viram 1 sonho
+// criado — um sonho curinga, que serve em QUALQUER pedido pendente e
+// paga o multiplicador da receita. Só há 1 sonho criado por vez (como
+// o lapidado): ele some ao ser entregue, e a próxima criação pede
+// outros 2 elementos. As receitas são uma lista (o padrão phone-friendly
+// de crafting — startbase.ai: lista de receitas conhecidas, craft
+// atômico, primeiro craft em 1–2 minutos): com 2 entregas o jogador já
+// tem os 2 elementos da primeira receita. O desbloqueio é por sonhos
+// criados, não por moeda nova — a progressão é jogar, não pagar
+// (game-designers.net: o loop colher-criar-usar é o motor; a recompensa
+// tem que valer o esforço, então o criado paga ×1,5 a ×2).
+// desbloqueio = nº de sonhos criados para a receita aparecer.
+// mult = multiplicador do ganho da entrega feita com o sonho criado,
+// na mesma cadeia dos outros multiplicadores (nível, lapidado,
+// preparado, lua cheia) — o criado não duplica o sonho, ele o
+// potencializa: o tipo entregue continua contando para álbum, Oficina,
+// histórias e desafio.
+const CRIACAO = {
+  tetoElemento: 9,
+  receitas: [
+    { id: 'ferias', nome: 'Férias Encantadas', emoji: '🏖️', elementos: ['praia', 'mar'], mult: 1.5, desbloqueio: 0,
+      desc: 'Praia + Mar: o sonho das férias perfeitas, com cheiro de maresia.' },
+    { id: 'expedicao', nome: 'Expedição nas Nuvens', emoji: '☁️', elementos: ['voar', 'aventura'], mult: 1.75, desbloqueio: 0,
+      desc: 'Voar + Aventura: voar para onde ninguém foi ainda.' },
+    { id: 'baile', nome: 'Baile da Juventude', emoji: '🎶', elementos: ['festa', 'jovem'], mult: 1.75, desbloqueio: 1,
+      desc: 'Festa + Jovem: a festa que devolve a juventude a quem dança.' },
+    { id: 'caca', nome: 'Caça ao Tesouro', emoji: '🗺️', elementos: ['tesouro', 'aventura'], mult: 2, desbloqueio: 3,
+      desc: 'Tesouro + Aventura: o mapa do tesouro perdido sob a lua.' },
+  ],
+};
+
 // 🏅 Títulos de Entregador: progressão de longo prazo por entregas
 // totais (a carreira do entregador, não de uma noite só). Ideia da
 // pesquisa de progressão (gtstu.com "Game Progression System": combinar
@@ -2674,7 +2714,7 @@ const Save = (() => {
     // de Sonhos); sobe com as entregas totais e paga o bônus uma só vez
     titulo: 0,
     // estatísticas da tela de estatísticas do menu (zeram com "apagar save")
-    estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, rasantes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, cadeias: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0, corujas: 0, investidas: 0, dorminhocos: 0, essencias: 0 },
+    estatisticas: { entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, rasantes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, cadeias: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0, corujas: 0, investidas: 0, dorminhocos: 0, essencias: 0, criados: 0 },
     // desafio diário: null até o primeiro acesso sortear o de hoje
     desafio: null,
     // Asas de Sonho: asas compradas na loja e a equipada no voo
@@ -2693,6 +2733,10 @@ const Save = (() => {
     // na última noite (base para lapidar) e o tipo lapidado esperando
     // entrega (null = nenhum)
     oficina: { niveis: { voar: 1, mar: 1, praia: 1, festa: 1, tesouro: 1, jovem: 1, aventura: 1 }, ultimaNoite: {}, lapidado: null },
+    // ✨ Criação de Sonhos: elementos colhidos nas entregas (um por
+    // tipo, teto 9), o sonho criado esperando entrega (null = nenhum)
+    // e quantos sonhos já foram criados (desbloqueio das receitas)
+    criacao: { elementos: { voar: 0, mar: 0, praia: 0, festa: 0, tesouro: 0, jovem: 0, aventura: 0 }, pronto: null, criados: 0 },
     // 🌅 Preparação da manhã: o tipo de sonho preparado de dia para a
     // noite seguinte ({ tipo, noite } — null = nenhum preparado). Vive
     // no save (não no estado da noite) porque o jogador pode sair do
@@ -2708,7 +2752,7 @@ const Save = (() => {
     const out = Object.assign(base, salvo || {});
     out.niveis = Object.assign({ mochila: 1, asa: 1, po: 1, lanterna: 1, bolha: 1, ima: 1 }, (salvo && salvo.niveis) || {});
     // saves antigos não têm estatísticas: completam com zeros
-    out.estatisticas = Object.assign({ entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, rasantes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, cadeias: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0, corujas: 0, investidas: 0, dorminhocos: 0, essencias: 0 }, (salvo && salvo.estatisticas) || {});
+    out.estatisticas = Object.assign({ entregas: 0, melhorCombo: 0, noites: 0, dourados: 0, roubos: 0, melhorInfinito: 0, relampagos: 0, fragmentos: 0, correntes: 0, rasantes: 0, nuvens: 0, luasCheias: 0, aneis: 0, especiais: 0, cadeias: 0, segredos: 0, acenos: 0, eventos: 0, raspoes: 0, postes: 0, corujas: 0, investidas: 0, dorminhocos: 0, essencias: 0, criados: 0 }, (salvo && salvo.estatisticas) || {});
     // saves antigos não têm o desbloqueio da Noite Infinita: começa bloqueada
     if (typeof out.infinitoDesbloqueado !== 'boolean') out.infinitoDesbloqueado = false;
     // saves antigos não têm o título de entregador: começam como Aprendiz
@@ -2785,6 +2829,22 @@ const Save = (() => {
     if (!out.preparadoDia || typeof out.preparadoDia !== 'object'
       || !SONHOS.some(s => s.id === out.preparadoDia.tipo)
       || typeof out.preparadoDia.noite !== 'number') out.preparadoDia = null;
+    // saves antigos não têm a Criação de Sonhos: começam sem elementos,
+    // sem sonho pronto e sem criações; contagens inválidas voltam para
+    // dentro do intervalo e um pronto que não é receita some, para
+    // nunca pagar multiplicador por engano nem travar a Oficina
+    if (!out.criacao || typeof out.criacao !== 'object') {
+      out.criacao = { elementos: { voar: 0, mar: 0, praia: 0, festa: 0, tesouro: 0, jovem: 0, aventura: 0 }, pronto: null, criados: 0 };
+    } else {
+      if (!out.criacao.elementos || typeof out.criacao.elementos !== 'object') out.criacao.elementos = {};
+      SONHOS.forEach(s => {
+        const n = out.criacao.elementos[s.id];
+        out.criacao.elementos[s.id] = (typeof n === 'number' && n >= 0) ? Math.min(Math.floor(n), CRIACAO.tetoElemento) : 0;
+      });
+      if (out.criacao.pronto && !CRIACAO.receitas.some(r => r.id === out.criacao.pronto)) out.criacao.pronto = null;
+      if (typeof out.criacao.criados !== 'number' || out.criacao.criados < 0) out.criacao.criados = 0;
+      out.criacao.criados = Math.floor(out.criacao.criados);
+    }
     // saves antigos não têm a opção do minimapa: começa ligado
     out.config = Object.assign({ musica: true, sons: true, sombras: true, minimapa: true, vagalume: true, qualidadeAuto: true, mostrarFps: false }, (salvo && salvo.config) || {});
     if (typeof out.config.minimapa !== 'boolean') out.config.minimapa = true;
@@ -3453,6 +3513,148 @@ const Oficina = (() => {
   return { garantir, nivel, multNivel, custoMelhoria, melhorar, podeLapidar, lapidar, estado };
 })();
 
+// ===== criacao =====
+// criacao.js — Criação de Sonhos: combinar elementos em sonhos novos.
+// Cada entrega rende 1 elemento do tipo entregue (teto 9 por tipo); na
+// Oficina, 2 elementos viram 1 sonho criado — um curinga que serve em
+// qualquer pedido pendente e paga o multiplicador da receita. Só há 1
+// sonho criado por vez (ele some ao ser entregue, como o lapidado).
+// As receitas são dados (CRIACAO.receitas): id, nome, emoji, os 2
+// elementos, o multiplicador e o desbloqueio (nº de sonhos criados).
+// O craft é atômico: verifica tudo antes de consumir qualquer elemento
+// (sem ingredientes ou com um sonho pronto, nada muda no save).
+const Criacao = (() => {
+  // Elementos zerados: um contador por tipo de sonho.
+  function elementosPadrao() {
+    const o = {};
+    SONHOS.forEach(s => { o[s.id] = 0; });
+    return o;
+  }
+
+  // Garante a criação no save (saves antigos não têm: começa zerada).
+  // Não salva sozinho: quem muda a criação salva (coletar/criar).
+  function garantir(save) {
+    if (!save.criacao || typeof save.criacao !== 'object') {
+      save.criacao = { elementos: elementosPadrao(), pronto: null, criados: 0 };
+    } else {
+      if (!save.criacao.elementos || typeof save.criacao.elementos !== 'object') {
+        save.criacao.elementos = elementosPadrao();
+      }
+      // contagens inválidas (negativas, acima do teto ou de tipo que não
+      // existe) voltam para dentro do intervalo — nunca pagam elemento
+      // por engano nem travam uma receita
+      SONHOS.forEach(s => {
+        const n = save.criacao.elementos[s.id];
+        save.criacao.elementos[s.id] = (typeof n === 'number' && n >= 0)
+          ? Math.min(Math.floor(n), CRIACAO.tetoElemento) : 0;
+      });
+      if (save.criacao.pronto && !CRIACAO.receitas.some(r => r.id === save.criacao.pronto)) {
+        save.criacao.pronto = null;
+      }
+      if (typeof save.criacao.criados !== 'number' || save.criacao.criados < 0) {
+        save.criacao.criados = 0;
+      }
+      save.criacao.criados = Math.floor(save.criacao.criados);
+    }
+    return save.criacao;
+  }
+
+  // A receita pelo id (null quando não existe).
+  function receita(id) {
+    return CRIACAO.receitas.find(r => r.id === id) || null;
+  }
+
+  // true quando o id é de uma receita (um sonho criado na mochila).
+  function ehCriado(id) {
+    return CRIACAO.receitas.some(r => r.id === id);
+  }
+
+  // A receita já apareceu para o jogador? O desbloqueio é por sonhos
+  // criados: as 2 primeiras nascem abertas, as outras chegam jogando.
+  function desbloqueada(save, rec) {
+    return garantir(save).criados >= rec.desbloqueio;
+  }
+
+  // Quantos elementos faltam para a receita (0 = dá para criar).
+  // Receitas com o mesmo elemento 2 vezes não existem — cada par tem
+  // 2 tipos diferentes, então basta 1 de cada.
+  function falta(save, rec) {
+    const c = garantir(save);
+    return rec.elementos.reduce((n, id) => n + ((c.elementos[id] || 0) < 1 ? 1 : 0), 0);
+  }
+
+  // Dá para criar esta receita agora? Precisa estar desbloqueada, ter
+  // os 2 elementos e não haver um sonho criado esperando entrega.
+  function podeCriar(save, receitaId) {
+    const rec = receita(receitaId);
+    if (!rec) return false;
+    const c = garantir(save);
+    return c.pronto === null && desbloqueada(save, rec) && falta(save, rec) === 0;
+  }
+
+  // Cria o sonho: consome 1 de cada elemento, marca o pronto e conta
+  // mais um criado (o que pode desbloquear a próxima receita). Devolve
+  // { ok, receita } ou { ok: false, motivo } — sem os elementos, sem
+  // desbloqueio ou com um sonho pronto, não consome nada.
+  function criar(save, receitaId) {
+    const rec = receita(receitaId);
+    if (!rec) return { ok: false, motivo: 'receita inválida' };
+    const c = garantir(save);
+    if (c.pronto !== null) return { ok: false, motivo: 'já há um sonho criado esperando entrega' };
+    if (!desbloqueada(save, rec)) return { ok: false, motivo: 'receita ainda trancada' };
+    if (falta(save, rec) > 0) return { ok: false, motivo: 'faltam elementos' };
+    rec.elementos.forEach(id => { c.elementos[id] -= 1; });
+    c.pronto = rec.id;
+    c.criados += 1;
+    if (save.estatisticas) save.estatisticas.criados = (save.estatisticas.criados || 0) + 1;
+    Save.save(save);
+    return { ok: true, receita: rec };
+  }
+
+  // A entrega rende 1 elemento do tipo entregue — colher é entregar.
+  // No teto, não soma (o elemento já está cheio). Devolve a contagem
+  // nova do elemento, ou null quando o tipo não existe.
+  function coletarElemento(save, tipoId) {
+    if (!SONHOS.some(s => s.id === tipoId)) return null;
+    const c = garantir(save);
+    if (c.elementos[tipoId] >= CRIACAO.tetoElemento) return c.elementos[tipoId];
+    c.elementos[tipoId] += 1;
+    Save.save(save);
+    return c.elementos[tipoId];
+  }
+
+  // Consome o sonho criado (na entrega): o pronto some e a mochila
+  // volta a carregar só os sonhos dos pedidos.
+  function consumirPronto(save) {
+    const c = garantir(save);
+    c.pronto = null;
+    Save.save(save);
+    return true;
+  }
+
+  // Estado pronto para mostrar na tela da Oficina (elementos, receitas
+  // com o que falta e se dá para criar) e para o teste verificar.
+  function estado(save) {
+    const c = garantir(save);
+    return {
+      elementos: Object.assign({}, c.elementos),
+      pronto: c.pronto,
+      criados: c.criados,
+      tetoElemento: CRIACAO.tetoElemento,
+      receitas: CRIACAO.receitas.map(r => ({
+        id: r.id, nome: r.nome, emoji: r.emoji, desc: r.desc,
+        elementos: r.elementos.slice(), mult: r.mult,
+        desbloqueio: r.desbloqueio,
+        desbloqueada: desbloqueada(save, r),
+        falta: falta(save, r),
+        podeCriar: podeCriar(save, r.id),
+      })),
+    };
+  }
+
+  return { garantir, receita, ehCriado, desbloqueada, falta, podeCriar, criar, coletarElemento, consumirPronto, estado };
+})();
+
 // ===== loja =====
 // loja.js — tela da loja entre as noites
 const Loja = (() => {
@@ -3770,6 +3972,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // padrão do raspão — contagem em JS puro, para o teste verificar
     // sem AudioContext).
     let cadeiaSom = 0;
+    // ✨ Criação de Sonhos: quantos arpejos de criação já tocaram
+    // (mesmo padrão do raspão — contagem em JS puro, para o teste
+    // verificar que o som respeita "sons desligados" sem AudioContext).
+    let criacoesSom = 0;
     // 🕊️ mergulho: quantos "fius" de mergulho já tocaram (mesmo padrão
     // do raspão — contagem em JS puro, para o teste verificar sem
     // AudioContext).
@@ -4094,6 +4300,12 @@ document.addEventListener('DOMContentLoaded', () => {
       cadeia() { if (cfg.sons) cadeiaSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(1046.5, t, 0.4, 'sine', 0.08); nota(1318.5, t + 0.14, 0.55, 'sine', 0.08); },
       // quantos sinos de cadeia já tocaram (só para o teste)
       cadeiaSom() { return cadeiaSom; },
+      // ✨ Criação de Sonhos: arpejo ascendente de 3 notas — o sonho
+      // novo nasce com um som de "achou!" mais longo que o do fragmento
+      // (523 → 659 → 1046, em triangle, para soar como um sino de vidro)
+      criacao() { if (cfg.sons) criacoesSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(523.3, t, 0.5, 'triangle', 0.09); nota(659.3, t + 0.12, 0.5, 'triangle', 0.09); nota(1046.5, t + 0.24, 0.7, 'triangle', 0.09); },
+      // quantos arpejos de criação já tocaram (só para o teste)
+      criacoesSom() { return criacoesSom; },
       // morador na janela: dois sinos suaves e agudos — o morador acena
       // e agradece (baixo, para não brigar com o som da entrega que já
       // tocou por cima do combo)
@@ -7617,6 +7829,22 @@ document.addEventListener('DOMContentLoaded', () => {
     estadoOficina: () => Oficina.estado(save),
     melhorarSonho: id => Oficina.melhorar(save, id),
     lapidarSonho: id => Oficina.lapidar(save, id),
+    // ✨ Criação de Sonhos: estado, criar (com o som), forçar elementos
+    // e forçar um sonho pronto (só para o teste)
+    estadoCriacao: () => Criacao.estado(save),
+    criarSonho: id => { const r = Criacao.criar(save, id); if (r.ok) Audio3.criacao(); return r; },
+    sonsCriacao: () => Audio3.criacoesSom(),
+    definirElementos: mapa => {
+      const c = Criacao.garantir(save);
+      Object.keys(mapa || {}).forEach(k => {
+        if (SONHOS.some(s => s.id === k)) c.elementos[k] = Math.max(0, Math.min(CRIACAO.tetoElemento, Math.floor(mapa[k])));
+      });
+      Save.save(save); return true;
+    },
+    definirPronto: id => {
+      const c = Criacao.garantir(save);
+      c.pronto = Criacao.receita(id) ? id : null; Save.save(save); return c.pronto;
+    },
     mostrarOficina: origem => { mostrarOficina(origem || 'menu'); return document.getElementById('tela-oficina').style.display; },
     definirUltimaNoite: mapa => { Oficina.garantir(save).ultimaNoite = Object.assign({}, mapa); Save.save(save); return true; },
     // Força um pedido de um tipo na primeira casa pendente (só para o
@@ -7649,7 +7877,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const antes = moedasNoite;
       player.position.set(agenciaPos.x, 5, agenciaPos.z);
       tentarRecarregar();
-      if (!mochila.includes(tipoId)) return { ganho: null, motivo: 'sonho não entrou na mochila' };
+      // ✨ o sonho criado é curinga: ele entra no lugar do tipo pedido
+      if (!mochila.includes(tipoId) && !mochila.some(id => Criacao.ehCriado(id))) return { ganho: null, motivo: 'sonho não entrou na mochila' };
       player.position.copy(alvo.janelaPos);
       casaPerto = alvo;
       tentarEntregar();
@@ -11792,6 +12021,10 @@ document.addEventListener('DOMContentLoaded', () => {
       // o sonho dourado carregado aparece com ★ na mochila, o lapidado
       // com 💎 e o nível do tipo com ★ (Nv.2 = ★, Nv.3 = ★★)
       ? mochila.map(id => {
+        // ✨ o sonho criado aparece com o nome da receita — ele não é
+        // um tipo de SONHOS, então o mapa de tipos não o encontraria
+        const rec = Criacao.ehCriado(id) ? Criacao.receita(id) : null;
+        if (rec) return `✨ ${rec.emoji} ${rec.nome}`;
         const s = SONHOS.find(x => x.id === id);
         const nv = Oficina.nivel(save, id);
         // o sonho do pedido especial carregado aparece com 💗 na mochila
@@ -12135,6 +12368,55 @@ document.addEventListener('DOMContentLoaded', () => {
       b.addEventListener('click', () => {
         const r = Oficina.lapidar(save, b.getAttribute('data-lapidar'));
         if (r.ok) { tocarSom('clique'); mostrarOficina(oficinaOrigem); }
+      }));
+    // ✨ Criação de Sonhos: os elementos colhidos nas entregas e as
+    // receitas — um cartão por receita, com o que falta e o botão CRIAR.
+    // A seção vive em todas as origens (menu, loja e dia): criar de dia
+    // prepara a noite seguinte, como a preparação da manhã. Só há 1
+    // sonho criado por vez: com um pronto, os botões travam e o cartão
+    // dele conta que está esperando na mochila.
+    const estCri = Criacao.estado(save);
+    const listaCri = $('oficina-criacao');
+    let htmlCri = '';
+    htmlCri += '\n        <div class="loja-card">\n          <div class="loja-nome">✨ Seus elementos</div>\n          <div class="loja-desc">'
+      + SONHOS.map(s => `${s.emoji} ${s.nome} ${estCri.elementos[s.id] || 0}`).join(' · ')
+      + '</div>\n          <div class="loja-prox">Cada entrega deixa 1 elemento do tipo entregue (máx. ' + estCri.tetoElemento + ' por tipo).</div>\n        </div>';
+    if (estCri.pronto) {
+      const rp = Criacao.receita(estCri.pronto);
+      htmlCri += `\n        <div class="loja-card">
+          <div class="loja-nome">${rp.emoji} ${rp.nome} pronto!</div>
+          <div class="loja-desc">Ele entra na mochila ao recarregar na Agência e serve em qualquer pedido — vale ×${String(rp.mult).replace('.', ',')} na entrega.</div>
+          <div class="loja-prox">O criado some ao ser entregue — dá para criar outro depois.</div>
+          <button class="btn-loja equipado" disabled>PRONTO ✓</button>
+        </div>`;
+    }
+    estCri.receitas.forEach(r => {
+      if (r.id === estCri.pronto) return;
+      const partes = r.elementos.map(id => {
+        const s = SONHOS.find(x => x.id === id);
+        const tem = estCri.elementos[id] || 0;
+        return `${s.emoji} ${s.nome} ${tem}/1`;
+      }).join(' + ');
+      let botao;
+      if (!r.desbloqueada) {
+        botao = `<button class="btn-loja" disabled>🔒 CRIE ${r.desbloqueio} SONHO${r.desbloqueio > 1 ? 'S' : ''} PARA DESBLOQUEAR</button>`;
+      } else if (estCri.pronto) {
+        botao = '<button class="btn-loja" disabled>CRIAR</button>';
+      } else {
+        botao = `<button class="btn-loja" data-criar="${r.id}" ${r.podeCriar ? '' : 'disabled'}>CRIAR · ${partes}</button>`;
+      }
+      htmlCri += `\n        <div class="loja-card">
+          <div class="loja-nome">${r.emoji} ${r.nome} <span class="loja-nv">×${String(r.mult).replace('.', ',')}</span></div>
+          <div class="loja-desc">${r.desc}</div>
+          <div class="loja-prox">${partes} — serve em qualquer pedido.</div>
+          ${botao}
+        </div>`;
+    });
+    listaCri.innerHTML = htmlCri;
+    listaCri.querySelectorAll('[data-criar]').forEach(b =>
+      b.addEventListener('click', () => {
+        const r = Criacao.criar(save, b.getAttribute('data-criar'));
+        if (r.ok) { Audio3.criacao(); mostrarOficina(oficinaOrigem); }
       }));
     // 🌅 Preparação da manhã: a seção só existe de dia (origem 'dia')
     // — no menu e na loja ela nasce vazia. Com as 3 essências, cada
@@ -12542,8 +12824,17 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     const cap = LOJA.mochila.valor(save.niveis.mochila);
-    const faltam = casas3d.filter(c => c.pedido && !c.entregue).map(c => c.pedido.id);
+    // ✨ Criação de Sonhos: o sonho criado entra PRIMEIRO — ele foi
+    // feito de propósito na Oficina, então merece o lugar; os sonhos
+    // dos pedidos preenchem o resto. Se a mochila já estiver cheia, o
+    // criado espera a próxima recarga (como um pedido que não coube).
+    // Ele some ao ser entregue.
+    const pronto = save.criacao && save.criacao.pronto;
     let mudou = false;
+    if (pronto && !mochila.includes(pronto) && mochila.length < cap) {
+      mochila.push(pronto); mudou = true;
+    }
+    const faltam = casas3d.filter(c => c.pedido && !c.entregue).map(c => c.pedido.id);
     for (const id of faltam) {
       if (mochila.length >= cap) break;
       if (!mochila.includes(id)) { mochila.push(id); mudou = true; }
@@ -12678,12 +12969,18 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     const c = casaPerto;
+    // ✨ o sonho criado é curinga: serve em qualquer pedido — se o
+    // sonho certo não está na mochila, o criado entra no lugar dele
     const idx = mochila.indexOf(c.pedido.id);
-    if (idx === -1) {
+    const idxCriado = idx === -1 ? mochila.findIndex(id => Criacao.ehCriado(id)) : -1;
+    if (idx === -1 && idxCriado === -1) {
       msg(`Você não tem o sonho "${c.pedido.nome}" na mochila. Volte à Agência!`);
       return;
     }
-    mochila.splice(idx, 1);
+    const eraCriado = idxCriado !== -1;
+    const receitaCriada = eraCriado ? Criacao.receita(mochila[idxCriado]) : null;
+    mochila.splice(eraCriado ? idxCriado : idx, 1);
+    if (eraCriado) Criacao.consumirPronto(save); // o criado some ao ser entregue
     // 🔗 Entrega em cadeia: é uma entrega de verdade (vale ganho, combo
     // e estatísticas), mas NÃO é um pedido da noite — não conta no
     // contador 🎁 nem nos pedidos restantes, para a noite nunca depender
@@ -12752,7 +13049,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // prepara noites da campanha). O bônus soma no contador da noite
     // para o resumo; o lapidado some junto, como sempre.
     const eraPreparado = !!(save.preparadoDia && save.preparadoDia.tipo === c.pedido.id && save.preparadoDia.noite === noiteAtual && !modoInfinito);
-    const ganhoSemPrep = Math.round(ganho * Oficina.multNivel(Oficina.nivel(save, c.pedido.id)) * (eraLapidado ? OFICINA.multLapidado : 1));
+    // ✨ Criação de Sonhos: o sonho criado multiplica o ganho na mesma
+    // cadeia dos outros multiplicadores (nível, lapidado, preparado,
+    // lua cheia) — o tipo entregue continua sendo o do pedido, então
+    // álbum, Oficina, histórias e desafio contam como sempre.
+    const ganhoSemPrep = Math.round(ganho * Oficina.multNivel(Oficina.nivel(save, c.pedido.id)) * (eraLapidado ? OFICINA.multLapidado : 1) * (eraCriado ? receitaCriada.mult : 1));
     ganho = eraPreparado ? Math.round(ganhoSemPrep * DIA.preparacao.mult) : ganhoSemPrep;
     if (eraPreparado) preparadoBonusNoite += ganho - ganhoSemPrep;
     if (eraLapidado) save.oficina.lapidado = null;
@@ -12782,7 +13083,8 @@ document.addEventListener('DOMContentLoaded', () => {
       // 🌅 o preparado entra na medida sem combo também — é um
       // multiplicador da base como a Oficina e o lapidado, então
       // cancela na diferença e o valor real do combo não o carrega.
-      g0 = Math.round(g0 * Oficina.multNivel(Oficina.nivel(save, c.pedido.id)) * (eraLapidado ? OFICINA.multLapidado : 1) * (eraPreparado ? DIA.preparacao.mult : 1));
+      // ✨ o criado entra pelo mesmo motivo (multiplica a base junto).
+      g0 = Math.round(g0 * Oficina.multNivel(Oficina.nivel(save, c.pedido.id)) * (eraLapidado ? OFICINA.multLapidado : 1) * (eraPreparado ? DIA.preparacao.mult : 1) * (eraCriado ? receitaCriada.mult : 1));
       if (eventoAtivo === 'luaVermelha') g0 += Math.round(g0 * (EVENTOS.luaVermelha.multGanho - 1));
       return ganho - g0;
     })();
@@ -12817,6 +13119,12 @@ document.addEventListener('DOMContentLoaded', () => {
     iniciarComemoracaoPirilampo(eraDourado || eraRelampago || eraEspecial || eraCadeia || comboAtual >= 3 ? 2 : 1);
     // Oficina de Sonhos: a entrega conta para o tipo desta noite
     entregasTipoNoite[c.pedido.id] = (entregasTipoNoite[c.pedido.id] || 0) + 1;
+    // ✨ Criação de Sonhos: a entrega rende 1 elemento do tipo
+    // entregue — colher é entregar; no teto, não soma. O texto da
+    // entrega conta o elemento, para o jogador ver o loop acontecendo.
+    const elemAntes = (save.criacao && save.criacao.elementos && save.criacao.elementos[c.pedido.id]) || 0;
+    const elemDepois = Criacao.coletarElemento(save, c.pedido.id);
+    const coletouElemento = elemDepois !== null && elemDepois > elemAntes;
     if (comboAtual > save.estatisticas.melhorCombo) save.estatisticas.melhorCombo = comboAtual;
     if (eraDourado) save.estatisticas.dourados++;
     if (eraRelampago) save.estatisticas.relampagos++;
@@ -12855,8 +13163,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // o teste do combo espera) e a classe rosa marca o especial.
     // 🔗 Entrega em cadeia: o elo vai junto no número flutuante, com a
     // classe verde-menta marcando a cadeia.
-    mostrarPopupPontos(`+${ganho} ⭐` + (eraEspecial ? ' 💗' : '') + (eraCadeia ? ' 🔗' : '') + (eraPreparado ? ' ★' : '') + (comboAtual >= 2 ? ` 🔥 x${comboAtual}${bonusComboReal > 0 ? ` (+${bonusComboReal} ⭐)` : ''}` : ''),
-      c.janelaPos, eraDourado ? 'dourado' : eraRelampago ? 'relampago' : eraLapidado ? 'lapidado' : eraPreparado ? 'preparado' : eraEspecial ? 'especial' : eraCadeia ? 'cadeia' : (comboAtual >= 2 ? 'combo' : ''));
+    mostrarPopupPontos(`+${ganho} ⭐` + (eraEspecial ? ' 💗' : '') + (eraCadeia ? ' 🔗' : '') + (eraPreparado ? ' ★' : '') + (eraCriado ? ' ✨' : '') + (comboAtual >= 2 ? ` 🔥 x${comboAtual}${bonusComboReal > 0 ? ` (+${bonusComboReal} ⭐)` : ''}` : ''),
+      c.janelaPos, eraDourado ? 'dourado' : eraRelampago ? 'relampago' : eraLapidado ? 'lapidado' : eraCriado ? 'criado' : eraPreparado ? 'preparado' : eraEspecial ? 'especial' : eraCadeia ? 'cadeia' : (comboAtual >= 2 ? 'combo' : ''));
     const textoAlbum = rAlbum.recompensa > 0
       ? ` 🎉 Álbum completo! +${rAlbum.recompensa} ⭐`
       : rAlbum.novo ? ` 📖 Álbum: ${c.pedido.nome} (${Album.estado(save).coletados}/7)!` : '';
@@ -12866,6 +13174,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const textoLua = luaCheia ? ' 🌕 Lua Cheia!' : '';
     const textoLapidado = eraLapidado ? ' 💎 Sonho Lapidado!' : '';
     const textoPreparado = eraPreparado ? ' ★ Sonho Preparado! (+25%)' : '';
+    // ✨ o texto conta o sonho criado (nome e multiplicador) e o
+    // elemento colhido nesta entrega — o jogador vê o loop inteiro
+    // numa linha: criar, entregar valendo mais, colher o próximo.
+    const textoCriado = eraCriado ? ` ✨ ${receitaCriada.nome}! (vale ×${String(receitaCriada.mult).replace('.', ',')})` : '';
+    const textoElemento = coletouElemento ? ` ✨ +1 ${c.pedido.emoji}` : '';
     const textoEspecial = eraEspecial ? ` 💗 ${morador.nome} agradece! (inclui +${ESPECIAIS.bonus} ⭐ de bônus!)` : '';
     // 🔗 Entrega em cadeia: o texto conta o bônus da cadeia; quando a
     // entrega do especial criou uma cadeia, o texto anuncia o vizinho
@@ -12878,7 +13191,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const textoTitulo = rTitulo.subiu ? ` 🏅 Novo título: ${rTitulo.titulo.icone} ${rTitulo.titulo.nome}! +${rTitulo.bonus} ⭐` : '';
     msg((eraDourado ? `★ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)`
       : eraRelampago ? `⚡ ENTREGA RELÂMPAGO! +${ganho} ⭐ (inclui +${RELAMPAGO.bonus} de bônus!)`
-      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoHistoria + textoLua + textoLapidado + textoPreparado + textoEspecial + textoCadeia + textoCadeiaNova + textoNevoeiro + textoTitulo);
+      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoHistoria + textoLua + textoLapidado + textoPreparado + textoCriado + textoElemento + textoEspecial + textoCadeia + textoCadeiaNova + textoNevoeiro + textoTitulo);
     if (rAlbum.recompensa > 0 || rTitulo.subiu || rHist.recompensa > 0) Audio3.vitoria();
     atualizarHUD();
     // Desafio Diário: a entrega conta para o desafio do dia (entregas,
@@ -15075,11 +15388,15 @@ document.addEventListener('DOMContentLoaded', () => {
         // verde e pulsante prometia uma entrega que não podia acontecer:
         // falsa affordance). O toque continua valendo: tentarEntregar()
         // mostra a mesma mensagem, para quem apertar mesmo assim.
-        const temSonhoPerto = !!(casaPerto && mochila.includes(casaPerto.pedido.id));
+        // ✨ o sonho criado é curinga: com ele na mochila, qualquer casa
+        // convida — e a dica marca o curinga, para o jogador saber que
+        // vai entregar o sonho criado, não o pedido.
+        const temCriadoPerto = !!(casaPerto && !mochila.includes(casaPerto.pedido.id) && mochila.some(id => Criacao.ehCriado(id)));
+        const temSonhoPerto = !!(casaPerto && (mochila.includes(casaPerto.pedido.id) || temCriadoPerto));
         const faltaSonho = !!(casaPerto && !temSonhoPerto);
         $('dica-entregar').style.display = casaPerto ? 'block' : 'none';
         if (casaPerto) $('dica-entregar').textContent = temSonhoPerto
-          ? (casaPerto.dourado ? 'ENTREGAR ★ DOURADO' : casaPerto.relampago ? 'ENTREGAR ⚡ RELÂMPAGO' : casaPerto.cadeia ? 'ENTREGAR 🔗 CADEIA' : 'ENTREGAR')
+          ? (casaPerto.dourado ? 'ENTREGAR ★ DOURADO' : casaPerto.relampago ? 'ENTREGAR ⚡ RELÂMPAGO' : casaPerto.cadeia ? 'ENTREGAR 🔗 CADEIA' : temCriadoPerto ? '✨ ENTREGAR' : 'ENTREGAR')
           : '🧳 Falta o sonho de ' + casaPerto.pedido.nome + ' — volte à Agência';
         // a dica apagada quando falta o sonho: sem o verde que convida e
         // sem o pulo (o estado "falta o sonho" se lê antes do toque)
@@ -15617,6 +15934,7 @@ document.addEventListener('DOMContentLoaded', () => {
       $('estat-investidas').textContent = e.investidas || 0; // 👹 quantas investidas do Alfa você desviou
       $('estat-dorminhocos').textContent = e.dorminhocos || 0; // 😴 quantos dorminhocos você já acordou de dia
       $('estat-essencias').textContent = e.essencias || 0; // 🌅 quantas essências da manhã você já coletou
+      $('estat-criados').textContent = e.criados || 0; // ✨ quantos sonhos você já criou na Oficina
       // 📖 Histórias dos Moradores: quantas histórias completas e
       // quantos capítulos descobertos (de 8 e de 24)
       const hEst = Historias.estado(save);
