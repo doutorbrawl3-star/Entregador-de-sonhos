@@ -103,6 +103,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 /* Chips de estado do HUD (combo, bolha, evento...): pílula de vidro
    escuro para ler por cima do céu claro — a linha principal (noite,
    tempo, moedas, entregas) continua nua, para não pesar a tela */
+#hud-fps { background: rgba(5,10,25,.65); border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: 1px 8px; font-size: 11px; font-family: monospace; color: #9fe8ff; font-variant-numeric: tabular-nums; }
 #hud-combo, #hud-bolha, #hud-corrente, #hud-rasante, #hud-anel, #hud-segredo, #hud-nuvem, #hud-lua, #hud-relampago, #hud-especial, #hud-evento, #hud-vidas, #hud-vento { background: rgba(5,10,25,.65); border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: 1px 8px; }
 #msg { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); background: rgba(5,10,25,.9); border: 1px solid var(--borda-dourada); color: var(--dourado-claro); padding: 8px 16px; border-radius: 20px; font-size: 14px; font-weight: 700; opacity: 0; transition: opacity .25s; pointer-events: none; text-align: center; max-width: 90%; z-index: 6; }
 #dica-entregar { position: absolute; bottom: 190px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, var(--verde-claro), var(--verde)); color: var(--verde-escuro); font-weight: 900; padding: 7px 18px; border-radius: 18px; font-size: 14px; z-index: 5; pointer-events: none; animation: pula .6s infinite alternate; box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 2px 10px rgba(0,0,0,.4); }
@@ -431,6 +432,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
       <span id="hud-moedas">0 ⭐</span>
       <span id="hud-entregas">🎁 0/3</span>
       <span id="hud-vidas" style="display:none">❤❤❤</span>
+      <span id="hud-fps" style="display:none">– FPS</span>
       <span class="hud-espaco"></span>
       <button id="btn-foto" title="Modo foto (C)">📷</button>
       <button id="btn-pausa" title="Pausar (P)">⏸</button>
@@ -599,7 +601,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
        menu fica só com o logotipo, a introdução de 2 linhas e os botões. -->
   <div id="tela-como-jogar" class="tela" style="display:none">
     <h1>📖 Como jogar</h1>
-    <p class="sub menor">📱 Celular: joystick flutuante — toque em qualquer lugar da metade esquerda e arraste para voar · ▲▼ sobe/desce · ENTREGAR entrega<br>🛫 Primeira vez? A história te apresenta e a Noite 1 ensina tudo passo a passo!<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>🗺️ Minimapa no canto superior direito mostra as casas com pedidos, a Agência e você!<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!<br>✨ Fragmentos de sonho brilham no céu — voe até eles para ganhar +1 ⭐ cada! O 🧲 Ímã de Sonhos na loja atrai os fragmentos de longe!<br>🌬️ Correntes de sonho douradas sobem no céu e vagam devagar — voe dentro delas para subir rápido, recarregar o turbo e ganhar +2 ⭐! Acompanhe o tubo dourado (o pontinho dourado no minimapa se move junto)!<br>🛫 Voo rasante: voe baixo (perto do chão) e rápido para ganhar +1 ⭐ a cada 2s — até +10 ⭐ por noite! Um raspão na parede ou um roubo quebra o rasante!<br>🕊️ Mergulho: desça em picada para ganhar velocidade — a altura vira velocidade, e o embalo dura pouco depois da saída! Subir forte gasta o embalo mais rápido!<br>💍 Anéis de sonho dourados flutuam no céu — atravesse um para ganhar +2 ⭐ e encher o turbo! Em cadeia, valem mais!<br>🔥 Pirilampo, seu vaga-lume, voa com você e avisa quando um Comedor se aproxima! Quando ele fica animado (brilho mais forte, asas mais rápidas), há um segredo escondido por perto — explore o bairro! E a cada entrega ele comemora junto com você — uma volta rápida ao redor de você com um chilro alegre!<br>☁️ Nuvens de névoa escondem você — entre numa nuvem e os Comedores perdem seu rastro!<br>🌕 A Noite 4 é noite de Lua Cheia: entregas valem 50% a mais — mas os Comedores voam mais rápido! Na Noite Infinita, a Lua Cheia volta a cada 4 ondas!<br>🌕 A lua atravessa o céu durante a noite — nasce no leste e se põe no oeste: quando ela está baixa no oeste, o amanhecer está chegando!<br>🧪 Oficina de Sonhos na Agência: melhore cada tipo de sonho para valer mais ⭐ e lapide sonhos raros para valer o dobro!<br>💗 Pedidos especiais: alguns moradores pedem um sonho específico — entregue o pedido certo e ganhe +8 ⭐ e um agradecimento!<br>🔗 Entregas em cadeia: ao entregar um pedido especial, o vizinho mais próximo também quer um sonho — o marcador verde-menta mostra a casa! Entregue se quiser e ganhe +4 ⭐ (a cadeia é um bônus, não conta nos pedidos da noite)!<br>🔍 Segredos do bairro: 3 estrelas escondidas por noite valem +5 ⭐ cada — explore além da seta-guia, atrás das casas e no alto do céu!<br>🪟 Ao entregar um sonho, o morador aparece na janela e acena para agradecer!<br>🎉 Ao entregar, o Jovem comemora — braços para cima, pulinho e faíscas douradas! Nas entregas especiais (dourado, relâmpago, especial, cadeia ou combo x3+), a festa é maior!<br>🔥 Combo: entregas seguidas sem roubo pagam bônus — a 2ª entrega +2 ⭐, a 3ª +4, da 4ª em diante +6 por entrega! O bônus entra no valor da entrega e é multiplicado junto — o número que aparece é o que o combo pagou de verdade (maior com lua cheia, Oficina e sonho lapidado) e aparece no resumo da noite. O dourado vale o triplo fixo (45 ⭐ na 1ª metade, 30 ⭐ na 2ª), sem bônus de combo. Um roubo zera o combo!<br>😖 Se um Comedor roubar seu sonho, o Jovem sente — braços caem, corpo murcha e o sonho escapa num sopro lilás!<br>🌠 A partir da Noite 2, cada noite sorteia um evento no meio — Chuva de Estrelas, Comedor Alfa, Nevoeiro Espesso, Chuva de Meteoros ou Lua Vermelha! Os eventos pagam bônus, nunca punem — exceto a Lua Vermelha, que avisa na hora: os Comedores voam mais rápido, mas cada entrega vale +50%!<br>🌕 Lua Vermelha: a lua sangra por 30s — o céu fica vermelho, os Comedores voam 30% mais rápido e cada entrega vale +50%! Entregue valendo mais ou esconda-se na névoa até passar!<br>☄️ Na Chuva de Meteoros, os meteoros riscam o céu e caem nas ruas — voe baixo até o fragmento laranja para ganhar +3 ⭐ cada! Pontinhos laranja no minimapa mostram onde caiu!<br>✨ Cada sonho brilha do seu jeito — o pulso do orbe no céu conta o tipo de longe, sem ler a placa!<br>🧱 Casas e árvores são sólidas — voe por cima dos telhados ou deslize pelas paredes, mas não tente atravessá-las!<br>💡 Comedores apagam os postes por onde passam — voe perto de um poste apagado para reacendê-lo e ganhar +1 ⭐!<br>🪟 Quando um Comedor caça, as janelas das casas perto dele escurecem — os moradores se escondem! A casa do seu pedido fica acesa, e a Agência nunca escurece.<br>🏠 O bairro acorda com você: cada casa entregue fica com as janelas mais quentes e uma luz no jardim — no fim da noite, o bairro inteiro está aceso!<br>💧 Na chuva, a rua molhada reflete a luz dos postes — o brilho some junto quando um Comedor apaga o poste!<br>🛣️ As ruas ganharam vida: asfalto e grama com textura, faixa de pedestres no cruzamento e ✨ vaga-lumes dançando baixo sobre os jardins!<br>🌱 Cada jardim conta uma história sem palavras — a pipa do Theo, o telescópio da Luna, a cadeira de balanço da Vovó Nina... repare nos objetos de cada morador!<br>🏅 Títulos de Entregador: cada entrega conta para a sua carreira — suba de título (de Aprendiz de Sonhos até Lenda da Noite) e ganhe ⭐ de bônus a cada subida!<br>🌙 A noite tem som: grilos cantam baixinho por baixo da música e uma coruja pia de longe de tempos em tempos — na chuva, os grilos cantam mais baixo e a coruja pia menos!<br>🎵 Cada noite tem sua música: a Noite 1 é calma, a de chuva é mais lenta e grave, a de lua cheia brilha mais alto — e a Noite Infinita empurra sem parar! A abertura da noite apresenta o tema dela.<br>⚡ Nas noites de chuva, um trovão distante pode rolar — o clarão vem primeiro, lá no horizonte, e o estrondo grave chega 1–3s depois!<br>🦉 Uma coruja mora nos telhados do bairro — ela pia de verdade quando você ouve o "hu-hu", vira a cabeça para olhar você e voa para outro telhado se você chegar perto!<br>🔦 O sonho na mochila brilha — um halo na cor do sonho ao seu redor e luz no chão abaixo de você: quanto mais perto da casa certa, mais forte a luz!<br>🐾 Comedor farejando? O "?" âmbar acima dele e o nariz para baixo contam que ele parou para cheirar o ar — ele ainda pode te ver, mas está distraído!<br>⚠️ Dois Comedores perseguindo? O "!" laranja acima de um deles avisa que ele está cortando o seu caminho — vire de repente para quebrar a previsão dele!<br>👹 Cada Comedor caça do seu jeito — o Caçador (olhos vermelhos) vai direto em você, o Emboscador (laranja) corta o seu caminho, o Volúvel (azul) flanqueia pelo outro lado e o Tímido (amarelo) foge quando chega perto demais — mas volta mais corajoso!<br>👹 O Comedor Alfa investe: quando ele parar, brilhar roxo e rugir grave, desvie para o lado — a investida é em linha reta e não vira! Cada investida desviada conta nas estatísticas!</p>
+    <p class="sub menor">📱 Celular: joystick flutuante — toque em qualquer lugar da metade esquerda e arraste para voar · ▲▼ sobe/desce · ENTREGAR entrega<br>🛫 Primeira vez? A história te apresenta e a Noite 1 ensina tudo passo a passo!<br>💻 PC: WASD/setas voam · R sobe · F desce · ESPAÇO entrega · X usa o pó · C modo foto<br>🗺️ Minimapa no canto superior direito mostra as casas com pedidos, a Agência e você!<br>📖 Álbum de Sonhos: entregue os 7 tipos de sonho e ganhe +50 ⭐! ⚡ Pedidos relâmpago valem +5 ⭐ se entregues em 20s!<br>✨ Fragmentos de sonho brilham no céu — voe até eles para ganhar +1 ⭐ cada! O 🧲 Ímã de Sonhos na loja atrai os fragmentos de longe!<br>🌬️ Correntes de sonho douradas sobem no céu e vagam devagar — voe dentro delas para subir rápido, recarregar o turbo e ganhar +2 ⭐! Acompanhe o tubo dourado (o pontinho dourado no minimapa se move junto)!<br>🛫 Voo rasante: voe baixo (perto do chão) e rápido para ganhar +1 ⭐ a cada 2s — até +10 ⭐ por noite! Um raspão na parede ou um roubo quebra o rasante!<br>🕊️ Mergulho: desça em picada para ganhar velocidade — a altura vira velocidade, e o embalo dura pouco depois da saída! Subir forte gasta o embalo mais rápido!<br>💍 Anéis de sonho dourados flutuam no céu — atravesse um para ganhar +2 ⭐ e encher o turbo! Em cadeia, valem mais!<br>🔥 Pirilampo, seu vaga-lume, voa com você e avisa quando um Comedor se aproxima! Quando ele fica animado (brilho mais forte, asas mais rápidas), há um segredo escondido por perto — explore o bairro! E a cada entrega ele comemora junto com você — uma volta rápida ao redor de você com um chilro alegre!<br>☁️ Nuvens de névoa escondem você — entre numa nuvem e os Comedores perdem seu rastro!<br>🌕 A Noite 4 é noite de Lua Cheia: entregas valem 50% a mais — mas os Comedores voam mais rápido! Na Noite Infinita, a Lua Cheia volta a cada 4 ondas!<br>🌕 A lua atravessa o céu durante a noite — nasce no leste e se põe no oeste: quando ela está baixa no oeste, o amanhecer está chegando!<br>🧪 Oficina de Sonhos na Agência: melhore cada tipo de sonho para valer mais ⭐ e lapide sonhos raros para valer o dobro!<br>💗 Pedidos especiais: alguns moradores pedem um sonho específico — entregue o pedido certo e ganhe +8 ⭐ e um agradecimento!<br>🔗 Entregas em cadeia: ao entregar um pedido especial, o vizinho mais próximo também quer um sonho — o marcador verde-menta mostra a casa! Entregue se quiser e ganhe +4 ⭐ (a cadeia é um bônus, não conta nos pedidos da noite)!<br>🔍 Segredos do bairro: 3 estrelas escondidas por noite valem +5 ⭐ cada — explore além da seta-guia, atrás das casas e no alto do céu!<br>🪟 Ao entregar um sonho, o morador aparece na janela e acena para agradecer!<br>🎉 Ao entregar, o Jovem comemora — braços para cima, pulinho e faíscas douradas! Nas entregas especiais (dourado, relâmpago, especial, cadeia ou combo x3+), a festa é maior!<br>🔥 Combo: entregas seguidas sem roubo pagam bônus — a 2ª entrega +2 ⭐, a 3ª +4, da 4ª em diante +6 por entrega! O bônus entra no valor da entrega e é multiplicado junto — o número que aparece é o que o combo pagou de verdade (maior com lua cheia, Oficina e sonho lapidado) e aparece no resumo da noite. O dourado vale o triplo fixo (45 ⭐ na 1ª metade, 30 ⭐ na 2ª), sem bônus de combo. Um roubo zera o combo!<br>😖 Se um Comedor roubar seu sonho, o Jovem sente — braços caem, corpo murcha e o sonho escapa num sopro lilás!<br>🌠 A partir da Noite 2, cada noite sorteia um evento no meio — Chuva de Estrelas, Comedor Alfa, Nevoeiro Espesso, Chuva de Meteoros ou Lua Vermelha! Os eventos pagam bônus, nunca punem — exceto a Lua Vermelha, que avisa na hora: os Comedores voam mais rápido, mas cada entrega vale +50%!<br>🌕 Lua Vermelha: a lua sangra por 30s — o céu fica vermelho, os Comedores voam 30% mais rápido e cada entrega vale +50%! Entregue valendo mais ou esconda-se na névoa até passar!<br>☄️ Na Chuva de Meteoros, os meteoros riscam o céu e caem nas ruas — voe baixo até o fragmento laranja para ganhar +3 ⭐ cada! Pontinhos laranja no minimapa mostram onde caiu!<br>✨ Cada sonho brilha do seu jeito — o pulso do orbe no céu conta o tipo de longe, sem ler a placa!<br>🧱 Casas e árvores são sólidas — voe por cima dos telhados ou deslize pelas paredes, mas não tente atravessá-las!<br>💡 Comedores apagam os postes por onde passam — voe perto de um poste apagado para reacendê-lo e ganhar +1 ⭐!<br>🪟 Quando um Comedor caça, as janelas das casas perto dele escurecem — os moradores se escondem! A casa do seu pedido fica acesa, e a Agência nunca escurece.<br>🏠 O bairro acorda com você: cada casa entregue fica com as janelas mais quentes e uma luz no jardim — no fim da noite, o bairro inteiro está aceso!<br>💧 Na chuva, a rua molhada reflete a luz dos postes — o brilho some junto quando um Comedor apaga o poste!<br>🛣️ As ruas ganharam vida: asfalto e grama com textura, faixa de pedestres no cruzamento e ✨ vaga-lumes dançando baixo sobre os jardins!<br>🌱 Cada jardim conta uma história sem palavras — a pipa do Theo, o telescópio da Luna, a cadeira de balanço da Vovó Nina... repare nos objetos de cada morador!<br>🏅 Títulos de Entregador: cada entrega conta para a sua carreira — suba de título (de Aprendiz de Sonhos até Lenda da Noite) e ganhe ⭐ de bônus a cada subida!<br>🌙 A noite tem som: grilos cantam baixinho por baixo da música e uma coruja pia de longe de tempos em tempos — na chuva, os grilos cantam mais baixo e a coruja pia menos!<br>🎵 Cada noite tem sua música: a Noite 1 é calma, a de chuva é mais lenta e grave, a de lua cheia brilha mais alto — e a Noite Infinita empurra sem parar! A abertura da noite apresenta o tema dela.<br>⚡ Nas noites de chuva, um trovão distante pode rolar — o clarão vem primeiro, lá no horizonte, e o estrondo grave chega 1–3s depois!<br>🦉 Uma coruja mora nos telhados do bairro — ela pia de verdade quando você ouve o "hu-hu", vira a cabeça para olhar você e voa para outro telhado se você chegar perto!<br>🔦 O sonho na mochila brilha — um halo na cor do sonho ao seu redor e luz no chão abaixo de você: quanto mais perto da casa certa, mais forte a luz!<br>🐾 Comedor farejando? O "?" âmbar acima dele e o nariz para baixo contam que ele parou para cheirar o ar — ele ainda pode te ver, mas está distraído!<br>⚠️ Dois Comedores perseguindo? O "!" laranja acima de um deles avisa que ele está cortando o seu caminho — vire de repente para quebrar a previsão dele!<br>👹 Cada Comedor caça do seu jeito — o Caçador (olhos vermelhos) vai direto em você, o Emboscador (laranja) corta o seu caminho, o Volúvel (azul) flanqueia pelo outro lado e o Tímido (amarelo) foge quando chega perto demais — mas volta mais corajoso!<br>👹 O Comedor Alfa investe: quando ele parar, brilhar roxo e rugir grave, desvie para o lado — a investida é em linha reta e não vira! Cada investida desviada conta nas estatísticas!<br>📊 Desempenho: nas Configurações dá para ligar a qualidade automática (o jogo baixa a resolução sozinho se o celular engasgar) e mostrar o FPS na tela — o número ajuda a saber se o celular está aguentando!</p>
     <button id="btn-como-jogar-voltar" class="btn-grande">VOLTAR AO MENU</button>
   </div>
 
@@ -642,6 +644,8 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
     <div class="cfg-linha"><span>Sombras (qualidade)</span><button id="cfg-sombras" class="btn-cfg">LIGADAS</button></div>
     <div class="cfg-linha"><span>Minimapa</span><button id="cfg-minimapa" class="btn-cfg">LIGADO</button></div>
     <div class="cfg-linha"><span>Vaga-lume</span><button id="cfg-vagalume" class="btn-cfg">LIGADO</button></div>
+    <div class="cfg-linha"><span>Qualidade automática</span><button id="cfg-qualidade-auto" class="btn-cfg">LIGADA</button></div>
+    <div class="cfg-linha"><span>Mostrar FPS</span><button id="cfg-mostrar-fps" class="btn-cfg">DESLIGADO</button></div>
     <button id="btn-config-voltar" class="btn-grande">VOLTAR</button>
   </div>
 
@@ -2171,6 +2175,47 @@ const TITULOS = [
   { icone: '🌟', nome: 'Lenda da Noite', entregas: 400, bonus: 400 },
 ];
 
+// 📊 Desempenho — medidor de FPS com qualidade automática (Missão 02,
+// Fase F, 2026-12-07): o jogo não media nada — nenhuma decisão de
+// desempenho tinha dado real (o Redmi Note 8 Pro do Isaac é o aparelho
+// de referência e ninguém sabia quantos FPS ele faz). O medidor conta os
+// quadros numa janela de 1s (média, nunca o recíproco de um quadro só —
+// um engasgo isolado não pode derrubar a qualidade) e a qualidade cai
+// em níveis quando o FPS fica baixo por 2 janelas seguidas, e só volta
+// a subir depois de 8 janelas seguidas acima do piso alto — os dois
+// limiares separados são a histerese que impede a resolução de ficar
+// piscando entre dois níveis. O aquecimento ignora as primeiras
+// medições (a compilação dos shaders no boot engasga de propósito).
+// Pesquisa: vlam.voluma.ai (limiares separados p/ subir e descer +
+// warmup + filtro de engasgo — um quadro lento não vira queda de
+// resolução), supagamesai.com (janela de 0,5–1s; tiers de pixelRatio
+// 1 / 1,35 / 1,75; sombras desligadas no nível baixo; "reduza o pixel
+// ratio antes de destruir a identidade da cena"), vgpu.sh (começar no
+// Alto e só descer — nunca subir sozinho, para não oscilar; aqui a
+// subida existe, mas exige 8 janelas boas seguidas). Os limiares são
+// conservadores e provisórios (piso 26, teto 50) até o Isaac reportar
+// o FPS real do celular dele — a leitura dele vive nas Configurações
+// ("Mostrar FPS") justamente para isso.
+// janelaMs = tamanho da janela de medição · pisoBaixo = abaixo disso
+// desce um nível · pisoAlto = acima disso sobe um nível ·
+// janelasParaDescer/janelasParaSubir = janelas seguidas para mudar de
+// nível · aquecimentoMs = medições ignoradas no começo · niveis = teto
+// de pixelRatio e sombras de cada nível (N0 é a qualidade total atual).
+const DESEMPENHO = {
+  janelaMs: 1000,
+  pisoBaixo: 26,
+  pisoAlto: 50,
+  janelasParaDescer: 2,
+  janelasParaSubir: 8,
+  aquecimentoMs: 3000,
+  niveis: [
+    { tetoPixelRatio: 2, sombras: true },
+    { tetoPixelRatio: 1.5, sombras: true },
+    { tetoPixelRatio: 1.25, sombras: false },
+    { tetoPixelRatio: 1, sombras: false },
+  ],
+};
+
 // ===== save =====
 // save.js — save no aparelho (localStorage) ou no estado do widget (quando embutido no chat)
 const Save = (() => {
@@ -2199,7 +2244,7 @@ const Save = (() => {
     // na última noite (base para lapidar) e o tipo lapidado esperando
     // entrega (null = nenhum)
     oficina: { niveis: { voar: 1, mar: 1, praia: 1, festa: 1, tesouro: 1, jovem: 1, aventura: 1 }, ultimaNoite: {}, lapidado: null },
-    config: { musica: true, sons: true, sombras: true, minimapa: true, vagalume: true },
+    config: { musica: true, sons: true, sombras: true, minimapa: true, vagalume: true, qualidadeAuto: true, mostrarFps: false },
     // Introdução e tutorial guiado: o que já foi explicado ao jogador
     // (intro = abertura vista; turbo/comedor/mergulho = dicas de 1ª vez)
     guias: { intro: false, turbo: false, comedor: false, mergulho: false },
@@ -2252,10 +2297,15 @@ const Save = (() => {
       if (out.oficina.lapidado && !SONHOS.some(s => s.id === out.oficina.lapidado)) out.oficina.lapidado = null;
     }
     // saves antigos não têm a opção do minimapa: começa ligado
-    out.config = Object.assign({ musica: true, sons: true, sombras: true, minimapa: true, vagalume: true }, (salvo && salvo.config) || {});
+    out.config = Object.assign({ musica: true, sons: true, sombras: true, minimapa: true, vagalume: true, qualidadeAuto: true, mostrarFps: false }, (salvo && salvo.config) || {});
     if (typeof out.config.minimapa !== 'boolean') out.config.minimapa = true;
     // saves antigos não têm a opção do vaga-lume: começa ligado
     if (typeof out.config.vagalume !== 'boolean') out.config.vagalume = true;
+    // saves antigos não têm a qualidade automática: começa ligada (o
+    // jogo baixa a resolução sozinho se o celular engasgar) nem o
+    // mostrador de FPS: começa desligado (só quem quer medir liga)
+    if (typeof out.config.qualidadeAuto !== 'boolean') out.config.qualidadeAuto = true;
+    if (typeof out.config.mostrarFps !== 'boolean') out.config.mostrarFps = false;
     // saves antigos não têm as guias do tutorial: nada foi explicado ainda
     if (!out.guias || typeof out.guias !== 'object') {
       out.guias = { intro: false, turbo: false, comedor: false, mergulho: false };
@@ -3726,6 +3776,22 @@ document.addEventListener('DOMContentLoaded', () => {
   // ================= CENA =================
   let renderer, scene, camera, relogio;
   let luzLua, luzAmb, ceuCorNoite, ceuCorAlvorada;
+  // 📊 Desempenho — medidor de FPS com qualidade automática (Missão 02,
+  // Fase F, 2026-12-07): o estado do medidor. nivel = nível de qualidade
+  // em vigor (0 = total) · fps = média da última janela de 1s · pior =
+  // pior média de janela da sessão (o número que o Isaac reporta) ·
+  // quadros/acumMs = contagem da janela atual · janelasBaixas/Altas =
+  // janelas seguidas abaixo/acima dos pisos (a histerese) · inicio =
+  // quando o medidor começou (o aquecimento ignora o começo) ·
+  // ultimoNivel = nível anterior à última mudança (-1 = nenhuma) ·
+  // tSintetico = relógio do alimentador de teste (só o teste usa).
+  // O medidor mede SEMPRE (mesmo com a qualidade automática desligada,
+  // para o "Mostrar FPS" continuar valendo); só a DECISÃO de mudar de
+  // nível depende da configuração.
+  let desempenho = {
+    nivel: 0, fps: 0, pior: 0, quadros: 0, acumMs: 0,
+    janelasBaixas: 0, janelasAltas: 0, inicio: 0, ultimoNivel: -1, tSintetico: 0,
+  };
   // lua e halo guardados: na lua cheia a lua cresce e brilha mais
   let luaMesh = null, luaHalo = null;
   // 🌕 Lua que atravessa o céu: o progresso do arco (0 = nascendo no
@@ -4703,9 +4769,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // no modo foto, como o rastro e os Comedores.
   function atualizarVentoVisual(dt, rapidez) {
     if (!ventoPts || !player) return;
-    // baixo desempenho (sombras desligadas): o vento some — é o botão
-    // de qualidade que já existe, e o efeito é puro colírio, não regra
-    const ativo = save.config.sombras !== false && rapidez > VENTO.velMin;
+    // baixo desempenho (sombras desligadas — manual ou pela qualidade
+    // automática): o vento some — é o botão de desempenho que já existe
+    const ativo = sombrasEfetivas() && rapidez > VENTO.velMin;
     if (!ativo) { ventoPts.visible = false; ventoPts.material.opacity = 0; return; }
     ventoPts.visible = true;
     ventoPts.position.copy(player.position);
@@ -4750,6 +4816,48 @@ document.addEventListener('DOMContentLoaded', () => {
     // (porcentagem + rótulo) e avisa quando termina — o teste de fumaça
     // espera por ele antes de clicar em JOGAR.
     estadoCarregamento: () => ({ pronto: bootPronto, pct: carregPct, rotulo: carregRotulo, passos: carregPassos.slice(), menuAoFim }),
+    // 📊 Desempenho: o estado do medidor de FPS + qualidade automática
+    // (para o teste de fumaça provar os limiares sem depender do
+    // relógio falso) — pixelRatio lido do renderer de verdade e a
+    // sombra efetiva (o que a lua projeta de fato, não a configuração).
+    estadoDesempenho: () => ({
+      nivel: desempenho.nivel, fps: desempenho.fps, pior: desempenho.pior,
+      quadros: desempenho.quadros, janelasBaixas: desempenho.janelasBaixas,
+      janelasAltas: desempenho.janelasAltas, ultimoNivel: desempenho.ultimoNivel,
+      auto: save ? save.config.qualidadeAuto : null,
+      mostrarFps: save ? save.config.mostrarFps : null,
+      tetoPixelRatio: (DESEMPENHO.niveis[desempenho.nivel] || {}).tetoPixelRatio,
+      sombrasEfetivas: sombrasEfetivas(),
+      pixelRatio: renderer && renderer.getPixelRatio ? renderer.getPixelRatio() : null,
+      sombraLua: luzLua ? luzLua.castShadow : null,
+      chip: (() => { const el = $('hud-fps'); return el ? { texto: el.textContent, visivel: el.style.display !== 'none' } : null; })(),
+    }),
+    // alimenta o medidor com n quadros sintéticos de intervaloMs cada:
+    // o relógio sintético começa depois do aquecimento, para a decisão
+    // valer desde o primeiro quadro alimentado — o teste prova a queda
+    // (40ms = 25 FPS) e a recuperação (16ms ≈ 62 FPS) sem depender do
+    // relógio falso, que avança 16ms por chamada de performance.now().
+    alimentarDesempenho: (n, intervaloMs) => {
+      if (!desempenho.tSintetico) desempenho.tSintetico = desempenho.inicio + DESEMPENHO.aquecimentoMs + 1000;
+      for (let i = 0; i < n; i++) { desempenho.tSintetico += intervaloMs; registrarQuadro(desempenho.tSintetico, intervaloMs / 1000); }
+      return null;
+    },
+    // volta a um nível conhecido (o teste começa cada cenário do zero
+    // e restaura a qualidade total no fim — o nível é só da sessão).
+    // Zera também a janela em curso, para cada cenário medir só os
+    // quadros dele (sem a sobra da janela anterior misturar os FPS).
+    definirQualidade: nivel => { aplicarQualidade(nivel); desempenho.fps = 0; desempenho.pior = 0; desempenho.ultimoNivel = -1; desempenho.quadros = 0; desempenho.acumMs = 0; return null; },
+    // liga/desliga a qualidade automática (o teste de fumaça desliga
+    // logo após o boot: o relógio falso faz o jogo "rodar" a ~21-31 FPS
+    // nas seções pesadas e a automática degradaria sem motivo — o
+    // relógio falso não é um aparelho de verdade; a seção do medidor
+    // liga de novo para os cenários dela).
+    definirQualidadeAuto: on => {
+      save.config.qualidadeAuto = !!on; Save.save(save);
+      if (!on) aplicarQualidade(0);
+      else { desempenho.inicio = performance.now(); desempenho.fps = 0; desempenho.pior = 0; desempenho.quadros = 0; desempenho.acumMs = 0; }
+      return null;
+    },
     // estado da noite atual (para o teste verificar a Noite 4)
     estadoNoite: () => ({
       noite: noiteAtual,
@@ -12069,10 +12177,83 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ================= LOOP PRINCIPAL =================
   const camAlvo = new THREE.Vector3();
+  // ================= DESEMPENHO (FPS + QUALIDADE AUTOMÁTICA) ==============
+  // 📊 Medidor de FPS com qualidade automática (Missão 02, Fase F,
+  // 2026-12-07): o jogo não media nada — nenhuma decisão de desempenho
+  // tinha dado real. O medidor conta os quadros numa janela de 1s e a
+  // qualidade cai em níveis quando o FPS fica baixo por 2 janelas
+  // seguidas, e só volta a subir depois de 8 janelas boas seguidas.
+  function sombrasEfetivas() {
+    // a sombra efetiva é o E entre a escolha do jogador e o nível de
+    // qualidade em vigor: a automática nunca liga uma sombra que o
+    // jogador desligou, e nunca grava nada no save (o nível é só da
+    // sessão — na próxima abertura o jogo começa na qualidade total).
+    const nv = DESEMPENHO.niveis[desempenho.nivel] || DESEMPENHO.niveis[0];
+    return !!(save && save.config.sombras) && nv.sombras;
+  }
+  function aplicarQualidade(nivel) {
+    // troca o nível de qualidade entre quadros (nunca no meio de um
+    // render): o pixelRatio corta o custo de preenchimento — o maior
+    // multiplicador de GPU no celular — e o nível 2+ apaga as sombras
+    // em tempo real. O setPixelRatio do Three já reaplica o tamanho do
+    // buffer sozinho (r128 chama setSize por dentro). A escolha do
+    // jogador em save.config.sombras não muda: só a sombra efetiva.
+    desempenho.nivel = Math.max(0, Math.min(DESEMPENHO.niveis.length - 1, nivel));
+    const nv = DESEMPENHO.niveis[desempenho.nivel];
+    if (renderer) renderer.setPixelRatio(Math.min(devicePixelRatio, nv.tetoPixelRatio));
+    if (luzLua) luzLua.castShadow = sombrasEfetivas();
+    desempenho.janelasBaixas = 0; desempenho.janelasAltas = 0;
+    // o botão de sombras das Configurações mostra o estado EFETIVO
+    // (como na hospedada): se o nível mudou com as Configurações
+    // abertas, o rótulo acompanha na hora em vez de ficar velho até o
+    // próximo clique — a preferência do jogador não muda, só o texto.
+    const elSombras = $('cfg-sombras');
+    if (elSombras) elSombras.textContent = sombrasEfetivas() ? 'LIGADAS' : 'DESLIGADAS';
+  }
+  function registrarQuadro(agora, dt) {
+    // o medidor: acumula o dt (já limitado a 0,05s pelo loop — um
+    // engasgo isolado vale no máximo 50ms na média) e, a cada janela
+    // de 1s, tira a média dos quadros. A decisão só existe com a
+    // qualidade automática ligada e depois do aquecimento; sem ela, o
+    // medidor só alimenta o mostrador de FPS. No meio (entre os dois
+    // pisos) os contadores zeram — uma janela boa no meio de duas
+    // ruins não deixa a queda acumular aos poucos.
+    if (!desempenho.inicio) desempenho.inicio = agora;
+    desempenho.quadros++;
+    desempenho.acumMs += dt * 1000;
+    if (desempenho.acumMs < DESEMPENHO.janelaMs) return;
+    const fps = desempenho.quadros / (desempenho.acumMs / 1000);
+    desempenho.fps = fps;
+    if (!desempenho.pior || fps < desempenho.pior) desempenho.pior = fps;
+    desempenho.quadros = 0; desempenho.acumMs = 0;
+    if (save && save.config.mostrarFps) {
+      const el = $('hud-fps');
+      if (el) el.textContent = `${Math.round(fps)} FPS${desempenho.nivel > 0 ? ' · Q' + desempenho.nivel : ''}`;
+    }
+    if (!save || !save.config.qualidadeAuto) return;
+    if (agora - desempenho.inicio < DESEMPENHO.aquecimentoMs) return;
+    if (fps < DESEMPENHO.pisoBaixo) {
+      desempenho.janelasBaixas++; desempenho.janelasAltas = 0;
+      if (desempenho.janelasBaixas >= DESEMPENHO.janelasParaDescer && desempenho.nivel < DESEMPENHO.niveis.length - 1) {
+        desempenho.ultimoNivel = desempenho.nivel;
+        aplicarQualidade(desempenho.nivel + 1);
+      }
+    } else if (fps > DESEMPENHO.pisoAlto) {
+      desempenho.janelasAltas++; desempenho.janelasBaixas = 0;
+      if (desempenho.janelasAltas >= DESEMPENHO.janelasParaSubir && desempenho.nivel > 0) {
+        desempenho.ultimoNivel = desempenho.nivel;
+        aplicarQualidade(desempenho.nivel - 1);
+      }
+    } else {
+      desempenho.janelasBaixas = 0; desempenho.janelasAltas = 0;
+    }
+  }
+
   function loop() {
     requestAnimationFrame(loop);
     const dt = Math.min(0.05, relogio.getDelta());
     const agora = performance.now();
+    registrarQuadro(agora, dt);
     const t = agora / 1000;
 
     // nuvens sempre se movem (menu também vive); o vento da noite as empurra mais rápido
@@ -12651,17 +12832,38 @@ document.addEventListener('DOMContentLoaded', () => {
     const atualiza = () => {
       $('cfg-musica').textContent = save.config.musica ? 'LIGADA' : 'DESLIGADA';
       $('cfg-sons').textContent = save.config.sons ? 'LIGADOS' : 'DESLIGADOS';
-      $('cfg-sombras').textContent = save.config.sombras ? 'LIGADAS' : 'DESLIGADAS';
+      $('cfg-sombras').textContent = sombrasEfetivas() ? 'LIGADAS' : 'DESLIGADAS';
       $('cfg-minimapa').textContent = save.config.minimapa ? 'LIGADO' : 'DESLIGADO';
       $('cfg-vagalume').textContent = save.config.vagalume ? 'LIGADO' : 'DESLIGADO';
+      // 📊 Desempenho: a qualidade automática (ligada por padrão) e o
+      // mostrador de FPS (desligado por padrão — só quem quer medir)
+      $('cfg-qualidade-auto').textContent = save.config.qualidadeAuto ? 'LIGADA' : 'DESLIGADA';
+      $('cfg-mostrar-fps').textContent = save.config.mostrarFps ? 'LIGADO' : 'DESLIGADO';
     };
     $('btn-config').addEventListener('click', () => { atualiza(); mostrar('tela-config'); });
     $('btn-config-voltar').addEventListener('click', () => mostrar('tela-inicial'));
     $('cfg-musica').addEventListener('click', () => { save.config.musica = !save.config.musica; Save.save(save); Audio3.setConfig(save.config); atualiza(); });
     $('cfg-sons').addEventListener('click', () => { save.config.sons = !save.config.sons; Save.save(save); Audio3.setConfig(save.config); atualiza(); });
-    $('cfg-sombras').addEventListener('click', () => { save.config.sombras = !save.config.sombras; Save.save(save); if (luzLua) luzLua.castShadow = save.config.sombras; atualiza(); });
+    $('cfg-sombras').addEventListener('click', () => { save.config.sombras = !save.config.sombras; Save.save(save); if (luzLua) luzLua.castShadow = sombrasEfetivas(); atualiza(); });
     $('cfg-minimapa').addEventListener('click', () => { save.config.minimapa = !save.config.minimapa; Save.save(save); atualizarVisibilidadeMinimapa(); atualiza(); });
     $('cfg-vagalume').addEventListener('click', () => { save.config.vagalume = !save.config.vagalume; Save.save(save); if (vagalume) vagalume.grupo.visible = save.config.vagalume && jogando; atualiza(); });
+    // 📊 Desempenho: desligar a automática volta à qualidade total na
+    // hora (o nível é só da sessão — nada fica gravado); ligar de novo
+    // recomeça o aquecimento, para não decidir com janelas velhas.
+    $('cfg-qualidade-auto').addEventListener('click', () => {
+      save.config.qualidadeAuto = !save.config.qualidadeAuto; Save.save(save);
+      if (!save.config.qualidadeAuto) aplicarQualidade(0);
+      else { desempenho.inicio = performance.now(); desempenho.fps = 0; desempenho.pior = 0; desempenho.quadros = 0; desempenho.acumMs = 0; }
+      atualiza();
+    });
+    // 📊 Mostrar FPS: o chip aparece/some na hora (ele vive no HUD, que
+    // já some no menu e no modo foto sozinho); o texto é escrito a cada
+    // janela de 1s pelo medidor, nunca a cada quadro.
+    $('cfg-mostrar-fps').addEventListener('click', () => {
+      save.config.mostrarFps = !save.config.mostrarFps; Save.save(save);
+      const el = $('hud-fps'); if (el) el.style.display = save.config.mostrarFps ? 'inline-block' : 'none';
+      atualiza();
+    });
     return atualiza;
   }
 
