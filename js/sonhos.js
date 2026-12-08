@@ -1373,6 +1373,22 @@ const COLISAO = {
   jogadorRaio: 0.9,
   somMinimo: 4,
   somIntervalo: 800,
+  // 🌳 Copa escorrega: a copa é uma esfera — redonda, sem topo plano —
+  // então não segura o jogador parado em cima dela. Quando o contato
+  // com a copa vem de cima (a normal ny acima de nyMin), o jogador
+  // escorrega ao longo da tangente à esfera (para fora e para baixo):
+  // a velocidade ao longo da tangente nunca fica abaixo de velMin, até
+  // sair da copa. A tangente é perpendicular à normal, então o empurrão
+  // da colisão não cancela o deslize. casca = a zona do escorregamento
+  // vai 0,3u para fora da esfera: andar ao longo da tangente afasta o
+  // jogador da superfície em 2ª ordem, e sem a casca o contato se
+  // perderia no quadro seguinte e o freio pararia o deslize. O empurrão
+  // da colisão continua valendo só dentro da esfera (d < r). Voando
+  // rápido não muda nada (a velocidade já passa de velMin) e no telhado
+  // plano da casa o jogador continua podendo parar (a caixa não é
+  // esfera). folgaEixo = perto do topo exato, sem direção definida, o
+  // rumo do jogador decide para que lado escorregar.
+  copa: { nyMin: 0.6, velMin: 2.0, folgaEixo: 0.15, casca: 0.3 },
 };
 
 // 💨 Vento e velocidade visíveis (física/game feel): o ar passa pelo
