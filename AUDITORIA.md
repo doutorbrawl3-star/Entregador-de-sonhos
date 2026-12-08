@@ -18,9 +18,37 @@ jogador novo precisa conseguir voar bem de primeira. O que foi feito:
 - Ensinar a voar: Noite 1 com 4 dicas vivas na tela (só para estreantes).
 - Câmera: olhar suavizado que avança com a velocidade, sem balanço.
 - Validação: 679 verificações no teste de fumaça, 20/20 rodadas OK.
-- ⚠️ PENDENTE O VEREDITO DO ISAAC: o voo só está resolvido de verdade
-  quando ele testar e conseguir pilotar bem de primeira — pedir o veredito
-  dele no próximo contato (ainda não houve teste real no celular dele).
+- ⚠️ VEREDITO DO ISAAC (2026-12-07, 19:08, jogando no celular dele):
+  o voo CONTINUA esquisito — "vai pra um lado e vai pro outro, tá mó
+  esquisito ainda": deriva de lado a lado. O voo volta a ser a PRIORIDADE
+  MÁXIMA do loop no próximo ciclo — investigar a deriva lateral de
+  verdade (não só números de sensibilidade): joystick, zona morta,
+  banking, câmera e vento como o jogador sente no polegar. Ele também
+  perguntou se a mecânica de dia existe (perder se não entregar tudo
+  antes do amanhecer; dia para estudar/criar sonhos, noite para
+  entregar): NÃO existe — é a Fase 1 do EVOLUCAO-DEFINITIVA.md, depois
+  da Missão 02; hoje a noite só termina no amanhecer com resumo, sem
+  derrota, e a Oficina existe mas não como fase de dia.
+- ✅ INVESTIGADO E CORRIGIDO em 2026-12-07 (ciclo da Direção firme,
+  categoria B): a causa era o caminho da entrada, não a sensibilidade —
+  o rumo perseguia o rumo-alvo com taxa linear (5 × erro) e o desejo era
+  relativo ao rumo, então um polegar 10° torto virava ~50°/s e o jogador
+  corrigia para o outro lado, balançando sem parar (simulação: 5° torto
+  = 75° de rumo em 3s; 10° = 150°). A correção é em três filtros: só o
+  lateral do joystick é suavizado (10/s — o frente/trás fica cru, para a
+  resposta imediata não mudar), cone de ~3,4° ao redor do "reto" não vira
+  curva, e a taxa de giro cresce com o quadrado do erro de rumo (10°
+  torto vira ~5°/s, giro grande continua rápido, teto 2,8 rad/s); o corpo
+  e a rolagem da câmera inclinam com a taxa de giro de verdade. O vento
+  era o suspeito inicial, mas só existe na Noite 4 e na Infinita (6 u/s²)
+  — não explica a deriva nas Noites 1–3. 2494 verificações no teste de
+  fumaça, 6/6 rodadas OK; GitHub main 66a0790; hospedada com harness
+  novo 39/39 e regressões OK. Limite conhecido: o modelo continua sendo
+  taxa de giro (sem ângulo de caranguejo parado) — compensar o vento da
+  Noite 4 pede segurar o joystick torto e o rumo vira devagar (~5°/s);
+  um ciclo futuro pode estudar o rumo seguindo a velocidade. Falta o
+  veredito do Isaac jogando no celular dele — a direção firme resolveu
+  a deriva no polegar dele?
 
 Próximos na fila (ordem do backlog): ✅ RESOLVIDO em 2026-12-07
 (Linguagem visual da interface): paleta em 36 tokens, botão principal
@@ -80,7 +108,7 @@ jogando no celular dele.
   números flutuantes "+N ⭐", som de entrega que sobe com o combo,
   Pedidos Especiais dos Moradores (1–2 por noite, +8 ⭐, morador agradece).
 - **Versões:** hospedada (artifact), arquivos locais (index/standalone/offline)
-  e GitHub (main no commit 3a29bac em 2026-12-07, ciclo do HUD enxugado). Publicação via token (branch dev → main), sem cartão de aprovação.
+  e GitHub (main no commit 576fc74 em 2026-12-07, ciclo do Joystick flutuante). Publicação via token (branch dev → main), sem cartão de aprovação.
 
 ## Pontos fracos encontrados (por prioridade)
 
@@ -168,6 +196,49 @@ jogando no celular dele.
   uma edição de 2 linhas nos dados (valor [1,2,3]).
 - Nenhuma verificação real de jogo rodando num navegador: todos os testes são
   de código/Node. Nada garante FPS nem que nada quebrou visualmente.
+- ✅ PARCIALMENTE RESOLVIDO em 2026-12-07 (ciclo dos Testes reais, E/I):
+  o primeiro teste real do jogo rodando num navegador aconteceu (GitHub
+  Pages, desktop 1920×1000, 22:53–23:03): carregou em ~2–3s, 2 Noites 1
+  jogadas, save persistiu após reload, pausa/modo foto/Oficina OK — e
+  achou 3 defeitos reais (chip de FPS após reload, botão de sombras em
+  N2/N3, resumo da derrota com 0 entregas), todos corrigidos no mesmo
+  ciclo (GitHub main 9309ee3; hospedada com harness novo 28/28). Segue
+  sem verificação: erros de console (a sessão de navegador não expõe o
+  console) e mobile 390×844 ao vivo (sem controle de viewport). O FPS
+  medido (20–23 perto das casas) é da VM, sem GPU — não vale como dado
+  de aparelho real.
+- ✅ PARCIALMENTE RESOLVIDO em 2026-12-08 (ciclo do Tutorial de entrega,
+  E/I — 7º ciclo da Fase F): o segundo teste real (GitHub Pages, desktop
+  1920×1000, 00:12–00:24) jogou 4 Noites 1 e achou 1 defeito real de
+  primeira viagem: o tutorial dizia "Perto da janela, toque em ENTREGAR"
+  a até 20u da janela, mas a entrega só vale a 7u (6u na hospedada) — 12
+  toques sem nenhuma entrega, com a dica acesa. Corrigido no mesmo ciclo
+  (o passo 3 só avança dentro do raio de entrega, sem prazo curto, e o
+  ENTREGAR avisa "Chegue mais perto da janela" a até 20u; teste de fumaça
+  2703 verificações, 9 novas, com prova de sensibilidade — com a correção
+  revertida, exatamente os 3 checks novos falham; hospedada com harness
+  novo 29/29 em 3/3). O mesmo teste denunciou um 2º defeito (MENU da
+  pausa saindo sem confirmação) que NÃO existe no código ao vivo: o
+  Pages serve o "SAIR MESMO?" (conferido no js/jogo.js publicado) — o
+  agente jogou uma versão velha do cache do service worker do perfil do
+  navegador (o PWA serve o cache até a atualização ativar; recarregar
+  resolve). O teste também fechou um item pendente: o subtítulo do menu
+  está COMPLETO ao vivo ("antes do amanhecer" com o "r") — o "cortado"
+  era artefato da extração de texto. Segue sem verificação: console sem
+  erros (sem acesso ao console) e mobile 390×844 + paisagem 844×390 ao
+  vivo (o ambiente do teste não tem emulação de viewport) — o último
+  item nomeado da Fase F. De quebra, a verificação própria achou que os
+  harnesses cadeia e combo-paga não subiam mais (boot síncrono de 100
+  RAFs não deixa as microtarefas do boot assíncrono rodarem — o boot
+  fatiado usa await ceder()): o laço virou async (300 tentativas com
+  await) e os dois voltaram a passar (47/47 e 51/51).
+- ⚠️ DIVERGÊNCIA NOVA (exposta pelo builder no ciclo dos Testes reais,
+  2026-12-07): a hospedada carrega as fontes Baloo 2/Nunito do Google
+  Fonts (externo, precisa de internet) — os arquivos usam só fontes do
+  sistema (regra do offline da Fase B). É pré-existente (identidade
+  tipográfica da hospedada), fora do escopo da edição que a expôs, e só
+  afeta a hospedada — a versão publicada (GitHub Pages/PWA) não carrega
+  fonte externa. Alinhar ou não é decisão futura; não mexe sem o Isaac.
 
 ### P2 — Visual (ainda o ponto mais fraco)
 - ✅ RESOLVIDO em 2026-12-06 (Casas com identidade, primeiro ciclo de
@@ -271,6 +342,32 @@ jogando no celular dele.
   coluna com 139px) e só o nível extra (≤360px) foi adicionado, com
   harness novo 24/24 em 3/3. Falta o veredito do Isaac jogando no
   celular dele.
+- ✅ RESOLVIDO em 2026-12-07 (ciclo do Joystick flutuante, categoria B,
+  quarto item da Fase D da Missão 02): pilotar exigia acertar a base
+  fixa de 124px no canto — agora a base aparece onde o polegar pousa
+  na metade esquerda (zona invisível abaixo do HUD) e o primeiro
+  contato lê zero (o centro É o toque, sem tranco); a base fica onde
+  o polegar a deixou e o próximo toque noutro lugar a move; centro
+  travado com left+width/top+height, multi-toque preservado, mouse
+  pelo mesmo caminho — 2394 verificações no teste de fumaça, 4/4
+  rodadas OK, GitHub main 576fc74; hospedada com harness novo 40/40
+  do builder + verificação própria com harness de clamp (trava medida
+  x 51..349, y 171..549, mouse, voo de verdade) 3/3 e 5 regressões OK.
+  A mudança estrutural (o #controls em altura cheia, inset:0, com a
+  regra height:148px da paisagem removida) foi auditada: todos os
+  filhos são ancorados em bottom. Falta o veredito do Isaac jogando
+  no celular dele.
+- ✅ RESOLVIDO em 2026-12-07 (ciclo do ▲ e ▼ juntos na coluna, no
+  retrato, categoria B, quinto e ÚLTIMO item da Fase D da Missão 02):
+  subir e descer viviam nas pontas da coluna do retrato (~270px de
+  viagem do polegar); agora a ordem é PÓ, TURBO, ▲, ▼, ENTREGAR — o
+  par de altitude fica junto logo acima do ENTREGAR (troca de altura:
+  55px) e a coluna não cresceu (312px) — 2438 verificações no teste
+  de fumaça, 6/6 rodadas OK, GitHub main 2987fa7; na hospedada o
+  defeito nem existia (o par já estava junto em .rowBtns, 72px no
+  retrato) e o contrato foi travado com harness novo 22/22 em 2/2.
+  Com este item a FASE D ESTÁ COMPLETA e o loop passa à Fase E.
+  Falta o veredito do Isaac jogando no celular dele.
 - ✅ RESOLVIDO em 2026-12-06 (ciclo de voo): aceleração 40, freio ao soltar,
   banking com teto, arfagem por subir/descer, joystick com zona morta,
   câmera com olhar suavizado + FOV por velocidade e orientação, tutorial
@@ -416,18 +513,47 @@ jogando no celular dele.
   apagado; o toque continua mostrando a mensagem de sempre — 2320
   verificações no teste de fumaça, GitHub main 85279f8; hospedada com
   harness novo 39/39).
-- ⚠️ FLAKE NOVO (exposto na validação deste ciclo, 2026-12-07): a seção
-  da Celebração falhou 1 vez em 10 rodadas — a fanfarra marcou +2 em
-  vez de +1 (fanfarra=35, antes 33). Mecanismo: a 3ª entrega da Noite 1
-  coincidiu com uma subida de título ou a conclusão do Desafio Diário,
-  que também tocam Audio3.vitoria() — o jogo está certo (os dois sons
-  devem tocar) e o teste não isola a fanfarra da festa: o check lê a
-  fanfarra antes da 1ª entrega e espera +1 exato depois da 3ª. A
-  correção é ler a fanfarra logo antes da 3ª entrega (o delta da festa,
-  não da noite). Candidato P1/I para um ciclo futuro — o teste é que
-  mede errado, não o jogo. Depois da falha: 6/6 rodadas OK.
+- ✅ RESOLVIDO em 2026-12-07 (ciclo da Ação no toque, de quebra):
+  o flake da fanfarra na seção da Celebração (1 vez em 10 rodadas —
+  a fanfarra marcava +2 em vez de +1). Mecanismo confirmado no código:
+  a vitória do Álbum completo ou da subida de título toca
+  Audio3.vitoria() na entrega (jogo.js:7830) e a festa toca a dela
+  ao abrir (8019) — os dois sons devem tocar, o jogo estava certo e o
+  teste lia a base antes da 1ª entrega. Correção: a base agora é lida
+  logo antes da 3ª entrega e o diário de mensagens contabiliza a
+  vitória extra se o Álbum ou o título subirem justo na 3ª (a mensagem
+  da entrega carrega os dois textos). 2365 verificações no teste de
+  fumaça, 4/4 rodadas OK após a correção (3/3 com o teste endurecido
+  + 1 rodada inicial).
 
 ### P4 — Menus e interface
+- ✅ RESOLVIDO em 2026-12-08 (Confirmar antes de sair da noite,
+  categoria E — Missão 02, Fase F, sexto ciclo da Fase F): os botões
+  MENU e REINICIAR da pausa abandonavam a noite num toque só — progresso
+  da noite, bônus de +20 ⭐ (e a corrida, na Infinita) perdidos, com o
+  botão logo abaixo do CONTINUAR. Agora o 1º toque só arma (o botão
+  repete o verbo — "⚠️ SAIR MESMO?" / "↻ REINICIAR MESMO?" — em
+  gradiente vermelho-alaranjado) e o subtítulo da pausa diz o custo
+  exato (as ⭐ ganhas ficam, pois o Save salva a cada entrega); o 2º
+  toque executa o comportamento de antes, inteiro. CONTINUAR desarma;
+  armar um desarma o outro; reabrir a pausa nasce desarmada; o MENU do
+  fim de noite não pede confirmação. 2694 verificações no teste de
+  fumaça, 6/6 rodadas OK, GitHub main f654735; hospedada com harness
+  novo 42/42 em 3/3 execuções e regressões OK, 0 meshes novas. Falta o
+  veredito do Isaac vendo rodar no celular dele — o botão armado e o
+  subtítulo do custo numa tela estreita foram verificados no CSS e no
+  DOM falso, não vistos de verdade.
+- ✅ RESOLVIDO em 2026-12-07 (Menu acima da dobra, categoria E —
+  Missão 02, Fase F, segundo ciclo da Fase F): o JOGAR nascia a
+  ~3242px no mobile 390×844 e ~2249px no desktop — o manual completo
+  (~45 linhas) vivia dentro do menu, antes do botão. Agora o menu tem
+  só logo + intro de 2 linhas + botões + cartões, o manual mora numa
+  tela própria "📖 COMO JOGAR" e o JOGAR nasce a ~304px no mobile e
+  ~280px no desktop (2592 verificações no teste de fumaça, 6/6 rodadas
+  OK, GitHub main 5fabb98; hospedada com harness novo 55/55 e JOGAR
+  medido ao vivo a 430px no mobile e 428px no desktop, 0 meshes novas).
+  Falta o veredito do Isaac vendo rodar no celular dele — o JOGAR
+  acima da dobra ao vivo ainda precisa do teste no celular dele.
 - ✅ RESOLVIDO em 2026-12-07 (Linguagem visual da interface, item nº 3
   da direção artística — fecha a trilogia): a interface deixou de ser
   genérica — paleta "Noite Acolhedora" em 36 tokens em :root, botão
@@ -522,6 +648,70 @@ jogando no celular dele.
   passo a passo (com o passo da Agência, que faltava) e guias de primeira
   vez do turbo e do Comedor na hora em que aparecem. Falta só o veredito
   do Isaac jogando.
+- ✅ RESOLVIDO em 2026-12-07 ("Próxima compra" na loja, categoria E —
+  Missão 02, Fase E, quinto e ÚLTIMO ciclo da Fase E): a loja mostrava
+  preços e saldo, mas não dizia qual é o próximo objetivo — o jogador
+  juntava ⭐ sem saber para quê. Agora o topo da loja tem um banner com
+  a compra mais barata que falta ("🛒 PRÓXIMA COMPRA: Asa Veloz Nv.2 ·
+  25 ⭐ — faltam 25 ⭐" no save novo; dourado com "você pode comprar
+  agora!" quando cabe no bolso; "🎉 Tudo comprado" quando não há mais
+  nada) e o card dela ganha borda dourada e a tag "⭐ PRÓXIMA"; em
+  empate de preço vale a ordem da loja (o Pó vem antes da Bolha, ambos
+  40 ⭐); nenhum preço ou regra mudou — 2552 verificações no teste de
+  fumaça, GitHub main ac34ae5; hospedada com harness novo 55/55 em 3/3
+  execuções e regressões OK (277 verificações, 0 falhas). Com este ciclo
+  a Fase E está completa e o loop passa à Fase F. Falta o veredito do
+  Isaac vendo rodar no celular dele (o teste é de código).
+- ✅ RESOLVIDO em 2026-12-07 (Tela de carregamento real, categoria E/I —
+  Missão 02, Fase F, PRIMEIRO ciclo da Fase F): a abertura era o ponto
+  cego do jogo — não havia tela de carregamento nenhuma e o boot era
+  síncrono: o DOMContentLoaded construía o motor e o bairro inteiro
+  (~700 malhas + shaders) numa só tarefa, com o menu visível por baixo
+  mas a página congelada e sem feedback — no celular fraco, segundos de
+  tela parada na primeira impressão do jogo. Agora há uma tela de carga
+  de verdade (orbe dourado pulsante, h1 do jogo, barra + rótulo + %),
+  HTML puro no início do body (aparece no primeiro paint, antes dos
+  scripts), e o boot é fatiado em 10 passos com ceder() por
+  requestAnimationFrame entre as fases (5% save, 12% motor, 25%
+  estrelas, 45% ruas, 55% postes/árvores, 65% Agência, 78% casas, 90%
+  chuva/vento, 93% Pirilampo, 100% Pronto!) — a barra avança a cada
+  recurso que fica pronto, não é animação falsa. No fim a carga some e
+  o menu aparece (a tela inicial nasce escondida); se o boot falhar, a
+  carga some e a tela de erro aparece (com RECARREGAR); sem THREE, a
+  carga some e o erro aparece. 0 meshes novas; nenhuma regra muda. O
+  diagnóstico do ciclo avaliou 5 ideias (carregamento real — escolhida;
+  medidor de FPS com qualidade automática — sem dado real do aparelho,
+  os limiares seriam chute, fica para um ciclo de instrumentação; zona
+  segura na Agência — risco de exploit, precisa de desenho; fundir as
+  casas por material — invisível, risco alto, depois da medição de FPS;
+  orbes com identidade por tipo — já coberto em grande parte pela cor
+  por tipo, a forma distinta é cosmética marginal). Teste de fumaça
+  2568 verificações OK em 6/6 rodadas (16 novas do carregamento; prova
+  de sensibilidade: sem a fiação no DOM, exatamente os 4 checks de DOM
+  falham e mais nada); standalones regenerados; node --check OK.
+  Hospedada: o builder aplicou o mesmo desenho adaptado (a #boot estática
+  que já existia ganhou #bootBar/#bootFill/#bootPct, startGame() virou
+  async com os mesmos 10 passos e rótulos — a ordem de chuva/vento e
+  árvores/postes segue o arquivo hospedado, sem reordenar código; o menu
+  nasce sem a classe show; sem localStorage, o passo 5% marca o início do
+  boot; bootFail esconde a barra e mostra o TENTAR DE NOVO); verificação
+  própria — harness novo teste-hospedada-carregamento.js 35/35 em 3/3
+  execuções (boot em 13 quadros) e regressões malhas e direção-firme OK,
+  0 meshes novas (Noite 4: 870). GitHub main 097e454 (dev → main, blob por
+  blob idênticos, 6 arquivos). De quebra: o boot assíncrono travou os
+  harnesses da hospedada no primeiro teste — o laço síncrono while(!boot)
+  nunca deixa a microtask do await rodar (deadlock) — corrigido nos 5
+  harnesses (laço em IIFE async + await Promise.resolve() por quadro;
+  teto 300 quadros): qualquer harness hospedado futuro precisa desse
+  padrão. E um flake pré-existente da colisão foi corrigido no harness (o
+  raio mínimo da copa é 1,785, não 1,79). A inspeção real no navegador
+  confirmou boot → 100% → menu sem erros — e achou um defeito NOVO, fora
+  deste ciclo: os botões do menu (JOGAR incluído) ficam abaixo da dobra
+  nos dois tamanhos, porque o texto introdutório longo empurra tudo para
+  fora da primeira viewport — registrado no backlog como próximo candidato
+  (P4). Falta o veredito do Isaac vendo a carga rodar no celular dele (o
+  teste é de código — a barra ao vivo numa abertura de verdade ainda
+  precisa do teste no celular dele).
 
 ### P5 — Diversão e progressão
 - Muita quantidade (sistemas demais), mas a progressão de longo prazo é rasa:
@@ -536,6 +726,18 @@ jogando no celular dele.
   veredito do Isaac jogando no celular dele — e a progressão de
   longo prazo continua rasa no conteúdo (nenhuma noite nova, nenhum
   modo novo), só ganhou uma meta visível.
+- ✅ RESOLVIDO em 2026-12-07 (Grande Final da Noite 4, E/H): o fim da
+  campanha tinha a mesma festa de uma noite comum (2,2s, 1 fogo,
+  1 fanfarra, resumo "Noite 4 completa!") — agora a Noite 4 termina
+  com festa maior (4,5s, 3 fogos dourados em sequência, fanfarra
+  repetida no último fogo, resumo "🌟 Campanha completa!"); as Noites
+  1–3 não mudam. 2424 verificações no teste de fumaça, GitHub main
+  45b5f5f; hospedada com harness novo 3/3 execuções. Falta o veredito
+  do Isaac vendo rodar no celular dele (o teste é de código).
+- ✅ RESOLVIDO em 2026-12-07 (Combo paga ⭐, F): o combo era recompensa de mentira nos arquivos — 🔥 xN no HUD, no popup e no som, mas 0 ⭐ a mais por entrega seguida, enquanto a hospedada já pagava min(6, (combo-1)*2) na base antes dos multiplicadores. Agora os arquivos usam a mesma fórmula (COMBO {porNivel: 2, teto: 6} na base da entrega normal antes de lua cheia e Oficina (o dourado é triplo fixo, sem bônus); sequência 15, 17, 19, 21, 21; Noite 1 limpa 51, +20 = 71 no resumo); popup com "(+N ⭐)", resumo com o fragmento do combo, ajuda com a regra — 2454 verificações no teste de fumaça, 8/8 rodadas OK, GitHub main a867d91; hospedada confirmou na fonte que o dourado é triplo fixo (45/30) sem bônus de combo e os arquivos foram alinhados a ela (main 62d0b33; teste de fumaça 2458 verificações, 11/12 rodadas OK). Falta o veredito do Isaac jogando no celular dele.
+- ✅ RESOLVIDO em 2026-12-07 (Combo mostra o valor real, F): a auditoria das fórmulas de recompensa (segundo ciclo da Fase E, pedido da autocrítica do ciclo anterior) confirmou que as duas versões pagam EXATAMENTE o mesmo — combo, dourado triplo fixo, lua cheia ×1,5, Oficina ×1,25/×1,5, lapidado ×2, Lua Vermelha +50% e os fixos +5/+8/+4/+3, na mesma ordem — e os preços da loja/Oficina são idênticos. O defeito real estava na exibição: o popup "(+N ⭐)" e o resumo "(+M ⭐)" mostravam o bônus BRUTO (+2/+4/+6), mas o bônus é multiplicado junto — Nv.3 em lua cheia paga +3 de combo (26 contra 23 sem combo), lapidado Nv.3 paga +6 (51 contra 45), 3ª entrega Nv.3 paga +6 (29 contra 23) e Lua Vermelha Nv.3 paga +4 (39 contra 35) — e a ajuda já prometia que o bônus "vale mais com lua cheia". Agora o jogo mede a diferença real (ganho com o bônus menos ganho sem ele, refazendo a cadeia; os fixos cancelam na diferença) e mostra esse número no popup, no resumo e na ajuda; nenhum ganho mudou. 2476 verificações no teste de fumaça (18 novas; prova de sensibilidade: com o código antigo, exatamente os 9 checks novos falham), GitHub main 11a3d4d; hospedada com a mesma correção (builder) e inspeção 66d52147 confirmando que o semCombo usa multOf com o ×2 do lapidado (51 − 45 = +6) — o achado automático de que o lapidado faltava era falso positivo. De quebra, o teste endureceu a conta de moedas do Desafio (um título de +50 ⭐ podia cair dentro da janela medida) e a seção de eventos apaga o save no começo (btn-apagar) — por isso a seção da Lua Vermelha espera Voar no Nv.1. Falta o veredito do Isaac jogando no celular dele — e o voo voltou a ser prioridade máxima (veredito 19:08).
+- ✅ RESOLVIDO em 2026-12-07 (Lapidar mais barato, F): lapidar custava 20 ⭐ e o dobro pagava de extra só +10 a +22, então quase sempre perdia ⭐ (Nv.1: −5 na 1ª metade e 0 na 2ª; Nv.2: −1/−8; Nv.3: +2/−5) — agora custa 10 ⭐ e nunca perde (2ª metade Nv.1 empata) e quase sempre lucra (Nv.1 1ª metade +30, lucro +5; Nv.3 com combo 51, lucro +15); nenhuma outra regra, fórmula ou preço mudou. 2501 verificações no teste de fumaça, 6/6 rodadas OK (7 novas; prova de sensibilidade: com o preço antigo, exatamente os 4 checks de custo falham), GitHub main 94bb3f5; hospedada com harness novo 21/21 em 3/3 execuções e regressões OK. De quebra, a blindagem do combo real na hospedada foi fechada (caso lapidado Nv.3 no combo-paga: 51, "+51 ⭐ 🔥 x2 (+6 ⭐)", comboBonus 6 — 51/51 em 3/3) e a hospedada ganhou 3 ganchos de teste (definirUltimaNoite, forcarTempo, forcarPedido). Falta o veredito do Isaac jogando no celular dele.
+- ✅ RESOLVIDO em 2026-12-07 (Desafio Diário por dificuldade, F): o Desafio Diário pagava 25 ⭐ fixos qualquer que fosse a dificuldade ('dourado-1', de sorte, valia o mesmo que 'entregas-5', de esforço) e o sorteio não filtrava por Pó — com Pó Nv.1 (0 usos) podia sortear 'po-2' e o desafio do dia era impossível. Agora o jogador escolhe o nível no cartão do menu — Fácil 15 ⭐ / Normal 25 ⭐ / Difícil 40 ⭐ (sem escolha, Normal, o comportamento atual) — com pools por data + nível (Fácil 4, Normal 8 inalterados, Difícil 7 — 19 ids únicos), desafios de Pó só com usos de Pó, e a troca travada com progresso > 0; saves antigos valem como Normal/25 ⭐. 2532 verificações no teste de fumaça, 6/6 rodadas OK (~31 novas; prova de sensibilidade: com os 3 comportamentos revertidos, exatamente os 16 checks novos falham), GitHub main 853541d; hospedada com harness novo 48/48 em 3/3 execuções e regressões OK. Divergência registrada: na hospedada o Pó Nv.1 já dá 1 uso (filtro >=1), nos arquivos Nv.1 tem 0 usos (filtro >=2); e o sorteio do Normal mudou de hash(data) para hash(data+':normal'), então o desafio sorteado numa data dada pode diferir do de antes. Falta o veredito do Isaac jogando no celular dele — o cartão com as 3 opções ao vivo ainda precisa do teste no celular dele.
 - ✅ PARCIALMENTE RESOLVIDO em 2026-12-06 (Pedidos Especiais): as noites
   ganharam decisões no meio do jogo (seguir a rota ótima ou desviar para o
   pedido especial) e as casas ganharam identidade (moradores com nome) —
@@ -613,9 +815,12 @@ jogando no celular dele.
   96d9412; hospedada com 54/54 no harness novo, em 3/3 execuções.
   ⚠️ Achado da auditoria na hospedada: lá NÃO havia loop de acordes —
   a música era só um drone contínuo de 3 notas; o startMusic agora
-  roda o loop de acordes. O inventário de áudio da hospedada nunca
-  foi auditado por dentro — vale checar no próximo ciclo se a música
-  reativa, o trovão e os sons da noite existem lá como nos arquivos.
+  roda o loop de acordes. ✅ INVENTÁRIO DE ÁUDIO AUDITADO em 2026-12-07
+  (ciclo do combo real, lendo a fonte hospedada): a hospedada TEM música
+  reativa (21 refs a tensão), trovão (67 refs), sons da noite — grilos
+  4200 Hz e coruja "hu-hu" (140 refs) — e música por noite (temas com
+  raiz 220 Hz etc.). O inventário está completo nos dois lados; item
+  fechado.
   De quebra, o harness da Lua Vermelha foi corrigido (não o jogo):
   esperava 8 usos de *lvVelF, mas o flanco do Volúvel (ciclo das
   Personalidades, posterior ao harness) é o 9º — quando um ciclo
@@ -624,7 +829,7 @@ jogando no celular dele.
   código — o som real nunca foi ouvido).
 
 ### Desempenho (Android)
-- Sem medição real de FPS no aparelho do Isaac (Redmi Note 8 Pro).
+- ✅ RESOLVIDO 2026-12-07 (ciclo do Medidor de FPS, Fase F): o jogo agora mede o FPS de verdade em janelas de 1s e a qualidade automática ajusta sozinha em 4 níveis (N0→N3: pixelRatio 2/1,5/1,25/1, sombras até N1), com 2 janelas < 26 FPS para descer e 8 > 50 para subir, aquecimento de 3s; chip "NN FPS · Qn" no HUD (opcional, padrão desligado). Falta o dado real do aparelho do Isaac (Redmi Note 8 Pro) — o chip precisa ser ligado por ele e o veredito é dele.
 - Partículas crescendo (chuva ~500 pingos, névoa, rastros, faíscas) sem
   orçamento medido; sombras e pixelRatio já foram reduzidos no mobile.
 - Orçamento de meshes apertando: a cena está em 677 meshes no boot e
@@ -925,3 +1130,4 @@ jogando no celular dele.
 
 - 2026-12-07 — 🎵 Música por noite: resolvido — cada noite tem tema próprio (raiz/andamento/volume/brilho por noite, sino na lua cheia, pulso da tensão transposto junto). Verificado por teste de fumaça (30 checks novos) e harness da hospedada 54/54 (verificação própria).
 - 2026-12-07 — 🌕 Lua que atravessa o céu: resolvido — a lua nasce no leste, sobe até o alto no meio da noite e se põe no oeste (arco x ±135, y 18→96, z -110, progresso 1 − tempoRestante/cfg.tempo), com o halo viajando junto; congela na pausa/modo foto/festa e recomeça a cada noite e onda da Infinita. Verificado por teste de fumaça (14 checks novos, 2277 no total) e harness da hospedada 29/29 (verificação própria). Divergência nova medida: na hospedada a lua é criada em (-85, 72, -120), não (95, 62, -110) como nos arquivos — o menu não muda, o arco só vale na noite.
+- 2026-12-07 — 🧳 Guia da mochila vazia: resolvido — com a mochila vazia e pedidos pendentes, a linha da guia mostra "🧳 Mochila vazia — siga a seta dourada até a Agência" (dourada, pulsando suave), a seta-guia pulsa quando aponta a Agência e o minimapa desenha um anel dourado pulsante ao redor dela; a guia de sistema tem prioridade na mesma linha e a mochila volta quando ela some; recarregar apaga os três sinais; congela na pausa/modo foto, some no menu e no fim de noite/corrida; respeita movimento reduzido; linha nova na ajuda. Verificado por teste de fumaça (2666 verificações, 22 novas, 29/30 rodadas OK) e harness da hospedada 47/47 em 4/4 execuções. Divergência nova medida: na hospedada a noite começa com a mochila VAZIA por desenho (G.bag=[] no startNight; o jogador nasce a 6,5u da Agência, na borda exata do raio <6,5u de recarga) — nos arquivos a mochila enche sozinha no 1º quadro porque o nascimento fica dentro do raio; a guia já nasce acesa no começo da noite hospedada. Item menor conhecido: a flag guiaMochila.visivel fica stale após esconderGuia() até o 1º quadro da noite nova (o elemento some corretamente; sem efeito no jogador).
