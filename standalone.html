@@ -1524,9 +1524,22 @@ const NUVENS = {
 // vai-e-volta do centro seguro).
 // raio = distância XZ do ponto de recarga até a borda da zona · cor =
 // dourado da Agência (a mesma luz quente do letreiro e da porta).
+// 🟡 anel dourado vivo (2026-12-08): a sonda ao vivo do 4º teste real
+// viu o anel pálido/cinza-esbranquiçado — a causa é a soma de três
+// coisas: a cor #ffe27a é um dourado claro e pouco saturado, a
+// opacidade era baixa (0,18 calmo / 0,32 protegido) e a mistura era
+// normal sobre o chão escuro da noite (a 0,18, 82% do pixel é chão
+// escuro — o anel vira uma mancha cinza). A correção é nas três:
+// cor saturada #ffc93c, opacidade calmo 0,55 / protegido 0,75 com
+// pulso ±0,12, e blending aditivo (o anel SOMA luz ao chão, como os
+// halos e a luz do sonho — sobre o escuro não há como ficar cinza).
+// Nada muda na regra nem no raio: só o brilho do anel.
 const ZONA_SEGURA = {
   raio: 12,
-  cor: '#ffe27a',
+  cor: '#ffc93c',
+  opacidadeCalma: 0.55,
+  opacidadeProtegida: 0.75,
+  pulso: 0.12,
 };
 
 // Pirilampo, o vaga-lume companheiro: um vaga-lume verde-dourado voa
@@ -6001,7 +6014,7 @@ document.addEventListener('DOMContentLoaded', () => {
       distAgencia: player && agenciaPos ? Math.hypot(player.position.x - agenciaPos.x, player.position.z - agenciaPos.z) : null,
       mochila: mochila.length,
       hud: document.getElementById('hud-zona').style.display,
-      anel: anelZonaMesh ? { opacidade: anelZonaMesh.material.opacity, x: anelZonaMesh.position.x, z: anelZonaMesh.position.z } : null,
+      anel: anelZonaMesh ? { opacidade: anelZonaMesh.material.opacity, cor: anelZonaMesh.material.color.getHexString(), aditivo: anelZonaMesh.material.blending === THREE.AdditiveBlending, x: anelZonaMesh.position.x, z: anelZonaMesh.position.z } : null,
       avisada: zonaSeguraAvisada,
       comedores: comedores3d.map(c => ({
         perseguindo: c.perseguindo,
@@ -6967,9 +6980,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // a Agência protege (1 mesh, sem luz nova) — o refúgio precisa se
     // ler no mundo, não só no HUD. Centrado no ponto de recarga, não
     // no prédio: é onde o jogador fica para carregar a mochila. O
-    // pulso (calmo 0,18, protegido ~0,32) vive em atualizarZonaSegura.
+    // pulso (calmo 0,55, protegido 0,75 ± 0,12) vive em
+    // atualizarZonaSegura. O material é aditivo e a cor é o dourado
+    // saturado da config — com mistura normal e opacidade baixa o anel
+    // lia pálido/cinza sobre o chão escuro (sonda ao vivo, 2026-12-08).
     anelZonaMesh = new THREE.Mesh(new THREE.RingGeometry(ZONA_SEGURA.raio - 0.7, ZONA_SEGURA.raio, 48),
-      new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }));
+      new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: ZONA_SEGURA.opacidadeCalma, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
     anelZonaMesh.rotation.x = -Math.PI / 2;
     anelZonaMesh.position.set(agenciaPos.x, 0.06, agenciaPos.z);
     scene.add(anelZonaMesh);
@@ -9591,7 +9607,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (hz) hz.style.display = protegida ? 'inline' : 'none';
     if (anelZonaMesh) {
       const t = agora / 1000;
-      anelZonaMesh.material.opacity = protegida ? 0.32 + Math.sin(t * 4) * 0.08 : 0.18;
+      anelZonaMesh.material.opacity = protegida ? ZONA_SEGURA.opacidadeProtegida + Math.sin(t * 4) * ZONA_SEGURA.pulso : ZONA_SEGURA.opacidadeCalma;
     }
     if (protegida && !zonaSeguraAvisada && comedores3d.some(c => c.perseguindo)) {
       zonaSeguraAvisada = true;
