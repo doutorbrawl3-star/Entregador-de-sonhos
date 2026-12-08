@@ -164,15 +164,30 @@ const COMBO = { porNivel: 2, teto: 6 };
 // especial (fixos, fora dos multiplicadores, como o relâmpago) ·
 // porNoite = quantos especiais por noite da campanha · infinito =
 // quantos por onda da Noite Infinita · cor = rosa do pedido especial.
+// 🕰️ Rotinas com horários (Evolução Definitiva, Fase 2, fatia 2,
+// 2026-12-08): cada morador tem um turno — 'dia' (dorme à noite, como
+// todo mundo esperava um sonho) ou 'noite' (trabalha à noite e dorme de
+// dia). Os três noturnos foram escolhidos pelos objetos do jardim
+// deles, para a história se ler no cenário sem texto: a Luna tem o
+// telescópio e observa as estrelas; o Seu Zé tem a vara de pescar e
+// pesca de madrugada; o Beto tem a bicicleta e entrega pão antes do
+// sol. turno = o horário de trabalho dele · trabalho = o que ele faz
+// à noite (só existe no noturno — é o que a mensagem do dia conta).
+// O turno decide três coisas: à noite, o noturno com pedido pendente
+// trabalha na janela (silhueta sentada, com a lamparina) em vez de
+// esperar em pé; de dia, o noturno dorme na janela (com o "Z"); e o
+// dorminhoco diurno é sempre um noturno, enquanto os desejos da manhã
+// são sempre de moradores do dia (são os que estão acordados no
+// jardim). Nada muda em preço, sorteio de pedidos ou recompensa.
 const MORADORES = [
-  { nome: 'Dona Lúcia', curto: 'LÚCIA', pijama: '#b06a9e', cabelo: '#e8e8e8' },
-  { nome: 'Seu Tonho', curto: 'TONHO', pijama: '#4a7ab0', cabelo: '#3a2a1a' },
-  { nome: 'Vovó Nina', curto: 'NINA', pijama: '#c07a4a', cabelo: '#f0f0f0' },
-  { nome: 'Beto', curto: 'BETO', pijama: '#3aa06a', cabelo: '#2a1a0a' },
-  { nome: 'Dona Cida', curto: 'CIDA', pijama: '#a04a5a', cabelo: '#4a2a1a' },
-  { nome: 'Seu Zé', curto: 'ZÉ', pijama: '#6a8a3a', cabelo: '#d8d8d8' },
-  { nome: 'Luna', curto: 'LUNA', pijama: '#7a5ac0', cabelo: '#1a1a2a' },
-  { nome: 'Theo', curto: 'THEO', pijama: '#c09a3a', cabelo: '#6a3a1a' },
+  { nome: 'Dona Lúcia', curto: 'LÚCIA', pijama: '#b06a9e', cabelo: '#e8e8e8', turno: 'dia' },
+  { nome: 'Seu Tonho', curto: 'TONHO', pijama: '#4a7ab0', cabelo: '#3a2a1a', turno: 'dia' },
+  { nome: 'Vovó Nina', curto: 'NINA', pijama: '#c07a4a', cabelo: '#f0f0f0', turno: 'dia' },
+  { nome: 'Beto', curto: 'BETO', pijama: '#3aa06a', cabelo: '#2a1a0a', turno: 'noite', trabalho: 'entrega pão antes do sol' },
+  { nome: 'Dona Cida', curto: 'CIDA', pijama: '#a04a5a', cabelo: '#4a2a1a', turno: 'dia' },
+  { nome: 'Seu Zé', curto: 'ZÉ', pijama: '#6a8a3a', cabelo: '#d8d8d8', turno: 'noite', trabalho: 'pesca de madrugada' },
+  { nome: 'Luna', curto: 'LUNA', pijama: '#7a5ac0', cabelo: '#1a1a2a', turno: 'noite', trabalho: 'observa as estrelas' },
+  { nome: 'Theo', curto: 'THEO', pijama: '#c09a3a', cabelo: '#6a3a1a', turno: 'dia' },
 ];
 const ESPECIAIS = { bonus: 8, porNoite: [1, 1, 2, 2], infinito: 1, cor: '#ff7ab8' };
 
@@ -404,6 +419,10 @@ const DIA = {
   // uma entrega — um morador dorme de dia (trabalha à noite) e quer
   // um sonho: o jogador carrega o sonho dele na Agência e entrega na
   // janela, como à noite, e o morador acorda descansado e acena.
+  // 🕰️ (Fase 2, fatia 2): o dorminhoco é sempre um NOTURNO (turno
+  // 'noite' em MORADORES — Luna, Seu Zé ou Beto) — o sorteio não pega
+  // mais qualquer casa. A janela dele mostra a silhueta dormindo com
+  // o "Z" durante o dia inteiro, e depois da entrega fica vazia.
   // recompensa = ⭐ fixos (sem combo, lua cheia, Oficina ou lapidado:
   // é um momento do dia, não da noite) · raioEntrega = o mesmo raio
   // da entrega da noite (casaPerto usa 7) · raioAviso = até aqui o
