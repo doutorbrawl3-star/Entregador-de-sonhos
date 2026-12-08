@@ -24,6 +24,7 @@
 :root {
   --noite-fundo: #05070d;
   --noite-indigo: #1a2340;
+  --noite-violeta: #3a2a4a;
   --painel: #141d38;
   --painel-claro: #1a2547;
   --borda: #2c3a63;
@@ -200,6 +201,20 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
   .tela, .tela > *, .hud-contexto span, #dica-entregar { animation: none; }
 }
 .tela h2 { margin: 10px 0 0; font-size: 16px; color: var(--dourado); text-transform: uppercase; letter-spacing: .08em; }
+/* 🌙 Tela de carregamento real (Missão 02, Fase F, 2026-12-07): o véu
+   translúcido das outras telas mostraria o #gl vazio atrás — a tela de
+   carga é opaca, no gradiente do céu da noite, e fica por cima de tudo
+   (z-index 30) até o boot terminar. O orbe pulsa como o sonho que o
+   entregador carrega; no movimento reduzido ele fica parado, brilhando
+   (o bloco de movimento reduzido acima já zera a animação dos filhos
+   de .tela). A barra é a mesma linguagem dourada dos botões primários. */
+#tela-carregamento { z-index: 30; background: linear-gradient(180deg, var(--noite-fundo), var(--noite-indigo) 55%, var(--noite-violeta)); }
+.carreg-orbe { width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, var(--dourado-claro), var(--dourado) 45%, rgba(255,211,74,0) 72%); box-shadow: 0 0 24px 6px rgba(255,211,74,.45); animation: carreg-pulso 1.6s ease-in-out infinite; }
+@keyframes carreg-pulso { 0%, 100% { transform: scale(1); opacity: .85; } 50% { transform: scale(1.12); opacity: 1; } }
+#carreg-barra { width: min(280px, 72vw); height: 10px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; }
+#carreg-fill { height: 100%; width: 0%; border-radius: 6px; background: linear-gradient(90deg, var(--dourado-escuro), var(--dourado-claro)); transition: width .25s ease; }
+#carreg-rotulo { font-weight: 700; color: var(--dourado-claro); }
+#carreg-pct { font-weight: 800; color: var(--texto); font-variant-numeric: tabular-nums; }
 .sub { color: var(--texto); max-width: 540px; margin: 0; line-height: 1.45; }
 .sub.menor { font-size: 13px; }
 /* 🌅 Resumo animado do fim de noite: as estrelas estalam uma a uma
@@ -389,6 +404,19 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 </head>
 <body>
 <div id="wrap">
+  <!-- 🌙 Tela de carregamento real (Missão 02, Fase F, 2026-12-07): antes
+       dela o boot era síncrono e a página congelava na abertura — sem
+       tela, sem barra, sem feedback — enquanto o motor e o bairro eram
+       construídos (~700 malhas). Agora a tela aparece no primeiro paint
+       (é HTML puro, antes dos scripts) e a barra avança de verdade a
+       cada etapa do boot, que cede o quadro entre as fases para o
+       navegador pintar. Quando o boot termina, ela some e o menu aparece. -->
+  <div id="tela-carregamento" class="tela">
+    <div class="carreg-orbe" aria-hidden="true"></div>
+    <h1>Entregador de Sonhos <span class="tresd">3D</span></h1>
+    <div id="carreg-barra"><div id="carreg-fill"></div></div>
+    <p class="sub"><span id="carreg-rotulo">Acendendo as estrelas…</span> · <span id="carreg-pct">0%</span></p>
+  </div>
   <div id="gl"></div>
 
   <!-- HUD enxugado (Missão 02, Fase B, 2026-12-07): duas fileiras com
@@ -460,7 +488,10 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
     </div>
   </div>
 
-  <div id="tela-inicial" class="tela">
+  <!-- A tela inicial nasce escondida (Missão 02, Fase F, 2026-12-07): ela
+       só aparece quando o boot termina e a tela de carregamento some —
+       antes o menu era o primeiro paint e o boot congelava por cima dele. -->
+  <div id="tela-inicial" class="tela" style="display:none">
     <!-- 🎨 Logotipo da tela inicial (Missão 02, Fase B, 2026-12-07):
          marca combinada — emblema em SVG inline (vetor, desenhado por
          código na mesma linguagem dos ícones do PWA: céu índigo, lua
@@ -666,7 +697,7 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
        jogo): quando o motor 3D não carrega, o jogo nem roda. -->
   <div id="tela-erro" class="tela" style="display:none">
     <h1>⚠ Não consegui carregar o 3D</h1>
-    <p class="sub">O motor 3D não carregou. Recarregue a página — se o problema continuar, limpe o cache do navegador e tente de novo.</p>
+    <p class="sub" id="erro-sub">O motor 3D não carregou. Recarregue a página — se o problema continuar, limpe o cache do navegador e tente de novo.</p>
     <button id="btn-erro-recarregar" class="btn-grande">↻ RECARREGAR</button>
   </div>
 </div>
@@ -3003,8 +3034,13 @@ document.addEventListener('DOMContentLoaded', () => {
 // Cenário 3D, voo com física suave, entregas, Comedores com IA, loja, save e áudio.
 (() => {
   if (typeof THREE === 'undefined') {
-    document.addEventListener('DOMContentLoaded', () =>
-      document.getElementById('tela-erro').style.display = 'flex');
+    // 🌙 Sem o motor 3D o jogo nem roda: tira a tela de carregamento
+    // (que ficaria parada para sempre) e mostra a tela de erro.
+    document.addEventListener('DOMContentLoaded', () => {
+      const c = document.getElementById('tela-carregamento');
+      if (c) c.style.display = 'none';
+      document.getElementById('tela-erro').style.display = 'flex';
+    });
     return;
   }
 
@@ -4164,8 +4200,43 @@ document.addEventListener('DOMContentLoaded', () => {
     luaHalo.position.copy(luaMesh.position);
   }
 
-  function criarCena() {
+  // ================= TELA DE CARREGAMENTO REAL =================
+  // Missão 02, Fase F (2026-12-07): o boot era síncrono — a página
+  // congelava na abertura enquanto o motor e o bairro eram construídos,
+  // sem tela, sem barra, sem feedback. Agora o boot é fatiado em etapas
+  // e cede o quadro entre elas (ceder), para a barra avançar de verdade
+  // a cada recurso que fica pronto — não é animação falsa. O estado fica
+  // guardado aqui para o teste de fumaça esperar o boot terminar.
+  let carregPct = 0, carregRotulo = 'Acendendo as estrelas…';
+  const carregPassos = [];
+  let bootPronto = false;
+  // O display do menu no instante em que o boot termina (o teste só lê
+  // o menu depois de clicar em JOGAR, quando ele já sumiu de novo).
+  let menuAoFim = '';
+  // Cede um quadro ao navegador (o requestAnimationFrame só resolve
+  // depois que a pintura da barra aconteceu) — no teste de fumaça o
+  // rAF é uma fila que o rodarFrames() drena.
+  const ceder = () => new Promise(res => requestAnimationFrame(() => res()));
+  function passoCarregamento(pct, rotulo) {
+    carregPct = pct; carregRotulo = rotulo;
+    carregPassos.push({ pct, rotulo });
+    const fill = document.getElementById('carreg-fill');
+    if (fill) fill.style.width = pct + '%';
+    const rot = document.getElementById('carreg-rotulo');
+    if (rot) rot.textContent = rotulo;
+    const pc = document.getElementById('carreg-pct');
+    if (pc) pc.textContent = pct + '%';
+  }
+
+  async function criarCena(aoPasso) {
+    // 🌙 O passo é o passoCarregamento do boot (com guarda, para a cena
+    // continuar construível sem ele): cada fase avisa a barra ANTES de
+    // ceder o quadro, para a pintura da etapa anterior acontecer antes
+    // do trabalho pesado da próxima.
+    const passo = aoPasso || (() => {});
     const cont = document.getElementById('gl');
+    passo(12, 'Ligando o motor 3D…');
+    await ceder();
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(cont.clientWidth, cont.clientHeight);
@@ -4228,6 +4299,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const luzQuente = new THREE.PointLight(0xffb45c, 0.7, 60);
     luzQuente.position.set(0, 8, 0); scene.add(luzQuente);
 
+    passo(25, 'Acendendo as estrelas…');
+    await ceder();
     // 🌌 estrelas em 2 camadas que cintilam fora de fase — o céu parece
     // vivo sem custar nada (2 draw calls, sem textura): as miúdas e as
     // maiores. O loop anima a opacidade de cada camada (ver loop()).
@@ -4286,6 +4359,8 @@ document.addEventListener('DOMContentLoaded', () => {
       nuvens.push(grp); scene.add(grp);
     }
 
+    passo(45, 'Construindo as ruas…');
+    await ceder();
     // 🛣️ chão e ruas com vida: grama e asfalto com textura procedural
     // (canvas, sem arquivo externo) — o chão deixa de ser um plano liso.
     // ruaMat e ruaMat2 ficam guardadas: na chuva o asfalto fica molhado
@@ -4342,10 +4417,18 @@ document.addEventListener('DOMContentLoaded', () => {
     calcadasMesh.userData.fundido = 'calcadas';
     scene.add(calcadasMesh);
 
+    passo(55, 'Plantando árvores e postes…');
+    await ceder();
     criarPostesEArvores();
+    passo(65, 'Erguendo a Agência…');
+    await ceder();
     criarAgencia();
+    passo(78, 'Acendendo as janelas…');
+    await ceder();
     criarCasas();
     construirColisores(); // 🧱 casas e árvores viram colisores do bairro
+    passo(90, 'Chamando a chuva e o vento…');
+    await ceder();
     criarChuva();
     criarVentoVisual();
     criarMeteorosStreaks(); // ☄️ os rastros da Chuva de Meteoros (só visíveis no evento)
@@ -4648,6 +4731,10 @@ document.addEventListener('DOMContentLoaded', () => {
       pocas: pocas.filter(p => p.visible).length,
       ruaRugosidade: ruaMat ? ruaMat.roughness : null,
     } : null,
+    // 🌙 Tela de carregamento real: o boot fatiado registra cada passo
+    // (porcentagem + rótulo) e avisa quando termina — o teste de fumaça
+    // espera por ele antes de clicar em JOGAR.
+    estadoCarregamento: () => ({ pronto: bootPronto, pct: carregPct, rotulo: carregRotulo, passos: carregPassos.slice(), menuAoFim }),
     // estado da noite atual (para o teste verificar a Noite 4)
     estadoNoite: () => ({
       noite: noiteAtual,
@@ -12589,13 +12676,23 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ================= BOOT =================
-  document.addEventListener('DOMContentLoaded', () => {
+  // 🌙 Boot fatiado (Missão 02, Fase F, 2026-12-07): o carregamento é
+  // real — cada etapa avisa a barra antes de ceder o quadro, para o
+  // jogador ver o jogo nascendo em vez de uma página parada. Se alguma
+  // etapa falhar, a tela de carga some e a tela de erro aparece (com
+  // RECARREGAR), em vez de deixar a barra parada para sempre.
+  document.addEventListener('DOMContentLoaded', async () => {
+    try {
     save = Save.load();
-    criarCena();
+    passoCarregamento(5, 'Carregando seu progresso…');
+    await ceder();
+    await criarCena(passoCarregamento);
     // Minimapa: contexto 2D do canvas do HUD (null se o canvas não existir)
     const cvMin = document.getElementById('minimapa');
     minimapaCtx = cvMin && cvMin.getContext ? cvMin.getContext('2d') : null;
     player = criarJogador();
+    passoCarregamento(93, 'Acordando o Pirilampo…');
+    await ceder();
     criarVagalume(); // o vaga-lume companheiro nasce junto com o jogador
     criarVagalumesBairro(); // os vaga-lumes do bairro nascem junto com o Pirilampo
     criarCoruja(); // 🦉 a coruja do bairro nasce junto com as casas
@@ -12676,7 +12773,22 @@ document.addEventListener('DOMContentLoaded', () => {
     $('btn-fim-acao').addEventListener('click', acaoFimNoite);
     $('btn-de-novo').addEventListener('click', () => { save.noite = 1; Save.save(save); comecar(1); });
     atualizarMenu();
+    passoCarregamento(100, 'Pronto!');
+    await ceder();
+    bootPronto = true;
+    const tc = $('tela-carregamento');
+    if (tc) tc.style.display = 'none';
+    mostrar('tela-inicial');
+    menuAoFim = $('tela-inicial') ? $('tela-inicial').style.display : '';
     loop();
+    } catch (erro) {
+      // Se o boot falhar no meio, a tela de carga não pode ficar parada:
+      // some com ela e mostra a tela de erro (que já tem RECARREGAR).
+      try { const tc2 = $('tela-carregamento'); if (tc2) tc2.style.display = 'none'; } catch (e2) {}
+      const sub = $('erro-sub');
+      if (sub) sub.textContent = 'Algo falhou ao carregar o jogo. Recarregue a página — se o problema continuar, limpe o cache do navegador e tente de novo.';
+      document.getElementById('tela-erro').style.display = 'flex';
+    }
   });
 })();
 
