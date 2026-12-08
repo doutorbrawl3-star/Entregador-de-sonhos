@@ -11385,6 +11385,14 @@ if (teste) {
   // entra no dia pelo botão real (o caminho do jogador, não o gancho)
   document.getElementById('btn-fim-dia').click();
   rodarFrames(3);
+  // 😴 o botão ENTREGAR existe no dia para o dorminhoco: o jogador
+  // termina a noite na última janela entregue, que pode ser a casa
+  // dele — o check de "escondido" só vale longe da janela, então o
+  // jogador vai para o canto oposto à casa dele antes de medir
+  const d1j = teste.estadoDia().dorminhoco;
+  const cantoD1 = d1j && d1j.janela && d1j.janela.x > 0 ? [-60, -40] : [60, 40];
+  teste.moverJogador(cantoD1[0], 12, cantoD1[1]);
+  rodarFrames(2);
   const d1 = teste.estadoDia();
   ok(!!d1 && d1.emDia, 'o dia começou (emDia=true)');
   ok(!!d1 && d1.jogando, 'o dia é jogável (jogando=true)');
@@ -11433,8 +11441,15 @@ if (teste) {
   const jDepois = teste.estadoJogador();
   ok(!!jDepois && !!jAntes && jDepois.x > jAntes.x + 3, `o voo livre funciona no dia (x ${jAntes && jAntes.x.toFixed(1)} -> ${jDepois && jDepois.x.toFixed(1)})`);
   teste.definirJoy(0, 0);
-  // o Espaço não entrega no dia (não há casa nem sonho) e o X não gasta
-  // o Pó (não há Comedor para congelar) — os dois são não-op no dia
+  // o Espaço não entrega no dia quando não há dorminhoco por perto e
+  // o X não gasta o Pó (não há Comedor para congelar) — os dois são
+  // não-op no dia longe da janela do dorminhoco: o jogador vai para o
+  // canto oposto à casa dele antes do toque, para o check medir o
+  // silêncio, não a entrega (a entrega tem seção própria abaixo)
+  const dj0 = teste.estadoDia().dorminhoco;
+  const cantoLonge = dj0 && dj0.janela && dj0.janela.x > 0 ? [-60, -40] : [60, 40];
+  teste.moverJogador(cantoLonge[0], 12, cantoLonge[1]);
+  rodarFrames(2);
   const msgsAntes = diarioMsg.length;
   teclaDia('Space');
   rodarFrames(2);
@@ -11677,6 +11692,150 @@ if (teste) {
       'standalone.html com os desejos da manhã');
     ok(stOffDes.includes('sortearDesejos') && stOffDes.includes('aplicarDesejosNaNoite') && stOffDes.includes('bonusTodos: 5'),
       'standalone-offline.html com os desejos da manhã');
+    // estado limpo no fim da seção: o menu, sem temporizador pendente
+    teste.voltarMenu();
+    rodarFrames(3);
+  }
+}
+
+// ---------- 😴 Dorminhoco diurno — Fase 1, fatia 3 (2026-12-08) ----------
+// De dia um morador dorme e quer um sonho: o jogador carrega o sonho
+// dele na Agência e entrega na janela (+15 ⭐ fixos, sem combo nem
+// lua), e o morador acorda e acena. Sem passar pelo dia, a noite não
+// tem dorminhoco — e o sonho dele nunca vaza para a noite nem para o
+// menu (a mochila do dia morre com o dia).
+{
+  ok(!!DIA.dorminhoco && DIA.dorminhoco.recompensa === 15 && DIA.dorminhoco.raioEntrega === 7 && DIA.dorminhoco.raioAviso === 20 && DIA.dorminhoco.cor === '#7ab8ff',
+    `DIA.dorminhoco: +${DIA.dorminhoco ? DIA.dorminhoco.recompensa : '?'} ⭐, raio ${DIA.dorminhoco ? DIA.dorminhoco.raioEntrega : '?'}u, aviso ${DIA.dorminhoco ? DIA.dorminhoco.raioAviso : '?'}u, cor ${DIA.dorminhoco ? DIA.dorminhoco.cor : '?'}`);
+  if (teste) {
+    const teclaDia = codigo => (docOuvintes.keydown || []).forEach(fn => fn({ code: codigo, repeat: false, preventDefault() {} }));
+    // --- cenário 1: Noite 1 → dia → entregar ao dorminhoco → Noite 2 ---
+    const dorAntes = teste.estadoEstatisticas().dorminhocos || 0;
+    teste.novaNoite(1);
+    rodarFrames(5);
+    teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+    for (let k = 0; k < 3; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+    esperarFimNoite();
+    const moedasAntesDor = teste.estadoDia().saveMoedas;
+    teste.moverJogador(0, 12, 0);
+    document.getElementById('btn-fim-dia').click();
+    rodarFrames(3);
+    const dd1 = teste.estadoDia();
+    ok(!!dd1 && !!dd1.dorminhoco, 'o dia sorteia um dorminhoco');
+    ok(!!dd1 && !!dd1.dorminhoco && dd1.dorminhoco.casa >= 0 && dd1.dorminhoco.casa < 8, 'a casa do dorminhoco é uma das 8');
+    ok(!!dd1 && !!dd1.desejos && !!dd1.dorminhoco && !dd1.desejos.lista.some(d => d.casa === dd1.dorminhoco.casa), 'o dorminhoco não é uma casa de desejo');
+    ok(!!dd1 && !!dd1.dorminhoco && !!dd1.dorminhoco.marcador, 'o marcador do dorminhoco existe');
+    ok(!!dd1 && !!dd1.dorminhoco && !!dd1.dorminhoco.placa && dd1.dorminhoco.placa.includes('💤') && dd1.dorminhoco.placa.includes(dd1.dorminhoco.tipoNome.toUpperCase()), `a placa diz o sonho ("${dd1 && dd1.dorminhoco ? dd1.dorminhoco.placa : 'sem placa'}")`);
+    ok(!!dd1 && !!dd1.chipDia && dd1.chipDia.texto.includes('😴 dormindo'), `o chip do dia conta o dorminhoco ("${dd1 && dd1.chipDia ? dd1.chipDia.texto : 'sem chip'}")`);
+    const mm1 = teste.desenharMinimapa();
+    ok(!!mm1 && mm1.dorminhoco === true, 'o minimapa marca o dorminhoco (ponto azul)');
+    ok(!!dd1 && dd1.btnEntregar === 'none', 'ENTREGAR escondido longe da janela do dorminhoco');
+    // perto da janela, sem o sonho: o botão aparece e a dica manda voltar à Agência
+    teste.voarAteDorminhoco();
+    rodarFrames(3);
+    const dd2 = teste.estadoDia();
+    ok(!!dd2 && dd2.btnEntregar === '', 'ENTREGAR aparece perto da janela do dorminhoco');
+    ok(!!dd2 && !!dd2.dicaEntregar && dd2.dicaEntregar.visivel && dd2.dicaEntregar.texto.includes('Falta o sonho de'), `a dica diz que falta o sonho ("${dd2 && dd2.dicaEntregar ? dd2.dicaEntregar.texto : 'sem dica'}")`);
+    // ENTREGAR sem o sonho não entrega, não paga e não acorda ninguém
+    const msgsDor = diarioMsg.length;
+    document.getElementById('btn-entregar').click();
+    rodarFrames(2);
+    ok(teste.estadoDia().saveMoedas === moedasAntesDor, 'ENTREGAR sem o sonho não paga nada');
+    ok(diarioMsg.slice(msgsDor).some(m => m.texto.includes('Você não tem o sonho')), 'sem o sonho, a mensagem manda voltar à Agência');
+    ok(!!teste.estadoDia().dorminhoco && !teste.estadoDia().dorminhoco.entregue, 'o dorminhoco continua dormindo');
+    ok(teste.estadoEstatisticas().dorminhocos === dorAntes, 'nenhum dorminhoco contado antes da entrega');
+    // na Agência a mochila carrega SÓ o sonho do dorminhoco
+    teste.voarAteAgencia();
+    rodarFrames(3);
+    ok(teste.carregarMochila() === 1, 'a recarga do dia carrega 1 sonho (só o do dorminhoco)');
+    // de volta à janela, com o sonho: a dica convida a entregar
+    teste.voarAteDorminhoco();
+    rodarFrames(3);
+    const dd3 = teste.estadoDia();
+    ok(!!dd3 && !!dd3.dicaEntregar && dd3.dicaEntregar.texto === '💤 ENTREGAR', `com o sonho, a dica convida ("${dd3 && dd3.dicaEntregar ? dd3.dicaEntregar.texto : 'sem dica'}")`);
+    // entregar pelo botão: +15 ⭐ exatos, mochila vazia, marcador some
+    // (o aceno é medido aqui: as entregas da Noite 1 também acenam, por
+    // isso o antes é capturado agora, e não no início do bloco)
+    const acenosAntesDor = teste.estadoEstatisticas().acenos || 0;
+    document.getElementById('btn-entregar').click();
+    rodarFrames(3);
+    const dd4 = teste.estadoDia();
+    ok(!!dd4 && !!dd4.dorminhoco && dd4.dorminhoco.entregue, 'o dorminhoco acordou (entregue=true)');
+    ok(!!dd4 && !!dd4.dorminhoco && !dd4.dorminhoco.marcador, 'o marcador sumiu depois da entrega');
+    ok(!!dd4 && dd4.saveMoedas === moedasAntesDor + 15, `a entrega paga +15 ⭐ exatos (${moedasAntesDor} -> ${dd4 ? dd4.saveMoedas : '?'})`);
+    ok(!!dd4 && !!dd4.chipDia && dd4.chipDia.texto.includes('😴 entregue'), 'o chip do dia marca entregue');
+    ok(!!dd4 && dd4.btnEntregar === 'none', 'ENTREGAR some depois da entrega');
+    ok(teste.estadoBolha().mochila === 0, 'a mochila esvazia depois da entrega');
+    ok(teste.estadoEstatisticas().dorminhocos === dorAntes + 1, 'a estatística soma 1 dorminhoco');
+    ok(teste.estadoEstatisticas().acenos === acenosAntesDor + 1, 'o morador acordou e acenou (acenos +1)');
+    // o Espaço depois da entrega é silencioso (nada para entregar)
+    const msgsPos = diarioMsg.length;
+    teclaDia('Space');
+    rodarFrames(2);
+    ok(diarioMsg.length === msgsPos, 'o Espaço depois da entrega é silencioso');
+    // COMEÇAR A NOITE: a noite não herda o dorminhoco nem o sonho dele
+    document.getElementById('btn-dia-noite').click();
+    rodarFrames(5);
+    const n2d = teste.estadoNoite();
+    ok(!!n2d && n2d.noite === 2, 'COMEÇAR A NOITE começa a Noite 2');
+    ok(!!teste.estadoDia() && teste.estadoDia().dorminhoco === null, 'a noite não herda o dorminhoco');
+    ok(!!teste.estadoDia() && teste.estadoDia().btnEntregar === '', 'ENTREGAR de volta na noite');
+    // --- cenário 2: dia sem entregar → MENU → o sonho não vaza ---
+    teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+    for (let k = 0; k < 5; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+    esperarFimNoite();
+    teste.moverJogador(0, 12, 0);
+    document.getElementById('btn-fim-dia').click();
+    rodarFrames(3);
+    const dd5 = teste.estadoDia();
+    ok(!!dd5 && !!dd5.dorminhoco && !dd5.dorminhoco.entregue && !!dd5.dorminhoco.marcador, 'o segundo dia sorteia outro dorminhoco (com marcador)');
+    ok(!!dd5 && !!dd5.chipDia && dd5.chipDia.texto.includes('😴 dormindo'), 'o chip do segundo dia conta o dorminhoco');
+    teste.voarAteAgencia();
+    rodarFrames(3);
+    ok(teste.carregarMochila() === 1, 'o segundo dia também carrega o sonho do dorminhoco');
+    document.getElementById('btn-dia-menu').click();
+    rodarFrames(3);
+    ok(teste.estadoBolha().mochila === 0, 'sair do dia para o menu tira o sonho da mochila');
+    ok(!!teste.estadoDia() && teste.estadoDia().dorminhoco === null, 'o menu não guarda o dorminhoco');
+    // --- cenário 3: o aviso "chegue mais perto" a 12u da janela ---
+    elementos['btn-continuar'].click();
+    rodarFrames(5);
+    const n3 = teste.estadoNoite();
+    ok(!!n3 && n3.noite === 3, 'CONTINUAR abre a Noite 3');
+    teste.limparDourado(); teste.limparRelampago(); teste.limparEspecial();
+    for (let k = 0; k < 6; k++) { teste.entregarPrimeira(); rodarFrames(2); }
+    esperarFimNoite();
+    teste.moverJogador(0, 12, 0);
+    document.getElementById('btn-fim-dia').click();
+    rodarFrames(3);
+    const dd6 = teste.estadoDia();
+    ok(!!dd6 && !!dd6.dorminhoco, 'o terceiro dia tem dorminhoco');
+    if (dd6 && dd6.dorminhoco && dd6.dorminhoco.janela) {
+      const j = dd6.dorminhoco.janela;
+      // 12u da janela, no mesmo plano (frente 12u): fora do raio 7u,
+      // dentro do aviso 20u — o Espaço avisa, não entrega
+      teste.moverJogador(j.x, j.y, j.z + j.frente * 12);
+      rodarFrames(2);
+      const msgsLonge = diarioMsg.length;
+      teclaDia('Space');
+      rodarFrames(2);
+      ok(diarioMsg.slice(msgsLonge).some(m => m.texto.includes('Chegue mais perto da janela')), 'a 12u, o Espaço avisa para chegar mais perto');
+      ok(!!teste.estadoDia().dorminhoco && !teste.estadoDia().dorminhoco.entregue, 'a 12u, nada é entregue');
+    } else {
+      ok(false, 'o terceiro dia tem dorminhoco com janela (para o teste de 12u)');
+    }
+    // a ajuda e as estatísticas citam o dorminhoco; o CSS tem o popup azul
+    const htmlDor = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+    ok(htmlDor.includes('😴 Dorminhoco diurno') && htmlDor.includes('estat-dorminhocos'), 'a ajuda e as estatísticas citam o dorminhoco');
+    const cssDor = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+    ok(cssDor.includes('.popup-pontos.dorminhoco'), 'o CSS tem o popup azul do dorminhoco');
+    // os standalones carregam o dorminhoco
+    const stDor = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+    const stDorOff = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+    ok(stDor.includes('sortearDorminhoco') && stDor.includes('tentarEntregarDorminhoco') && stDor.includes('recompensa: 15'),
+      'standalone.html com o dorminhoco');
+    ok(stDorOff.includes('sortearDorminhoco') && stDorOff.includes('tentarEntregarDorminhoco') && stDorOff.includes('recompensa: 15'),
+      'standalone-offline.html com o dorminhoco');
     // estado limpo no fim da seção: o menu, sem temporizador pendente
     teste.voltarMenu();
     rodarFrames(3);
