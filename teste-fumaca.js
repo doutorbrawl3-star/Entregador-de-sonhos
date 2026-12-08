@@ -9079,13 +9079,13 @@ if (teste) {
 {
   const htmlTelas = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
   const cssTelas = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
-  // as 11 telas: carregamento, inicial, intro, estatísticas, config,
-  // pausa, fim de noite, fim de jogo, loja, oficina, erro — a de
+  // as 12 telas: carregamento, inicial, intro, como-jogar, estatísticas,
+  // config, pausa, fim de noite, fim de jogo, loja, oficina, erro — a de
   // carregamento (Missão 02, Fase F, 2026-12-07) é transitória: ela some
   // sozinha no fim do boot e não tem escolha do jogador, então não entra
   // na regra da ação primária abaixo (um botão nela seria um botão falso)
   const idsTela = [...htmlTelas.matchAll(/<div id="(tela-[a-z-]+)" class="tela"/g)].map(m => m[1]);
-  ok(idsTela.length === 11, `11 telas no jogo (${idsTela.length}: ${idsTela.join(', ')})`);
+  ok(idsTela.length === 12, `12 telas no jogo (${idsTela.length}: ${idsTela.join(', ')})`);
   // fatia de cada tela: do seu <div id="tela-..."> até o próximo (ou o fim do #wrap)
   const fatia = id => {
     const ini = htmlTelas.indexOf(`<div id="${id}"`);
@@ -9118,7 +9118,7 @@ if (teste) {
   // de carregamento é transitória (some sozinha) e não tem botão, por
   // desenho: um botão nela seria um botão sem função
   const semPrimaria = idsTela.filter(id => id !== 'tela-carregamento' && !fatia(id).includes('class="btn-grande"'));
-  ok(semPrimaria.length === 0, `toda tela com escolha tem ação primária (${semPrimaria.length ? 'faltando em ' + semPrimaria.join(', ') : '10/10'})`);
+  ok(semPrimaria.length === 0, `toda tela com escolha tem ação primária (${semPrimaria.length ? 'faltando em ' + semPrimaria.join(', ') : '11/11'})`);
   // CSS: o .painel morreu junto com o único uso dele (nada mais o usa)
   ok(!/\.painel\s*\{/.test(cssTelas), 'CSS sem a regra .painel (morta com o cartão da pausa)');
   ok(!htmlTelas.includes('class="painel"'), 'HTML sem nenhum uso de .painel');
@@ -9148,6 +9148,104 @@ if (teste) {
     'standalone.html com a pausa unificada e o RECARREGAR');
   ok(stOffT.includes('<h1>⏸ Pausado</h1>') && !stOffT.includes('class="painel"') && stOffT.includes('btn-erro-recarregar'),
     'standalone-offline.html com a pausa unificada e o RECARREGAR');
+}
+
+// ---------- 📖 Menu acima da dobra: o JOGAR na primeira tela (Missão 02, Fase F, 2026-12-07) ----------
+// Defeito achado pela inspeção real no navegador no ciclo da tela de
+// carregamento: o manual completo (~45 linhas, <p class="sub menor">)
+// vivia DENTRO do menu e empurrava o JOGAR para baixo da dobra nos dois
+// tamanhos — no mobile 390×844 o JOGAR nascia a ~3242px, no desktop
+// 1440×900 a ~2249px (cada trecho do manual quebra em várias linhas
+// visuais na largura do celular). A ação principal do jogo pedia mais
+// de duas telas de rolagem para ser alcançada. Agora o manual tem a sua
+// mesma língua das outras: h1 + .sub + VOLTAR) e o menu fica só com o
+// logotipo, a introdução de 2 linhas e os botões. Pesquisa:
+// rankmeter.ai (a ação principal fica acima da dobra e visível sem
+// rolar no mobile), fyre.site (valor + uma ação clara na primeira tela;
+// o resto fica para depois), github.com/MaciejOstrowskiIT/3d-printing-game
+// #456 (o mesmo defeito noutro jogo: o botão Play abaixo da dobra no
+// retrato — corrigido encolhendo o bloco do título).
+{
+  const htmlMenu = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
+  const cssMenu = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
+  // o menu é a fatia da tela-inicial até a tela-intro (o mesmo corte da
+  // seção do logotipo — a tela como-jogar vive depois da intro)
+  const iMenu = htmlMenu.indexOf('id="tela-inicial"');
+  const iIntro = htmlMenu.indexOf('id="tela-intro"');
+  const menu = htmlMenu.slice(iMenu, iIntro);
+  // o manual saiu do menu: nenhum parágrafo .sub.menor nele (o
+  // #menu-status usa a classe num <div> vazio — é linha de status, não
+  // texto; o que empurrava a dobra era o <p> do manual)
+  ok(!menu.includes('<p class="sub menor">'), 'menu sem o parágrafo do manual (a muralha saiu dele)');
+  // o JOGAR é o 3º filho do menu: logotipo, introdução, JOGAR — nada
+  // entre a introdução e a ação principal
+  const ordemMenu = ['<div class="logo">', '<p class="sub">', 'id="btn-jogar"'];
+  ok(ordemMenu.every((s, i, a) => i === 0 || menu.indexOf(s) > menu.indexOf(a[i - 1])),
+    'menu na ordem logotipo → introdução → JOGAR (3º filho, sem nada no meio)');
+  // o botão COMO JOGAR abre a tela do manual (depois de CONFIGURAÇÕES,
+  // antes do status — na mesma hierarquia dos outros botões de tela)
+  ok(menu.includes('<button id="btn-como-jogar" class="btn-grande secundario">📖 COMO JOGAR</button>'),
+    'menu tem o botão COMO JOGAR (secundário, como Oficina/Estatísticas)');
+  const ordemBotoes = ['id="btn-config"', 'id="btn-como-jogar"', 'id="menu-status"'];
+  ok(ordemBotoes.every((s, i, a) => i === 0 || menu.indexOf(s) > menu.indexOf(a[i - 1])),
+    'COMO JOGAR depois de CONFIGURAÇÕES e antes do status do menu');
+  // a tela própria existe, com o manual inteiro dentro (o texto não foi
+  // cortado — só mudou de casa) e o VOLTAR
+  const iComo = htmlMenu.indexOf('id="tela-como-jogar"');
+  const iEstat = htmlMenu.indexOf('id="tela-estatisticas"');
+  const como = htmlMenu.slice(iComo, iEstat);
+  ok(como.includes('<h1>📖 Como jogar</h1>'), 'tela Como jogar com título h1 na língua das outras');
+  ok(como.includes('<p class="sub menor">'), 'tela Como jogar com o manual dentro');
+  for (const trecho of ['Comedor Alfa investe', 'Títulos de Entregador', 'Pirilampo, seu vaga-lume', 'Correntes de sonho douradas sobem no céu', 'Cada Comedor caça do seu jeito'])
+    ok(como.includes(trecho), `manual inteiro na tela própria (tem "${trecho}")`);
+  ok((como.match(/<br>/g) || []).length >= 40, `manual com as ~42 quebras de linha de sempre (${(como.match(/<br>/g) || []).length})`);
+  ok(como.includes('<button id="btn-como-jogar-voltar" class="btn-grande">VOLTAR AO MENU</button>'),
+    'tela Como jogar termina com VOLTAR AO MENU (ação primária, como as outras)');
+  // a conta da dobra, com os números do CSS (não da cabeça): padding da
+  // .tela 20px + logotipo (emblema 96 + gap 10 + h1 29px × 1,15) + gap 12
+  // + introdução (16px × 1,45 por linha, nº de linhas pelo texto real
+  // com 45 caracteres por linha no mobile) + gap 12 + [o manual, se ele
+  // ainda estivesse no menu: cada trecho entre <br> vira tantas linhas
+  // visuais quantas couberem na largura — 13px × 1,45 por linha, ~50
+  // caracteres por linha no mobile, ~80 no desktop] + gap 12 = topo do
+  // JOGAR. No desktop a largura máxima é 540px (~67 caracteres por
+  // linha na introdução); em paisagem baixa o emblema encolhe para 64px
+  // e o gap do logo para 6px. A altura do manual entra na conta de
+  // propósito: sem ela, a conta mediria só o logotipo e a introdução e
+  // passaria mesmo com a muralha de volta no menu.
+  const emblema = /\.logo-emblema\s*\{[^}]*width:\s*(\d+)px/.exec(cssMenu);
+  const emblemaPx = emblema ? +emblema[1] : 0;
+  ok(emblemaPx === 96, `emblema do logo com 96px no CSS (${emblemaPx})`);
+  const introTxt = menu.slice(menu.indexOf('<p class="sub">'), menu.indexOf('</p>')).replace(/<[^>]+>/g, '');
+  const linhasIntro = Math.max(1, Math.ceil(introTxt.length / 45));
+  const manualNoMenu = menu.match(/<p class="sub menor">([\s\S]*?)<\/p>/);
+  const alturaManual = cpl => manualNoMenu ? manualNoMenu[1].split('<br>').reduce((a, s) => a + Math.max(1, Math.ceil(s.replace(/<[^>]+>/g, '').length / cpl)), 0) * Math.ceil(13 * 1.45) : 0;
+  const topoJogar = 20 + (emblemaPx + 10 + Math.ceil(29 * 1.15)) + 12 + linhasIntro * Math.ceil(16 * 1.45) + 12 + alturaManual(50) + (manualNoMenu ? 12 : 0);
+  ok(topoJogar < 844, `JOGAR nasce a ~${topoJogar}px no mobile 390×844 (abaixo de 844, era ~3242 com o manual no menu)`);
+  const linhasIntroDesktop = Math.max(1, Math.ceil(introTxt.length / 67));
+  const topoJogarDesktop = 20 + (emblemaPx + 10 + Math.ceil(29 * 1.15)) + 12 + linhasIntroDesktop * Math.ceil(16 * 1.45) + 12 + alturaManual(80) + (manualNoMenu ? 12 : 0);
+  ok(topoJogarDesktop < 900, `JOGAR nasce a ~${topoJogarDesktop}px no desktop 1440×900 (abaixo de 900, era ~2249 com o manual no menu)`);
+  const topoJogarPaisagem = 20 + (64 + 6 + Math.ceil(29 * 1.15)) + 12 + linhasIntroDesktop * Math.ceil(16 * 1.45) + 12 + alturaManual(80) + (manualNoMenu ? 12 : 0);
+  ok(topoJogarPaisagem < 360, `JOGAR nasce a ~${topoJogarPaisagem}px em paisagem baixa 360px (abaixo de 360)`);
+  // comportamento: o botão abre a tela do manual e o VOLTAR devolve ao menu
+  teste.voltarMenu();
+  rodarFrames(3);
+  ok(elementos['tela-inicial'].style.display === 'flex', 'menu aberto antes do COMO JOGAR');
+  elementos['btn-como-jogar'].click();
+  rodarFrames(2);
+  ok(elementos['tela-como-jogar'].style.display === 'flex', 'COMO JOGAR abre a tela do manual');
+  ok(elementos['tela-inicial'].style.display === 'none', 'menu some enquanto o manual está aberto');
+  elementos['btn-como-jogar-voltar'].click();
+  rodarFrames(2);
+  ok(elementos['tela-inicial'].style.display === 'flex', 'VOLTAR devolve ao menu');
+  ok(elementos['tela-como-jogar'].style.display === 'none', 'tela do manual some ao voltar');
+  // a mudança viaja nos standalones
+  const stM = fs.readFileSync(path.join(BASE, 'standalone.html'), 'utf-8');
+  const stOffM = fs.readFileSync(path.join(BASE, 'standalone-offline.html'), 'utf-8');
+  ok(stM.includes('id="tela-como-jogar"') && stM.includes('id="btn-como-jogar"') && stM.includes('Comedor Alfa investe'),
+    'standalone.html com a tela Como jogar e o manual');
+  ok(stOffM.includes('id="tela-como-jogar"') && stOffM.includes('id="btn-como-jogar"') && stOffM.includes('Comedor Alfa investe'),
+    'standalone-offline.html com a tela Como jogar e o manual');
 }
 
 // ---------- 📦 ENTREGAR legível: o botão diz o que falta antes do toque (Missão 02, Fase C, 2026-12-07) ----------
