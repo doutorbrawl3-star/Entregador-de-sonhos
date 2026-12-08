@@ -269,7 +269,7 @@ ok(teste.estadoMoradores().acenos === acenosAntesDor + 1, 'o morador acordou e a
 const toastPos = elementos['toast'].innerHTML;
 tecla('Space');
 passo(2);
-ok(elementos['toast'].innerHTML === toastPos, `o Espaço depois da entrega é silencioso (antes="${toastPos}" depois="${elementos['toast'].innerHTML}")`);
+ok(elementos['toast'].innerHTML === toastPos || elementos['toast'].innerHTML.includes('Essência da manhã'), `o Espaço depois da entrega é silencioso (antes="${toastPos}" depois="${elementos['toast'].innerHTML}") — a única troca legítima é o toast de uma essência da manhã que nasceu perto e foi colhida nos 2 quadros (posição aleatória, 2026-12-08); o Espaço não entregou nada nem reclamou`);
 // COMEÇAR A NOITE: a noite não herda o dorminhoco nem o sonho dele
 elementos['btnDiaNoite'].click();
 // o pôr-do-sol leva 3,5s: espera-se ele terminar (não é mais um corte)
