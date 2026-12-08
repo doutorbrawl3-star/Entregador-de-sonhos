@@ -81,6 +81,10 @@
     // (mesmo padrão do raspão — contagem em JS puro, para o teste
     // verificar sem AudioContext).
     let luaVermelhaSom = 0;
+    // 🌑 Noite sem Lua: quantos sons da noite sem lua já tocaram
+    // (mesmo padrão do gongo — contagem em JS puro, para o teste
+    // verificar sem AudioContext).
+    let semLuaSom = 0;
     // 🔗 Entregas em cadeia: quantos sinos de cadeia já tocaram (mesmo
     // padrão do raspão — contagem em JS puro, para o teste verificar
     // sem AudioContext).
@@ -388,6 +392,13 @@
       luaVermelha() { if (cfg.sons) luaVermelhaSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(98, t, 1.2, 'sine', 0.12); nota(73.4, t + 0.15, 1.2, 'sine', 0.1); },
       // quantos gongos da lua vermelha já tocaram (só para o teste)
       luaVermelhaSom() { return luaVermelhaSom; },
+      // 🌑 Noite sem Lua: duas notas graves e lentas, baixinhas, como
+      // um sino distante na escuridão — a lua sumiu, então o som não
+      // brilha: ele pesa pouco e some devagar, para não assustar. A
+      // contagem roda mesmo sem AudioContext, como a do gongo.
+      semLua() { if (cfg.sons) semLuaSom++; if (!ctx || !cfg.sons) return; const t = ctx.currentTime; nota(196, t, 1.4, 'sine', 0.07); nota(147, t + 0.25, 1.6, 'sine', 0.06); },
+      // quantos sons da noite sem lua já tocaram (só para o teste)
+      semLuaSom() { return semLuaSom; },
       // 🛫 rasante pago: assobio rápido e ascendente — o vento do voo
       // baixo e rápido, curto para não brigar com a música (o rasante
       // paga a cada 2s, então o som não pode ser longo)
@@ -699,7 +710,11 @@
   // noite/onda (para o resumo do fim de noite e as estatísticas — o
   // desvio é a vitória pequena dentro do evento, mesmo quando o Alfa
   // rouba depois) · nevoeiroEntregas / nevoeiroBonus = entregas e ⭐ de bônus
-  // feitas no Nevoeiro nesta noite.
+  // feitas no Nevoeiro nesta noite · semLuaSegredos / semLuaBonus =
+  // segredos coletados e ⭐ extras pagos na Noite sem Lua nesta noite ·
+  // semLuaExtra = 1 quando o evento fez nascer 1 estrela escondida a
+  // mais (só quando todos os segredos já tinham sido coletados — a
+  // noite sem lua nunca começa vazia).
   let eventoSorteado = null, eventoAtivo = null, eventoRestante = 0;
   let estrelasChuva3d = [], chuvaColetadas = 0, chuvaGanhas = 0, proximaChuvaEm = 0;
   // ☄️ Chuva de Meteoros: os rastros de luz do céu (1 LineSegments, pool
@@ -715,6 +730,9 @@
   // pagos por elas nesta noite (o bônus de +50% é por entrega, não
   // um prêmio no fim — como o nevoeiro, conta na noite e no resumo).
   let luaVermelhaEntregas = 0, luaVermelhaBonus = 0;
+  // 🌑 Noite sem Lua: segredos coletados e ⭐ extras durante o evento
+  // nesta noite/onda, e se o evento fez nascer 1 segredo a mais.
+  let semLuaSegredos = 0, semLuaBonus = 0, semLuaExtra = 0;
   // Noite Infinita: modo sem fim desbloqueado ao completar as 4 noites.
   // modoInfinito = corrida em andamento; ondaInfinita = onda atual (1, 2, ...);
   // vidasInfinito = ❤ restantes (cada roubo tira 1); pontosInfinito e
@@ -809,6 +827,12 @@
   // outro sistema, que divide a mesma linha de msg).
   let vagalume = null, vagalumeAng = 0, vagalumeAlerta = false;
   let vagalumeFarejo = false, farejoAvisados = new Set(), farejoMensagemMostrada = false;
+  // 🌑 Raio do farejo de segredos: sem lua o Pirilampo sente o segredo
+  // de mais longe (30u → 45u) — o escuro afina o faro dele. Um só
+  // lugar calcula o raio: o loop e o gancho de teste usam ele.
+  function raioFarejoEfetivo() {
+    return VAGALUME.farejo.raio * (eventoAtivo === 'semLua' ? EVENTOS.semLua.farejoMult : 1);
+  }
   // 🧚 Pirilampo comemora junto: a festa da entrega — vagalumeComemora
   // = ele está comemorando agora · comemoraRestante/comemoraDuracao =
   // o relógio da festa (de dt, como o gesto: congela na pausa e no
@@ -1407,7 +1431,12 @@
     // Noite 4) — o vermelho é o modo da noite enquanto o evento dura.
     // ☀️ no dia o modo é o dia: o céu diurno manda mais que a lua
     // cheia e a vermelha (as duas são da noite — no dia não há evento).
-    const modo = emDia ? VISUAL.ceu.dia : eventoAtivo === 'luaVermelha' ? VISUAL.ceu.luaVermelha : luaCheia ? VISUAL.ceu.luaCheia : VISUAL.ceu.normal;
+    // 🌑 a Noite sem Lua escurece o céu por cima da lua cheia: sem lua
+    // no céu, o modo escuro manda mais que a lua cheia (as duas podem
+    // coincidir na Noite 4) — o escuro é o modo da noite enquanto o
+    // evento dura. Os dois eventos nunca estão ativos juntos (uma noite
+    // sorteia um só), então a ordem entre eles não importa.
+    const modo = emDia ? VISUAL.ceu.dia : eventoAtivo === 'semLua' ? VISUAL.ceu.semLua : eventoAtivo === 'luaVermelha' ? VISUAL.ceu.luaVermelha : luaCheia ? VISUAL.ceu.luaCheia : VISUAL.ceu.normal;
     ceuCores.topo.setHex(modo.topo);
     ceuCores.meio.setHex(modo.meio);
     ceuCores.horizonte.setHex(modo.horizonte);
@@ -2228,6 +2257,12 @@
       ceuTopo: ceuUniformes ? '#' + ceuUniformes.corTopo.value.getHexString() : null,
       ceuMeio: ceuUniformes ? '#' + ceuUniformes.corMeio.value.getHexString() : null,
       ceuHorizonte: ceuUniformes ? '#' + ceuUniformes.corHorizonte.value.getHexString() : null,
+      // 🌑 Noite sem Lua: as cores BASE do modo (sem a alvorada, que
+      // avança com a noite e desloca os uniforms) — o modo escuro e a
+      // volta ao normal se provam aqui, sem o amanhecer no meio.
+      ceuBaseTopo: ceuCores ? '#' + ceuCores.topo.getHexString() : null,
+      ceuBaseMeio: ceuCores ? '#' + ceuCores.meio.getHexString() : null,
+      ceuBaseHorizonte: ceuCores ? '#' + ceuCores.horizonte.getHexString() : null,
       nevoaCor: scene && scene.fog ? '#' + scene.fog.color.getHexString() : null,
       luaTextura: !!(luaMesh && luaMesh.material.map),
       haloEhSprite: luaHalo ? !!luaHalo.isSprite : null,
@@ -3023,6 +3058,12 @@
       // da velocidade e as cores da lua, do halo e da luz da lua
       luaVermelhaEntregas, luaVermelhaBonus,
       luaVermelhaSom: Audio3.luaVermelhaSom(),
+      // 🌑 Noite sem Lua: segredos e bônus da noite, som, lua escondida
+      // e luz da lua enfraquecida (0,85 × 0,35 ≈ 0,30 na noite comum)
+      semLuaSegredos, semLuaBonus, semLuaExtra,
+      semLuaSom: Audio3.semLuaSom(),
+      luaVisivel: luaMesh ? luaMesh.visible : null,
+      luzLuaInt: luzLua ? luzLua.intensity : null,
       velComedorMult: eventoAtivo === 'luaVermelha' ? EVENTOS.luaVermelha.velComedor : 1,
       luaCor: luaMesh ? '#' + luaMesh.material.color.getHexString() : null,
       luaHaloCor: luaHalo ? '#' + luaHalo.material.color.getHexString() : null,
@@ -3286,7 +3327,8 @@
       // já tocaram (conta mesmo sem AudioContext).
       farejo: vagalumeFarejo,
       farejoDist: segredos3d.length ? Math.min(...segredos3d.map(s => s.grupo.position.distanceTo(player.position))) : null,
-      farejoProx: vagalumeFarejo ? 1 - Math.min(...segredos3d.map(s => s.grupo.position.distanceTo(player.position))) / VAGALUME.farejo.raio : 0,
+      farejoProx: vagalumeFarejo ? 1 - Math.min(...segredos3d.map(s => s.grupo.position.distanceTo(player.position))) / raioFarejoEfetivo() : 0,
+      farejoRaio: raioFarejoEfetivo(),
       luzInt: vagalume.luz.intensity,
       haloOp: vagalume.halo.material.opacity,
       farejoAvisos: Audio3.farejosSom(),
@@ -5679,6 +5721,7 @@
     alfaBonus = 0; alfaRoubou = false;
     nevoeiroEntregas = 0; nevoeiroBonus = 0;
     luaVermelhaEntregas = 0; luaVermelhaBonus = 0;
+    semLuaSegredos = 0; semLuaBonus = 0; semLuaExtra = 0;
     const he = $('hud-evento');
     if (he) he.style.display = 'none';
   }
@@ -5722,6 +5765,24 @@
       aplicarLuaVermelha();
       Audio3.luaVermelha();
       msg(`🌕 Lua Vermelha! A lua sangrou — os Comedores voam mais rápido, mas cada entrega vale +${Math.round((EVENTOS.luaVermelha.multGanho - 1) * 100)}%! Esconda-se ou aproveite!`, 4200);
+    } else if (eventoAtivo === 'semLua') {
+      // 🌑 Noite sem Lua: a lua some, o céu escurece e as estrelas
+      // brilham mais forte — e os segredos do bairro valem o dobro
+      // por 30s. O anúncio diz as duas metades do evento (o escuro E
+      // a recompensa) para a escolha ser informada: caçar segredos
+      // valendo o dobro ou entregar como sempre. Se o jogador já
+      // coletou todos os segredos da noite, o evento faz nascer 1
+      // estrela escondida a mais — a noite sem lua nunca começa vazia
+      // (o segredo extra conta no total da noite, como o 4º de 3).
+      aplicarSemLua();
+      Audio3.semLua();
+      let extraTxt = '';
+      if (segredos3d.length === 0) {
+        semLuaExtra = 1;
+        if (!nascerSegredo()) semLuaExtra = 0;
+        else extraTxt = ' Uma estrela escondida a mais acordou no escuro!';
+      }
+      msg(`🌑 Noite sem Lua! A lua sumiu — o céu escureceu e as estrelas brilham mais forte: os segredos do bairro valem o dobro por 30s!${extraTxt}`, 4200);
     }
     atualizarHUD();
   }
@@ -5763,6 +5824,12 @@
     // normal da noite (lua cheia ou comum). Sem bônus no fim — o bônus
     // da lua é por entrega, já pago na hora de cada uma.
     if (tipo === 'luaVermelha') restaurarLuaVermelha();
+    // 🌑 a Noite sem Lua acaba: a lua volta ao céu, a luz volta à
+    // força da noite e o céu volta ao modo da noite. Sem bônus no
+    // fim — o bônus da noite sem lua é por segredo, já pago na hora
+    // de cada um. O segredo extra, se nasceu e não foi coletado, some
+    // junto com os outros no fim da noite (esconderSegredos).
+    if (tipo === 'semLua') restaurarSemLua();
     const he = $('hud-evento');
     if (he) he.style.display = 'none';
   }
@@ -6039,7 +6106,7 @@
     if (he) {
       const seg = Math.max(0, Math.ceil(eventoRestante));
       he.style.display = 'inline';
-      he.textContent = eventoAtivo === 'chuva' ? `🌠 Chuva ${seg}s` : eventoAtivo === 'alfa' ? `👹 Alfa ${seg}s` : eventoAtivo === 'meteoros' ? `☄️ Meteoros ${seg}s` : eventoAtivo === 'luaVermelha' ? `🌕 Lua Vermelha ${seg}s` : `🌫️ Nevoeiro ${seg}s`;
+      he.textContent = eventoAtivo === 'chuva' ? `🌠 Chuva ${seg}s` : eventoAtivo === 'alfa' ? `👹 Alfa ${seg}s` : eventoAtivo === 'meteoros' ? `☄️ Meteoros ${seg}s` : eventoAtivo === 'luaVermelha' ? `🌕 Lua Vermelha ${seg}s` : eventoAtivo === 'semLua' ? `🌑 Sem Lua ${seg}s` : `🌫️ Nevoeiro ${seg}s`;
     }
     if (eventoAtivo === 'chuva') atualizarEstrelasChuva(dt, agora);
     // ☄️ na Chuva de Meteoros os rastros riscam o céu e os fragmentos
@@ -6214,9 +6281,11 @@
   }
 
   // ================= SEGREDOS DO BAIRRO =================
-  // Quantos segredos tem a noite: 3 na campanha, 1 por onda na Infinita.
+  // Quantos segredos tem a noite: 3 na campanha, 1 por onda na Infinita
+  // — mais 1 quando a Noite sem Lua fez nascer uma estrela escondida
+  // extra (o HUD e a mensagem contam o 4º, não um 4/3).
   function qtdSegredosNoite() {
-    return modoInfinito ? SEGREDOS.infinito : SEGREDOS.quantidade;
+    return (modoInfinito ? SEGREDOS.infinito : SEGREDOS.quantidade) + semLuaExtra;
   }
 
   // Cria o visual de um segredo: uma estrelinha dourada (octaedro) com
@@ -6329,9 +6398,13 @@
 
   // Coleta um segredo: +5 ⭐ (na Noite Infinita também soma nos pontos
   // da corrida), explosão dourada, popup flutuante e arpejo ascendente.
-  // O segredo não renasce: achou, achou — a noite tem 3, e só.
+  // O segredo não renasce: achou, achou — a noite tem 3, e só. 🌑 Na
+  // Noite sem Lua ele vale o dobro (+5 ⭐ de bônus do evento, 10 no
+  // total) — o bônus conta em semLuaBonus para o resumo e soma nos
+  // pontos da Infinita junto com o ganho, como os outros eventos.
   function coletarSegredo(s) {
-    const ganho = SEGREDOS.recompensa;
+    const ganho = SEGREDOS.recompensa + (eventoAtivo === 'semLua' ? EVENTOS.semLua.bonusSegredo : 0);
+    if (eventoAtivo === 'semLua') { semLuaSegredos++; semLuaBonus += EVENTOS.semLua.bonusSegredo; }
     moedasNoite += ganho; save.moedas += ganho;
     if (modoInfinito) pontosInfinito += ganho;
     segredosNoite++;
@@ -6340,7 +6413,7 @@
     mostrarPopupPontos(`+${ganho} ⭐ 🔍`, s.grupo.position, 'segredo');
     Audio3.segredo();
     if (navigator.vibrate) navigator.vibrate(25);
-    msg(`🔍 Segredo do bairro encontrado! (${segredosNoite}/${qtdSegredosNoite()})`);
+    msg(`🔍 Segredo do bairro encontrado! (${segredosNoite}/${qtdSegredosNoite()})${eventoAtivo === 'semLua' ? ' 🌑 Vale o dobro sem a lua!' : ''}`);
     scene.remove(s.grupo);
     segredos3d.splice(segredos3d.indexOf(s), 1);
     Save.save(save);
@@ -6360,7 +6433,11 @@
       const g = s.grupo;
       const d = player.position.distanceTo(g.position);
       if (d <= SEGREDOS.raioColeta) { coletarSegredo(s); continue; }
-      const perto = d <= SEGREDOS.brilhoPerto;
+      // 🌑 sem lua o brilho de perto alcança o dobro da distância: o
+      // segredo acende de mais longe, para o jogador achar o que a
+      // noite escondeu — o halo, o pulso e as faíscas seguem o mesmo
+      // "perto", só o raio muda.
+      const perto = d <= SEGREDOS.brilhoPerto * (eventoAtivo === 'semLua' ? EVENTOS.semLua.brilhoPertoMult : 1);
       g.position.y = s.baseY + Math.sin(agora / 1000 * 1.5 + s.fase) * 0.4;
       const velPulso = perto ? 6 : 2;
       const pulso = 1 + Math.sin(agora / 1000 * velPulso + s.fase) * (perto ? 0.3 : 0.15);
@@ -7317,7 +7394,7 @@
       const d = s.grupo.position.distanceTo(player.position);
       if (d < distSegredo) { distSegredo = d; segredoPerto = s; }
     }
-    const emFarejo = !emAlerta && !!segredoPerto && distSegredo <= VAGALUME.farejo.raio;
+    const emFarejo = !emAlerta && !!segredoPerto && distSegredo <= raioFarejoEfetivo();
     // o aviso toca na ENTRADA no raio (borda de subida) — não no spawn
     // da noite nem a cada frame: entrar, sair e entrar de novo não
     // reavisa o mesmo segredo. O sino toca uma vez por segredo por
@@ -7337,7 +7414,7 @@
     vagalumeFarejo = emFarejo;
     // proximidade do segredo: 0 na borda do raio, 1 em cima dele — a
     // animação do Pirilampo cresce com ela (o jogador sente o "quente")
-    const prox = emFarejo ? 1 - distSegredo / VAGALUME.farejo.raio : 0;
+    const prox = emFarejo ? 1 - distSegredo / raioFarejoEfetivo() : 0;
     // alvo: em alerta, um ponto entre o jogador e o Comedor (ele aponta
     // o perigo); em festa, uma volta rápida ao redor do jogador (o
     // ângulo avança o bastante para as voltas caberem na duração — a
@@ -8138,7 +8215,7 @@
       hev.style.display = eventoAtivo ? 'inline' : 'none';
       if (eventoAtivo) {
         const segEv = Math.max(0, Math.ceil(eventoRestante));
-        hev.textContent = eventoAtivo === 'chuva' ? `🌠 Chuva ${segEv}s` : eventoAtivo === 'alfa' ? `👹 Alfa ${segEv}s` : eventoAtivo === 'meteoros' ? `☄️ Meteoros ${segEv}s` : eventoAtivo === 'luaVermelha' ? `🌕 Lua Vermelha ${segEv}s` : `🌫️ Nevoeiro ${segEv}s`;
+        hev.textContent = eventoAtivo === 'chuva' ? `🌠 Chuva ${segEv}s` : eventoAtivo === 'alfa' ? `👹 Alfa ${segEv}s` : eventoAtivo === 'meteoros' ? `☄️ Meteoros ${segEv}s` : eventoAtivo === 'luaVermelha' ? `🌕 Lua Vermelha ${segEv}s` : eventoAtivo === 'semLua' ? `🌑 Sem Lua ${segEv}s` : `🌫️ Nevoeiro ${segEv}s`;
       }
     }
     $('hud-mochila').textContent = 'Mochila: ' + (mochila.length
@@ -8698,6 +8775,34 @@
     if (luaMesh) luaMesh.material.color.setHex(0xffffff);
     if (luaHalo) luaHalo.material.color.setHex(0xf7e8a0);
     if (luzLua) luzLua.color.setHex(0xbdd7ff);
+    if (ceuCorNoite) ceuCorNoite.setHex(luaCheia ? LUA_CHEIA.ceu : 0x0b1030);
+    aplicarCeuModo();
+  }
+
+  // 🌑 Noite sem Lua: a lua some do céu (mesh e halo escondidos — o
+  // arco continua andando por baixo, então ela volta no lugar certo),
+  // a luz dela enfraquece para 35% (o bairro precisa continuar
+  // legível — a escuridão é azul, nunca preta) e o céu escurece pelo
+  // modo semLua (aplicarCeuModo já escolhe o modo quando o evento
+  // está ativo). A névoa segue o horizonte sozinha (atualizarCeu
+  // copia o horizonte para a névoa todo frame) e as estrelas brilham
+  // mais forte no loop. O segredo extra nasce no iniciarEvento, não
+  // aqui — esta função só pinta a noite.
+  function aplicarSemLua() {
+    aplicarCeuModo();
+    if (luaMesh) luaMesh.visible = false;
+    if (luaHalo) luaHalo.visible = false;
+    if (luzLua) luzLua.intensity = (chuvaIntensidade > 0 ? LUZ_LUA_CHUVA : LUZ_LUA_BASE) * (luaCheia ? LUA_CHEIA.luzLua : 1) * EVENTOS.semLua.luzLuaMult;
+    if (ceuCorNoite) ceuCorNoite.setHex(VISUAL.ceu.semLua.horizonte);
+  }
+  // Restaura a noite: a lua volta ao céu, a luz volta à força da
+  // noite (chuva e lua cheia como antes do evento — a mesma fórmula
+  // do aplicarLuaCheia) e o céu volta ao modo da noite (aplicarCeuModo
+  // lê o eventoAtivo, que já é null aqui).
+  function restaurarSemLua() {
+    if (luaMesh) luaMesh.visible = true;
+    if (luaHalo) luaHalo.visible = true;
+    if (luzLua) luzLua.intensity = (chuvaIntensidade > 0 ? LUZ_LUA_CHUVA : LUZ_LUA_BASE) * (luaCheia ? LUA_CHEIA.luzLua : 1);
     if (ceuCorNoite) ceuCorNoite.setHex(luaCheia ? LUA_CHEIA.ceu : 0x0b1030);
     aplicarCeuModo();
   }
@@ -9804,6 +9909,8 @@
             ? ` · ☄️ Chuva de Meteoros: ${meteorosColetados} pego${meteorosColetados !== 1 ? 's' : ''} (+${meteorosGanhos} ⭐)`
             : eventoSorteado === 'luaVermelha'
               ? ` · 🌕 Lua Vermelha: ${luaVermelhaEntregas} entrega${luaVermelhaEntregas !== 1 ? 's' : ''} (+${luaVermelhaBonus} ⭐)`
+              : eventoSorteado === 'semLua'
+                ? ` · 🌑 Noite sem Lua: ${semLuaSegredos} segredo${semLuaSegredos !== 1 ? 's' : ''} (+${semLuaBonus} ⭐)`
               : ` · 🌫️ Nevoeiro: ${nevoeiroEntregas} entrega${nevoeiroEntregas !== 1 ? 's' : ''} (+${nevoeiroBonus} ⭐)`;
       // 🏅 título novo nesta noite entra no resumo (só houve subida se
       // uma entrega cruzou o marco durante a noite)
@@ -9922,6 +10029,8 @@
           ? ` · ☄️ ${meteorosColetados} (+${meteorosGanhos} ⭐)`
           : eventoSorteado === 'luaVermelha'
             ? ` · 🌕 ${luaVermelhaEntregas} (+${luaVermelhaBonus} ⭐)`
+            : eventoSorteado === 'semLua'
+              ? ` · 🌑 ${semLuaSegredos} (+${semLuaBonus} ⭐)`
             : ` · 🌫️ ${nevoeiroEntregas} (+${nevoeiroBonus} ⭐)`;
     // 🏅 título novo nesta corrida entra no resumo (como no fim de noite)
     const textoTituloInf = tituloSubiuNoite ? ` · 🏅 ${tituloSubiuNoite.icone} ${tituloSubiuNoite.nome}` : '';
@@ -11180,8 +11289,13 @@
       if (estrelasMatA) estrelasMatA.opacity = 0;
       if (estrelasMatB) estrelasMatB.opacity = 0;
     } else {
-      if (estrelasMatA) estrelasMatA.opacity = 0.55 + 0.3 * Math.sin(t * 0.7);
-      if (estrelasMatB) estrelasMatB.opacity = 0.65 + 0.3 * Math.sin(t * 1.1 + 2);
+      // 🌑 sem lua as estrelas brilham mais forte: a opacidade das
+      // duas camadas é multiplicada (travada em 1,0 — o teto achata
+      // o pico da onda, não o brilho; o mínimo sobe junto, então o
+      // céu nunca apaga por baixo).
+      const fEst = eventoAtivo === 'semLua' ? EVENTOS.semLua.estrelaMult : 1;
+      if (estrelasMatA) estrelasMatA.opacity = Math.min(1, (0.55 + 0.3 * Math.sin(t * 0.7)) * fEst);
+      if (estrelasMatB) estrelasMatB.opacity = Math.min(1, (0.65 + 0.3 * Math.sin(t * 1.1 + 2)) * fEst);
     }
     // marcadores pulsando: cada tipo de sonho brilha do seu jeito — o
     // pulso, o balanço e o anel contam o tipo de longe, sem ler a placa.
