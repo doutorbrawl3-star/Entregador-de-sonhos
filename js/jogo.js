@@ -645,6 +645,17 @@
   // agora { m, t, duracao, especial } ou null (só 1 por vez); acenosNoite
   // = acenos nesta noite (para o resumo do fim de noite).
   let moradores3d = [], moradorAtivo = null, acenosNoite = 0;
+  // 🪟 Janelas vivas — a rotina na janela: silhuetasRotina = um
+  // registro por casa (criado em criarCasas, junto com o morador):
+  // { acordado, dormindo, z } = os 3 sprites na janela de cima da
+  // esquerda · estado = 'nenhum' | 'esperando' | 'dormindo' (derivado
+  // de c.pedido/c.entregue a cada quadro, sem estado guardado) · zT =
+  // o relógio do "Z" (segundos desde o início do ciclo dele) ·
+  // baseY = o y da janela (a respiração do acordado e a subida do Z
+  // somam a partir daqui). As 3 texturas são partilhadas pelo bairro
+  // todo (1 canvas de cada) e os sprites não contam no censo de
+  // meshes — a rotina custa 0 meshes novas.
+  let silhuetasRotina = [], texSilhuetaAcordado = null, texSilhuetaDormindo = null, texZ = null;
   // Nuvens de Névoa: nuvens fofas no céu onde o jogador se esconde dos
   // Comedores. nevoas3d = as ativas na cena (com os puffs que formam a
   // nuvem); nuvensNoite = fugas nesta noite (para o resumo do fim de
@@ -1178,6 +1189,60 @@
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.shadowColor = IA_COMEDORES.sinalPinca.cor; g.shadowBlur = 16;
     g.fillText('!', 64, 62);
+    return new THREE.CanvasTexture(cv);
+  }
+  // 🪟 Silhueta acordada: quem se debruça na janela esperando o
+  // sonho — cabeça, ombros e tronco numa só cor escura (a cor vem de
+  // JANELA_ROTINA), desenhada num canvas como o "?" do farejo. A
+  // silhueta é sombra, não modelo: lê-se como "alguém lá dentro"
+  // contra a janela quente, sem custar mesh nenhuma.
+  function criarTexturaSilhuetaAcordado() {
+    const cv = document.createElement('canvas'); cv.width = 96; cv.height = 160;
+    const g = cv.getContext('2d');
+    g.fillStyle = JANELA_ROTINA.cor;
+    // cabeça
+    g.beginPath(); g.arc(48, 32, 17, 0, Math.PI * 2); g.fill();
+    // ombros: elipse larga, como quem se inclina no peitoril
+    g.beginPath(); g.ellipse(48, 74, 25, 15, 0, 0, Math.PI * 2); g.fill();
+    // tronco: retângulo arredondado até embaixo do quadro
+    g.beginPath();
+    g.moveTo(26, 82); g.lineTo(70, 82); g.lineTo(70, 160); g.lineTo(26, 160);
+    g.closePath(); g.fill();
+    return new THREE.CanvasTexture(cv);
+  }
+  // 🪟 Silhueta dormindo: quem já recebeu o sonho e dorme — cabeça no
+  // travesseiro à esquerda e corpo deitado sob o cobertor, na metade
+  // de baixo da janela. O mesmo canvas, a mesma cor, a outra pose:
+  // a rotina se lê na forma, sem texto.
+  function criarTexturaSilhuetaDormindo() {
+    const cv = document.createElement('canvas'); cv.width = 160; cv.height = 72;
+    const g = cv.getContext('2d');
+    g.fillStyle = JANELA_ROTINA.cor;
+    // travesseiro: retângulo claro do cobertor não — o travesseiro é
+    // parte da silhueta: um retângulo baixo sob a cabeça
+    g.fillRect(8, 44, 34, 14);
+    // cabeça deitada, encostada no travesseiro
+    g.beginPath(); g.arc(32, 38, 13, 0, Math.PI * 2); g.fill();
+    // corpo deitado: retângulo comprido com uma corcunda suave (o
+    // cobertor) no meio — o arco de cima é a respiração do sono
+    g.beginPath();
+    g.moveTo(44, 58); g.lineTo(44, 40);
+    g.quadraticCurveTo(90, 26, 138, 40); g.lineTo(152, 40);
+    g.lineTo(152, 58); g.closePath(); g.fill();
+    return new THREE.CanvasTexture(cv);
+  }
+  // 🪟 O "Z" do sono: a letra em azul-claro suave (a cor vem de
+  // JANELA_ROTINA), com brilho leve — sobe da janela da casa dormindo
+  // e some no ar, como o ronco desenhado dos gibis. Só uma letra:
+  // o sono não precisa de palavra.
+  function criarTexturaZ() {
+    const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+    const g = cv.getContext('2d');
+    g.fillStyle = JANELA_ROTINA.corZ;
+    g.font = 'bold 46px system-ui, Arial';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = JANELA_ROTINA.corZ; g.shadowBlur = 10;
+    g.fillText('Z', 32, 32);
     return new THREE.CanvasTexture(cv);
   }
   // 🕵️ Balão de desejo do dia: um balãozinho branco de pensamento com
@@ -3555,6 +3620,32 @@
       return true;
     },
     limparMoradores: () => { esconderMoradores(); return true; },
+    // 🪟 Janelas vivas — a rotina na janela: estado por casa (só para
+    // o teste medir a rotina sem navegador) — pedido/entregue (a base
+    // da derivação), estado ('nenhum' | 'esperando' | 'dormindo') e a
+    // visibilidade/geometria dos 3 sprites (posição, escala, ordem de
+    // desenho e depthWrite do acordado; y e opacidade do "Z").
+    estadoRotinaJanelas: () => ({
+      casas: casas3d.map((c, i) => {
+        const s = silhuetasRotina[i];
+        const spr = sp => sp ? {
+          visivel: sp.visible,
+          x: sp.position.x, y: sp.position.y, z: sp.position.z,
+          escalaX: sp.scale.x, escalaY: sp.scale.y,
+          ordem: sp.renderOrder, depthWrite: sp.material.depthWrite,
+          opacidade: sp.material.opacity,
+        } : null;
+        return {
+          casa: i, x: c.x, z: c.z, frente: c.frente,
+          altura: c.altura, largura: c.largura,
+          pedido: c.pedido ? c.pedido.id : null, entregue: !!c.entregue,
+          estado: s ? s.estado : null, zT: s ? s.zT : null,
+          acordado: spr(s && s.acordado),
+          dormindo: spr(s && s.dormindo),
+          z: spr(s && s.z),
+        };
+      }),
+    }),
     // Voo e pilotagem: estado do voo (velocidade, FOV, inclinação, arfagem,
     // rumo e joystick) e do tutorial (passo e texto na tela), zona morta
     // pura (sem tocar no joystick) e controle do joystick/teclas — só
@@ -4168,6 +4259,7 @@
   function criarCasas() {
     casas3d = [];
     moradores3d = []; // recriação zera os moradores junto com as casas
+    silhuetasRotina = []; // idem: as silhuetas da rotina são filhas das casas
     historiasJardim = []; // idem: as histórias são filhas das casas
     janelasContagem = { acesa: 0, morna: 0, apagada: 0 }; // recriação zera o contador
     // 🌌 janelas com variação de vida: nem toda casa está acordada — 60%
@@ -4445,6 +4537,12 @@
       const morador = criarMorador(i, altura, largura, frente, faceZ);
       g.add(morador.grupo);
       moradores3d.push(morador);
+      // 🪟 rotina na janela: as 3 silhuetas da casa (acordado, dormindo
+      // e o "Z") moram na mesma janela de cima — escondidas até a noite
+      // dizer o estado da casa; o atualizarRotinaJanelas decide
+      const silhueta = criarSilhuetaRotina(i, altura, largura, frente, faceZ);
+      g.add(silhueta.acordado); g.add(silhueta.dormindo); g.add(silhueta.z);
+      silhuetasRotina.push(silhueta);
       // 🌱 história do jardim: um objeto que conta quem mora ali
       criarHistoriaJardim(g, i, frente);
       // 🏠 poça de luz quente no jardim da frente: apagada até a entrega
@@ -7539,6 +7637,37 @@
   // (rosa no pedido especial, como o coração da placa). 1 morador visível
   // por vez, sem luz nova: 8 grupos pequenos, 5 meshes cada — custo
   // desprezível no Redmi Note 8 Pro.
+  // 🪟 Janelas vivas — a rotina na janela: 3 sprites na janela de
+  // cima da esquerda (a mesma onde o morador nasce): o acordado (em
+  // pé, esperando o sonho), o dormindo (deitado, depois da entrega)
+  // e o "Z" (que sobe da janela de tempos em tempos). As texturas são
+  // criadas uma só vez e partilhadas pelas 8 casas; os sprites nascem
+  // escondidos e o atualizarRotinaJanelas decide quem aparece. Como
+  // a placa, são sprites com renderOrder 10 (LEITURA.ordem — a névoa
+  // não lava a silhueta) e depthWrite false: atrás da casa, o teste
+  // de profundidade os esconde, como a placa vista por trás.
+  function criarSilhuetaRotina(i, altura, largura, frente, faceZ) {
+    if (!texSilhuetaAcordado) texSilhuetaAcordado = criarTexturaSilhuetaAcordado();
+    if (!texSilhuetaDormindo) texSilhuetaDormindo = criarTexturaSilhuetaDormindo();
+    if (!texZ) texZ = criarTexturaZ();
+    const wx = largura / 2 - 2.1;
+    const baseY = altura - 1.6;
+    const z = faceZ + frente * JANELA_ROTINA.afastamento;
+    const mk = (tex, w, h, dy) => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+      sp.scale.set(w, h, 1);
+      sp.position.set(-wx, baseY + dy, z);
+      sp.renderOrder = LEITURA.ordem;
+      sp.visible = false;
+      return sp;
+    };
+    const acordado = mk(texSilhuetaAcordado, JANELA_ROTINA.larguraAcordado, JANELA_ROTINA.alturaAcordado, 0.05);
+    const dormindo = mk(texSilhuetaDormindo, JANELA_ROTINA.larguraDormindo, JANELA_ROTINA.alturaDormindo, -0.3);
+    const zSprite = mk(texZ, JANELA_ROTINA.tamanhoZ, JANELA_ROTINA.tamanhoZ, 0.55);
+    zSprite.material.opacity = 0;
+    return { acordado, dormindo, z: zSprite, estado: 'nenhum', zT: 0, baseY };
+  }
+
   function criarMorador(i, altura, largura, frente, faceZ) {
     const morador = MORADORES[i] || MORADORES[0];
     const g = new THREE.Group();
@@ -7650,6 +7779,78 @@
     // brilho da janela acende junto e apaga no fim, com a escala
     m.brilho.material.opacity = 0.35 * Math.min(1, escala);
     if (t >= dur) { m.grupo.visible = false; moradorAtivo = null; }
+  }
+
+  // 🪟 Janelas vivas — a rotina na janela: a cada quadro da noite, o
+  // estado de cada casa é derivado de c.pedido/c.entregue (nada guardado
+  // além do relógio do "Z"): pedido pendente = 'esperando' (a silhueta
+  // acordada na janela, respirando suave); pedido entregue = 'dormindo'
+  // (a silhueta deitada + um "Z" subindo a cada intervaloZ); sem pedido
+  // = 'nenhum' (janela como antes, sem ninguém). Enquanto o morador 3D
+  // acena na casa, as duas silhuetas somem — o aceno é o momento, a
+  // silhueta é o estado; ao fim do aceno o estado recalcula sozinho
+  // para 'dormindo'. A cadeia pode reacordar uma casa (pedido novo com
+  // entregue=false volta a 'esperando') — é o certo: o morador acordou
+  // para o segundo sonho. Só roda com o jogo em andamento, na noite:
+  // na pausa e no modo foto o "Z" e a respiração congelam junto com o
+  // resto, e no dia as silhuetas nem existem (iniciarDia as esconde).
+  function atualizarRotinaJanelas(dt, agora) {
+    if (!jogando || emDia) return;
+    for (let i = 0; i < casas3d.length; i++) {
+      const c = casas3d[i], s = silhuetasRotina[i];
+      if (!s) continue;
+      // o aceno manda na janela: enquanto o morador 3D está lá, nenhuma
+      // silhueta aparece (a troca acontece no quadro em que o aceno some)
+      const acenando = moradorAtivo && moradorAtivo.casa === c;
+      let estado = 'nenhum';
+      if (!acenando) {
+        if (c.pedido && !c.entregue) estado = 'esperando';
+        else if (c.pedido && c.entregue) estado = 'dormindo';
+      }
+      s.estado = estado;
+      s.acordado.visible = estado === 'esperando';
+      s.dormindo.visible = estado === 'dormindo';
+      if (estado === 'esperando') {
+        // respiração: sobe e desce 0,03u num ciclo lento, com fase por
+        // casa (o bairro não respira junto, como um coro)
+        s.acordado.position.y = s.baseY + 0.05 + Math.sin(agora / 1000 * 1.2 + i * 1.7) * JANELA_ROTINA.respiracao;
+      }
+      if (estado === 'dormindo') {
+        // o "Z": nasce a cada intervaloZ, sobe subidaZ em duracaoZ e
+        // some em fade — o ciclo recomeça sozinho; fora da janela de
+        // subida o sprite some (opacidade 0 = invisível mesmo visível)
+        s.zT += dt;
+        const fase = s.zT % JANELA_ROTINA.intervaloZ;
+        if (fase < JANELA_ROTINA.duracaoZ) {
+          const k = fase / JANELA_ROTINA.duracaoZ;
+          s.z.visible = true;
+          s.z.position.y = s.baseY + 0.55 + k * JANELA_ROTINA.subidaZ;
+          s.z.material.opacity = 0.9 * (1 - k);
+        } else {
+          s.z.visible = false;
+          s.z.material.opacity = 0;
+        }
+      } else {
+        s.z.visible = false;
+        s.z.material.opacity = 0;
+      }
+    }
+  }
+
+  // Esconde todas as silhuetas da rotina (menu, fim de noite/corrida,
+  // noite nova, dia) — o mesmo padrão do esconderMoradores: sem isto,
+  // a janela da última noite ficaria com o morador dormindo no menu.
+  // O relógio do "Z" também zera, para a próxima noite começar com o
+  // "Z" nascendo do zero, não no meio da subida.
+  function esconderSilhuetasRotina() {
+    silhuetasRotina.forEach(s => {
+      s.acordado.visible = false;
+      s.dormindo.visible = false;
+      s.z.visible = false;
+      s.z.material.opacity = 0;
+      s.estado = 'nenhum';
+      s.zT = 0;
+    });
   }
 
   // ================= TELAS / HUD =================
@@ -8389,6 +8590,7 @@
     segredosNoite = 0; // o contador de segredos é por noite
     for (let i = 0; i < qtdSegredosNoite(); i++) nascerSegredo();
     esconderMoradores(); // noite nova começa sem ninguém na janela
+    esconderSilhuetasRotina(); // e sem silhueta na janela (a rotina nasce com os pedidos)
     acenosNoite = 0; // o contador de acenos é por noite
     raspoesNoite = 0; // 🧱 o contador de raspões é por noite
     resetarPostes(); // 💡 noite nova começa com a rua acesa
@@ -9108,6 +9310,7 @@
     resetarJanelasPerigo(); // 🪟 o bairro do menu está todo aceso
     resetarTrovao(); // ⚡ o menu não tem trovão: o clarão apaga e o relógio zera
     esconderMoradores(); // ninguém fica acenando na janela do menu
+    esconderSilhuetasRotina(); // nem com a rotina na janela do menu
     resetarGesto(); // 🎉 o entregador volta ao repouso no menu
     resetarReacaoRoubo(); // 😖 e sem o susto do roubo
     esconderVentoVisual(); // o vento não fica no céu do menu
@@ -9299,6 +9502,7 @@
     resetarJanelasPerigo(); // a noite acabou: o bairro volta a acender
     resetarTrovao(); // ⚡ a noite acabou: o clarão apaga e o relógio zera
     esconderMoradores(); // a noite acabou: ninguém fica na janela
+    esconderSilhuetasRotina(); // a rotina também acaba com a noite
     resetarGesto(); // 🎉 a noite acabou: o entregador volta ao repouso
     resetarReacaoRoubo(); // 😖 a noite acabou: o susto some junto
     esconderVentoVisual(); // a noite acabou: o vento some com ela
@@ -9452,6 +9656,7 @@
     resetarJanelasPerigo(); // a corrida acabou: o bairro volta a acender
     resetarTrovao(); // ⚡ a corrida acabou: o clarão apaga e o relógio zera
     esconderMoradores(); // a corrida acabou: ninguém fica na janela
+    esconderSilhuetasRotina(); // a rotina também acaba com a corrida
     resetarGesto(); // 🎉 a corrida acabou: o entregador volta ao repouso
     resetarReacaoRoubo(); // 😖 a corrida acabou: o susto some junto
     esconderVentoVisual(); // a corrida acabou: o vento some com ela
@@ -9561,6 +9766,9 @@
       if (c.marcador) { scene.remove(c.marcador); c.marcador = null; }
       c.pedido = null;
     });
+    // 🪟 a rotina é da noite: no dia as janelas ficam como são (sem
+    // silhueta — os moradores estão no jardim, não na janela)
+    esconderSilhuetasRotina();
     // 🕵️ os desejos da manhã: o dia sorteia o que cada morador quer
     // hoje à noite e os moradores acordam no jardim com o balão 💭 —
     // a noite seguinte honra exatamente esta lista (ver
@@ -11192,6 +11400,9 @@
         // --- morador na janela: aparece na entrega, acena e some sozinho ---
         atualizarMorador(dt, agora);
       }
+      // --- 🪟 rotina na janela: a silhueta conta se a casa espera o
+      // sonho ou já dormiu (só na noite — no dia as silhuetas nem existem)
+      if (!emDia) atualizarRotinaJanelas(dt, agora);
       if (!emDia) {
         // --- entrega relâmpago: o cronômetro do pedido com pressa ---
         atualizarRelampago(dt);
