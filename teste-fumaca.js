@@ -3478,6 +3478,8 @@ if (teste) {
 // contar fuga na névoa.
 ok(!!ZONA_SEGURA, 'config ZONA_SEGURA existe em sonhos.js');
 ok(!!ZONA_SEGURA && ZONA_SEGURA.raio === 12, `ZONA_SEGURA: raio=${ZONA_SEGURA && ZONA_SEGURA.raio} (esperado 12, cobre a recarga 7,5u e o nascimento 5,7u)`);
+ok(!!ZONA_SEGURA && ZONA_SEGURA.cor === '#ffc93c' && ZONA_SEGURA.opacidadeCalma === 0.55 && ZONA_SEGURA.opacidadeProtegida === 0.75 && ZONA_SEGURA.pulso === 0.12,
+  `ZONA_SEGURA: anel dourado vivo (cor=${ZONA_SEGURA && ZONA_SEGURA.cor}, calmo=${ZONA_SEGURA && ZONA_SEGURA.opacidadeCalma}, protegido=${ZONA_SEGURA && ZONA_SEGURA.opacidadeProtegida}, pulso=${ZONA_SEGURA && ZONA_SEGURA.pulso})`);
 if (teste) {
   // a noite começa protegida: o jogador nasce a 5,7u da Agência — o
   // nascimento é um refúgio, não uma emboscada (a mochila já enche
@@ -3488,14 +3490,17 @@ if (teste) {
   ok(!!z0 && z0.protegida, `noite começa protegida no nascimento (protegida=${z0 && z0.protegida}, dist=${z0 && z0.distAgencia && z0.distAgencia.toFixed(1)}u, mochila=${z0 && z0.mochila})`);
   ok(!!z0 && z0.hud === 'inline', `chip "🛡️ Zona segura" aparece no nascimento (hud=${z0 && z0.hud})`);
   ok(!!z0 && z0.anel && Math.abs(z0.anel.x - (-52)) < 0.01 && Math.abs(z0.anel.z - (-13)) < 0.01, `anel dourado no ponto de recarga (x=${z0 && z0.anel && z0.anel.x}, z=${z0 && z0.anel && z0.anel.z})`);
-  ok(!!z0 && z0.anel && z0.anel.opacidade >= 0.24 && z0.anel.opacidade <= 0.41, `anel pulsa mais forte protegido (opacidade=${z0 && z0.anel && z0.anel.opacidade.toFixed(2)}, faixa 0,24–0,40)`);
+  ok(!!z0 && z0.anel && z0.anel.opacidade >= 0.63 && z0.anel.opacidade <= 0.87, `anel pulsa mais forte protegido (opacidade=${z0 && z0.anel && z0.anel.opacidade.toFixed(2)}, faixa 0,63–0,87)`);
+  ok(!!z0 && z0.anel && z0.anel.cor === 'ffc93c', `anel dourado saturado (cor=#${z0 && z0.anel && z0.anel.cor}, esperado #ffc93c)`);
+  ok(!!z0 && z0.anel && z0.anel.aditivo === true, 'anel usa blending aditivo (soma luz ao chão escuro, não vira cinza)');
   // fora da zona, o anel volta ao brilho calmo e o chip some
   ok(teste.sairDaZona(), 'sairDaZona leva o jogador para fora da zona');
   rodarFrames(3);
   const zFora = teste.estadoZona();
   ok(!!zFora && !zFora.protegida, `fora da zona, sem proteção (dist=${zFora && zFora.distAgencia && zFora.distAgencia.toFixed(1)}u)`);
   ok(!!zFora && zFora.hud === 'none', `chip some fora da zona (hud=${zFora && zFora.hud})`);
-  ok(!!zFora && zFora.anel && Math.abs(zFora.anel.opacidade - 0.18) < 0.02, `anel calmo fora da zona (opacidade=${zFora && zFora.anel && zFora.anel.opacidade.toFixed(2)}, esperado 0,18)`);
+  ok(!!zFora && zFora.anel && Math.abs(zFora.anel.opacidade - 0.55) < 0.02, `anel calmo fora da zona (opacidade=${zFora && zFora.anel && zFora.anel.opacidade.toFixed(2)}, esperado 0,55)`);
+  ok(!!zFora && zFora.anel && zFora.anel.cor === 'ffc93c' && zFora.anel.aditivo === true, 'anel calmo continua dourado e aditivo fora da zona');
   // na Noite 2, um Comedor a 10u NÃO persegue o jogador protegido no
   // nascimento — o nascimento é seguro mesmo com o perigo por perto
   teste.novaNoite(2);
