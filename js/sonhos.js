@@ -301,6 +301,12 @@ const VISUAL = {
     // calor, não escuridão.
     luaVermelha: { topo: 0x140a24, meio: 0x3a1626, horizonte: 0x7a2a30 },
     alvorada: { topo: 0x7a4a5e, meio: 0xa86a58, horizonte: 0xcf7a52 },
+    // ☀️ O Dia (Evolução Definitiva, Fase 1 — fatia 1, 2026-12-08): a
+    // manhã depois da noite — céu azul claro de manhã com o horizonte
+    // ainda quente do amanhecer (o sol nasceu, mas a noite acabou de
+    // passar). A escuridão azul vira azul claro — nunca preto, nunca
+    // branco. O modo é escolhido por aplicarCeuModo quando emDia.
+    dia: { topo: 0x4f9fe0, meio: 0x8ec8f0, horizonte: 0xffd9a0 },
   },
   lua: { raio: 6, halo: 30, opacidadeHalo: 0.5,
     // 🌕 Lua que atravessa o céu (2026-12-07): a lua nasce no leste,
@@ -317,6 +323,39 @@ const VISUAL = {
     arco: { x: 135, yBase: 18, yTopo: 96, z: -110 } },
   estrelas: { camadaA: 300, camadaB: 120 },
   pocaLuz: { raio: 3.0, opacidade: 0.10 },
+};
+
+// ☀️ O Dia (Evolução Definitiva, Fase 1 — fatia 1, 2026-12-08): depois
+// de completar uma noite da campanha (Noites 1–3), o resumo oferece
+// "☀️ VER O DIA" e o bairro amanhece — céu diurno, sol, luz cheia,
+// sem Comedores, sem pedidos, sem relógio e sem eventos. O dia é curto
+// e opcional (pular é só não tocar no botão; o fluxo da noite não muda)
+// e o conteúdo dele (investigar moradores, coletar materiais, preparar
+// sonhos) é das Fases 2–3 — esta fatia é só a estrutura: o dia existe,
+// se vê e se voa. Referências: Don't Starve (o dia é seguro e
+// produtivo; a noite é o prazo — teemo.dev), startbase.ai (um só
+// relógio guia luz, eventos e feedback; keyframes de cor por fase, não
+// fórmula), Mytheria (a hora muda o que se faz; a alvorada é o recomeço
+// compartilhado — cobomakesgames.com), Time on Frog Island (seis fases
+// com sol, névoa e cor interpolados — Steam), Firewatch free-roam
+// (explorar sem objetivo nenhum, com ciclo dinâmico de 24h —
+// pcgamesn.com) e Hogwarts Legacy (o controle "Esperar" troca dia/noite
+// — o pulo explícito é o padrão para não prender o jogador —
+// itechguides.com). transicaoSeg = o amanhecer da festa vira o céu de
+// dia · luzAmbExtra = luz ambiente cheia (o mesmo nível da alvorada da
+// festa) · luzSol = a luz direcional da lua, recolorida de sol · corSol
+// = sol quente, não branco · posSol = o sol nasce alto, do outro lado
+// da lua · solCor/solTamanho/solPos = o disco do sol (sprite aditivo,
+// 0 meshes novas).
+const DIA = {
+  transicaoSeg: 2,
+  luzAmbExtra: 0.45,
+  luzSol: 1.1,
+  corSol: 0xfff2cc,
+  posSol: { x: 60, y: 90, z: 20 },
+  solCor: 0xffd76a,
+  solTamanho: 42,
+  solPos: { x: 80, y: 130, z: -60 },
 };
 
 // 💧 Reflexos na rua molhada (2026-12-07): na chuva, o asfalto molhado
