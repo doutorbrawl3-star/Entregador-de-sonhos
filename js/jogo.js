@@ -579,6 +579,9 @@
   // 🏅 Títulos de Entregador: o título novo desta noite/onda (null =
   // nenhum) — o resumo do fim de noite anuncia a subida
   let tituloSubiuNoite = null;
+  // 📈 XP + Nível de Entregador: o XP ganho nesta noite/corrida e os
+  // níveis subidos nela — o resumo do fim de noite anuncia os dois
+  let xpNoite = 0, niveisSubidosNoite = [];
   let usosPo = 0, congeladoAte = 0, invulneravelAte = 0, animEntregaAte = 0;
   // Bolha de Sonho: cargas restantes nesta noite (recarregam a cada noite)
   let bolhasRestantes = 0;
@@ -2162,7 +2165,7 @@
       // 🌅 Essências da manhã: o total do dia, quantas foram coletadas,
       // quantas ainda flutuam e onde estão — e o sonho preparado (se há)
       essencias: essenciasDia ? {
-        total: DIA.essencias.quantidade,
+        total: Nivel.essenciasQuantidade(save),
         coletadas: essenciasDia.coletadas,
         ativas: essenciasDia.lista.length,
         pos: essenciasDia.lista.map(e => ({ x: e.grupo.position.x, y: e.grupo.position.y, z: e.grupo.position.z, baseY: e.nascY })),
@@ -3129,7 +3132,7 @@
     encerrarEventoTeste: () => { encerrarEvento('tempo'); return true; },
     // Pó do Sono: muda o nível comprado e recarrega os usos da noite
     // (só para o teste — o Nv.1 não tem nenhum uso)
-    definirPo: nv => { save.niveis.po = nv; usosPo = LOJA.po.valor(nv); atualizarHUD(); return usosPo; },
+    definirPo: nv => { save.niveis.po = nv; usosPo = LOJA.po.valor(nv) + Nivel.usosPoExtra(save); atualizarHUD(); return usosPo; },
     // 👆 Ação no toque (Missão 02, Fase D, 2026-12-07): o estado do Pó
     // para o teste conferir que um toque gasta exatamente 1 dose e
     // congela os Comedores (só para o teste)
@@ -3979,6 +3982,14 @@
       return true;
     },
     mostrarTituloMenu: () => { mostrarTituloMenu(); return document.getElementById('titulo-menu').innerHTML; },
+    // 📈 Nível de Entregador: ganchos do teste — definir o XP ou o
+    // nível direto (o nível é recalculado do XP), ler o estado e ganhar
+    // XP pelo caminho do jogo (soma no xpNoite e guarda as subidas)
+    mostrarNivelMenu: () => { mostrarNivelMenu(); return document.getElementById('nivel-menu').innerHTML; },
+    definirXp: xp => { const nv = Nivel.garantir(save); nv.xp = Math.max(0, Math.floor(xp) || 0); nv.nivel = Nivel.nivelPara(nv.xp); Save.save(save); return Nivel.estado(save); },
+    definirNivel: n => { const nv = Nivel.garantir(save); nv.xp = Nivel.xpAcumulado(n); nv.nivel = Nivel.nivelPara(nv.xp); Save.save(save); return Nivel.estado(save); },
+    estadoNivel: () => Object.assign(Nivel.estado(save), { xpNoite, niveisSubidos: niveisSubidosNoite.slice() }),
+    ganharXpTeste: qtd => ganharXp(qtd),
     // Oficina de Sonhos: estado, melhorar, lapidar, abrir a tela,
     // forçar um pedido de um tipo e entregar um tipo (só para o teste)
     estadoOficina: () => Oficina.estado(save),
@@ -6063,6 +6074,8 @@
     moedasNoite += ganho; save.moedas += ganho;
     if (modoInfinito) pontosInfinito += ganho;
     meteorosColetados++; meteorosGanhos += ganho;
+    // 📈 pegar um fragmento de meteoro também rende XP
+    ganharXp(NIVEL.xp.meteoro);
     explosaoMagica(m.grupo.position.clone(), 0xff9a3c, 22, 5);
     mostrarPopupPontos(`+${ganho} ⭐`, m.grupo.position, 'meteoro');
     Audio3.meteoro();
@@ -6285,7 +6298,7 @@
   // — mais 1 quando a Noite sem Lua fez nascer uma estrela escondida
   // extra (o HUD e a mensagem contam o 4º, não um 4/3).
   function qtdSegredosNoite() {
-    return (modoInfinito ? SEGREDOS.infinito : SEGREDOS.quantidade) + semLuaExtra;
+    return (modoInfinito ? SEGREDOS.infinito : Nivel.segredosQuantidade(save)) + semLuaExtra;
   }
 
   // Cria o visual de um segredo: uma estrelinha dourada (octaedro) com
@@ -6409,6 +6422,8 @@
     if (modoInfinito) pontosInfinito += ganho;
     segredosNoite++;
     save.estatisticas.segredos++;
+    // 📈 achar um segredo também rende XP
+    ganharXp(NIVEL.xp.segredo);
     explosaoMagica(s.grupo.position.clone(), 0xffd97a, 16, 4);
     mostrarPopupPontos(`+${ganho} ⭐ 🔍`, s.grupo.position, 'segredo');
     Audio3.segredo();
@@ -8122,7 +8137,7 @@
         + (dorminhocoDia ? (dorminhocoDia.entregue ? ' · 😴 entregue' : ' · 😴 dormindo') : '')
         // 🌅 o chip do dia conta as essências (o objetivo de coleta do
         // dia) e o sonho preparado (a decisão da manhã) — sem abrir nada
-        + (essenciasDia ? ` · ★ ${essenciasDia.coletadas}/${DIA.essencias.quantidade} essências` : '')
+        + (essenciasDia ? ` · ★ ${essenciasDia.coletadas}/${Nivel.essenciasQuantidade(save)} essências` : '')
         + (save.preparadoDia && save.preparadoDia.noite === save.noite
           ? ` · ★ ${(SONHOS.find(s => s.id === save.preparadoDia.tipo) || {}).nome || ''} preparado` : '');
       $('hud-entregas').style.display = 'none';
@@ -8138,7 +8153,7 @@
     const hv = $('hud-vidas');
     if (hv) {
       hv.style.display = modoInfinito ? 'inline' : 'none';
-      if (modoInfinito) hv.textContent = '❤'.repeat(Math.max(0, vidasInfinito)) + '🖤'.repeat(Math.max(0, INFINITO.vidas - vidasInfinito));
+      if (modoInfinito) hv.textContent = '❤'.repeat(Math.max(0, vidasInfinito)) + '🖤'.repeat(Math.max(0, vidasMaxInfinito() - vidasInfinito));
     }
     $('hud-moedas').textContent = save.moedas + ' ⭐';
     $('hud-entregas').textContent = `🎁 ${entregasFeitas}/${cfg.entregas}`;
@@ -8474,6 +8489,21 @@
   // 🏅 Títulos de Entregador: cartão no menu com o título atual, as
   // entregas totais e a barra até o próximo título (com o bônus que ele
   // paga). No título máximo, mostra que a carreira chegou ao topo.
+  // 📈 Nível de Entregador: o cartão do menu mostra o nível atual, a
+  // barra de XP até o próximo e o próximo desbloqueio (o motivo de
+  // longo prazo para voltar) — no mesmo idioma do cartão de título.
+  function mostrarNivelMenu() {
+    const n = Nivel.estado(save);
+    const el = $('nivel-menu');
+    if (!el) return;
+    el.style.display = 'block';
+    if (n.maximo) {
+      el.innerHTML = `<div class="titulo-titulo">🌟 NÍVEL DE ENTREGADOR</div><div class="titulo-texto">Nível ${n.nivel} — o maior nível da Agência! ${n.xp} XP no total.</div>`;
+      return;
+    }
+    el.innerHTML = `<div class="titulo-titulo">🌟 NÍVEL DE ENTREGADOR</div><div class="titulo-texto">Nível ${n.nivel} — ${n.xpNoNivel}/${n.xpParaProximo} XP</div><div class="desafio-barra"><div class="desafio-preenchimento" style="width:${n.pct}%"></div></div><div class="desafio-recompensa">Nv.${n.proximo.nivel}: ${n.proximo.icone} ${n.proximo.nome}</div>`;
+  }
+
   function mostrarTituloMenu() {
     const t = Titulos.estado(save);
     const el = $('titulo-menu');
@@ -8633,7 +8663,7 @@
       // de dia — no menu e na loja nem o título aparece)
       htmlPrep += `
         <h2 class="loja-secao">🌅 Preparação da manhã</h2>
-        <p class="sub menor">Colete as 3 essências douradas da manhã e prepare um sonho para a noite: as entregas dele valem +25%!</p>`;
+        <p class="sub menor">Colete as ${Nivel.essenciasQuantidade(save)} essências douradas da manhã e prepare um sonho para a noite: as entregas dele valem +25%!</p>`;
       const preparado = save.preparadoDia && save.preparadoDia.noite === save.noite ? save.preparadoDia : null;
       const coletadas = essenciasDia ? essenciasDia.coletadas : 0;
       if (preparado) {
@@ -8645,11 +8675,11 @@
           <div class="loja-prox">Um sonho preparado por dia — a preparação expira no fim da noite.</div>
           <button class="btn-loja equipado" disabled>PREPARADO ✓</button>
         </div>`;
-      } else if (coletadas < DIA.essencias.quantidade) {
+      } else if (coletadas < Nivel.essenciasQuantidade(save)) {
         htmlPrep += `
         <div class="loja-card">
           <div class="loja-nome">★ Preparação da manhã</div>
-          <div class="loja-desc">Colete as 3 essências douradas da manhã voando baixo pelo bairro (${coletadas}/3) para preparar um sonho para a noite.</div>
+          <div class="loja-desc">Colete as ${Nivel.essenciasQuantidade(save)} essências douradas da manhã voando baixo pelo bairro (${coletadas}/${Nivel.essenciasQuantidade(save)}) para preparar um sonho para a noite.</div>
           <div class="loja-prox">O sonho preparado vale +25% nas entregas dele hoje à noite.</div>
         </div>`;
       } else {
@@ -8707,8 +8737,9 @@
   // Começa uma corrida da Noite Infinita: onda 1, 3 vidas e pontos zerados.
   function iniciarInfinito() {
     modoInfinito = true; fimInfinito = false;
-    ondaInfinita = 1; vidasInfinito = INFINITO.vidas;
+    ondaInfinita = 1; vidasInfinito = INFINITO.vidas + Nivel.vidasInfinitoExtra(save);
     pontosInfinito = 0; entregasInfinito = 0;
+    xpNoite = 0; niveisSubidosNoite = []; // o XP da corrida ainda não existe
     novaOndaInfinita(1);
   }
 
@@ -8831,13 +8862,14 @@
     velPatrulha = 5.5 * fatorVelLua;
     tempoRestante = cfg.tempo; moedasNoite = 0; entregasFeitas = 0;
     tituloSubiuNoite = null; // o título novo desta noite ainda não existe
+    xpNoite = 0; niveisSubidosNoite = []; // o XP desta noite ainda não existe
     comboAtual = 0; // o combo recomeça a cada noite (e a cada onda infinita)
     comboBonusNoite = 0; melhorComboNoite = 0; // o bônus e o melhor combo são da noite/onda
     preparadoBonusNoite = 0; // 🌅 o bônus do preparado também é da noite/onda
     roubosNaNoite = 0; // o desafio "noite sem roubos" conta os roubos desta noite
     entregasTipoNoite = {}; // a contagem por tipo é por noite (para a Oficina)
     Desafio.garantirHoje(save); // o desafio do dia existe a partir da primeira noite
-    usosPo = LOJA.po.valor(save.niveis.po);
+    usosPo = LOJA.po.valor(save.niveis.po) + Nivel.usosPoExtra(save);
     aplicarLanterna(); // a Lanterna Lunar comprada vale já nesta noite
     aplicarBolha(); // a Bolha de Sonho comprada vale já nesta noite
     aplicarAsaEquipada(); // a asa equipada na loja vale já nesta noite
@@ -9081,7 +9113,7 @@
   // concluiu, avisa com a recompensa e a sequência de dias.
   function registrarDesafio(tipo, valor) {
     const r = Desafio.registrar(save, tipo, valor);
-    if (r && r.concluiu) avisarDesafioConcluido(r);
+    if (r && r.concluiu) { avisarDesafioConcluido(r); ganharXp(NIVEL.xp.desafio); }
     return r;
   }
   function avisarDesafioConcluido(r) {
@@ -9172,6 +9204,30 @@
     reacaoRestante = 0; reacaoDuracao = 0;
     bracosJogador.forEach(piv => { piv.rotation.z = 0; });
     if (modeloJogador) { modeloJogador.position.y = 0; modeloJogador.position.z = 0; modeloJogador.scale.set(1, 1, 1); }
+  }
+
+  // 📈 XP + Nível de Entregador: ganha XP por um evento do jogo
+  // (entrega, segredo, desvio...), soma no contador da noite e, se subir
+  // de nível, guarda a subida para o resumo anunciar. Devolve o resultado
+  // do Nivel.ganhar — o texto da subida vai na mensagem do evento que pagou.
+  function ganharXp(qtd) {
+    const r = Nivel.ganhar(save, qtd);
+    xpNoite += r.ganho;
+    if (r.subiu) niveisSubidosNoite.push({ nivel: r.nivelNovo, desbloqueios: r.desbloqueios });
+    return r;
+  }
+  // O texto da subida de nível, no mesmo idioma do título novo: o nível
+  // e o desbloqueio dele (quando houver). Uma subida por evento, no máximo
+  // — o resumo lista todas as da noite.
+  function textoSubidaNivel(rXp) {
+    if (!rXp || !rXp.subiu) return '';
+    const txt = rXp.desbloqueios.map(d => `${d.icone} ${d.nome}`).join(' · ');
+    return ` 🌟 Nível ${rXp.nivelNovo}!` + (txt ? ` ${txt}!` : '');
+  }
+  // 📈 Nv.10 — quantas vidas a corrida da Noite Infinita tem no total
+  // (3, ou 4 no Nv.10): o HUD conta os corações pretos por este máximo.
+  function vidasMaxInfinito() {
+    return INFINITO.vidas + Nivel.vidasInfinitoExtra(save);
   }
 
   function tentarEntregar() {
@@ -9375,6 +9431,12 @@
     // noite anuncia a subida (tituloSubiuNoite)
     const rTitulo = Titulos.verificar(save);
     if (rTitulo.subiu) tituloSubiuNoite = rTitulo.titulo;
+    // 📈 XP da entrega: 10 de base + o bônus do tipo de entrega
+    // (especial +5, cadeia +2, dourado +10, relâmpago +5)
+    const xpEntrega = NIVEL.xp.entrega + (eraEspecial ? NIVEL.xp.especial : 0)
+      + (eraCadeia ? NIVEL.xp.cadeia : 0) + (eraDourado ? NIVEL.xp.dourado : 0)
+      + (eraRelampago ? NIVEL.xp.relampago : 0);
+    const rXp = ganharXp(xpEntrega);
     Save.save(save);
     // Álbum de Sonhos: o tipo entregue entra no álbum; completar os 7
     // tipos paga +50 ⭐ uma única vez (a recompensa já vem somada)
@@ -9384,6 +9446,9 @@
     // os 3 paga +10 ⭐ uma só vez (o bônus já vem somado no save, como
     // o Álbum); o texto completo vive no cartão do menu.
     const rHist = Historias.revelar(save, casas3d.indexOf(c));
+    // 📈 história completa também rende XP (uma só vez, quando fecha —
+    // a recompensa em ⭐ só existe na revelação que completa)
+    const rXpHist = (rHist.completo && rHist.recompensa > 0) ? ganharXp(NIVEL.xp.historia) : null;
     const textoCombo = comboAtual >= 2 ? ` 🔥 Combo x${comboAtual}!` : '';
     // número flutuante "+N ⭐" sobre a janela da casa: o ganho aparece na
     // hora, maior e dourado no dourado, laranja no relâmpago, azul-claro
@@ -9420,10 +9485,13 @@
     // 🏅 Título novo: a subida de título vai no texto da entrega, como
     // o Álbum — o jogador vê o título e o bônus na hora em que ganha
     const textoTitulo = rTitulo.subiu ? ` 🏅 Novo título: ${rTitulo.titulo.icone} ${rTitulo.titulo.nome}! +${rTitulo.bonus} ⭐` : '';
+    // 📈 Nível novo: a subida de nível vai no texto da entrega, como o
+    // título — o jogador vê o nível e o desbloqueio na hora em que ganha
+    const textoNivel = textoSubidaNivel(rXp) + textoSubidaNivel(rXpHist);
     msg((eraDourado ? `★ SONHO DOURADO! +${ganho} ⭐ (vale o triplo!)`
       : eraRelampago ? `⚡ ENTREGA RELÂMPAGO! +${ganho} ⭐ (inclui +${RELAMPAGO.bonus} de bônus!)`
-      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoHistoria + textoLua + textoLapidado + textoPreparado + textoCriado + textoElemento + textoEspecial + textoCadeia + textoCadeiaNova + textoNevoeiro + textoTitulo);
-    if (rAlbum.recompensa > 0 || rTitulo.subiu || rHist.recompensa > 0) Audio3.vitoria();
+      : `Entrega certa! +${ganho} ⭐`) + textoCombo + textoAlbum + textoHistoria + textoLua + textoLapidado + textoPreparado + textoCriado + textoElemento + textoEspecial + textoCadeia + textoCadeiaNova + textoNevoeiro + textoTitulo + textoNivel);
+    if (rAlbum.recompensa > 0 || rTitulo.subiu || rHist.recompensa > 0 || rXp.subiu || (rXpHist && rXpHist.subiu)) Audio3.vitoria();
     atualizarHUD();
     // Desafio Diário: a entrega conta para o desafio do dia (entregas,
     // sonho dourado e combo). A mensagem de conclusão só aparece depois
@@ -9447,6 +9515,9 @@
     }
     // noite continua (ou nova onda): avisa a conclusão do desafio do dia
     if (rDesafio && rDesafio.concluiu && (modoInfinito || pedidosRestantes > 0)) avisarDesafioConcluido(rDesafio);
+    // 📈 concluir o desafio do dia também rende XP (uma só vez — o
+    // registrar só devolve concluiu na transição)
+    if (rDesafio && rDesafio.concluiu) ganharXp(NIVEL.xp.desafio);
   }
 
   // 🔗 Entregas em cadeia: ao entregar um pedido especial, a casa
@@ -9869,10 +9940,10 @@
       // vai no detalhe em vez do balão).
       let textoDesafio = '';
       const rBonus = Desafio.registrar(save, 'checagem', 0);
-      if (rBonus && rBonus.concluiu) textoDesafio = ` 🎉 Desafio do dia concluído! +${rBonus.recompensa} ⭐`;
+      if (rBonus && rBonus.concluiu) { textoDesafio = ` 🎉 Desafio do dia concluído! +${rBonus.recompensa} ⭐`; ganharXp(NIVEL.xp.desafio); }
       if (roubosNaNoite === 0) {
         const r = Desafio.registrar(save, 'noiteLimpa', 1);
-        if (r && r.concluiu && !textoDesafio) textoDesafio = ` 🎉 Desafio do dia concluído! +${r.recompensa} ⭐`;
+        if (r && r.concluiu && !textoDesafio) { textoDesafio = ` 🎉 Desafio do dia concluído! +${r.recompensa} ⭐`; ganharXp(NIVEL.xp.desafio); }
       }
       if (rDesafio && rDesafio.concluiu && !textoDesafio) textoDesafio = ` 🎉 Desafio do dia concluído! +${rDesafio.recompensa} ⭐`;
       // estrelas cadentes coletadas nesta noite entram no resumo
@@ -9915,6 +9986,12 @@
       // 🏅 título novo nesta noite entra no resumo (só houve subida se
       // uma entrega cruzou o marco durante a noite)
       const textoTitulo = tituloSubiuNoite ? ` · 🏅 Novo título: ${tituloSubiuNoite.icone} ${tituloSubiuNoite.nome}!` : '';
+      // 📈 XP da noite entra no resumo (quanto ganhou e as subidas de
+      // nível com os desbloqueios que elas destravaram)
+      const textoXp = xpNoite > 0 ? ` · 📈 +${xpNoite} XP` : '';
+      const textoNivel = niveisSubidosNoite.length > 0
+        ? ' · 🌟 ' + niveisSubidosNoite.map(s => `Nível ${s.nivel}` + (s.desbloqueios.length ? ` (${s.desbloqueios.map(d => d.icone + ' ' + d.nome).join(', ')})` : '')).join(' · 🌟 ')
+        : '';
       // 👹 investidas do Alfa desviadas nesta noite entram no resumo
       const textoInvestida = investidasNoite > 0 ? ` · 👹 ${investidasNoite} investida${investidasNoite > 1 ? 's' : ''} desviada${investidasNoite > 1 ? 's' : ''}` : '';
       // 🔥 o combo da noite entra no resumo (melhor sequência e ⭐ pagos por ela)
@@ -9929,7 +10006,7 @@
       // linha do detalhe); as estrelas saíram do texto e ganharam a
       // linha própria (#fim-estrelas).
       $('fim-titulo').textContent = noiteAtual >= 4 ? '🌟 Campanha completa!' : `Noite ${noiteAtual} completa!`;
-      mostrarResumoAnimado(est, moedasNoite, `${entregasFeitas} entregas · +20 ⭐ de bônus por completar a noite${textoCombo}${textoPreparado}${textoEstrela}${textoFragmento}${textoCorrente}${textoRasante}${textoNuvem}${textoAnel}${textoEspecial}${textoCadeia}${textoSegredo}${textoAceno}${textoPoste}${textoLua}${textoEvento}${textoInvestida}${textoTitulo}${textoDesbloqueio}${textoDesafio}`);
+      mostrarResumoAnimado(est, moedasNoite, `${entregasFeitas} entregas · +20 ⭐ de bônus por completar a noite${textoCombo}${textoPreparado}${textoEstrela}${textoFragmento}${textoCorrente}${textoRasante}${textoNuvem}${textoAnel}${textoEspecial}${textoCadeia}${textoSegredo}${textoAceno}${textoPoste}${textoLua}${textoEvento}${textoInvestida}${textoTitulo}${textoXp}${textoNivel}${textoDesbloqueio}${textoDesafio}`);
       $('btn-fim-acao').textContent = noiteAtual >= 4 ? 'VER FIM DO JOGO' : 'IR PARA A LOJA';
       // ☀️ O dia nasce aqui: só na vitória da campanha e só antes da
       // última noite — depois da Noite 4 o fluxo é o fim do jogo (o
@@ -10034,11 +10111,16 @@
             : ` · 🌫️ ${nevoeiroEntregas} (+${nevoeiroBonus} ⭐)`;
     // 🏅 título novo nesta corrida entra no resumo (como no fim de noite)
     const textoTituloInf = tituloSubiuNoite ? ` · 🏅 ${tituloSubiuNoite.icone} ${tituloSubiuNoite.nome}` : '';
+    // 📈 XP da corrida entra no resumo (como no fim de noite)
+    const textoXpInf = xpNoite > 0 ? ` · 📈 +${xpNoite} XP` : '';
+    const textoNivelInf = niveisSubidosNoite.length > 0
+      ? ' · 🌟 ' + niveisSubidosNoite.map(s => `Nível ${s.nivel}` + (s.desbloqueios.length ? ` (${s.desbloqueios.map(d => d.icone + ' ' + d.nome).join(', ')})` : '')).join(' · 🌟 ')
+      : '';
     // 👹 investidas do Alfa desviadas nesta corrida entram no resumo
     const textoInvestidaInf = investidasNoite > 0 ? ` · 👹 ${investidasNoite}` : '';
     // 🔥 o combo da onda entra no resumo (melhor sequência e ⭐ pagos por ela)
     const textoComboInf = comboBonusNoite > 0 ? ` · 🔥 combo x${melhorComboNoite} (+${comboBonusNoite} ⭐)` : '';
-    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoRasanteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoCadeiaInf}${textoComboInf}${textoSegredoInf}${textoAcenoInf}${textoPosteInf}${textoLuaInf}${textoEventoInf}${textoInvestidaInf}${textoTituloInf}`
+    $('fim-detalhe').textContent = `Onda ${ondaInfinita} · ${entregasInfinito} entregas · ${pontosInfinito} ⭐ na corrida${textoEstrelaInf}${textoFragmentoInf}${textoCorrenteInf}${textoRasanteInf}${textoNuvemInf}${textoAnelInf}${textoEspecialInf}${textoCadeiaInf}${textoComboInf}${textoSegredoInf}${textoAcenoInf}${textoPosteInf}${textoLuaInf}${textoEventoInf}${textoInvestidaInf}${textoTituloInf}${textoXpInf}${textoNivelInf}`
       + (recorde ? ' — NOVO RECORDE! 🌙' : ` · recorde: ${save.estatisticas.melhorInfinito} ⭐`);
     $('btn-fim-acao').textContent = '🌙 DE NOVO';
     $('btn-fim-dia').style.display = 'none'; // ☀️ o fim da corrida não tem dia (a Infinita não é campanha)
@@ -10161,8 +10243,8 @@
     $('dia-barra').style.display = 'flex';
     atualizarHUD(); // o ramo do dia esconde os chips da noite
     msg(dorminhocoDia
-      ? `☀️ Bom dia! Os moradores estão acordados no jardim — voe perto deles para descobrir o que querem sonhar hoje à noite. 😴 ${(MORADORES[dorminhocoDia.casa] || MORADORES[0]).nome} ${(MORADORES[dorminhocoDia.casa] || {}).trabalho ? 'trabalha à noite (' + (MORADORES[dorminhocoDia.casa] || {}).trabalho + ') e ' : ''}dorme de dia e quer um sonho de ${dorminhocoDia.tipo.nome} — carregue na Agência e leve até a janela dele (+${DIA.dorminhoco.recompensa} ⭐). ★ 3 essências douradas flutuam baixas pelo bairro — colete as 3 para preparar um sonho na Oficina! Quando quiser, toque em 🌙 COMEÇAR A NOITE.`
-      : '☀️ Bom dia! Os moradores estão acordados no jardim — voe perto deles para descobrir o que querem sonhar hoje à noite. ★ 3 essências douradas flutuam baixas pelo bairro — colete as 3 para preparar um sonho na Oficina! Quando quiser, toque em 🌙 COMEÇAR A NOITE.', 5000);
+      ? `☀️ Bom dia! Os moradores estão acordados no jardim — voe perto deles para descobrir o que querem sonhar hoje à noite. 😴 ${(MORADORES[dorminhocoDia.casa] || MORADORES[0]).nome} ${(MORADORES[dorminhocoDia.casa] || {}).trabalho ? 'trabalha à noite (' + (MORADORES[dorminhocoDia.casa] || {}).trabalho + ') e ' : ''}dorme de dia e quer um sonho de ${dorminhocoDia.tipo.nome} — carregue na Agência e leve até a janela dele (+${DIA.dorminhoco.recompensa} ⭐). ★ ${Nivel.essenciasQuantidade(save)} essências douradas flutuam baixas pelo bairro — colete as ${Nivel.essenciasQuantidade(save)} para preparar um sonho na Oficina! Quando quiser, toque em 🌙 COMEÇAR A NOITE.`
+      : '☀️ Bom dia! Os moradores estão acordados no jardim — voe perto deles para descobrir o que querem sonhar hoje à noite. ★ ' + Nivel.essenciasQuantidade(save) + ' essências douradas flutuam baixas pelo bairro — colete as ' + Nivel.essenciasQuantidade(save) + ' para preparar um sonho na Oficina! Quando quiser, toque em 🌙 COMEÇAR A NOITE.', 5000);
   }
   // Restaura tudo que o dia mudou no visual e no HUD — o caminho
   // comum de volta, usado tanto para começar a próxima noite quanto
@@ -10485,15 +10567,19 @@
     if (navigator.vibrate) navigator.vibrate(30);
     save.moedas += DIA.dorminhoco.recompensa;
     save.estatisticas.dorminhocos = (save.estatisticas.dorminhocos || 0) + 1;
+    // 📈 acordar o dorminhoco também rende XP
+    const rXpDorm = ganharXp(NIVEL.xp.dorminhoco);
     Save.save(save);
     // 📖 acordar o dorminhoco também revela a história dele — a
     // entrega do dia conta como entrega para o morador
     const rHistDorm = Historias.revelar(save, dorminhocoDia.casa);
+    // 📈 história completa de dia também rende XP (uma só vez)
+    const rXpHistDorm = (rHistDorm.completo && rHistDorm.recompensa > 0) ? ganharXp(NIVEL.xp.historia) : null;
     const textoHistDorm = rHistDorm.novo
       ? (rHistDorm.completo ? ` 📖 História de ${morador.nome} completa! +${rHistDorm.recompensa} ⭐` : ` 📖 História de ${morador.nome} (${rHistDorm.capitulo}/3)`)
       : '';
     mostrarPopupPontos(`+${DIA.dorminhoco.recompensa} ⭐ 😴`, c.janelaPos.clone(), 'dorminhoco');
-    msg(`😴 ${morador.nome} acordou descansado! +${DIA.dorminhoco.recompensa} ⭐` + textoHistDorm, 4200);
+    msg(`😴 ${morador.nome} acordou descansado! +${DIA.dorminhoco.recompensa} ⭐` + textoHistDorm + textoSubidaNivel(rXpDorm) + textoSubidaNivel(rXpHistDorm), 4200);
     atualizarHUD();
   }
 
@@ -10529,7 +10615,7 @@
   // (8u XZ), para a coleta nunca vir de brinde junto com a descoberta
   // de um desejo — cada alvo do dia é uma decisão de rota separada.
   function nascerEssenciaDia() {
-    if (!essenciasDia || essenciasDia.lista.length >= DIA.essencias.quantidade) return null;
+    if (!essenciasDia || essenciasDia.lista.length >= Nivel.essenciasQuantidade(save)) return null;
     let x = 0, y = 0, z = 0;
     for (let t = 0; t < 40; t++) {
       x = (Math.random() * 2 - 1) * 60;
@@ -10560,7 +10646,7 @@
   function nascerEssenciasDia() {
     esconderEssenciasDia();
     essenciasDia = { lista: [], coletadas: 0, avisoTodas: false };
-    for (let i = 0; i < DIA.essencias.quantidade; i++) nascerEssenciaDia();
+    for (let i = 0; i < Nivel.essenciasQuantidade(save); i++) nascerEssenciaDia();
   }
 
   // Esconde todas as essências (sair do dia — noite ou menu — e fim
@@ -10582,6 +10668,8 @@
     const ganho = DIA.essencias.recompensa;
     save.moedas += ganho;
     save.estatisticas.essencias = (save.estatisticas.essencias || 0) + 1;
+    // 📈 coletar uma essência também rende XP
+    ganharXp(NIVEL.xp.essencia);
     passosEssencia = (agora - ultimoEssenciaEm < 800) ? passosEssencia + 1 : 0;
     ultimoEssenciaEm = agora;
     explosaoMagica(e.grupo.position.clone(), DIA.essencias.cor, 10, 3);
@@ -10593,7 +10681,7 @@
     essenciasDia.coletadas++;
     Save.save(save);
     atualizarHUD();
-    if (essenciasDia.coletadas >= DIA.essencias.quantidade && !essenciasDia.avisoTodas) {
+    if (essenciasDia.coletadas >= Nivel.essenciasQuantidade(save) && !essenciasDia.avisoTodas) {
       essenciasDia.avisoTodas = true;
       msg('★ Todas as essências coletadas! Prepare um sonho na Oficina — toque em 🧪 OFICINA na barra do dia.', 5000);
     }
@@ -10636,7 +10724,7 @@
     if (!emDia) return { ok: false, motivo: 'só de dia' };
     if (!SONHOS.some(s => s.id === tipoId)) return { ok: false, motivo: 'tipo inválido' };
     if (save.preparadoDia && save.preparadoDia.noite === save.noite) return { ok: false, motivo: 'um sonho já está preparado para esta noite' };
-    if (!essenciasDia || essenciasDia.coletadas < DIA.essencias.quantidade) return { ok: false, motivo: 'colete as 3 essências da manhã primeiro' };
+    if (!essenciasDia || essenciasDia.coletadas < Nivel.essenciasQuantidade(save)) return { ok: false, motivo: `colete as ${Nivel.essenciasQuantidade(save)} essências da manhã primeiro` };
     save.preparadoDia = { tipo: tipoId, noite: save.noite };
     Save.save(save);
     return { ok: true, tipo: tipoId, noite: save.noite };
@@ -10971,6 +11059,8 @@
             if (!c.investidaRoubou) {
               investidasNoite++;
               save.estatisticas.investidas = (save.estatisticas.investidas || 0) + 1;
+              // 📈 desviar da investida do Alfa também rende XP
+              ganharXp(NIVEL.xp.investida);
               Save.save(save);
             }
             c.investida = 'recuperar'; c.investidaTempo = 0;
@@ -12076,6 +12166,9 @@
     // 🏅 Títulos de Entregador: o cartão do menu mostra o título atual
     // e a barra até o próximo (o motivo de longo prazo para voltar)
     mostrarTituloMenu();
+    // 📈 Nível de Entregador: o cartão do menu mostra o nível atual, a
+    // barra de XP até o próximo e o próximo desbloqueio
+    mostrarNivelMenu();
   }
 
   // ================= BOOT =================
@@ -12156,6 +12249,10 @@
       // 🏅 Título de Entregador: o título atual aparece nas estatísticas
       const t = Titulos.estado(save);
       $('estat-titulo').textContent = t.icone + ' ' + t.nome;
+      // 📈 Nível de Entregador: o nível atual e o XP total nas estatísticas
+      const n = Nivel.estado(save);
+      $('estat-nivel').textContent = 'Nv. ' + n.nivel + (n.maximo ? ' (máximo)' : '');
+      $('estat-xp').textContent = n.xp + ' XP';
       $('estat-combo').textContent = 'x' + e.melhorCombo;
       $('estat-estrelas').textContent = save.estrelasTotal + ' / 12';
       $('estat-noites').textContent = e.noites;
