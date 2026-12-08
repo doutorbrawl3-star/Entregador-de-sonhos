@@ -78,9 +78,24 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   #4f9fe0, meio #8ec8f0, horizonte #ffd9a0), sol como sprite aditivo
   (0 meshes novas), lua e estrelas escondidas, luz ambiente cheia
   (0,65 + 0,45 = 1,1) e a luz direcional da lua recolorida de sol
-  (#fff2cc, 1,1, alta). O kCeuAtual desce de ~1 (alvorada da festa) para
-  0 em ~2s (DIA.transicaoSeg) e o céu de dia aparece por baixo da
-  alvorada. O jogador voa livre (voo e câmera iguais aos da noite) sem
+  (#fff2cc, 1,1, alta). As 9 nuvens decorativas ficam brancas e quase
+  opacas ao sol (DIA.nuvens.dia 0xffffff/0,9) e voltam ao azul-pálido
+  translúcido à noite (0xdfe8ff/0,55, num material único partilhado); um
+  bando de 4 pássaros-sprite cruza o céu só de dia (formação liderada,
+  ±100u, altura 30–42u, 6–9 u/s, asas batendo a cada 0,28s, fade nas
+  bordas; 0 meshes novas). O kCeuAtual desce de ~1 (alvorada da festa) para
+  0 em 6s (DIA.nascerSeg) e o céu de dia aparece por baixo da
+  alvorada — e o sol NASCE junto: começa baixo no horizonte leste
+  (135, 12, -60), laranja (0xff8a3c) e 1,35x maior, e sobe até o lugar
+  dele (80, 130, -60) no mesmo ritmo do céu (Fase 5, fatia 3,
+  2026-12-08). A saída do dia também tem céu: "🌙 COMEÇAR A NOITE"
+  põe o sol — ele desce para o horizonte oeste (-135, 12, -60) em
+  3,5s (DIA.porSolSeg), o céu passando pela paleta do entardecer
+  (VISUAL.ceu.entardecer: topo #2a1b4a, meio #6b2d4e, horizonte
+  #e86a3c) antes da noite; as nuvens ficam laranja no pôr-do-sol
+  (DIA.nuvemEntardecer 0xffb38a/0,85) e as estrelas voltam na 2ª metade
+  — o jogador voa durante os dois, e a pausa/modo foto congelam os
+  dois. O jogador voa livre (voo e câmera iguais aos da noite) sem
   Comedores, pedidos, relógio, eventos ou recompensas — o loop pula os
   sistemas da noite com guardas !emDia (cronômetro, recarga/entregas,
   Comedores, postes, janelas de perigo, música reativa, ambiente,
@@ -89,8 +104,8 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   tutorial, guia da mochila, seta-guia) e mantém voo, câmera, limite do
   voo, rastros, reflexos, jardins e os sistemas escondidos (Pirilampo,
   coruja, vaga-lumes, morador — todos no-op quando escondidos). Saídas:
-  "🌙 COMEÇAR A NOITE" (novaNoite(save.noite)) e "🏠 MENU" (voltarMenu
-  com encerrarDiaVisual); a pausa no dia esconde o REINICIAR e fala do
+  "🌙 COMEÇAR A NOITE" (encerrarDia → pôr-do-sol de 3,5s → novaNoite(save.noite)) e "🏠 MENU" (voltarMenu
+  com encerrarDiaVisual, sem pôr-do-sol); a pausa no dia esconde o REINICIAR e fala do
   dia; o modo foto esconde a barra do dia; Espaço e X são não-op no dia
   (sem eles, o Espaço quebraria em tentarEntregar com o pedido nulo e o
   X gastaria o Pó). HUD do dia: "☀️ Dia", chip "☀️ Dia · voo livre",
@@ -513,6 +528,16 @@ em navegador real ainda não verificado jogando (testes são de código/Node).
   Desafio do Dia), Configurações (música, sons, sombras, minimapa, Pirilampo),
   Loja da Agência, Estatísticas, Álbum, Pausa (continuar/reiniciar/menu),
   Fim de noite, Fim de jogo, Modo foto (esconde a interface).
+- 🏠 Painel da Agência (2026-12-08, Evolução Definitiva Fase 4 fatia 3,
+  categoria E): o cartão no topo do menu que resume tudo num olhar só —
+  ⭐ e 🌟 Nv. + barra de XP (some no Nv. 10), próxima noite com nº de
+  pedidos, os 7 elementos colhidos, receitas (contagem ou "dá para criar
+  agora"), sonho criado pronto e sonho preparado — com os atalhos 🛒 LOJA
+  (primeiro acesso à Loja pelo menu; o botão vira VOLTAR AO MENU e o
+  fechar devolve ao menu; o fim de noite restaura COMEÇAR A NOITE) e
+  🧪 OFICINA. Só leitura: nenhuma regra, preço ou recompensa muda. Na
+  hospedada o cartão é painelCard/refreshPainelCard() com a tabela NIGHTS
+  1-indexada (null no índice 0) e lojaFrom ('fim'/'menu').
 - Menus com vida (2026-12-07, Missão 02 Fase B): a tela em si só some/
   aparece (fade) e os filhos entram em cascata (fade + subida de 12px,
   0,3s, passo de 40ms, teto no 8º filho); todo botão tem resposta ao
