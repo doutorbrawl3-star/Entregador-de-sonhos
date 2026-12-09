@@ -1869,9 +1869,11 @@ const OFICINA = {
 // específica: cada uma nasce do sonho de um morador — Luna (a
 // estrela), Seu Zé (o peixe dourado da lua), Vovó Nina (o caderno)
 // e Theo (a pipa) — e só abre quando a história dele está completa
-// (os 3 capítulos). São 13 pares usados de 21; restam 4 moradores
-// sem receita própria (Lúcia, Tonho, Cida, Beto) para uma fatia
-// futura.
+// (os 3 capítulos). A fatia 4 (2026-12-08) completa o livro com os
+// 4 moradores restantes — Lúcia (o passarinho dourado), Tonho (a
+// carta na garrafa), Beto (o pedal até a lua) e Cida (o jardim na
+// xícara): agora os 8 moradores têm receita própria, 17 pares
+// usados de 21.
 const CRIACAO = {
   tetoElemento: 9,
   receitas: [
@@ -1901,6 +1903,14 @@ const CRIACAO = {
       desc: 'Jovem + Tesouro: 60 anos de sonhos anotados num caderno, um por noite.' },
     { id: 'pipa', nome: 'Pipa até o Céu', emoji: '🪁', elementos: ['voar', 'jovem'], mult: 1.75, desbloqueio: 3, desbloqueioTipo: 'historia', desbloqueioMorador: 7,
       desc: 'Voar + Jovem: a pipa que já tocou uma nuvem e quer chegar ao topo do céu.' },
+    { id: 'passarinho', nome: 'Passarinho Dourado', emoji: '🐦', elementos: ['voar', 'praia'], mult: 1.75, desbloqueio: 3, desbloqueioTipo: 'historia', desbloqueioMorador: 0,
+      desc: 'Voar + Praia: o passarinho dourado que Lúcia alimenta há 40 anos — ele traz os sonhos de volta no bico.' },
+    { id: 'carta', nome: 'Carta na Garrafa', emoji: '💌', elementos: ['mar', 'aventura'], mult: 2, desbloqueio: 3, desbloqueioTipo: 'historia', desbloqueioMorador: 1,
+      desc: 'Mar + Aventura: a carta de amor que nunca chegou, encontrada numa garrafa — Tonho finalmente a entrega.' },
+    { id: 'pedal', nome: 'Pedal até a Lua', emoji: '🚲', elementos: ['aventura', 'jovem'], mult: 2, desbloqueio: 3, desbloqueioTipo: 'historia', desbloqueioMorador: 3,
+      desc: 'Aventura + Jovem: a bicicleta do Beto pedalando até a lua — se ela fosse feita de pão, ele chegava antes do sol.' },
+    { id: 'xicara', nome: 'Jardim na Xícara', emoji: '🌷', elementos: ['mar', 'festa'], mult: 1.75, desbloqueio: 3, desbloqueioTipo: 'historia', desbloqueioMorador: 4,
+      desc: 'Mar + Festa: o jardim que cabe numa xícara — Cida rega cantando e colhe flores que só existem dormindo.' },
   ],
 };
 
