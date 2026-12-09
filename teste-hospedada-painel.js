@@ -1,11 +1,12 @@
 // teste-hospedada-painel.js — verifica o 🏠 PAINEL DA AGÊNCIA
 // (Evolução Definitiva, Fase 4, fatia 3, 2026-12-08) na versão HOSPEDADA
-// (artifact entregador-de-sonhos-3d): o cartão no fim da coluna da ação
-// do menu que resume tudo num olhar só — ⭐, nível e XP, próxima noite,
-// elementos colhidos, receitas, sonho criado pronto e sonho preparado —
-// com os atalhos 🛒 LOJA e 🧪 OFICINA. (Antes morava no topo da coluna do
-// progresso; mudou de coluna no ciclo das colunas flex, 2026-12-08, para
-// equilibrar as alturas.) A Loja pelo painel troca o botão de continuar
+// (artifact entregador-de-sonhos-3d): o cartão no meio do menu que resume
+// tudo num olhar só — ⭐, nível e XP, próxima noite, elementos colhidos,
+// receitas, sonho criado pronto e sonho preparado — com os atalhos
+// 🛒 LOJA e 🧪 OFICINA. (Antes morava no topo da coluna do progresso;
+// foi para o fim da coluna da ação no ciclo das colunas flex, 2026-12-08,
+// para equilibrar as alturas; e para a coluna do meio no ciclo das três
+// colunas, 2026-12-08, para o menu caber em 1920×1000.) A Loja pelo
 // "VOLTAR AO MENU" e devolve ao menu; o caminho do fim de noite continua
 // com "COMEÇAR A NOITE" e começando a próxima noite. Só leitura: nenhuma
 // regra, preço ou recompensa muda — os botões só abrem telas que já
@@ -256,10 +257,12 @@ ok(/\{id:'juventude',name:'Jovem'/.test(gameSrc), "divergência preservada: id d
 ok(/id:'festa',name:'Festa',color:0xb78bff/.test(gameSrc), 'divergência preservada: cor do tipo Festa é #b78bff');
 ['painelCard', 'painelResumo', 'painelBarWrap', 'painelBarFill', 'painelProxima', 'painelElementos', 'painelReceitas', 'painelPronto', 'painelPreparado', 'btnPainelLoja', 'btnPainelOficina'].forEach(id =>
   ok(html.includes('id="' + id + '"'), 'HTML: id="' + id + '" existe'));
-const acaoHtml = menuHtml.slice(menuHtml.indexOf('menuColAcao'), menuHtml.indexOf('menuColProg'));
-ok(acaoHtml.indexOf('id="painelCard"') >= 0 && acaoHtml.indexOf('id="painelCard"') > acaoHtml.indexOf('id="btnHow"')
-  && progHtml.indexOf('id="painelCard"') < 0,
-  'HTML: o painel é o último item da coluna da ação, depois do COMO JOGAR (mudou de coluna no ciclo das colunas flex, 2026-12-08: equilibra as alturas — o progresso era a coluna mais alta)');
+const acaoHtml = menuHtml.slice(menuHtml.indexOf('menuColAcao'), menuHtml.indexOf('menuColResto'));
+const meioHtml = menuHtml.slice(menuHtml.indexOf('menuColMeio'), menuHtml.indexOf('menuColProg'));
+ok(acaoHtml.indexOf('id="painelCard"') < 0 && progHtml.indexOf('id="painelCard"') < 0
+  && meioHtml.indexOf('id="painelCard"') > meioHtml.indexOf('class="menuMeta"')
+  && meioHtml.indexOf('id="painelCard"') < meioHtml.indexOf('id="dailyCard"'),
+  'HTML: o painel é o 2º item da coluna do meio, depois do status e antes do desafio (saiu da ação no ciclo das três colunas, 2026-12-08: é o que deixa o menu caber em 1920×1000)');
 ok(/#painelCard\{[^}]*border-radius:16px/.test(estilos), 'CSS: #painelCard com a cara dos outros cartões (raio 16px)');
 ok(estilos.includes('#scrMenu #painelCard{padding:10px 15px 9px;}'),
   'CSS: o painel respira menos no desktop largo, como os outros cartões');
