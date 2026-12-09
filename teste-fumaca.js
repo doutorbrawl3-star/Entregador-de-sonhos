@@ -11078,6 +11078,18 @@ if (teste) {
 // estado medido dá ~1107px pela conta contra 1051px medidos (+56px, dentro
 // da tolerância — a intro tem 3 linhas a 540px na realidade, 4 pela conta,
 // e o desafio travado conta 107px pela conta).
+// (3) TRÊS colunas no desktop bem largo (≥1500px, 2026-12-08): as duas
+// colunas resolveram o menu de ~3000px, mas a caixa visível em 1920×1000
+// tem 920px e o menu continuava rolando por dentro (1324px medidos ao
+// vivo na hospedada, no ciclo das colunas flex — a ação com o Painel
+// media ~983px no modelo e o progresso ~988px). A terceira coluna tira
+// o Painel da ação e o menu passa a caber nos 920px: ação ~691px, meio
+// ~674px, progresso ~550px no estado cheio, pelo modelo. O preço é
+// conhecido: entre 1000px e 1499px o resto empilha meio+progresso e o
+// menu fica mais alto (~1274px no modelo) que as duas colunas antigas
+// (~988px) — nessa faixa a caixa visível tem 662–828px e o menu já
+// rolava antes, com o JOGAR no 1º quadro; encolher logotipo e botões
+// para fechar as duas faixas custaria a identidade e os alvos de toque.
 {
   const htmlMenu2 = fs.readFileSync(path.join(BASE, 'index.html'), 'utf-8');
   const cssMenu2 = fs.readFileSync(path.join(BASE, 'style.css'), 'utf-8');
@@ -11087,14 +11099,21 @@ if (teste) {
     '.tela com justify-content: safe center (centra quando cabe, começa no topo quando passa)');
   ok(!/\.tela\s*\{[^}]*justify-content:\s*center;/.test(cssMenu2),
     'nenhum justify-content:center puro restando na regra .tela');
-  // (1) as duas colunas independentes, só no desktop largo, e a grade
-  // antiga não existe mais: a grade emparelhava as alturas linha a linha
-  // e, com 8 cartões, o menu media ~3000px em 1920×1000 sem o modelo
-  // perceber — cada coluna flex tem a sua altura e o menu é a mais alta
+  // (1) as três colunas, só no desktop bem largo, e o resto como 2ª
+  // coluna no desktop largo: a grade antiga emparelhava as alturas
+  // linha a linha e, com 8 cartões, o menu media ~3000px em 1920×1000
+  // sem o modelo perceber — cada coluna flex tem a sua altura e o menu
+  // é a mais alta. As duas colunas flex resolveram (~983px a ação,
+  // ~988px o progresso no estado cheio), mas a caixa visível tem 920px
+  // e o menu continuava rolando por dentro na hospedada (1324px ao
+  // vivo). A terceira coluna tira o Painel da ação (que sozinho a
+  // deixava em ~983px) e o menu passa a caber nos 920px.
   ok(cssMenu2.includes('.menu-col { display: contents; }'),
     'fora do desktop largo os .menu-col são display:contents (coluna única de sempre)');
+  ok(cssMenu2.includes('.menu-col-resto { display: contents; }'),
+    'fora do desktop largo o .menu-col-resto também é display:contents (coluna única de sempre)');
   ok(/@media\s*\(min-width:\s*1000px\)\s*\{[\s\S]*?#tela-inicial\s*\{[^}]*display:\s*flex\s*!important/.test(cssMenu2),
-    'menu em duas colunas flex no desktop largo (min-width: 1000px, display: flex !important)');
+    'menu em colunas flex no desktop largo (min-width: 1000px, display: flex !important)');
   ok(/@media\s*\(min-width:\s*1000px\)[\s\S]*?#tela-inicial\s*\{[^}]*flex-direction:\s*row/.test(cssMenu2),
     'colunas lado a lado no desktop largo (flex-direction: row)');
   ok(/@media\s*\(min-width:\s*1000px\)[\s\S]*?#tela-inicial\s*\{[^}]*align-items:\s*safe center/.test(cssMenu2),
@@ -11103,26 +11122,51 @@ if (teste) {
     'colunas em flex vertical com gap 10px');
   ok(cssMenu2.includes('#tela-inicial .menu-col-acao { flex: 0 1 480px; }'),
     'coluna da ação com 480px');
-  ok(cssMenu2.includes('#tela-inicial .menu-col-prog { flex: 0 1 420px; }'),
-    'coluna do progresso com 420px');
+  ok(cssMenu2.includes('#tela-inicial .menu-col-resto { display: flex; flex-direction: column; gap: 10px; flex: 0 1 420px; min-width: 0; }'),
+    'o resto é a 2ª coluna no desktop largo (flex vertical, 420px)');
   ok(cssMenu2.includes('#tela-inicial .menu-col > * { margin-top: 0; margin-bottom: 0; }'),
     'margens verticais dos itens zeradas nas colunas (quem espaça é o gap)');
   ok(!/display:\s*grid\s*!important/.test(cssMenu2),
     'nenhuma grade display:grid !important restando no CSS do menu');
   ok(cssMenu2.includes('#tela-historias .album-card { width: min(560px, 94%); }'),
     'o cartão de histórias é mais largo na tela própria (560px, para ler)');
+  // a terceira coluna só no desktop bem largo (≥1500px): o resto vira
+  // display:contents e o meio e o progresso viram colunas próprias —
+  // 480 + 420 + 420 + 2×48 de gap = 1416px, dentro dos 1460px de uma
+  // viewport de 1500px (a .tela tem 20px de padding de cada lado)
+  ok(/@media\s*\(min-width:\s*1500px\)\s*\{[\s\S]*?#tela-inicial \.menu-col-resto\s*\{\s*display:\s*contents;/.test(cssMenu2),
+    'em ≥1500px o resto vira display:contents (meio e progresso viram colunas próprias)');
+  ok(cssMenu2.includes('#tela-inicial .menu-col-meio { flex: 0 1 420px; }'),
+    'coluna do meio com 420px no desktop bem largo');
+  ok(cssMenu2.includes('#tela-inicial .menu-col-prog { flex: 0 1 420px; }'),
+    'coluna do progresso com 420px no desktop bem largo');
+  ok(480 + 420 + 420 + 2 * 48 <= 1500 - 2 * 20,
+    'as três colunas (1416px) cabem numa viewport de 1500px (1460px de conteúdo)');
   // (2) a estrutura: as colunas existem nessa ordem, com os itens certos
-  const menuColAcao = htmlMenu2.slice(htmlMenu2.indexOf('menu-col-acao'), htmlMenu2.indexOf('menu-col-prog'));
-  const menuColProg = htmlMenu2.slice(htmlMenu2.indexOf('menu-col-prog'), htmlMenu2.indexOf('id="tela-historias"'));
-  ok(menuColAcao.includes('<div class="logo">') && menuColAcao.includes('id="btn-jogar"') && menuColAcao.includes('id="painel-menu"'),
-    'coluna da ação: logotipo, botões e o Painel da Agência');
-  ok(menuColAcao.indexOf('id="painel-menu"') > menuColAcao.indexOf('id="btn-como-jogar"'),
-    'o painel vem DEPOIS dos botões na coluna da ação (o JOGAR continua logo depois da introdução)');
-  ok(!menuColProg.includes('id="painel-menu"') && !menuColProg.includes('id="historias-menu"'),
-    'o painel e o cartão de histórias saíram da coluna do progresso');
-  const ordemProg2 = ['id="menu-status"', 'id="desafio-dia"', 'id="album-menu"', 'id="titulo-menu"', 'id="nivel-menu"', 'id="missoes-menu"', 'id="btn-historias-menu"', 'id="btn-historia"', 'id="btn-apagar"'];
+  // (os índices usam a tag da div — o comentário do HTML menciona
+  // .menu-col-resto, então o indexOf do nome da classe cairia nele)
+  const iAcao = htmlMenu2.indexOf('<div class="menu-col menu-col-acao">');
+  const iResto = htmlMenu2.indexOf('<div class="menu-col-resto">');
+  const iMeio = htmlMenu2.indexOf('<div class="menu-col menu-col-meio">');
+  const iProg = htmlMenu2.indexOf('<div class="menu-col menu-col-prog">');
+  const iHist = htmlMenu2.indexOf('id="tela-historias"');
+  ok(iAcao > 0 && iResto > iAcao && iMeio > iResto && iProg > iMeio && iHist > iProg,
+    'menu na ordem ação → resto (meio → progresso) → tela de histórias no DOM');
+  const menuColAcao = htmlMenu2.slice(iAcao, iResto);
+  const menuColMeio = htmlMenu2.slice(iMeio, iProg);
+  const menuColProg = htmlMenu2.slice(iProg, iHist);
+  ok(menuColAcao.includes('<div class="logo">') && menuColAcao.includes('id="btn-jogar"') && menuColAcao.includes('id="btn-como-jogar"'),
+    'coluna da ação: logotipo e os 7 botões');
+  ok(!menuColAcao.includes('id="painel-menu"') && !menuColAcao.includes('id="menu-status"'),
+    'o painel e o status saíram da coluna da ação (é o que a deixava em ~983px)');
+  const ordemMeio = ['id="menu-status"', 'id="painel-menu"', 'id="desafio-dia"', 'id="album-menu"'];
+  ok(ordemMeio.every((s, i, a) => i === 0 || menuColMeio.indexOf(s) > menuColMeio.indexOf(a[i - 1])),
+    'coluna do meio na ordem status → painel → desafio → álbum');
+  ok(!menuColProg.includes('id="painel-menu"') && !menuColProg.includes('id="historias-menu"') && !menuColProg.includes('id="menu-status"'),
+    'o painel, o status e o cartão de histórias saíram da coluna do progresso');
+  const ordemProg2 = ['id="titulo-menu"', 'id="nivel-menu"', 'id="missoes-menu"', 'id="btn-historias-menu"', 'id="btn-historia"', 'id="btn-apagar"'];
   ok(ordemProg2.every((s, i, a) => i === 0 || menuColProg.indexOf(s) > menuColProg.indexOf(a[i - 1])),
-    'coluna do progresso na ordem status → desafio → álbum → título → nível → missões → HISTÓRIAS → A história → apagar save');
+    'coluna do progresso na ordem título → nível → missões → HISTÓRIAS → A história → apagar save');
   ok(htmlMenu2.includes('id="tela-historias"') && htmlMenu2.includes('id="btn-historias-voltar"'),
     'a tela própria das histórias existe, com o botão de voltar');
   // o h1 do logotipo cabe numa linha na coluna de 480px (senão o logo
@@ -11164,22 +11208,38 @@ if (teste) {
   const statusH = Math.ceil(13 * 1.45);
   const linkH = Math.ceil(12.5 * 1.2);
   const GAP_COL = 10; // o gap dentro de cada coluna (o da .tela é 12, o das colunas é 10)
-  // coluna da AÇÃO: logotipo + introdução + botões + painel (o painel
-  // mora aqui desde 2026-12-08: é o único cartão grande o bastante para
-  // equilibrar as colunas — sem ele a ação teria ~700px e o progresso ~1250px)
-  const col1Cheio = logoH + introColunaH + 7 * btnH + painelCheioH + 9 * GAP_COL;
-  const col1Medido = logoH + introColunaH + 6 * btnH + painelH + 8 * GAP_COL;
-  // coluna do PROGRESSO: status + desafio + álbum + título + nível +
-  // missões + botão HISTÓRIAS + 2 links (as histórias saíram daqui para
-  // a tela própria — o cartão tinha ~950px no estado fresco e ~1600px no cheio)
-  const col2Cheio = statusH + desafioCheioH + albumH + tituloH + nivelH + missoesH + 3 * linkH + 8 * GAP_COL;
-  const col2Medido = statusH + desafioTravadoH + albumH + tituloH + nivelH + missoesH + 3 * linkH + 8 * GAP_COL;
-  const alturaMenuCheio = Math.max(col1Cheio, col2Cheio) + 40;
-  const alturaMenuMedido = Math.max(col1Medido, col2Medido) + 40;
-  ok(alturaMenuCheio < 1000,
-    `menu em duas colunas no estado cheio: ~${alturaMenuCheio}px em 1920×1000 (alvo < 1000px; ação ${col1Cheio}px, progresso ${col2Cheio}px)`);
-  ok(alturaMenuMedido < 1000,
-    `menu em duas colunas no estado medido: ~${alturaMenuMedido}px (alvo < 1000px; ação ${col1Medido}px, progresso ${col2Medido}px)`);
+  // TRÊS colunas no desktop bem largo (≥1500px): a ação sem o painel, o
+  // meio com status + painel + desafio + álbum, e o progresso com título
+  // + nível + missões + 3 links. A altura é a coluna mais alta (as
+  // colunas são flex independentes) e o teto é a caixa visível de 920px
+  // em 1920×1000 — o que as duas colunas nunca alcançaram (a ação com o
+  // painel media ~983px no modelo, 1324px ao vivo na hospedada).
+  const colAcao3 = logoH + introColunaH + 7 * btnH + 8 * GAP_COL;
+  const colMeio3 = statusH + painelCheioH + desafioCheioH + albumH + 3 * GAP_COL;
+  const colProg3 = tituloH + nivelH + missoesH + 3 * linkH + 5 * GAP_COL;
+  const altura3colCheio = Math.max(colAcao3, colMeio3, colProg3) + 40;
+  const colAcao3m = logoH + introColunaH + 6 * btnH + 7 * GAP_COL;
+  const colMeio3m = statusH + painelH + desafioTravadoH + albumH + 3 * GAP_COL;
+  const altura3colMedido = Math.max(colAcao3m, colMeio3m, colProg3) + 40;
+  ok(altura3colCheio < 920,
+    `menu em três colunas no estado cheio: ~${altura3colCheio}px em 1920×1000 (teto 920px; ação ${colAcao3}px, meio ${colMeio3}px, progresso ${colProg3}px)`);
+  ok(altura3colMedido < 920,
+    `menu em três colunas no estado medido: ~${altura3colMedido}px (teto 920px; ação ${colAcao3m}px, meio ${colMeio3m}px, progresso ${colProg3}px)`);
+  // DUAS colunas no desktop largo (1000–1499px): o resto empilha meio +
+  // progresso na 2ª coluna — o preço conhecido desta mudança: a pilha
+  // mede mais que as duas colunas antigas (~988px no modelo), porque o
+  // painel saiu da ação e foi para o lado que já era o mais alto. Nessa
+  // faixa a caixa visível tem 662–828px e o menu já rolava antes, com o
+  // JOGAR no 1º quadro — o teto aqui é só de regressão (< 1400px), para
+  // nenhuma mudança futura passar em silêncio.
+  const altura2colCheio = Math.max(colAcao3, colMeio3 + GAP_COL + colProg3) + 40;
+  const altura2colMedido = Math.max(colAcao3m, colMeio3m + GAP_COL + colProg3) + 40;
+  ok(altura2colCheio < 1400,
+    `menu em duas colunas no estado cheio: ~${altura2colCheio}px (teto de regressão 1400px; a pilha meio+progresso domina)`);
+  ok(altura2colCheio > altura3colCheio,
+    'as duas colunas são mais altas que as três (a pilha empilha o que a 3ª coluna separa)');
+  ok(altura2colMedido < 1400,
+    `menu em duas colunas no estado medido: ~${altura2colMedido}px (teto de regressão 1400px)`);
   // a coluna única (telas estreitas) continua rolando por desenho — o
   // que o safe center garante é o topo alcançável, não o encaixe; a conta
   // é a soma de tudo (o menu inteiro, sem as colunas)
