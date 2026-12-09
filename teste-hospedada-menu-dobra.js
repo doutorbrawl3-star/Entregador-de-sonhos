@@ -42,17 +42,17 @@ ok(subTxt.includes('🛫 Primeira vez? A história te apresenta e a Noite 1 ensi
 ok(subTxt.length < 300, `subtitle curto (${subTxt.length} caracteres — era ~3700)`);
 
 // ---------- 2. o JOGAR foi para logo depois do subtitle, antes dos cartões ----------
-// (📐 Menu cabe, 2026-12-08: o menu foi reagrupado em duas colunas no
-// desktop largo — grupo da ação, depois grupo do progresso — então a meta
-// e os cartões vêm depois de COMO JOGAR, não mais depois da INFINITA. O
-// que a dobra protege — o JOGAR logo depois do subtitle, antes dos cartões
-// — continua valendo, e o harness novo teste-hospedada-menu-cabe.js trava
-// a ordem das duas colunas.)
+// (📐 Menu cabe, 2026-12-08: o menu foi reagrupado em três colunas no
+// desktop bem largo — ação, meio (status, painel, desafio, álbum) e
+// progresso — então o painel vem depois do COMO JOGAR e o status antes
+// dele, na coluna do meio. O que a dobra protege — o JOGAR logo depois
+// do subtitle, antes dos cartões — continua valendo, e o harness novo
+// teste-hospedada-menu-cabe.js trava a ordem das três colunas.)
 const ordem = ['<p class="subtitle">', 'id="btnPlay"', 'id="btnInfinite"', 'id="btnContinue"',
-  'id="btnStats"', 'id="btnOficina"', 'id="btnSettings"', 'id="btnHow"', 'id="painelCard"', 'class="menuMeta"',
+  'id="btnStats"', 'id="btnOficina"', 'id="btnSettings"', 'id="btnHow"', 'class="menuMeta"', 'id="painelCard"',
   'id="dailyCard"', 'id="albumCard"', 'id="tituloCard"', 'id="nivel-menu"', 'id="missoesCard"', 'id="btnHistorias"', 'id="btnStory"'];
 ok(ordem.every((s, i, a) => i === 0 || menu.indexOf(s) > menu.indexOf(a[i - 1])),
-  'menu na ordem subtitle → JOGAR → INFINITA → botões da ação → painel → meta → cartões → HISTÓRIAS → A história');
+  'menu na ordem subtitle → JOGAR → INFINITA → botões da ação → status → painel → desafio → álbum → título → nível → missões → HISTÓRIAS → A história');
 ok(menu.indexOf('id="btnPlay"') < menu.indexOf('id="dailyCard"'),
   'JOGAR antes dos cartões (antes vinha depois dos 3)');
 
