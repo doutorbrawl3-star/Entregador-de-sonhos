@@ -279,7 +279,7 @@ ok(p.resumo === '⭐ 0 · 🌟 Nv. 1 — 0/50 XP', `resumo zerado: "${p.resumo}"
 ok(p.barraVisivel === true && p.barra === '0%', `barra de XP visível em 0% (visível=${p.barraVisivel}, width=${p.barra})`);
 ok(p.proxima === '🌙 Próxima: Noite 1 · 3 pedidos', `próxima noite zerada: "${p.proxima}"`);
 ok(p.elementos === '✨ Elementos: 🪽 0 · 🌊 0 · 🏖️ 0 · 🌱 0 · 🎉 0 · 💎 0 · 🗺️ 0', `elementos zerados: "${p.elementos}"`);
-ok(p.receitas === '✨ Receitas: 2/13 desbloqueadas', `receitas zeradas: "${p.receitas}"`);
+ok(p.receitas === '✨ Receitas: 2/17 desbloqueadas', `receitas zeradas: "${p.receitas}"`);
 ok(p.pronto === null && p.preparado === null, 'sem sonho pronto e sem preparado no save zerado');
 // C. XP e nível (inclui o máximo, sem barra)
 teste.definirMoedas(123);
@@ -299,14 +299,14 @@ p = painel();
 ok(p.elementos === '✨ Elementos: 🪽 2 · 🌊 0 · 🏖️ 1 · 🌱 3 · 🎉 0 · 💎 9 · 🗺️ 0', `elementos com contagem: "${p.elementos}"`);
 // F. receitas: contagem, "dá para criar" e sonho pronto
 p = painel();
-ok(p.receitas === '✨ Receitas: 2/13 desbloqueadas', `receitas sem par completo: "${p.receitas}"`);
+ok(p.receitas === '✨ Receitas: 2/17 desbloqueadas', `receitas sem par completo: "${p.receitas}"`);
 teste.definirElementos({ praia: 1, mar: 1 });
 p = painel();
 ok(p.receitas === '✨ Dá para criar agora: 🏖️ Férias Encantadas (×1.5)!', `receita criável: "${p.receitas}"`);
 teste.definirPronto('ferias');
 p = painel();
 ok(p.pronto === '✨ 🏖️ Férias Encantadas pronto — entra primeiro na mochila!', `sonho pronto: "${p.pronto}"`);
-ok(p.receitas === '✨ Receitas: 2/13 desbloqueadas', 'com um pronto, a linha de receitas volta à contagem');
+ok(p.receitas === '✨ Receitas: 2/17 desbloqueadas', 'com um pronto, a linha de receitas volta à contagem');
 teste.definirPronto(null);
 teste.definirElementos({ voar: 0, mar: 0, praia: 0, juventude: 0, festa: 0, tesouro: 0, aventura: 0 });
 
