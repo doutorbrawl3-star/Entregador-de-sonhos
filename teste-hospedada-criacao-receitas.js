@@ -230,7 +230,7 @@ ok(!!teste && typeof teste.estadoCriacao === 'function' && typeof teste.criarSon
   && typeof teste.entregarPrimeira === 'function' && typeof teste.forcarPedidoEspecial === 'function',
   'ganchos expostos (estadoCriacao, criarSonho, definirElementos, definirPronto, sonsCriacao, estadoHistorias, revelarHistoria, zerarHistorias, entregarPrimeira, forcarPedidoEspecial)');
 
-// ---------- config: 13 receitas, 13 pares distintos, 5 tipos de desbloqueio ----------
+// ---------- config: 17 receitas, 17 pares distintos, 5 tipos de desbloqueio ----------
 // A hospedada usa id 'juventude' (nome 'Jovem'), diferente dos arquivos
 // ('jovem') — o Baile já usava 'juventude', e o Jardim segue o mesmo id.
 ok(/\{id:'mergulho',nome:'Mergulho nas Estrelas',emoji:'🤿',elementos:\['mar','voar'\],mult:1\.75,desbloqueio:5,desbloqueioTipo:'criados'/.test(gameSrc),
@@ -250,11 +250,11 @@ ok(html.includes('novas receitas desbloqueiam conforme você cria, entrega e com
   'a ajuda explica os três jeitos de desbloquear receitas novas');
 
 const est0 = teste.estadoCriacao();
-ok(!!est0 && est0.receitas.length === 13,
-  `estado inicial: ${est0 && est0.receitas.length} receitas (esperado 9)`);
+ok(!!est0 && est0.receitas.length === 17,
+  `estado inicial: ${est0 && est0.receitas.length} receitas (esperado 17)`);
 {
   const pares = est0.receitas.map(r => r.elementos.slice().sort().join('+'));
-  ok(new Set(pares).size === 13, `as 13 receitas usam 13 pares distintos (${pares.join(', ')})`);
+  ok(new Set(pares).size === 17, `as 17 receitas usam 17 pares distintos (${pares.join(', ')})`);
   const porId = id => est0.receitas.find(r => r.id === id);
   ok(porId('mergulho').desbloqueioTipo === 'criados' && porId('mergulho').requisito === 'CRIE 5 SONHOS PARA DESBLOQUEAR',
     `requisito do Mergulho: "${porId('mergulho').requisito}"`);
