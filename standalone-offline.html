@@ -487,29 +487,41 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
 .titulo-titulo { font-weight: 800; font-size: 13px; color: var(--dourado); letter-spacing: .5px; text-transform: uppercase; }
 .titulo-texto { font-size: 15px; font-weight: 700; margin-top: 4px; }
 
-/* 📐 Menu em duas colunas no desktop largo (Missão 02, Fase F, 2026-12-08,
-   refeito 2026-12-08): medição ao vivo em 1920×1000 (06:50–06:58): o menu
-   em coluna única tem 1051px de altura — "📖 A história" nasce 2px abaixo
-   da dobra e "apagar save" 31px abaixo, totalmente invisível no 1º quadro.
-   A grade de duas colunas resolveu na época (~707px no estado cheio), mas
-   não aguentou os cartões que chegaram depois: a grade emparelha as alturas
-   linha a linha, então cada cartão alto custa uma linha inteira — com
-   painel, desafio, álbum, histórias, título, nível e missões, o menu
-   media ~2392px no estado fresco e ~3040px no cheio, e o modelo nem
-   contava histórias, nível e missões (ele afirmava < 1000px). Agora cada
-   coluna é um contêiner flex próprio (.menu-col), com altura independente
-   — a altura do menu é a coluna mais alta, não a soma das linhas — e o
-   modelo conta TODOS os cartões. Fora do desktop largo os .menu-col são
-   display:contents e o menu volta a ser a coluna única de sempre, com
-   rolagem e o topo alcançável. O Painel da Agência mora na coluna da ação
-   (logo depois dos botões): ele é o resumo da Agência com os atalhos de
-   LOJA e OFICINA, e é o único cartão grande o bastante para equilibrar as
-   duas colunas (~983px a ação, ~988px o progresso no estado cheio, pelo
-   modelo). O display:flex precisa do !important porque o mostrar()
-   escreve display:flex inline ao trocar de tela — sem ele, o flex inline
-   venceria a linha. O align-items "safe center" é o mesmo seguro do
-   .tela: centra quando cabe, começa no topo quando passa. */
+/* 📐 Menu em três colunas no desktop bem largo (Missão 02, Fase F,
+   2026-12-08, refeito 2026-12-08): medição ao vivo em 1920×1000
+   (06:50–06:58): o menu em coluna única tem 1051px de altura — "📖 A
+   história" nasce 2px abaixo da dobra e "apagar save" 31px abaixo,
+   totalmente invisível no 1º quadro. A grade de duas colunas resolveu
+   na época (~707px no estado cheio), mas não aguentou os cartões que
+   chegaram depois: a grade emparelha as alturas linha a linha, então
+   cada cartão alto custa uma linha inteira — com painel, desafio,
+   álbum, histórias, título, nível e missões, o menu media ~2392px no
+   estado fresco e ~3040px no cheio, e o modelo nem contava histórias,
+   nível e missões (ele afirmava < 1000px). As colunas flex
+   independentes resolveram (~983px a ação, ~988px o progresso no
+   estado cheio, pelo modelo) — mas a caixa visível tem 920px, e o
+   menu continuava rolando ~404px por dentro na hospedada (1324px
+   medidos ao vivo). Agora são TRÊS colunas no desktop bem largo
+   (≥1500px): ação (logotipo, introdução, botões), meio (status,
+   Painel da Agência, desafio, álbum) e progresso (título, nível,
+   missões, links) — a altura do menu é a coluna mais alta, e o
+   modelo conta TODOS os cartões. O Painel saiu da ação para o meio:
+   com ele na ação, a ação media ~983px e o teto de 920px era
+   inalcançável sem encolher logotipo e botões. Entre 1000px e 1499px
+   o menu continua em duas colunas — o .menu-col-resto é a 2ª coluna,
+   com meio e progresso empilhados — e fica MAIS ALTO que as duas
+   colunas antigas (~1274px no modelo, contra ~988px): o preço
+   consciente desta mudança, porque nessa faixa a caixa visível tem
+   662–828px e o menu já rolava antes, com o JOGAR no 1º quadro.
+   Fora do desktop largo os .menu-col e o .menu-col-resto são
+   display:contents e o menu volta a ser a coluna única de sempre,
+   com rolagem e o topo alcançável. O display:flex precisa do
+   !important porque o mostrar() escreve display:flex inline ao trocar
+   de tela — sem ele, o flex inline venceria a linha. O align-items
+   "safe center" é o mesmo seguro do .tela: centra quando cabe,
+   começa no topo quando passa. */
 .menu-col { display: contents; }
+.menu-col-resto { display: contents; }
 @media (min-width: 1000px) {
   #tela-inicial {
     display: flex !important;
@@ -519,8 +531,19 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
   }
   #tela-inicial .menu-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   #tela-inicial .menu-col-acao { flex: 0 1 480px; }
-  #tela-inicial .menu-col-prog { flex: 0 1 420px; }
+  #tela-inicial .menu-col-resto { display: flex; flex-direction: column; gap: 10px; flex: 0 1 420px; min-width: 0; }
   #tela-inicial .menu-col > * { margin-top: 0; margin-bottom: 0; }
+}
+/* 📐 Três colunas (2026-12-08): em ≥1500px o resto some como embrulho
+   (display:contents) e o meio e o progresso viram colunas próprias
+   lado a lado — 480 + 420 + 420 + 2×48 de gap = 1416px, dentro dos
+   1460px de conteúdo de uma viewport de 1500px (a .tela tem 20px de
+   padding de cada lado). Abaixo de 1500px nada muda: o resto continua
+   sendo a 2ª coluna. */
+@media (min-width: 1500px) {
+  #tela-inicial .menu-col-resto { display: contents; }
+  #tela-inicial .menu-col-meio { flex: 0 1 420px; }
+  #tela-inicial .menu-col-prog { flex: 0 1 420px; }
 }
 /* 📖 Histórias dos Moradores (2026-12-08): na tela própria o cartão
    respira — 560px em vez dos 420px do menu, para os capítulos longos
@@ -637,14 +660,25 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
        só aparece quando o boot termina e a tela de carregamento some —
        antes o menu era o primeiro paint e o boot congelava por cima dele. -->
   <div id="tela-inicial" class="tela" style="display:none">
-    <!-- 📐 Menu em duas colunas independentes (2026-12-08): cada coluna é
-         um contêiner próprio (.menu-col) — em telas estreitas eles são
-         display:contents e o menu volta a ser a coluna única de sempre,
-         na mesma ordem do DOM; no desktop largo viram duas colunas flex
-         lado a lado (ação à esquerda, progresso à direita), com alturas
-         independentes — a grade anterior emparelhava as alturas linha a
-         linha e, com 8 cartões, o menu media ~3000px em 1920×1000 sem o
-         modelo perceber (ele nem contava histórias, nível e missões). -->
+    <!-- 📐 Menu em três colunas no desktop bem largo (2026-12-08): cada
+         coluna é um contêiner próprio (.menu-col) — em telas estreitas
+         eles são display:contents e o menu volta a ser a coluna única
+         de sempre, na mesma ordem do DOM; no desktop largo (≥1000px)
+         são duas colunas flex lado a lado (ação à esquerda, o resto à
+         direita, com o meio e o progresso empilhados no
+         .menu-col-resto); no desktop bem largo (≥1500px) o resto vira
+         display:contents e o menu tem TRÊS colunas — ação, meio (status,
+         Painel da Agência, desafio, álbum) e progresso (título, nível,
+         missões, links). O Painel saiu da coluna da ação porque, com
+         ele lá, a ação media ~983px e o menu nunca caberia nos 920px
+         da caixa visível em 1920×1000 — o teto da Fase F. O preço é
+         conhecido e medido: entre 1000px e 1499px de largura o menu
+         empilha meio+progresso e fica mais alto (~1274px no modelo)
+         do que as duas colunas antigas (~988px) — mas nessa faixa ele
+         já rolava antes (a caixa visível tem 662–828px), e o JOGAR
+         continua no 1º quadro; encolher o logotipo e os botões para
+         fechar as duas faixas ao mesmo tempo custaria a identidade e
+         os alvos de toque, então o ciclo aceita a troca. -->
     <div class="menu-col menu-col-acao">
     <!-- 🎨 Logotipo da tela inicial (Missão 02, Fase B, 2026-12-07):
          marca combinada — emblema em SVG inline (vetor, desenhado por
@@ -726,18 +760,28 @@ html, body { margin: 0; height: 100%; background: var(--noite-fundo); font-famil
          vive na tela própria #tela-como-jogar — antes ele estava aqui
          dentro do menu e empurrava o JOGAR para baixo da dobra. -->
     <button id="btn-como-jogar" class="btn-grande secundario">📖 COMO JOGAR</button>
-    <div id="painel-menu" class="painel-card" style="display:none"></div>
     </div>
-    <div class="menu-col menu-col-prog">
+    <!-- .menu-col-resto: o embrulho das duas colunas do progresso — em
+         1000–1499px ele é a 2ª coluna do menu (meio e progresso
+         empilhados); em ≥1500px vira display:contents e as duas viram
+         colunas próprias lado a lado. Em telas estreitas também é
+         display:contents e o menu volta à coluna única, na ordem do
+         DOM (ação → meio → progresso). -->
+    <div class="menu-col-resto">
+    <div class="menu-col menu-col-meio">
     <div id="menu-status" class="sub menor"></div>
+    <div id="painel-menu" class="painel-card" style="display:none"></div>
     <div id="desafio-dia" class="desafio-card" style="display:none"></div>
     <div id="album-menu" class="album-card" style="display:none"></div>
+    </div>
+    <div class="menu-col menu-col-prog">
     <div id="titulo-menu" class="titulo-card" style="display:none"></div>
     <div id="nivel-menu" class="titulo-card" style="display:none"></div>
     <div id="missoes-menu" class="desafio-card" style="display:none"></div>
     <button id="btn-historias-menu" class="btn-link">📖 HISTÓRIAS DOS MORADORES</button>
     <button id="btn-historia" class="btn-link">📖 A história</button>
     <button id="btn-apagar" class="btn-link">apagar save</button>
+    </div>
     </div>
   </div>
 
