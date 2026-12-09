@@ -123,14 +123,25 @@
        só aparece quando o boot termina e a tela de carregamento some —
        antes o menu era o primeiro paint e o boot congelava por cima dele. -->
   <div id="tela-inicial" class="tela" style="display:none">
-    <!-- 📐 Menu em duas colunas independentes (2026-12-08): cada coluna é
-         um contêiner próprio (.menu-col) — em telas estreitas eles são
-         display:contents e o menu volta a ser a coluna única de sempre,
-         na mesma ordem do DOM; no desktop largo viram duas colunas flex
-         lado a lado (ação à esquerda, progresso à direita), com alturas
-         independentes — a grade anterior emparelhava as alturas linha a
-         linha e, com 8 cartões, o menu media ~3000px em 1920×1000 sem o
-         modelo perceber (ele nem contava histórias, nível e missões). -->
+    <!-- 📐 Menu em três colunas no desktop bem largo (2026-12-08): cada
+         coluna é um contêiner próprio (.menu-col) — em telas estreitas
+         eles são display:contents e o menu volta a ser a coluna única
+         de sempre, na mesma ordem do DOM; no desktop largo (≥1000px)
+         são duas colunas flex lado a lado (ação à esquerda, o resto à
+         direita, com o meio e o progresso empilhados no
+         .menu-col-resto); no desktop bem largo (≥1500px) o resto vira
+         display:contents e o menu tem TRÊS colunas — ação, meio (status,
+         Painel da Agência, desafio, álbum) e progresso (título, nível,
+         missões, links). O Painel saiu da coluna da ação porque, com
+         ele lá, a ação media ~983px e o menu nunca caberia nos 920px
+         da caixa visível em 1920×1000 — o teto da Fase F. O preço é
+         conhecido e medido: entre 1000px e 1499px de largura o menu
+         empilha meio+progresso e fica mais alto (~1274px no modelo)
+         do que as duas colunas antigas (~988px) — mas nessa faixa ele
+         já rolava antes (a caixa visível tem 662–828px), e o JOGAR
+         continua no 1º quadro; encolher o logotipo e os botões para
+         fechar as duas faixas ao mesmo tempo custaria a identidade e
+         os alvos de toque, então o ciclo aceita a troca. -->
     <div class="menu-col menu-col-acao">
     <!-- 🎨 Logotipo da tela inicial (Missão 02, Fase B, 2026-12-07):
          marca combinada — emblema em SVG inline (vetor, desenhado por
@@ -212,18 +223,28 @@
          vive na tela própria #tela-como-jogar — antes ele estava aqui
          dentro do menu e empurrava o JOGAR para baixo da dobra. -->
     <button id="btn-como-jogar" class="btn-grande secundario">📖 COMO JOGAR</button>
-    <div id="painel-menu" class="painel-card" style="display:none"></div>
     </div>
-    <div class="menu-col menu-col-prog">
+    <!-- .menu-col-resto: o embrulho das duas colunas do progresso — em
+         1000–1499px ele é a 2ª coluna do menu (meio e progresso
+         empilhados); em ≥1500px vira display:contents e as duas viram
+         colunas próprias lado a lado. Em telas estreitas também é
+         display:contents e o menu volta à coluna única, na ordem do
+         DOM (ação → meio → progresso). -->
+    <div class="menu-col-resto">
+    <div class="menu-col menu-col-meio">
     <div id="menu-status" class="sub menor"></div>
+    <div id="painel-menu" class="painel-card" style="display:none"></div>
     <div id="desafio-dia" class="desafio-card" style="display:none"></div>
     <div id="album-menu" class="album-card" style="display:none"></div>
+    </div>
+    <div class="menu-col menu-col-prog">
     <div id="titulo-menu" class="titulo-card" style="display:none"></div>
     <div id="nivel-menu" class="titulo-card" style="display:none"></div>
     <div id="missoes-menu" class="desafio-card" style="display:none"></div>
     <button id="btn-historias-menu" class="btn-link">📖 HISTÓRIAS DOS MORADORES</button>
     <button id="btn-historia" class="btn-link">📖 A história</button>
     <button id="btn-apagar" class="btn-link">apagar save</button>
+    </div>
     </div>
   </div>
 
