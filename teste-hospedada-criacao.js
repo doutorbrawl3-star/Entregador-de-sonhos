@@ -211,11 +211,11 @@ ok(!!est0 && Object.keys(est0.elementos).length === 7
   && ['voar', 'mar', 'praia', 'juventude', 'festa', 'tesouro', 'aventura'].every(id => est0.elementos[id] === 0)
   && est0.pronto === null && est0.criados === 0 && est0.tetoElemento === 9,
   `estado inicial: 7 elementos em 0, pronto null, criados 0, teto 9 (${JSON.stringify(est0 && est0.elementos)})`);
-ok(!!est0 && est0.receitas.length === 13
+ok(!!est0 && est0.receitas.length === 17
   && est0.receitas.find(r => r.id === 'ferias').desbloqueada === true
   && est0.receitas.find(r => r.id === 'ferias').falta === 2
   && est0.receitas.find(r => r.id === 'caca').desbloqueada === false,
-  'estado inicial: 13 receitas; Férias aberta (falta 2), Caça trancada');
+  'estado inicial: 17 receitas; Férias aberta (falta 2), Caça trancada');
 
 // ---------- craft atômico: sem elementos e trancada não criam ----------
 teste.definirElementos({ voar: 0, mar: 0, praia: 0, juventude: 0, festa: 0, tesouro: 0, aventura: 0 });
